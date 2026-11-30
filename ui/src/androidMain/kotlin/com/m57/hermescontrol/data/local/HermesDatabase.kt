@@ -11,14 +11,17 @@ import java.io.File
  * The local chat store.
  *
  * Pre-stable, single-user: there are no migrations on purpose. A database written by an older build is
- * dropped and recreated instead of carried forward, and no schema is exported. Re-enable migrations (and
- * `exportSchema`) before the first release that has users with history worth keeping — see the tracking
- * issue in the repo.
+ * dropped and recreated instead of carried forward. The schema of the current version is still exported
+ * (`ui/schemas`), because the next migration has to start from a real baseline — but only the latest
+ * version is kept; the older ones describe tables nobody has any more.
+ *
+ * Re-enable real migrations before the first release that has users with history worth keeping — see
+ * issue #298.
  */
 @Database(
     entities = [ChatMessageEntity::class],
     version = 6,
-    exportSchema = false,
+    exportSchema = true,
 )
 abstract class HermesDatabase : RoomDatabase() {
     abstract fun chatMessageDao(): ChatMessageDao
