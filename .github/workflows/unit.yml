@@ -109,6 +109,12 @@ jobs:
           python3 scripts/check_swallowed_exceptions.py
           cd scripts && python3 -m unittest test_check_swallowed_exceptions
 
+      # A seed that dies in `profiles` never writes `sessions`, and the only symptom is an
+      # empty session rail in the app. The resilience and profile-presence rules are pinned here.
+      - name: Check the fixture seed
+        run: |
+          cd deploy/test && python3 -m unittest test_seed
+
       # A client path the measured inventory does not know fails here: every route the app calls
       # must have been classified (query / body / none) against the gateway's own routers.
       - name: Check route scope classification

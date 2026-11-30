@@ -148,13 +148,24 @@ def seed_webhooks() -> int:
 
 
 def seed_profiles() -> int:
-    profiles = [{"name": "default"}, {"name": "seed-bot"}]
-    for profile in profiles:
-        # A duplicate is fine: the point is that the profile exists afterwards.
-        status, _ = call("POST", "api/profiles", profile)
-        if status >= 300 and status != 409:
-            raise SystemExit(f"POST api/profiles {profile['name']} -> {status}")
-    return len(profiles)
+    """Make sure the fixture profiles exist.
+
+    The gateway answers 400, not 409, for both cases a fixture hits: `default` is the built-in
+    profile and cannot be created, and a name that already exists is refused with an explanation.
+    Both mean the profile is there, which is all a fixture needs, so the presence check decides.
+    """
+    status, body = call("GET", "api/profiles")
+    if status != 200 or not isinstance(body, dict):
+        raise SystemExit(f"GET api/profiles -> {status}")
+    present = {row.get("name") for row in body.get("profiles", [])}
+    wanted = ["default", "seed-bot"]
+    for name in wanted:
+        if name in present:
+            continue
+        status, detail = call("POST", "api/profiles", {"name": name})
+        if status >= 300 and "already exists" not in json.dumps(detail):
+            raise SystemExit(f"POST api/profiles {name} -> {status}: {detail}")
+    return len(wanted)
 
 
 def seed_sessions() -> int:
@@ -220,12 +231,27 @@ def main() -> None:
         login()
     wanted = sys.argv[1:] or list(SEEDS)
     counts: dict[str, int] = {}
+    failures: dict[str, str] = {}
     for name in wanted:
         if name not in SEEDS:
             raise SystemExit(f"unknown domain {name}; known: {', '.join(SEEDS)}")
-        counts[name] = SEEDS[name]()
-        print(f"seeded {name}: {counts[name]}", flush=True)
+        # One broken domain must not hide the ones after it: a seed that dies in `profiles`
+        # left the sessions unwritten, and the rail simply looked empty. Report, carry on,
+        # and fail the run at the end.
+        try:
+            counts[name] = SEEDS[name]()
+        except SystemExit as exc:
+            failures[name] = str(exc)
+            print(f"FAILED {name}: {exc}", flush=True)
+        except Exception as exc:  # noqa: BLE001 — the point is to survive any domain's failure
+            failures[name] = f"{type(exc).__name__}: {exc}"
+            print(f"FAILED {name}: {failures[name]}", flush=True)
+        else:
+            print(f"seeded {name}: {counts[name]}", flush=True)
     print("counts: " + json.dumps(counts), flush=True)
+    if failures:
+        print("failed: " + json.dumps(failures), flush=True)
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

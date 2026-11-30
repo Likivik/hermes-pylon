@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""The seed must survive one broken domain.
+
+A seed that died in `profiles` never reached `sessions`, and the only symptom was an empty session
+rail in the app: no error on screen, no clue in the log unless you read the last line. These tests
+pin the two behaviours that prevent it — a failed domain is reported and skipped, and the domains
+after it still run.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import importlib
+import io
+import json
+import os
+import unittest
+from unittest import mock
+
+os.environ.setdefault("PYLON_TEST_TOKEN", "test-token")
+seed = importlib.import_module("seed")
+
+
+def run_main(domains: list[str], extra: dict | None = None) -> tuple[str, int]:
+    """Run main() over the given domains and return (stdout, exit code)."""
+    out = io.StringIO()
+    code = 0
+    with mock.patch.object(seed, "SEEDS", {**seed_map(), **(extra or {})}), \
+            mock.patch.object(seed.sys, "argv", ["seed.py", *domains]), \
+            contextlib.redirect_stdout(out):
+        try:
+            seed.main()
+        except SystemExit as exc:
+            code = exc.code if isinstance(exc.code, int) else 1
+    return out.getvalue(), code
+
+
+def seed_map():
+    calls: list[str] = []
+
+    def ok(name: str):
+        def run():
+            calls.append(name)
+            return 1
+        return run
+
+    def boom(name: str):
+        def run():
+            calls.append(name)
+            raise SystemExit(f"{name} is broken")
+        return run
+
+    return {
+        "first": ok("first"),
+        "broken": boom("broken"),
+        "last": ok("last"),
+    }
+
+
+class SeedResilienceTest(unittest.TestCase):
+    def test_a_broken_domain_does_not_stop_the_ones_after_it(self) -> None:
+        out, code = run_main(["first", "broken", "last"])
+        self.assertIn("seeded first: 1", out)
+        self.assertIn("FAILED broken: broken is broken", out)
+        self.assertIn("seeded last: 1", out)
+        self.assertEqual(code, 1, "a run with a failed domain must still exit non-zero")
+
+    def test_a_clean_run_exits_zero_and_reports_counts(self) -> None:
+        out, code = run_main(["first", "last"])
+        self.assertEqual(code, 0)
+        self.assertIn('"first": 1', out)
+        self.assertNotIn("FAILED", out)
+
+    def test_an_unexpected_exception_is_reported_not_raised(self) -> None:
+        def explode() -> int:
+            raise ValueError("socket closed")
+
+        out, code = run_main(["oops"], extra={"oops": explode})
+        self.assertIn("FAILED oops: ValueError: socket closed", out)
+        self.assertEqual(code, 1)
+
+
+class SeedProfilesTest(unittest.TestCase):
+    """The gateway answers 400 for "built-in" and "already exists"; both mean the profile is there."""
+
+    def test_absent_profile_is_created(self) -> None:
+        seen: list[tuple[str, str]] = []
+
+        def call(method: str, path: str, body=None):
+            seen.append((method, path))
+            if method == "GET":
+                return 200, {"profiles": [{"name": "default"}]}
+            return 200, {"ok": True}
+
+        with mock.patch.object(seed, "call", call):
+            self.assertEqual(seed.seed_profiles(), 2)
+        self.assertIn(("POST", "api/profiles"), seen)
+
+    def test_existing_profiles_are_not_posted_again(self) -> None:
+        posted: list[str] = []
+
+        def call(method: str, path: str, body=None):
+            if method == "GET":
+                return 200, {"profiles": [{"name": "default"}, {"name": "seed-bot"}]}
+            posted.append(str(body))
+            return 200, {"ok": True}
+
+        with mock.patch.object(seed, "call", call):
+            self.assertEqual(seed.seed_profiles(), 2)
+        self.assertEqual(posted, [], "nothing to create when both profiles are present")
+
+    def test_a_400_that_is_not_about_existence_still_fails(self) -> None:
+        def call(method: str, path: str, body=None):
+            if method == "GET":
+                return 200, {"profiles": []}
+            return 400, {"detail": "invalid profile name"}
+
+        with mock.patch.object(seed, "call", call):
+            with self.assertRaises(SystemExit):
+                seed.seed_profiles()
+
+
+if __name__ == "__main__":
+    unittest.main()
