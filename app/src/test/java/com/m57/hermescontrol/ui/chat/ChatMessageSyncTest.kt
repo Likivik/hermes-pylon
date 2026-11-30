@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ChatMessageSyncTest {
+    private val session = "session-a"
+
     @Test
     fun sameNameTools_matchByCallIdWhenServerResultsArriveOutOfOrder() {
         val current =
@@ -28,10 +30,7 @@ class ChatMessageSyncTest {
             )
 
         val merged =
-            mergeSyncedMessages(
-                current = current,
-                incoming = incoming,
-            )
+            merge(current = current, incoming = incoming)
 
         assertEquals(listOf("call-a", "call-b"), merged.map { it.toolCallId })
         assertEquals(listOf(ToolStatus.COMPLETED, ToolStatus.COMPLETED), merged.map { it.toolStatus })
@@ -47,10 +46,7 @@ class ChatMessageSyncTest {
         val incoming = listOf(completedTool(id = "rest-session-10", origin = MessageOrigin.Rest(10), callId = null))
 
         val merged =
-            mergeSyncedMessages(
-                current = current,
-                incoming = incoming,
-            )
+            merge(current = current, incoming = incoming)
 
         assertEquals(listOf("local-a", "local-b", "rest-session-10"), merged.map { it.id })
     }
@@ -69,10 +65,7 @@ class ChatMessageSyncTest {
         val incoming = listOf(current.single().copy(displayKind = "model_switch"))
 
         val merged =
-            mergeSyncedMessages(
-                current = current,
-                incoming = incoming,
-            )
+            merge(current = current, incoming = incoming)
 
         assertEquals("model_switch", merged.single().displayKind)
     }
@@ -175,9 +168,11 @@ class ChatMessageSyncTest {
         current: List<ChatMessage>,
         incoming: List<ChatMessage>,
     ): List<ChatMessage> =
-        mergeSyncedMessages(
-            current = current,
+        TranscriptMerge.join(
+            sessionId = session,
+            held = current,
             incoming = incoming,
+            placement = MergePlacement.AppendNewer,
         )
 
     private fun userMessage(

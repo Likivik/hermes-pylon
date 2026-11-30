@@ -30,6 +30,7 @@ class TranscriptReducerTest {
         offset: Int = 0,
         pageSize: Int = 150,
     ) = TranscriptIntent.HistoryLoaded(
+        sessionId = "session-a",
         authoritative = authoritative,
         baselineIds = baselineIds,
         cachedIds = cachedIds,
@@ -228,6 +229,8 @@ class TranscriptReducerTest {
             TranscriptReducer.reduce(
                 before,
                 TranscriptIntent.OlderLoaded(
+                    sessionId = "session-a",
+                    overlap = 0,
                     older = listOf(message("old")),
                     useLatestPaging = true,
                     returned = 1,
@@ -247,6 +250,8 @@ class TranscriptReducerTest {
             TranscriptReducer.reduce(
                 before,
                 TranscriptIntent.OlderLoaded(
+                    sessionId = "session-a",
+                    overlap = 0,
                     older = listOf(message("old"), message("shared")),
                     useLatestPaging = true,
                     returned = 2,
@@ -264,6 +269,8 @@ class TranscriptReducerTest {
             TranscriptReducer.reduce(
                 TranscriptState(messages = listOf(message("new"))),
                 TranscriptIntent.OlderLoaded(
+                    sessionId = "session-a",
+                    overlap = 0,
                     older = listOf(message("old")),
                     useLatestPaging = true,
                     returned = 149,

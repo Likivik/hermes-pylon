@@ -19,6 +19,8 @@ internal sealed interface ChatHistoryUpdate {
     data object OlderStarted : ChatHistoryUpdate
 
     data class OlderLoaded(
+        /** Rows re-read at the seam, so the transcript can join them instead of showing them twice. */
+        val overlap: Int,
         val older: List<ChatMessage>,
         val useLatestPaging: Boolean,
         val returned: Int,
@@ -191,6 +193,7 @@ internal class ChatHistory(
                     write(
                         ChatHistoryUpdate.OlderLoaded(
                             older = stitched,
+                            overlap = overlap,
                             useLatestPaging = request.useLatestPaging,
                             returned = returned,
                             effectiveOffset = effectiveOffset,

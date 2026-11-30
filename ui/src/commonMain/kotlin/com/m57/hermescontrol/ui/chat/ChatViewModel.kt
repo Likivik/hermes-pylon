@@ -2478,7 +2478,9 @@ class ChatViewModel(
             latestPaging = latestPaging,
             loadedOffset = loadedMessageOffset,
             pageSize = MESSAGE_PAGE_SIZE,
-            seamOverlap = 0, // seam verification is not on the production path yet
+            // The join takes a seam window, but the pages are still fetched without overlap; raising
+            // this changes every page offset and is its own change.
+            seamOverlap = 0,
         )
     }
 

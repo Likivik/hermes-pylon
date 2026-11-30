@@ -34,6 +34,7 @@ sealed interface TranscriptIntent {
      * @param pageSize the page size used to decide whether an older page may exist
      */
     data class HistoryLoaded(
+        val sessionId: String,
         val authoritative: List<ChatMessage>,
         val baselineIds: Set<String>,
         val cachedIds: Set<String>,
@@ -73,6 +74,8 @@ sealed interface TranscriptIntent {
      * @param effectiveOffset the offset the server actually applied
      */
     data class OlderLoaded(
+        val sessionId: String,
+        val overlap: Int,
         val older: List<ChatMessage>,
         val useLatestPaging: Boolean,
         val returned: Int,
@@ -157,17 +160,20 @@ object TranscriptReducer {
             return state.copy(isLoading = false, isLoadingOlder = false, staleSince = null)
         }
 
-        val authoritativeIds = intent.authoritative.mapTo(mutableSetOf()) { it.id }
-        // Messages that arrived while this load was in flight (streaming, optimistic sends) are newer
-        // than the page and must not be dropped by it. Messages from the baseline or the cache are
-        // already represented by the authoritative page.
-        val newerMessages =
-            state.messages.filter { message ->
-                message.id !in intent.baselineIds &&
-                    message.id !in intent.cachedIds &&
-                    message.id !in authoritativeIds
-            }
-        val refreshed = intent.authoritative + newerMessages
+        // A row that arrived while this load was in flight (streaming, optimistic send) is newer than
+        // the page and must not be dropped by it. A row from the baseline or the cache is what the page
+        // exists to replace. Which rows are the same message is TranscriptMerge's question, not this
+        // file's — the only thing decided here is which unmatched rows are worth keeping.
+        val refreshed =
+            TranscriptMerge.join(
+                sessionId = intent.sessionId,
+                held = state.messages,
+                incoming = intent.authoritative,
+                placement = MergePlacement.Replace,
+                retainUnmatchedHeld = { message ->
+                    message.id !in intent.baselineIds && message.id !in intent.cachedIds
+                },
+            )
         val hasOlder =
             if (intent.useLatestPaging) {
                 intent.returned >= intent.pageSize && intent.authoritative.isNotEmpty()
@@ -189,8 +195,16 @@ object TranscriptReducer {
         state: TranscriptState,
         intent: TranscriptIntent.OlderLoaded,
     ): TranscriptState {
-        // Prepend, then dedupe by id: a page boundary can repeat a message that is already on screen.
-        val merged = (intent.older + state.messages).distinctBy { it.id }
+        // A page boundary repeats the rows it overlaps. The join drops those and keeps the page in
+        // front of what is held; it no longer relies on ids agreeing between two reads.
+        val merged =
+            TranscriptMerge.join(
+                sessionId = intent.sessionId,
+                held = state.messages,
+                incoming = intent.older,
+                placement = MergePlacement.PrependOlder,
+                overlap = intent.overlap,
+            )
         val hasOlder =
             if (intent.useLatestPaging) {
                 intent.returned >= intent.limit && intent.older.isNotEmpty()

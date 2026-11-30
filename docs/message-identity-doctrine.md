@@ -87,13 +87,21 @@ safe as logical identity. The rowid does not survive.
 |---|---|---|
 | Identity | `ChatMessage.id` | `message_uid`, else the content fingerprint |
 | Position | `ChatMessage.origin` | `Local \| Rest(serverIndex) \| Resume(rowId)` |
-| Duplicate detection | `collapseDuplicateRows` | `session_id \| role \| content \| timestamp` |
+| Same message across reads | `TranscriptMerge.join` | see below |
+| Duplicate detection inside one ingest | `collapseDuplicateRows` | `session_id \| role \| content \| timestamp` |
 
 `MessageOrigin.kt` holds the reasoning for splitting identity from position. `MessageRowKey.kt` holds the
-fingerprint and the dedup.
+fingerprint and the per-batch dedup.
+
+**One join, four call sites.** `TranscriptMerge` is the only place two reads are matched: a refresh, an
+older page, the incremental sync and the write-skip check all go through it. Its cascade is id → tool call
+id → scope and content (only where the request re-read the seam, or where an optimistic row meets its
+stored copy) → attachment enrichment → a legacy tool row with no call id. Content is never enough on its
+own outside those two windows: two identical messages are two messages.
 
 The fingerprint uses FNV-1a 64-bit, not sha256: identity, not a security boundary — the same justification
 `@kvnloo` gives for truncating their hash to 16 hex.
+
 
 ## Open questions (unverified)
 

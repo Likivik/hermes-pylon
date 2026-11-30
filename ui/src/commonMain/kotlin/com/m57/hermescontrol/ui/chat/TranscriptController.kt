@@ -53,6 +53,8 @@ internal class TranscriptController(
                             TranscriptReducer.reduce(
                                 current.transcript,
                                 TranscriptIntent.OlderLoaded(
+                                    sessionId = current.currentSessionId.orEmpty(),
+                                    overlap = update.overlap,
                                     older = update.older,
                                     useLatestPaging = update.useLatestPaging,
                                     returned = update.returned,
@@ -82,6 +84,7 @@ internal class TranscriptController(
                             TranscriptReducer.reduce(
                                 state.transcript,
                                 TranscriptIntent.HistoryLoaded(
+                                    sessionId = state.currentSessionId.orEmpty(),
                                     authoritative = update.messages,
                                     baselineIds = update.baselineIds,
                                     cachedIds = cachedIds,
@@ -113,9 +116,11 @@ internal class TranscriptController(
             is ChatHistoryUpdate.SyncMerged ->
                 updateState { current ->
                     val merged =
-                        mergeSyncedMessages(
-                            current = current.messages,
+                        TranscriptMerge.join(
+                            sessionId = current.currentSessionId.orEmpty(),
+                            held = current.messages,
                             incoming = update.incoming,
+                            placement = MergePlacement.AppendNewer,
                         )
                     if (sameTranscript(current.messages, merged)) {
                         current
