@@ -69,7 +69,7 @@ class DevServerTest(unittest.TestCase):
     def setUpClass(cls):
         cls.dist = tempfile.mkdtemp(prefix="pylon-dist-")
         with open(os.path.join(cls.dist, "index.html"), "w") as fh:
-            fh.write("<html><title>Pylon</title></html>")
+            fh.write("<html><title>Pylon</title><!--pylon-dev-server--></html>")
         with open(os.path.join(cls.dist, "login.html"), "w") as fh:
             fh.write("<html><title>Sign in</title></html>")
         with open(os.path.join(cls.dist, "ui.js"), "w") as fh:
@@ -133,6 +133,22 @@ class DevServerTest(unittest.TestCase):
             status, _h, body = self.fetch(path)
             self.assertEqual(200, status, path)
             self.assertNotIn(GATEWAY_MARKER.encode(), body, path)
+
+    def test_the_shell_carries_the_dev_server_marker(self):
+        """A copy served by anything else must be able to say so.
+
+        The token is the only way the document can know it went through this server: without the
+        marker, the in-page guard stops the app with an explanation instead of letting it sit in
+        "Reconnecting…" while a bare static server answers /api with HTML.
+        """
+        for path in ("/", "/index.html"):
+            status, _h, body = self.fetch(path)
+            self.assertEqual(200, status, path)
+            self.assertIn(b"window.__PYLON_DEV_SERVER__ = 1", body, path)
+            self.assertNotIn(b"<!--pylon-dev-server-->", body, path)
+        # The file on disk keeps the token: what a naive server would hand out is the unmarked copy.
+        with open(os.path.join(self.dist, "index.html"), "rb") as fh:
+            self.assertIn(b"<!--pylon-dev-server-->", fh.read())
 
     def test_wasm_keeps_its_mime_type(self):
         """Mobile browsers reject WebAssembly.instantiateStreaming on a wrong MIME type."""

@@ -24,6 +24,7 @@ an SSH tunnel, a LAN bind — is the caller's business, never this file's.
 from __future__ import annotations
 
 import http.server
+import io
 import json
 import os
 import re
@@ -49,6 +50,12 @@ _LOG_LOCK = threading.Lock()
 # The bare `/dashboard` prefix is NOT used by the app and is not listed: it only ever answered
 # `302 -> /login?next=...`, which put the gateway's own sign-in page on this origin.
 PROXY_PREFIXES = ("/api", "/auth", "/ws", "/webhook")
+
+# The shell names its own requirement. This server turns the token into a marker script; any other
+# server leaves it in place, and the guard beside it stops the app with an explanation instead of
+# letting it sit in "Reconnecting…". The bundle on disk keeps the token; only the served copy is marked.
+GUARD_TOKEN = "<!--pylon-dev-server-->"
+GUARD_MARKER = "<script>window.__PYLON_DEV_SERVER__ = 1;</script>"
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -159,6 +166,27 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self._proxy()
         else:
             super().do_GET()
+
+    def send_head(self):  # noqa: ANN201 - stdlib signature
+        """Serve the shell with the dev-server marker substituted in.
+
+        The app cannot tell whether the thing in front of it proxies `/api`; the document can. The
+        token sits next to a guard script in `index.html`, so a copy served by anything else stops the
+        app with an explanation instead of silently failing to connect.
+        """
+        target = self.translate_path(self.path)
+        candidate = os.path.join(target, "index.html") if os.path.isdir(target) else target
+        if os.path.basename(candidate) == "index.html" and os.path.isfile(candidate):
+            with open(candidate, "rb") as fh:
+                body = fh.read()
+            if GUARD_TOKEN.encode() in body:
+                body = body.replace(GUARD_TOKEN.encode(), GUARD_MARKER.encode(), 1)
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                return io.BytesIO(body)
+        return super().send_head()
 
     def do_POST(self) -> None:
         self._proxy()

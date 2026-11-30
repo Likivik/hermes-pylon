@@ -6,10 +6,16 @@ websocket to the Hermes gateway.
 There is deliberately no second implementation of this job. If you need the app to behave like a
 real deployment, run this.
 
+Serving the same directory with anything else is a mistake this server refuses to let pass
+silently. `index.html` carries a `<!--pylon-dev-server-->` token; this server swaps it for a marker
+script at request time. A copy served by a bare `http.server` keeps the token, so the guard beside
+it replaces the page with "not served by tools/dev-server/serve.py" instead of letting the app sit
+in "Reconnecting…". The file on disk is never rewritten.
+
 ## Run
 
 ```sh
-DIST_ROOT=ui/build/kotlin-webpack/wasmJs/developmentExecutable \
+DIST_ROOT=ui/build/dist/wasmJs/developmentExecutable \
 PYLON_PROXY_TARGET=http://127.0.0.1:9119 \
 PORT=8080 \
 python3 tools/dev-server/serve.py
@@ -22,7 +28,7 @@ Every setting is an environment variable. There are no command-line flags.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `DIST_ROOT` | `/srv` | Directory holding `index.html` and the wasm bundle |
-| `PYLON_PROXY_TARGET` | `http://127.0.0.1:9119` | Upstream origin for `/api`, `/auth`, `/ws`, `/webhook`, `/dashboard` |
+| `PYLON_PROXY_TARGET` | `http://127.0.0.1:9119` | Upstream origin for `/api`, `/auth`, `/ws`, `/webhook` |
 | `PORT` | `8080` | Listen port |
 | `BIND` | `127.0.0.1` | Listen address |
 | `PROXY_LOG` | *(unset)* | Path for one JSON line per request |

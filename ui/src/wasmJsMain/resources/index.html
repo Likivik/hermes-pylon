@@ -1,6 +1,44 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <!-- tools/dev-server/serve.py replaces the token below with a marker script. Without the marker,
+         the guard proves the point instead of assuming it: it asks /api/status and speaks up only when
+         the answer is HTML — the signature of a plain static server answering an API route. A real
+         deployment behind a reverse proxy keeps working, because its /api answers JSON. -->
+    <!--pylon-dev-server-->
+    <script>
+      (function () {
+        if (window.__PYLON_DEV_SERVER__) return;
+        function explain() {
+          var note = document.createElement("pre");
+          note.style.cssText =
+            "margin:0;padding:24px;min-height:100vh;box-sizing:border-box;white-space:pre-wrap;" +
+            "font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:#ffb4b4;background:#141418";
+          note.textContent =
+            "This page was served by a plain static server, not tools/dev-server/serve.py.\n\n" +
+            "/api/status answered with HTML, so /api, /auth, /ws and /webhook reach nothing and the\n" +
+            "app would sit in \"Reconnecting…\" with no clue why.\n\n" +
+            "Start it with:\n" +
+            "  DIST_ROOT=ui/build/dist/wasmJs/developmentExecutable python3 tools/dev-server/serve.py\n";
+          document.body.replaceChildren(note);
+        }
+        document.addEventListener("DOMContentLoaded", function () {
+          fetch("/api/status", { headers: { Accept: "application/json" } })
+            .then(function (response) {
+              return response.text().then(function (text) {
+                return [response, text];
+              });
+            })
+            .then(function (pair) {
+              var type = (pair[0].headers.get("Content-Type") || "").toLowerCase();
+              if (type.indexOf("html") !== -1) explain();
+            })
+            .catch(function () {
+              // Upstream unreachable is the app's story to tell, not this guard's.
+            });
+        });
+      }());
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Pylon</title>
