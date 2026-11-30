@@ -4,15 +4,21 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import java.io.File
 
+/**
+ * The local chat store.
+ *
+ * Pre-stable, single-user: there are no migrations on purpose. A database written by an older build is
+ * dropped and recreated instead of carried forward, and no schema is exported. Re-enable migrations (and
+ * `exportSchema`) before the first release that has users with history worth keeping — see the tracking
+ * issue in the repo.
+ */
 @Database(
     entities = [ChatMessageEntity::class],
     version = 6,
-    exportSchema = true,
+    exportSchema = false,
 )
 abstract class HermesDatabase : RoomDatabase() {
     abstract fun chatMessageDao(): ChatMessageDao
@@ -20,81 +26,6 @@ abstract class HermesDatabase : RoomDatabase() {
     companion object {
         @Volatile
         private var instance: HermesDatabase? = null
-
-        val MIGRATION_2_3 =
-            object : Migration(2, 3) {
-                override fun migrate(db: SupportSQLiteDatabase) {
-                    db.execSQL(
-                        "CREATE INDEX IF NOT EXISTS `index_chat_messages_session_id_timestamp` " +
-                            "ON `chat_messages` (`session_id`, `timestamp`)",
-                    )
-                }
-            }
-
-        val MIGRATION_3_4 =
-            object : Migration(3, 4) {
-                override fun migrate(db: SupportSQLiteDatabase) {
-                    db.execSQL(
-                        "ALTER TABLE `chat_messages` ADD COLUMN `reasoning_text` TEXT NOT NULL DEFAULT ''",
-                    )
-                }
-            }
-
-        // A database created directly at schema 4 has no SQL default on
-        // reasoning_text. Rebuild the table so Room sees the canonical schema
-        // after adding attachments_json; a plain ALTER leaves schema 5 invalid.
-        val MIGRATION_4_5 =
-            object : Migration(4, 5) {
-                override fun migrate(db: SupportSQLiteDatabase) {
-                    db.execSQL(
-                        """
-                        CREATE TABLE `_new_chat_messages` (
-                            `id` TEXT NOT NULL,
-                            `session_id` TEXT NOT NULL,
-                            `role` TEXT NOT NULL,
-                            `content` TEXT NOT NULL,
-                            `reasoning_text` TEXT NOT NULL DEFAULT '',
-                            `timestamp` INTEGER NOT NULL,
-                            `tool_name` TEXT,
-                            `tool_status` TEXT,
-                            `is_streaming` INTEGER NOT NULL,
-                            `attachments_json` TEXT NOT NULL DEFAULT '[]',
-                            PRIMARY KEY(`id`)
-                        )
-                        """.trimIndent(),
-                    )
-                    db.execSQL(
-                        """
-                        INSERT INTO `_new_chat_messages` (
-                            `id`, `session_id`, `role`, `content`,
-                            `reasoning_text`, `timestamp`, `tool_name`,
-                            `tool_status`, `is_streaming`, `attachments_json`
-                        )
-                        SELECT
-                            `id`, `session_id`, `role`, `content`,
-                            `reasoning_text`, `timestamp`, `tool_name`,
-                            `tool_status`, `is_streaming`, '[]'
-                        FROM `chat_messages`
-                        """.trimIndent(),
-                    )
-                    db.execSQL("DROP TABLE `chat_messages`")
-                    db.execSQL(
-                        "ALTER TABLE `_new_chat_messages` RENAME TO `chat_messages`",
-                    )
-                    db.execSQL(
-                        "CREATE INDEX IF NOT EXISTS `index_chat_messages_session_id_timestamp` " +
-                            "ON `chat_messages` (`session_id`, `timestamp`)",
-                    )
-                }
-            }
-
-        val MIGRATION_5_6 =
-            object : Migration(5, 6) {
-                override fun migrate(db: SupportSQLiteDatabase) {
-                    db.execSQL("ALTER TABLE `chat_messages` ADD COLUMN `tool_call_id` TEXT")
-                    db.execSQL("ALTER TABLE `chat_messages` ADD COLUMN `display_kind` TEXT")
-                }
-            }
 
         fun get(context: Context): HermesDatabase =
             instance ?: synchronized(this) {
@@ -116,8 +47,7 @@ abstract class HermesDatabase : RoomDatabase() {
                         HermesDatabase::class.java,
                         "hermes_control.db",
                     ).openHelperFactory(factory)
-                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
-                    .fallbackToDestructiveMigration(false)
+                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { instance = it }
             }

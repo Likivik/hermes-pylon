@@ -15,14 +15,6 @@ plugins {
 }
 
 android {
-    // The migration tests need Room's exported schema JSON on the device. The database lives in the
-    // `ui` module (schemas under `ui/schemas/`), while the instrumented tests live here, so that folder
-    // is added to this module's androidTest assets. Without it every MigrationTestHelper call fails
-    // with "Cannot find the schema file in the assets folder".
-    sourceSets {
-        getByName("androidTest").assets.srcDir("$rootDir/ui/schemas")
-    }
-
     namespace = "com.m57.hermescontrol.app"
     experimentalProperties["android.experimental.enableScreenshotTest"] = true
 

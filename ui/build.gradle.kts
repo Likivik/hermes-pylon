@@ -11,8 +11,8 @@
 // Android-only collaborators that live in `androidMain`. See
 // `.hermes/plans/2026-10-15_135602-cmp-migration.md`.
 //
-// This module owns the Compose UI tree, the Room database (schemas under
-// `ui/schemas/`), the OkHttp/WS network collaborators, encryption helpers,
+// This module owns the Compose UI tree, the Room database, the OkHttp/WS
+// network collaborators, encryption helpers,
 // theme/data/util packages, and navigation. `:app` shrinks to a thin Android
 // entry point (HermesControlApp + MainActivity + notification/).
 //
@@ -122,6 +122,9 @@ val generateBuildConfig =
         }
     }
 
+// The Room plugin refuses to configure a KSP target without a schema directory, even with
+// `exportSchema = false`, so the folder stays declared and stays empty: nothing is exported while
+// the database is pre-stable and has no migrations. See issue #298.
 room {
     schemaDirectory("$projectDir/schemas")
 }
