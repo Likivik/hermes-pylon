@@ -3,7 +3,8 @@
   "private": true,
   "description": "Optional Playwright check for the Files transport. Not wired into required CI.",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:guard": "playwright test guard.spec.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0"

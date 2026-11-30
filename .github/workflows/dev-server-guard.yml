@@ -1,0 +1,52 @@
+# The dev server's guard, in a real browser.
+#
+# Worth its minute: serving the bundle with a bare static server makes the app look broken — the
+# client sits in "Reconnecting…" because /api answers with index.html. Twice that cost a debugging
+# session. The guard in index.html now takes the page over when that happens, and this proves both
+# halves: a plain static server is refused, and tools/dev-server/serve.py is not.
+name: Dev server guard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/dev-server/**"
+      - "ui/src/wasmJsMain/resources/index.html"
+      - "deploy/test/browser/**"
+      - ".github/workflows/dev-server-guard.yml"
+  pull_request:
+    paths:
+      - "tools/dev-server/**"
+      - "ui/src/wasmJsMain/resources/index.html"
+      - "deploy/test/browser/**"
+  workflow_dispatch:
+
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # The spec drives the real serve.py with the system python3; the runner ships one.
+      - name: Python version
+        run: python3 --version
+
+      - name: Install Playwright
+        working-directory: deploy/test/browser
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+
+      - name: Run the guard check
+        working-directory: deploy/test/browser
+        run: npm run test:guard
+
+      - name: Server logs on failure
+        if: failure()
+        run: |
+          ls -la /tmp/pylon-guard-* 2>/dev/null || true
