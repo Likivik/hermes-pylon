@@ -10,10 +10,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
+
+      # Same cache as the rest of the repo. Without it every run downloads Kotlin and the plugins
+      # afresh, and this workflow died twice on a repository that would not answer.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          validate-wrappers: true
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTED_KEY }}
 
       # The production bundle optimizes with binaryen, which the runner cannot fetch;
       # the boot test only needs the app to load.
