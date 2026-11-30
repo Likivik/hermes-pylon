@@ -20,6 +20,18 @@ enum class MergePlacement {
 }
 
 /**
+ * What a join produced: the transcript, and the incoming rows it had never seen.
+ *
+ * [added] is what a caller persists or paging counts; [messages] is what the reader sees. They differ by
+ * the seam the request deliberately re-read — those rows are on screen already, so they are part of the
+ * transcript but not new.
+ */
+class MergeResult(
+    val messages: List<ChatMessage>,
+    val added: List<ChatMessage>,
+)
+
+/**
  * The one place two reads of the same transcript are joined.
  *
  * ## The cascade
@@ -49,6 +61,7 @@ enum class MergePlacement {
  * It does not collapse the store's byte-identical repeats. That is [collapseDuplicateRows], asked inside
  * one ingest batch about a different question, and it stays where it is.
  */
+
 object TranscriptMerge {
     /**
      * Joins [incoming] into [held].
@@ -65,9 +78,19 @@ object TranscriptMerge {
         placement: MergePlacement,
         overlap: Int = 0,
         retainUnmatchedHeld: (ChatMessage) -> Boolean = { true },
-    ): List<ChatMessage> {
-        if (incoming.isEmpty()) return held.filter(retainUnmatchedHeld)
-        if (held.isEmpty()) return incoming
+    ): List<ChatMessage> = joinReporting(sessionId, held, incoming, placement, overlap, retainUnmatchedHeld).messages
+
+    /** Same join, reporting which incoming rows were new. */
+    fun joinReporting(
+        sessionId: String,
+        held: List<ChatMessage>,
+        incoming: List<ChatMessage>,
+        placement: MergePlacement,
+        overlap: Int = 0,
+        retainUnmatchedHeld: (ChatMessage) -> Boolean = { true },
+    ): MergeResult {
+        if (incoming.isEmpty()) return MergeResult(held.filter(retainUnmatchedHeld), emptyList())
+        if (held.isEmpty()) return MergeResult(incoming, incoming)
 
         // Rows the request deliberately re-read at the seam. Only those may join a stored row by content:
         // anywhere else, two identical messages are two messages.
@@ -81,11 +104,13 @@ object TranscriptMerge {
         val joined = held.mapIndexed { index, row -> matcher.matchFor(index, row) ?: row }
         val survivors = held.filterIndexed { index, row -> !matcher.isMatched(index) && retainUnmatchedHeld(row) }
         val fresh = incoming.filterNot(matcher::isConsumed)
-        return when (placement) {
-            MergePlacement.Replace -> incoming + survivors
-            MergePlacement.PrependOlder -> fresh + joined
-            MergePlacement.AppendNewer -> joined + fresh
-        }
+        val messages =
+            when (placement) {
+                MergePlacement.Replace -> incoming + survivors
+                MergePlacement.PrependOlder -> fresh + joined
+                MergePlacement.AppendNewer -> joined + fresh
+            }
+        return MergeResult(messages, fresh)
     }
 
     /** The cascade, plus the bookkeeping that makes "unique on both sides" answerable. */

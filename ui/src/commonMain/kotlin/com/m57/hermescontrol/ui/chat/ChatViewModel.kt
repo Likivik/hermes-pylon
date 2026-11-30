@@ -2478,10 +2478,9 @@ class ChatViewModel(
             latestPaging = latestPaging,
             loadedOffset = loadedMessageOffset,
             pageSize = MESSAGE_PAGE_SIZE,
-            // The join takes a seam window, but the pages are still fetched without overlap: raising this
-            // makes every older page go through the seam check, whose retry loop hangs the paging tests.
-            // Removing that check is the next change; see the note on OlderPageStitch.
-            seamOverlap = 0,
+            // An older page re-reads a few rows we already hold; the join drops them, so a shifted boundary
+            // cannot show a row twice.
+            seamOverlap = OLDER_PAGE_OVERLAP,
         )
     }
 

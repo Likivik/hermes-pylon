@@ -99,6 +99,12 @@ id → scope and content (only where the request re-read the seam, or where an o
 stored copy) → attachment enrichment → a legacy tool row with no call id. Content is never enough on its
 own outside those two windows: two identical messages are two messages.
 
+**The page boundary is joined, not verified.** An older page asks for its rows plus the last three it
+already holds; the join drops those repeats before anything is stored. A page that shares no row with the
+transcript is spliced anyway and logged once — a duplicate self-corrects on the next refresh, while a
+refused page leaves paging dead.
+
+
 The fingerprint uses FNV-1a 64-bit, not sha256: identity, not a security boundary — the same justification
 `@kvnloo` gives for truncating their hash to 16 hex.
 

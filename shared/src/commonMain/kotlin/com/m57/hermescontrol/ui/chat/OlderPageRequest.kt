@@ -7,12 +7,6 @@ package com.m57.hermescontrol.ui.chat
 const val OLDER_PAGE_OVERLAP: Int = 3
 
 /**
- * The widest seam view a re-anchor will ask for. A page that still does not join at this width is reported
- * broken rather than retried forever.
- */
-const val OLDER_PAGE_OVERLAP_MAX: Int = 24
-
-/**
  * Which page "load older" should ask for, as data.
  *
  * The rules were four conditionals inside `loadOlderMessages`, mixed in with fence capture, owner

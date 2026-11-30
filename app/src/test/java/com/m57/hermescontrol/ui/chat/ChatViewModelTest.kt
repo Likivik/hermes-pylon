@@ -617,7 +617,7 @@ class ChatViewModelTest {
             coEvery { mockApi.getSessionMessages(sessionId, any(), any(), true, "latest") } coAnswers {
                 val offset = arg<Int>(2)
                 val response =
-                    if (offset == 150) {
+                    if (offset == 147) { // the older fetch starts at the seam, three rows back
                         withContext(NonCancellable) { staleOlder.await() }
                         page("stale older", offset)
                     } else {
@@ -2590,7 +2590,7 @@ class ChatViewModelTest {
         runTest {
             val viewModel = createPaginatedViewModel()
             var olderCalls = 0
-            coEvery { mockApi.getSessionMessages("paged", 150, 150, true, "latest") } answers {
+            coEvery { mockApi.getSessionMessages("paged", 153, 147, true, "latest") } answers {
                 olderCalls++
                 GatewayResponse.success(
                     com.m57.hermescontrol.data.model.SessionMessagesResponse(messages = emptyList()),
@@ -2618,7 +2618,7 @@ class ChatViewModelTest {
                 )
             fakeRepo = rejectingRepo
             val viewModel = createPaginatedViewModel()
-            coEvery { mockApi.getSessionMessages("paged", 150, 150, true, "latest") } returns
+            coEvery { mockApi.getSessionMessages("paged", 153, 147, true, "latest") } returns
                 GatewayResponse.success(
                     com.m57.hermescontrol.data.model.SessionMessagesResponse(
                         messages =
@@ -2645,7 +2645,7 @@ class ChatViewModelTest {
     fun testLoadOlderMessages_successAndFailureReleaseLoadingOwner() =
         runTest {
             val viewModel = createPaginatedViewModel()
-            coEvery { mockApi.getSessionMessages("paged", 150, 150, true, "latest") } returns
+            coEvery { mockApi.getSessionMessages("paged", 153, 147, true, "latest") } returns
                 GatewayResponse.success(
                     com.m57.hermescontrol.data.model.SessionMessagesResponse(
                         messages =
@@ -2671,7 +2671,7 @@ class ChatViewModelTest {
             assertFalse(viewModel.uiState.value.isLoadingOlder)
             assertTrue(viewModel.uiState.value.messages.any { it.content == "older" })
 
-            coEvery { mockApi.getSessionMessages("paged", 150, 300, true, "latest") } throws
+            coEvery { mockApi.getSessionMessages("paged", 153, 297, true, "latest") } throws
                 java.io.IOException("network failed")
             viewModel.loadOlderMessages()
             advanceUntilIdle()
@@ -2687,7 +2687,7 @@ class ChatViewModelTest {
             val freshFetchStarted = CompletableDeferred<Unit>()
             val releaseFreshFetch = CompletableDeferred<Unit>()
             var olderCalls = 0
-            coEvery { mockApi.getSessionMessages("paged", 150, any(), true, "latest") } coAnswers {
+            coEvery { mockApi.getSessionMessages("paged", 153, any(), true, "latest") } coAnswers {
                 val call = ++olderCalls
                 if (call == 1) {
                     olderFetchStarted.complete(Unit)
@@ -2774,7 +2774,7 @@ class ChatViewModelTest {
                     },
                 )
             val viewModel = createPaginatedViewModel()
-            coEvery { mockApi.getSessionMessages("paged", 150, 150, true, "latest") } returns
+            coEvery { mockApi.getSessionMessages("paged", 153, 147, true, "latest") } returns
                 GatewayResponse.success(
                     com.m57.hermescontrol.data.model.SessionMessagesResponse(
                         messages =
@@ -3177,7 +3177,7 @@ class ChatViewModelTest {
                 )
             var olderPageRequested = false
             coEvery {
-                api.getSessionMessages("session-root", 150, 150, true, "latest")
+                api.getSessionMessages("session-root", 153, 147, true, "latest")
             } answers {
                 olderPageRequested = true
                 GatewayResponse.success(
@@ -3315,7 +3315,7 @@ class ChatViewModelTest {
             assertEquals("newest", viewModel.uiState.value.messages.last().content)
             assertFalse(viewModel.uiState.value.messages.any { it.content == "stale" })
             assertFalse(fakeRepo.loadMessages(sessionId).any { it.content == "stale" })
-            assertTrue(requests.contains(150 to "latest"))
+            assertTrue(requests.contains(147 to "latest"))
             assertFalse(viewModel.uiState.value.isLoading)
             assertNull(viewModel.uiState.value.errorMessage)
         }
@@ -3767,7 +3767,7 @@ class ChatViewModelTest {
             assertEquals(
                 listOf(
                     PageRequest(150, 0, true, "latest"),
-                    PageRequest(150, 150, true, "latest"),
+                    PageRequest(153, 147, true, "latest"),
                 ),
                 pageRequests,
             )
