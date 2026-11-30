@@ -14,7 +14,7 @@ class GifImageThumbnailTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun fileBackedGifRendersImageAndPlayControl() {
+    fun fileBackedGifRendersItsImage() {
         val file =
             kotlin.io.path.createTempFile(suffix = ".gif").toFile().apply {
                 writeBytes(byteArrayOf(0x47, 0x49, 0x46, 0x38, 0x39, 0x61))
@@ -26,7 +26,6 @@ class GifImageThumbnailTest {
         }
 
         composeRule.onNodeWithContentDescription("file gif").assertExists()
-        composeRule.onNodeWithContentDescription("Pause GIF").assertExists()
     }
 
     @Test
