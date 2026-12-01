@@ -54,7 +54,10 @@ def build(pod: fixtures.Pod, list_ids, remember) -> dict:
         )
 
     failures: list[str] = []
-    guard_target = sessions[0]["id"]
+    # The guards resume a session for real, and a resumed session gets compacted: the store keeps
+    # the rows but marks them inactive, and the app then shows a short history. So the guard runs on
+    # the shortest session, never on the long ones the paging audit needs.
+    guard_target = min(sessions, key=lambda s: s["turns"])["id"]
     for script, prompt in GUARDS:
         pod.provider(script)
         turn = pod.exec(
