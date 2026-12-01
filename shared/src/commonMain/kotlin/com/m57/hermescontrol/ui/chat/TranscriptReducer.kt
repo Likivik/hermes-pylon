@@ -194,12 +194,16 @@ object TranscriptReducer {
                 placement = MergePlacement.PrependOlder,
                 overlap = intent.overlap,
             )
+        // A page that adds nothing is the top of the history, however full the gateway says the window
+        // was. Without this the flag stays armed and every scroll to the top re-requests the same window.
+        val added = merged.size > state.messages.size
         val hasOlder =
-            if (intent.useLatestPaging) {
-                intent.returned >= intent.limit && intent.older.isNotEmpty()
-            } else {
-                intent.effectiveOffset > 0 && intent.older.isNotEmpty()
-            }
+            added &&
+                if (intent.useLatestPaging) {
+                    intent.returned >= intent.limit
+                } else {
+                    intent.effectiveOffset > 0
+                }
         return state.copy(
             messages = merged,
             todos = hydrateTodosFromMessages(merged).ifEmpty { state.todos },

@@ -281,4 +281,26 @@ class TranscriptReducerTest {
 
         assertFalse(after.hasOlderMessages)
     }
+
+    @Test
+    fun aPageOfRowsAlreadyHeldEndsThePaging() {
+        // What the seam at the top returns: the overlap rows and nothing else. The window was full as
+        // far as the gateway is concerned, so only "did we gain a row" can tell that this is the end.
+        val after =
+            TranscriptReducer.reduce(
+                TranscriptState(messages = listOf(message("held-old"), message("new"))),
+                TranscriptIntent.OlderLoaded(
+                    sessionId = "session-a",
+                    overlap = 0,
+                    older = listOf(message("held-old")),
+                    useLatestPaging = true,
+                    returned = 150,
+                    effectiveOffset = 2144,
+                    limit = 150,
+                ),
+            )
+
+        assertFalse(after.hasOlderMessages)
+        assertEquals(listOf("held-old", "new"), after.messages.map { it.id })
+    }
 }

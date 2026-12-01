@@ -109,6 +109,16 @@ internal class ChatHistory(
     /** True while a sync is in flight; the guard for "do not start another". */
     val isSyncing: Boolean get() = activeSyncOwner != null
 
+    /**
+     * The session whose top has already been reached.
+     *
+     * A paging window past the end answers with the seam rows and nothing else, or with nothing at all. Without
+     * this latch every further scroll to the top asks for that window again: the offset it computes is the same
+     * one, and the answer — no new rows — is indistinguishable from "the page is not applied yet". One flag
+     * per session ends it, and a fresh page load clears it.
+     */
+    private var exhaustedSessionId: String? = null
+
     fun loadOlder(
         sessionId: String,
         hasOlderMessages: Boolean,
@@ -118,6 +128,7 @@ internal class ChatHistory(
         pageSize: Int,
         seamOverlap: Int = OLDER_PAGE_OVERLAP,
     ) {
+        if (exhaustedSessionId == sessionId) return
         val request =
             planOlderLoad(
                 hasOlderMessages = hasOlderMessages,
@@ -166,6 +177,9 @@ internal class ChatHistory(
                             overlap = request.overlap,
                         )
                     val older = merged.added
+                    // Nothing new means the seam is the top of the history. Latch it here, where the join
+                    // already knows, so no later scroll can ask for the same impossible window again.
+                    if (older.isEmpty()) exhaustedSessionId = sessionId
                     if (request.overlap > 0 && held.isNotEmpty() && fetched.isNotEmpty() &&
                         merged.messages.size == held.size + fetched.size
                     ) {
@@ -308,6 +322,8 @@ internal class ChatHistory(
     ) {
         retireSync()
         retireOlder()
+        // A reload starts from the newest page again, so the top is unknown once more.
+        exhaustedSessionId = null
         val owner = ++refreshCounter
         activeRefreshOwner = owner
         refreshJob?.cancel()
