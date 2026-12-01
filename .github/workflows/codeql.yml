@@ -36,7 +36,7 @@ jobs:
 
       - name: Set up JDK 21
         uses: >-
-          actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+          actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: '21'
@@ -50,7 +50,7 @@ jobs:
 
       - name: Initialize CodeQL
         uses: >-
-          github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
+          github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934
         with:
           languages: java-kotlin
           build-mode: manual
@@ -67,6 +67,6 @@ jobs:
 
       - name: Perform CodeQL analysis
         uses: >-
-          github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
+          github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934
         with:
           category: /language:java-kotlin
