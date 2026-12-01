@@ -19,7 +19,6 @@ class SyncRequestTest {
         streaming: Boolean = false,
         latest: Boolean = true,
         indexes: List<Int> = emptyList(),
-        loadedOffset: Int = 0,
         pageSize: Int = 150,
     ) = planSync(
         isSyncing = syncing,
@@ -29,7 +28,6 @@ class SyncRequestTest {
         isStreaming = streaming,
         latestPaging = latest,
         serverIndexes = indexes,
-        loadedOffset = loadedOffset,
         pageSize = pageSize,
     )
 
@@ -44,17 +42,19 @@ class SyncRequestTest {
 
     @Test
     fun absolutePagingContinuesAfterTheHighestServerIndex() {
-        val request = plan(latest = false, indexes = listOf(3, 7, 12), loadedOffset = 40)
+        val request = plan(latest = false, indexes = listOf(3, 7, 12))
 
-        assertEquals(13, request?.offset, "sync must continue after 12, not after the loaded offset")
+        assertEquals(13, request?.offset, "sync must continue after the highest server index")
         assertEquals(150, request?.limit)
+        assertEquals(false, request?.useLatestPaging)
     }
 
     @Test
-    fun absolutePagingWithNoServerRowsFallsBackToTheLoadedOffset() {
-        val request = plan(latest = false, indexes = emptyList(), loadedOffset = 300)
+    fun absolutePagingWithNoServerRowsSeedsFromTheNewestEnd() {
+        val request = plan(latest = false, indexes = emptyList())
 
-        assertEquals(300, request?.offset)
+        assertEquals(0, request?.offset, "an empty window must not open the session at the oldest page")
+        assertEquals(true, request?.useLatestPaging, "the seed is the newest page, like the refresh probe")
     }
 
     @Test

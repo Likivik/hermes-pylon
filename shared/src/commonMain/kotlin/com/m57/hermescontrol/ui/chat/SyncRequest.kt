@@ -10,8 +10,11 @@ package com.m57.hermescontrol.ui.chat
  *
  * The offset itself has two modes, same as older-load:
  *  - `latest`: sync always asks from the newest end, offset 0;
- *  - otherwise: sync continues after the highest server index already in the transcript, falling back
- *    to the loaded offset when the transcript holds no server rows yet.
+ *  - otherwise: sync continues after the highest server index already in the transcript.
+ *
+ * A transcript with no server rows yet has no far edge to continue from. Asking the loaded offset
+ * there opened a session at the *beginning* of its history and crawled forward one page per poll, so
+ * an empty window seeds from the newest end instead — the same request as the refresh probe.
  */
 data class SyncRequest(
     val offset: Int,
@@ -31,17 +34,18 @@ fun planSync(
     isStreaming: Boolean,
     latestPaging: Boolean,
     serverIndexes: List<Int>,
-    loadedOffset: Int,
     pageSize: Int,
 ): SyncRequest? {
     if (isSyncing || isLoading || isLoadingOlder || isAgentTyping || isStreaming) return null
 
+    val seedsNewest = latestPaging || serverIndexes.isEmpty()
+
     val offset =
-        if (latestPaging) {
+        if (seedsNewest) {
             0
         } else {
-            serverIndexes.maxOrNull()?.plus(1) ?: loadedOffset
+            checkNotNull(serverIndexes.maxOrNull()) + 1
         }
 
-    return SyncRequest(offset = offset, limit = pageSize, useLatestPaging = latestPaging)
+    return SyncRequest(offset = offset, limit = pageSize, useLatestPaging = seedsNewest)
 }

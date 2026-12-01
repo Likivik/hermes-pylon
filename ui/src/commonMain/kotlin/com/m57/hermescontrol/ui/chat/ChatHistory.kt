@@ -6,7 +6,13 @@ import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.util.HermesLog
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+
+/** How long a refresh waits for the screen's fence to appear before it gives up. */
+private const val FENCE_WAIT_STEPS = 50
+
+private const val FENCE_WAIT_STEP_MS = 100L
 
 /**
  * One change the history area wants made to the transcript.
@@ -237,7 +243,6 @@ internal class ChatHistory(
         isStreaming: Boolean,
         latestPaging: Boolean,
         serverIndexes: List<Int>,
-        loadedOffset: Int,
         pageSize: Int,
     ) {
         val request =
@@ -249,7 +254,6 @@ internal class ChatHistory(
                 isStreaming = isStreaming,
                 latestPaging = latestPaging,
                 serverIndexes = serverIndexes,
-                loadedOffset = loadedOffset,
                 pageSize = pageSize,
             ) ?: return
         val fence = captureFence(sessionId) ?: return
@@ -307,6 +311,21 @@ internal class ChatHistory(
     }
 
     /**
+     * The screen's fence for [sessionId], waiting while the app state settles.
+     *
+     * `switchSession` returns before the session resume lands, so on a cold open the fence is not
+     * there yet. Returns null only when the state never becomes current or a newer load takes over.
+     */
+    private suspend fun awaitFence(sessionId: String, owner: Long): HistoryLoadFence? {
+        repeat(FENCE_WAIT_STEPS) {
+            if (activeRefreshOwner != owner) return null
+            captureFence(sessionId)?.let { return it }
+            withContext(io) { delay(FENCE_WAIT_STEP_MS) }
+        }
+        return null
+    }
+
+    /**
      * The authoritative load for one session: probe the newest page, decide where to start, fetch it.
      *
      * A refresh supersedes any incremental sync or older-page load, so those are retired first — before the
@@ -334,7 +353,11 @@ internal class ChatHistory(
                 try {
                     withContext(io) { awaitSessionOperations(sessionId) }
                     if (activeRefreshOwner != owner) return@launch
-                    val fence = captureFence(sessionId) ?: return@launch
+                    // A cold open races the app state: the fence is not there yet when `switchSession`
+                    // has just returned. Dropping the authoritative load here left the transcript to the
+                    // sync loop, which opened the session at the oldest page — so a not-yet-ready fence
+                    // is a wait, not an abort.
+                    val fence = awaitFence(sessionId, owner) ?: return@launch
                     if (!isRefreshCurrent(fence, owner)) return@launch
 
                     val probe = fetchPage(sessionId, 0, pageSize, "latest")
