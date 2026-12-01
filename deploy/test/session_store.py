@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import shlex
 import subprocess
+import time
 
 import session_fixtures as fixtures
 
@@ -53,6 +54,10 @@ def build(pod: fixtures.Pod, list_ids, remember) -> dict:
             + ", ".join(f"{s['title']} ({landed.get(s['id'], 0)}/{s['turns'] * 2})" for s in short[:5])
         )
 
+    # The gateway caches transcripts in memory. Rows written behind its back are invisible until it
+    # restarts: the session shows its title and an empty pane, which reads like a broken app.
+    restart_gateway(pod)
+
     failures: list[str] = []
     # The guards resume a session for real, and a resumed session gets compacted: the store keeps
     # the rows but marks them inactive, and the app then shows a short history. So the guard runs on
@@ -73,6 +78,21 @@ def build(pod: fixtures.Pod, list_ids, remember) -> dict:
         raise SystemExit("guards failed: " + "; ".join(failures))
     return {"sessions": len(sessions), "messages": written["messages"],
             "seconds": written["seconds"]}
+
+
+def restart_gateway(pod: fixtures.Pod) -> None:
+    subprocess.run(["podman", "restart", f"{pod.name}-gateway"], check=True, capture_output=True)
+    deadline = time.time() + 90
+    while time.time() < deadline:
+        probe = subprocess.run(
+            ["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "3",
+             "http://127.0.0.1:19119/api/status"],
+            capture_output=True, text=True,
+        )
+        if probe.stdout.strip() == "200":
+            return
+        time.sleep(2)
+    raise SystemExit("gateway did not come back after the restart")
 
 
 def counts(pod: fixtures.Pod, ids: list[str]) -> dict:
