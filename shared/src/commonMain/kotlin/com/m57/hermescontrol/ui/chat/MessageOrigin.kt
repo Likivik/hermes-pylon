@@ -16,9 +16,15 @@ sealed interface MessageOrigin {
     /** Minted by this client: an optimistic send, or a live WebSocket row. */
     data object Local : MessageOrigin
 
-    /** Read from the REST transcript. [serverIndex] is what paging maths needs from it. */
+    /**
+     * Read from the REST transcript. [serverIndex] is what paging maths needs from it.
+     * [latestHandle] says which paging shape produced it: `true` means [serverIndex] is a
+     * `msg.id` handle from `order=latest` paging, `false` means it is a list offset that
+     * shifts when an older page prepends. Sync mode follows the handle, not a ViewModel flag.
+     */
     data class Rest(
         val serverIndex: Int?,
+        val latestHandle: Boolean = false,
     ) : MessageOrigin
 
     /** Carried on a session resume ack. [rowId] is the durable row handle that payload offers. */

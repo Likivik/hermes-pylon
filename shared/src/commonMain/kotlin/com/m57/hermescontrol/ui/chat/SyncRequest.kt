@@ -12,6 +12,10 @@ package com.m57.hermescontrol.ui.chat
  *  - `latest`: sync always asks from the newest end, offset 0;
  *  - otherwise: sync continues after the highest server index already in the transcript.
  *
+ * The mode follows the transcript's own handles: rows mapped from `latest` paging carry `msg.id`
+ * handles that are meaningless as list offsets, so any such row keeps the sync on the newest end —
+ * the ViewModel's `latestPaging` flag can lag the rows (a sync merge does not raise it).
+ *
  * A transcript with no server rows yet has no far edge to continue from. Asking the loaded offset
  * there opened a session at the *beginning* of its history and crawled forward one page per poll, so
  * an empty window seeds from the newest end instead — the same request as the refresh probe.
@@ -35,10 +39,11 @@ fun planSync(
     latestPaging: Boolean,
     serverIndexes: List<Int>,
     pageSize: Int,
+    serverHandlesLatest: Boolean = false,
 ): SyncRequest? {
     if (isSyncing || isLoading || isLoadingOlder || isAgentTyping || isStreaming) return null
 
-    val seedsNewest = latestPaging || serverIndexes.isEmpty()
+    val seedsNewest = latestPaging || serverHandlesLatest || serverIndexes.isEmpty()
 
     val offset =
         if (seedsNewest) {

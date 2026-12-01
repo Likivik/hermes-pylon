@@ -2499,6 +2499,8 @@ class ChatViewModel(
             isStreaming = streamingStateMutable.value.streamingMessage != null,
             latestPaging = latestPaging,
             serverIndexes = state.messages.mapNotNull { (it.origin as? MessageOrigin.Rest)?.serverIndex },
+            serverHandlesLatest =
+                state.messages.any { (it.origin as? MessageOrigin.Rest)?.latestHandle == true },
             pageSize = MESSAGE_PAGE_SIZE,
         )
     }

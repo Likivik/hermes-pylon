@@ -87,7 +87,7 @@ class ServerMessageMapperTest {
                 offset = 5,
                 useLatestPaging = true,
             )
-        assertEquals(MessageOrigin.Rest(9), out.single().origin)
+        assertEquals(MessageOrigin.Rest(9, latestHandle = true), out.single().origin)
     }
 
     @Test

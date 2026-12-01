@@ -244,6 +244,7 @@ internal class ChatHistory(
         latestPaging: Boolean,
         serverIndexes: List<Int>,
         pageSize: Int,
+        serverHandlesLatest: Boolean = false,
     ) {
         val request =
             planSync(
@@ -255,6 +256,7 @@ internal class ChatHistory(
                 latestPaging = latestPaging,
                 serverIndexes = serverIndexes,
                 pageSize = pageSize,
+                serverHandlesLatest = serverHandlesLatest,
             ) ?: return
         val fence = captureFence(sessionId) ?: return
 

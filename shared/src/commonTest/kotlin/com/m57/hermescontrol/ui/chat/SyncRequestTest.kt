@@ -19,6 +19,7 @@ class SyncRequestTest {
         streaming: Boolean = false,
         latest: Boolean = true,
         indexes: List<Int> = emptyList(),
+        handlesLatest: Boolean = false,
         pageSize: Int = 150,
     ) = planSync(
         isSyncing = syncing,
@@ -29,6 +30,7 @@ class SyncRequestTest {
         latestPaging = latest,
         serverIndexes = indexes,
         pageSize = pageSize,
+        serverHandlesLatest = handlesLatest,
     )
 
     @Test
@@ -55,6 +57,16 @@ class SyncRequestTest {
 
         assertEquals(0, request?.offset, "an empty window must not open the session at the oldest page")
         assertEquals(true, request?.useLatestPaging, "the seed is the newest page, like the refresh probe")
+    }
+
+    @Test
+    fun idHandlesKeepTheSyncOnTheNewestEndEvenWhenTheFlagLags() {
+        // Rows mapped from `latest` paging carry msg.id handles (e.g. 12749). Read as list offsets
+        // those point past the end of the session, so the sync would poll an empty window forever.
+        val request = plan(latest = false, indexes = listOf(12746, 12749, 12750), handlesLatest = true)
+
+        assertEquals(0, request?.offset, "id handles are not list offsets; ask from the newest end")
+        assertEquals(true, request?.useLatestPaging)
     }
 
     @Test
