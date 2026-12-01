@@ -22,6 +22,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import session_fixtures as fixtures
+import session_store as store
+
 BASE = os.environ.get("PYLON_TEST_BASE", "http://127.0.0.1:19119").rstrip("/")
 # Needed only by `sessions`: turns are run inside the pod, through the gateway itself.
 POD = os.environ.get("PYLON_TEST_POD", "")
@@ -169,51 +172,34 @@ def seed_profiles() -> int:
 
 
 def seed_sessions() -> int:
-    """Two chat sessions with real message shapes, created by running real turns.
+    """Build the chat fixture: twenty sessions, realistic lengths, every message shape.
 
-    Idempotent by a marker file inside the pod: the ids of the sessions this function created
-    are recorded, and a run is a no-op while both still exist. Turns go through the gateway with
-    the scripted provider, so the message shapes are the gateway's, not ours.
+    The split is deliberate: transcripts are written into the store in one pass (a turn costs two
+    seconds of process startup, and there is nothing to learn from the thousandth one), while two
+    shapes are still produced by real turns as a guard that our rows match the gateway's.
     """
     if not POD:
         raise SystemExit("seed sessions needs PYLON_TEST_POD=<pod name>")
-    state_path = "/opt/data/pylon_seed_sessions.json"
-    recorded: list[str] = []
-    out = subprocess.run(["podman", "exec", f"{POD}-gateway", "cat", state_path], capture_output=True, text=True)
-    if out.returncode == 0 and out.stdout.strip():
-        try:
-            recorded = json.loads(out.stdout)
-        except json.JSONDecodeError:
-            recorded = []
-    alive = [sid for sid in recorded if call("GET", f"api/sessions/{sid}")[0] == 200]
-    if len(alive) == 2:
-        print(f"sessions already seeded: {alive[0][:8]}, {alive[1][:8]}", flush=True)
-        return 2
+    pod = fixtures.Pod(POD)
+    summary = store.build(pod, _session_ids, pod.remember)
+    print(f"sessions: {summary['sessions']}, messages: {summary['messages']}, "
+          f"written in {summary['seconds']}s", flush=True)
+    return summary["sessions"]
 
-    prompts = ["Pylon fixture: markdown", "Pylon fixture: long tool"]
-    for prompt in prompts:
-        result = subprocess.run(
-            ["podman", "exec", f"{POD}-gateway", "sh", "-c", f"timeout 240 hermes -z {shlex.quote(prompt)}"],
-            capture_output=True,
-            text=True,
-            timeout=300,
-        )
-        if result.returncode != 0:
-            raise SystemExit(f"turn failed for {prompt!r}: {result.stderr[-400:]}")
 
-    status, body = call("GET", "api/sessions?profile=default&limit=2")
-    if status != 200 or not isinstance(body, dict):
-        raise SystemExit(f"cannot list sessions after seeding: {status}")
-    ids = [row["id"] for row in body.get("sessions", [])][:2]
-    if len(ids) != 2:
-        raise SystemExit(f"expected 2 sessions after seeding, saw {len(ids)}")
-    subprocess.run(
-        ["podman", "exec", "-i", f"{POD}-gateway", "sh", "-c", f"cat > {state_path}"],
-        input=json.dumps(ids),
-        text=True,
-        check=True,
-    )
-    return len(ids)
+def _session_ids() -> list[str]:
+    """Every session id, paged. The endpoint rejects a limit above 100, so this walks pages."""
+    ids: list[str] = []
+    offset = 0
+    while True:
+        status, body = call("GET", f"api/sessions?limit=100&offset={offset}")
+        if status != 200 or not isinstance(body, dict):
+            raise SystemExit(f"GET api/sessions -> {status}")
+        page = [row["id"] for row in body.get("sessions", []) if row.get("id")]
+        ids.extend(page)
+        if len(page) < 100:
+            return ids
+        offset += len(page)
 
 
 SEEDS = {
