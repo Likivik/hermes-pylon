@@ -1125,7 +1125,10 @@ class ChatViewModel(
             generation == conversationGeneration &&
                 profileId == selectedGatewayId() &&
                 sessionId == uiStateMutable.value.currentSessionId &&
-                runtime == runtimeSessionId &&
+                // Acquiring a runtime for this session (the resume ack) is not a session switch:
+                // the page we fetched still describes this conversation. Losing the runtime, or
+                // seeing a different one, means it was rebound under us.
+                (runtime == null || runtime == runtimeSessionId) &&
                 revision == repo.replacementGeneration(sessionId) &&
                 wsClient.isConnectionBindingCurrent(binding)
         }
