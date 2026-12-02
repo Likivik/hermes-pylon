@@ -37,3 +37,25 @@ fun planFirstLoad(
     }
     return FirstPagePlan(useLatestPaging = false, offset = 0)
 }
+
+/**
+ * Whether the server holds rows older than the newest window of [returned] rows.
+ *
+ * A known session count answers exactly: anything the count holds beyond the window is older
+ * history. Without one, a full window ([returned] >= [pageSize]) is the only evidence available —
+ * a partial window means the gateway gave everything it has. A wrong `true` self-corrects on the
+ * next older-page fetch (a page that adds nothing clears the flag again); a wrong `false` hides
+ * history until the next full reload, so the guess leans on the full window.
+ *
+ * [knownCount] is `null` when the count is not known; `0` is not a count and must be passed as `null`.
+ */
+fun deriveHasOlderMessages(
+    knownCount: Int?,
+    returned: Int,
+    pageSize: Int,
+): Boolean =
+    if (knownCount != null) {
+        knownCount > returned
+    } else {
+        returned >= pageSize
+    }

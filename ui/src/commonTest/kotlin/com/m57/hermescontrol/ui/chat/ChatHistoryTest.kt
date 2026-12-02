@@ -345,7 +345,9 @@ class ChatHistoryTest {
                         orders += order
                         NetworkResult.Success(page(0))
                     },
-                    mapMessages = { _, _, _, _ -> emptyList() },
+                    // Non-empty on purpose: an empty page would mark the session exhausted and the
+                    // second read would never fire — this test pins the two request *shapes*.
+                    mapMessages = { _, _, _, _ -> listOf(ChatMessage(id = "x", role = MessageRole.USER, content = "x")) },
                     persist = { _, _, _, _ -> true },
                     captureFence = { fence() },
                     write = {},
@@ -407,7 +409,6 @@ class ChatHistoryTest {
                 isStreaming = false,
                 latestPaging = true,
                 serverIndexes = emptyList(),
-                loadedOffset = 0,
                 pageSize = 150,
             )
             advanceUntilIdle()
@@ -441,7 +442,6 @@ class ChatHistoryTest {
                 isStreaming = false,
                 latestPaging = true,
                 serverIndexes = emptyList(),
-                loadedOffset = 0,
                 pageSize = 150,
             )
             history.sync(
@@ -452,7 +452,6 @@ class ChatHistoryTest {
                 isStreaming = true,
                 latestPaging = true,
                 serverIndexes = emptyList(),
-                loadedOffset = 0,
                 pageSize = 150,
             )
             advanceUntilIdle()
@@ -475,7 +474,6 @@ class ChatHistoryTest {
                 false,
                 true,
                 serverIndexes = emptyList(),
-                loadedOffset = 0,
                 pageSize = 150,
             )
             advanceUntilIdle()
@@ -514,7 +512,6 @@ class ChatHistoryTest {
                 false,
                 true,
                 serverIndexes = emptyList(),
-                loadedOffset = 0,
                 pageSize = 150,
             )
             advanceUntilIdle()

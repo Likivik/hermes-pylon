@@ -57,3 +57,47 @@ class FirstPagePlanTest {
         assertEquals(0, plan?.offset)
     }
 }
+
+/**
+ * "Are there older rows?" — the paging flag's one derivation.
+ *
+ * A known session count answers exactly; without one, a full window is the only evidence. A wrong
+ * `true` self-corrects on the next older-page fetch; a wrong `false` hides history — so the guess
+ * leans on the full window.
+ */
+class DeriveHasOlderMessagesTest {
+    @Test
+    fun aCountBeyondTheWindowMeansOlderRowsExist() {
+        assertEquals(
+            true,
+            deriveHasOlderMessages(knownCount = 176, returned = 150, pageSize = 150),
+            "the Room: 176 on the server, 150 in the window — 26 older rows must be reachable",
+        )
+    }
+
+    @Test
+    fun aCountCoveredByTheWindowMeansNothingIsOlder() {
+        assertEquals(false, deriveHasOlderMessages(knownCount = 100, returned = 100, pageSize = 150))
+        assertEquals(false, deriveHasOlderMessages(knownCount = 150, returned = 150, pageSize = 150))
+    }
+
+    @Test
+    fun aPartialWindowAlwaysMeansNothingIsOlder() {
+        assertEquals(false, deriveHasOlderMessages(knownCount = 80, returned = 80, pageSize = 150))
+    }
+
+    @Test
+    fun withoutACountAFullWindowArmsPaging() {
+        assertEquals(true, deriveHasOlderMessages(knownCount = null, returned = 150, pageSize = 150))
+    }
+
+    @Test
+    fun withoutACountAPartialWindowMeansNothingIsOlder() {
+        assertEquals(false, deriveHasOlderMessages(knownCount = null, returned = 5, pageSize = 150))
+    }
+
+    @Test
+    fun anEmptyWindowNeverArmsPaging() {
+        assertEquals(false, deriveHasOlderMessages(knownCount = null, returned = 0, pageSize = 150))
+    }
+}

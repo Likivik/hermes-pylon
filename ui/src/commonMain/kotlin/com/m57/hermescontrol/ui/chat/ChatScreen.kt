@@ -191,10 +191,15 @@ fun ChatScreen(
     // (issue #682). Restored in a LaunchedEffect once the page actually lands.
     val pagingAnchor = remember { mutableStateOf<Pair<String, Int>?>(null) }
     LaunchedEffect(listState, state.currentSessionId, state.hasOlderMessages, state.isLoadingOlder) {
+        println(
+            "CHATDIAG effect hasOlder=${state.hasOlderMessages} loadingOlder=${state.isLoadingOlder} " +
+                "session=${state.currentSessionId?.take(12)}",
+        )
         if (!state.hasOlderMessages || state.isLoadingOlder) return@LaunchedEffect
         snapshotFlow { listState.firstVisibleItemIndex }
             .distinctUntilChanged()
             .collectLatest { firstVisibleIndex ->
+                println("CHATDIAG index=$firstVisibleIndex armed=$isOlderPagingArmed")
                 if (firstVisibleIndex > 2) {
                     isOlderPagingArmed = true
                 } else if (isOlderPagingArmed) {

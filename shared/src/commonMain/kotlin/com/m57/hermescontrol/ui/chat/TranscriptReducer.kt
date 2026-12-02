@@ -169,6 +169,10 @@ object TranscriptReducer {
             } else {
                 intent.offset > 0 && intent.authoritative.isNotEmpty()
             }
+        println(
+            "CHATDIAG reduceLoaded latest=${intent.useLatestPaging} returned=${intent.returned} " +
+                "pageSize=${intent.pageSize} auth=${intent.authoritative.size} hasOlder=$hasOlder",
+        )
         return state.copy(
             messages = refreshed,
             todos = hydrateTodosFromMessages(refreshed).ifEmpty { state.todos },

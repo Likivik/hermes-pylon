@@ -134,6 +134,10 @@ internal class ChatHistory(
         pageSize: Int,
         seamOverlap: Int = OLDER_PAGE_OVERLAP,
     ) {
+        println(
+            "CHATDIAG history.loadOlder hasOlder=$hasOlderMessages loading=$isLoadingOlder " +
+                "latest=$latestPaging offset=$loadedOffset exhausted=${exhaustedSessionId == sessionId}",
+        )
         if (exhaustedSessionId == sessionId) return
         val request =
             planOlderLoad(
@@ -207,6 +211,10 @@ internal class ChatHistory(
                             ) { isOlderCurrent(owner, fence) }
                         }
                     if (!persisted || !isOlderCurrent(owner, fence)) return@launch
+                    println(
+                        "CHATDIAG history.landed session=${sessionId.take(12)} " +
+                            "added=${older.size} total=${merged.messages.size} returned=$returned",
+                    )
                     write(
                         ChatHistoryUpdate.OlderLoaded(
                             older = older,
@@ -318,7 +326,10 @@ internal class ChatHistory(
      * `switchSession` returns before the session resume lands, so on a cold open the fence is not
      * there yet. Returns null only when the state never becomes current or a newer load takes over.
      */
-    private suspend fun awaitFence(sessionId: String, owner: Long): HistoryLoadFence? {
+    private suspend fun awaitFence(
+        sessionId: String,
+        owner: Long,
+    ): HistoryLoadFence? {
         repeat(FENCE_WAIT_STEPS) {
             if (activeRefreshOwner != owner) return null
             captureFence(sessionId)?.let { return it }

@@ -2997,6 +2997,173 @@ class ChatViewModelTest {
             )
         }
 
+    // ── The Room: the resume payload is a window, not a transcript ───────────
+    //
+    // The reference session held 176 rows on the server; the resume ack carried the newest two.
+    // Hydration used to hardcode `hasOlderMessages = false`, so nothing ever asked for the rest.
+    // These three tests pin the evidence order: a known count decides, a full window guesses, and
+    // a count that arrives late repairs a guess already made.
+
+    private fun resumeAck(
+        requestId: String,
+        sessionId: String,
+        messageCount: Int? = null,
+        rows: Int = 2,
+    ) = WsEvent.RpcResult(
+        requestId,
+        buildMap {
+            put("session_id", "runtime-$sessionId")
+            put("resumed", sessionId)
+            if (messageCount != null) put("message_count", messageCount.toDouble())
+            put(
+                "messages",
+                (1..rows).map { n ->
+                    mapOf(
+                        "role" to if (n % 2 == 1) "user" else "assistant",
+                        "text" to "earlier $n",
+                    )
+                },
+            )
+        },
+    )
+
+    @Test
+    fun testResumeHydrate_armsPagingWhenTheServerCountExceedsThePayload() =
+        runTest {
+            val (viewModel, _) = createViewModelWithSession()
+            val api = GatewayConnection.hermesApi
+            coEvery { api.getSessions(any(), any(), any(), any(), any(), null) } returns
+                GatewayResponse.success(
+                    com.m57.hermescontrol.data.model.SessionListResponse(
+                        sessions =
+                            listOf(
+                                com.m57.hermescontrol.data.model.SessionInfo(
+                                    id = "room",
+                                    message_count = 176,
+                                ),
+                            ),
+                    ),
+                )
+            // The REST page is empty: this test is about what the resume ack decides on its own.
+            coEvery { api.getSessionMessages(any(), any(), any(), any(), any()) } returns
+                GatewayResponse.success(
+                    com.m57.hermescontrol.data.model.SessionMessagesResponse(messages = emptyList()),
+                )
+            viewModel.refreshSessions()
+            advanceUntilIdle()
+
+            val resumeRequestId = "resume-room"
+            every {
+                HermesWsClient.send(
+                    WsMethods.SESSION_RESUME,
+                    mapOf("session_id" to "room", "omit_messages" to true),
+                    any(),
+                )
+            } answers {
+                arg<((String) -> Unit)?>(2)?.invoke(resumeRequestId)
+                resumeRequestId
+            }
+
+            viewModel.switchSession("room")
+            advanceUntilIdle()
+            mockEventsFlow.emit(resumeAck(resumeRequestId, "room", messageCount = 176))
+            advanceUntilIdle()
+
+            assertEquals(2, viewModel.uiState.value.messages.size)
+            assertTrue(
+                "176 on the server, 2 hydrated: the other 174 must stay reachable",
+                viewModel.uiState.value.hasOlderMessages,
+            )
+        }
+
+    @Test
+    fun testResumeHydrate_doesNotArmPagingWithoutACountOrAFullWindow() =
+        runTest {
+            val (viewModel, _) = createViewModelWithSession()
+            val api = GatewayConnection.hermesApi
+            // No rail entry for the session, so no count is known.
+            coEvery { api.getSessions(any(), any(), any(), any(), any(), null) } returns
+                GatewayResponse.success(com.m57.hermescontrol.data.model.SessionListResponse(sessions = emptyList()))
+            coEvery { api.getSessionMessages(any(), any(), any(), any(), any()) } returns
+                GatewayResponse.success(
+                    com.m57.hermescontrol.data.model.SessionMessagesResponse(messages = emptyList()),
+                )
+            viewModel.refreshSessions()
+            advanceUntilIdle()
+
+            val resumeRequestId = "resume-bare"
+            every {
+                HermesWsClient.send(
+                    WsMethods.SESSION_RESUME,
+                    mapOf("session_id" to "bare", "omit_messages" to true),
+                    any(),
+                )
+            } answers {
+                arg<((String) -> Unit)?>(2)?.invoke(resumeRequestId)
+                resumeRequestId
+            }
+            viewModel.switchSession("bare")
+            advanceUntilIdle()
+            mockEventsFlow.emit(resumeAck(resumeRequestId, "bare"))
+            advanceUntilIdle()
+
+            assertFalse(
+                "a two-row payload with no count is a complete short transcript, not a gap",
+                viewModel.uiState.value.hasOlderMessages,
+            )
+        }
+
+    @Test
+    fun testResumeHydrate_aCountArrivingLaterRepairsTheFlag() =
+        runTest {
+            val (viewModel, _) = createViewModelWithSession()
+            val api = GatewayConnection.hermesApi
+            coEvery { api.getSessions(any(), any(), any(), any(), any(), null) } returns
+                GatewayResponse.success(com.m57.hermescontrol.data.model.SessionListResponse(sessions = emptyList()))
+            coEvery { api.getSessionMessages(any(), any(), any(), any(), any()) } returns
+                GatewayResponse.success(
+                    com.m57.hermescontrol.data.model.SessionMessagesResponse(messages = emptyList()),
+                )
+
+            val resumeRequestId = "resume-late"
+            every {
+                HermesWsClient.send(
+                    WsMethods.SESSION_RESUME,
+                    mapOf("session_id" to "late", "omit_messages" to true),
+                    any(),
+                )
+            } answers {
+                arg<((String) -> Unit)?>(2)?.invoke(resumeRequestId)
+                resumeRequestId
+            }
+            viewModel.switchSession("late")
+            advanceUntilIdle()
+            mockEventsFlow.emit(resumeAck(resumeRequestId, "late"))
+            advanceUntilIdle()
+            assertFalse("no evidence yet", viewModel.uiState.value.hasOlderMessages)
+
+            // The rail is usually where the count lands first.
+            coEvery { api.getSessions(any(), any(), any(), any(), any(), null) } returns
+                GatewayResponse.success(
+                    com.m57.hermescontrol.data.model.SessionListResponse(
+                        sessions =
+                            listOf(
+                                com.m57.hermescontrol.data.model.SessionInfo(
+                                    id = "late",
+                                    message_count = 300,
+                                ),
+                            ),
+                    ),
+                )
+            viewModel.refreshSessions()
+            advanceUntilIdle()
+
+            assertTrue(
+                "300 on the server and 2 on screen: the flag must repair without a reload",
+                viewModel.uiState.value.hasOlderMessages,
+            )
+        }
+
     // Rename-path coverage lives in SessionRenameTest (addressing by
     // session_key vs cached runtime id, background-vs-current, resume failure).
 
@@ -3137,7 +3304,7 @@ class ChatViewModelTest {
         runTest {
             val (viewModel, _) = createViewModelWithSession()
             val api = GatewayConnection.hermesApi
-            coEvery { api.getSessions(any(), any(), any()) } returns
+            coEvery { api.getSessions(any(), any(), any(), any(), any(), null) } returns
                 GatewayResponse.success(
                     com.m57.hermescontrol.data.model.SessionListResponse(
                         sessions =
@@ -3679,7 +3846,7 @@ class ChatViewModelTest {
         runTest {
             val (viewModel, _) = createViewModelWithSession()
             val api = GatewayConnection.hermesApi
-            coEvery { api.getSessions(any(), any(), any()) } returns
+            coEvery { api.getSessions(any(), any(), any(), any(), any(), null) } returns
                 GatewayResponse.success(
                     com.m57.hermescontrol.data.model.SessionListResponse(
                         sessions =

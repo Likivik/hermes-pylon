@@ -1072,19 +1072,47 @@ class ChatViewModel(
         // The rail's message count is not the transcript's slice; this one case stays here.
         if (update is ChatHistoryUpdate.MessageCountKnown) {
             uiStateMutable.update { current ->
-                current.copy(
-                    rail =
-                        current.rail.copy(
-                            sessions =
-                                current.sessions.map {
-                                    if (it.id == update.sessionId) it.copy(messageCount = update.count) else it
-                                },
-                        ),
+                withHasOlderRepaired(
+                    current.copy(
+                        rail =
+                            current.rail.copy(
+                                sessions =
+                                    current.sessions.map {
+                                        if (it.id == update.sessionId) it.copy(messageCount = update.count) else it
+                                    },
+                            ),
+                    ),
+                    update.sessionId,
+                    update.count,
                 )
             }
             return
         }
         transcriptController.apply(update)
+    }
+
+    /**
+     * Gives the paging flag a second look when a session's server-side count becomes known.
+     *
+     * The resume path answers "are there older rows?" from whatever was known at hydration time; a
+     * count arriving later is strictly better evidence. Rows the server holds beyond the loaded
+     * transcript mean older history exists. A false alarm (compacted or visibility-hidden rows) costs
+     * one older-page fetch that adds nothing and clears the flag again; a missed repair hides history.
+     */
+    private fun withHasOlderRepaired(
+        state: ChatUiState,
+        sessionId: String,
+        count: Int,
+    ): ChatUiState {
+        if (count <= 0 || state.currentSessionId != sessionId) return state
+        val transcript = state.transcript
+        if (transcript.hasOlderMessages || transcript.messages.isEmpty()) return state
+        if (count <= transcript.messages.size) return state
+        println(
+            "CHATDIAG repairHasOlder session=${sessionId.take(12)} " +
+                "count=$count loaded=${transcript.messages.size} -> true",
+        )
+        return state.copy(transcript = transcript.copy(hasOlderMessages = true))
     }
 
     private fun captureHistoryLoadFence(sessionId: String): HistoryLoadFence? {
@@ -1911,15 +1939,25 @@ class ChatViewModel(
                 )
                 uiStateMutable.update { state ->
                     val newTitle = update.sessions.find { s -> s.id == state.currentSessionId }?.title
-                    state.copy(
-                        transcript = state.transcript.copy(chatTitle = newTitle ?: state.chatTitle),
-                        rail =
-                            state.rail.copy(
-                                sessions = update.sessions,
-                                railRefreshing = false,
-                                railStatus = railLoadStatusOf(update.sessions.size, null),
-                            ),
-                    )
+                    val refreshed =
+                        state.copy(
+                            transcript = state.transcript.copy(chatTitle = newTitle ?: state.chatTitle),
+                            rail =
+                                state.rail.copy(
+                                    sessions = update.sessions,
+                                    railRefreshing = false,
+                                    railStatus = railLoadStatusOf(update.sessions.size, null),
+                                ),
+                        )
+                    // The rail is often the first place a session's server-side count lands; if the
+                    // resume path guessed "no older rows" before the count was known, this repairs it.
+                    val currentId = refreshed.currentSessionId
+                    val count = currentId?.let { id -> update.sessions.find { it.id == id }?.messageCount }
+                    if (currentId != null && count != null) {
+                        withHasOlderRepaired(refreshed, currentId, count)
+                    } else {
+                        refreshed
+                    }
                 }
             }
 
@@ -2471,6 +2509,10 @@ class ChatViewModel(
     fun loadOlderMessages() {
         val state = uiStateMutable.value
         val sessionId = state.currentSessionId ?: return
+        println(
+            "CHATDIAG loadOlder hasOlder=${state.hasOlderMessages} loadingOlder=${state.isLoadingOlder} " +
+                "latest=$latestPaging offset=$loadedMessageOffset",
+        )
         chatHistory.loadOlder(
             sessionId = sessionId,
             hasOlderMessages = state.hasOlderMessages,
@@ -2558,12 +2600,31 @@ class ChatViewModel(
                     transcript = state.transcript.copy(isLoading = false),
                 )
             } else {
+                // The resume payload is the newest window, not proof of a complete transcript.
+                // "Older rows?" is answered from the server's count when the rail already knows it,
+                // and from window-fullness when it does not — never from a hardcoded `false`, which
+                // left sessions like the Room with server-side history the UI could never reach.
+                val knownCount =
+                    state.sessions
+                        .find { it.id == sessionId }
+                        ?.messageCount
+                        ?.takeIf { it > 0 }
+                val hasOlder =
+                    deriveHasOlderMessages(
+                        knownCount = knownCount,
+                        returned = resumedMessages.size,
+                        pageSize = MESSAGE_PAGE_SIZE,
+                    )
+                println(
+                    "CHATDIAG resumeHydrate session=${sessionId.take(12)} resumed=${resumedMessages.size} " +
+                        "count=$knownCount hasOlder=$hasOlder",
+                )
                 state.copy(
                     transcript =
                         state.transcript.copy(
                             messages = resumedMessages,
                             isLoading = false,
-                            hasOlderMessages = false,
+                            hasOlderMessages = hasOlder,
                             isLoadingOlder = false,
                         ),
                 )
