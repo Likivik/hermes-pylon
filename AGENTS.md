@@ -233,6 +233,55 @@ duplicate matrix cost ~7 minutes per release and gave every release a second,
 independent chance to fail on runner flake (it did, on v0.4.4). If a release
 must proceed without a CI run, dispatch `android.yml` on the tag first.
 
+## Test pod: a disposable Hermes with fixed data
+
+`deploy/test/pod.sh` runs a throwaway Hermes (stub LLM, gateway, dashboard and the built
+app) as one rootless pod. Pylon and Chromium stay on the host.
+
+```
+deploy/test/pod.sh up                    create, configure, start
+deploy/test/pod.sh status
+deploy/test/pod.sh provider markdown     swap the canned reply for a scripted one
+deploy/test/pod.sh down                  remove the pod, keep the data volume
+deploy/test/pod.sh wipe                  down, then delete the volume
+```
+
+- **`up` always recreates the pod.** The dist directory and `serve.py` are bind mounts fixed
+  when the pod is created, so a rebuilt tree or a moved workspace used to leave the pod
+  serving old code. The data volume and the internal network survive the recreation.
+- The fixture password is generated per run (`od -An -tx1 -N16 /dev/urandom`) and exported as
+  `PYLON_TEST_PASSWORD`; the user is `seed`. `pod.sh` hashes it inside the container with the
+  gateway's own helper and registers it as the `basic` provider. Never hard-code a credential.
+- `up` refuses a `:latest` image unless `PYLON_ALLOW_LATEST=1`. Set `PYLON_TEST_DIST` when the
+  built tree is not `ui/build/dist/wasmJs/productionExecutable`.
+- Ports: dashboard `127.0.0.1:19119`, app + proxy `127.0.0.1:18080`.
+- `seed.py` writes through the same HTTP endpoints the app calls, so an API change fails
+  loudly. It is idempotent for its own fixture names: cron jobs are cleared and recreated,
+  webhooks upsert, profiles are created only when absent. Other records are left alone.
+- `verify.py` counts only those fixture names, so a pod that a human also used still verifies.
+  Use `wipe` + `up` when you want a true baseline rather than a seeded one.
+- Sign in the way a human does: `POST /auth/password-login` with
+  `{"provider":"basic","username":"seed","password":...}` returns a session cookie.
+
+### Seeing the app on a phone viewport
+
+The UI is a Compose canvas: the DOM is empty, so pixels are the truth.
+
+```
+nix shell nixpkgs#chromium -c chromium --headless=new \
+  --remote-debugging-port=9222 --user-data-dir=/tmp/chrome-pylon \
+  --no-first-run --disable-gpu about:blank
+```
+
+Before any input, send `Emulation.setDeviceMetricsOverride` (390×844, device scale factor 3,
+`mobile: true`), `Emulation.setTouchEmulationEnabled`, `Page.bringToFront` and
+`Emulation.setFocusEmulationEnabled`. Without the last two, `Input.dispatchTouchEvent` never
+replies — it hangs with no error.
+
+Drag with touchStart → 8× touchMove (30–45 ms apart) → touchEnd; capture with
+`Page.captureScreenshot` (390×844 @ 3 → 1170×2532 png). The general-purpose browser harness in
+this environment cannot dispatch touch. Use a Chromium you start yourself.
+
 ## Code Style
 
 - **ktlint 1.2.1** is enforced in CI. Run `./ktlint --format` before pushing.

@@ -64,6 +64,12 @@ FIXTURE_FILES = {
     "archive.zip": b"PK\x05\x06" + b"\x00" * 18 + b"seed" * 5000,
 }
 
+# The names this fixture owns. `verify.py` counts only these, so a pod that carries other
+# profiles, jobs or hooks (a human used it, another session added one) still verifies.
+CRON_FIXTURE_NAMES = ("daily-digest", "weekly-report")
+WEBHOOK_FIXTURE_NAMES = ("seed-message", "seed-session")
+PROFILE_FIXTURE_NAMES = ("default", "seed-bot")
+
 
 def call(method: str, path: str, body: dict | None = None) -> tuple[int, object]:
     url = f"{BASE}/{path.lstrip('/')}"
@@ -133,6 +139,16 @@ def seed_cron() -> int:
             "enabled": False,
         },
     ]
+    # The endpoint appends and has no upsert: a second run used to leave two jobs per name and
+    # `verify.py` then failed on a pod that was merely seeded twice. Delete this fixture's own
+    # names first, so a re-run converges on exactly two jobs and other jobs are left alone.
+    status, existing = call("GET", "api/cron/jobs")
+    if status == 200:
+        rows = existing if isinstance(existing, list) else (
+            existing.get("jobs") or [] if isinstance(existing, dict) else [])
+        for row in rows:
+            if isinstance(row, dict) and row.get("name") in CRON_FIXTURE_NAMES and row.get("id"):
+                require("DELETE", f"api/cron/jobs/{row['id']}")
     for job in jobs:
         require("POST", "api/cron/jobs", job)
     return len(jobs)
@@ -142,8 +158,8 @@ def seed_webhooks() -> int:
     # The platform ships disabled; the app enables it from the Webhooks page.
     require("POST", "api/webhooks/enable", {"enabled": True})
     hooks = [
-        {"name": "seed-message", "url": "https://example.test/hook", "events": ["message.created"]},
-        {"name": "seed-session", "url": "https://example.test/done", "events": ["session.finished"]},
+        {"name": WEBHOOK_FIXTURE_NAMES[0], "url": "https://example.test/hook", "events": ["message.created"]},
+        {"name": WEBHOOK_FIXTURE_NAMES[1], "url": "https://example.test/done", "events": ["session.finished"]},
     ]
     for hook in hooks:
         require("POST", "api/webhooks", hook)
@@ -161,7 +177,7 @@ def seed_profiles() -> int:
     if status != 200 or not isinstance(body, dict):
         raise SystemExit(f"GET api/profiles -> {status}")
     present = {row.get("name") for row in body.get("profiles", [])}
-    wanted = ["default", "seed-bot"]
+    wanted = list(PROFILE_FIXTURE_NAMES)
     for name in wanted:
         if name in present:
             continue

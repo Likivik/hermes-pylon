@@ -4,22 +4,33 @@
 A half-seeded instance must fail here, loudly, rather than let a test assert nothing
 and pass. Counts come from the same endpoints the app calls.
 
-    PYLON_TEST_BASE=http://127.0.0.1:19119 PYLON_TEST_TOKEN=... python3 verify.py
+Each count covers only the names this fixture owns. A pod that a human or another session
+also used carries extra profiles, jobs or hooks; that is not a seed failure, and a total
+count would report one.
+
+    PYLON_TEST_BASE=http://127.0.0.1:19119 PYLON_TEST_PASSWORD=... python3 verify.py
 """
 
 from __future__ import annotations
 
-import os
 import sys
 
-from seed import FIXTURE_FILES, FIXTURES_DIR, call, login
+from seed import (
+    CRON_FIXTURE_NAMES,
+    FIXTURE_FILES,
+    FIXTURES_DIR,
+    PROFILE_FIXTURE_NAMES,
+    WEBHOOK_FIXTURE_NAMES,
+    call,
+    login,
+)
 
 EXPECTED = {
     "files": len(FIXTURE_FILES),
     "env": 3,
-    "cron": 2,
-    "webhooks": 2,
-    "profiles": 2,
+    "cron": len(CRON_FIXTURE_NAMES),
+    "webhooks": len(WEBHOOK_FIXTURE_NAMES),
+    "profiles": len(PROFILE_FIXTURE_NAMES),
 }
 
 
@@ -42,22 +53,33 @@ def count_env() -> int:
     return -1
 
 
+def _names(payload: object, *keys: str) -> set[str]:
+    """Every `name` in a list payload or in one of its wrapper keys."""
+    if isinstance(payload, dict):
+        for key in keys:
+            if key in payload:
+                payload = payload[key]
+                break
+        else:
+            return set()
+    if not isinstance(payload, list):
+        return set()
+    return {str(row["name"]) for row in payload if isinstance(row, dict) and row.get("name")}
+
+
 def count_cron() -> int:
     _, payload = call("GET", "api/cron/jobs")
-    jobs = payload.get("jobs") if isinstance(payload, dict) else payload
-    return len(jobs or [])
+    return len(_names(payload, "jobs") & set(CRON_FIXTURE_NAMES))
 
 
 def count_webhooks() -> int:
     _, payload = call("GET", "api/webhooks")
-    hooks = payload.get("subscriptions") or payload.get("webhooks") if isinstance(payload, dict) else payload
-    return len(hooks or [])
+    return len(_names(payload, "subscriptions", "webhooks") & set(WEBHOOK_FIXTURE_NAMES))
 
 
 def count_profiles() -> int:
     _, payload = call("GET", "api/profiles")
-    profiles = payload.get("profiles") if isinstance(payload, dict) else payload
-    return len(profiles or [])
+    return len(_names(payload, "profiles") & set(PROFILE_FIXTURE_NAMES))
 
 
 def main() -> None:

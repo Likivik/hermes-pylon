@@ -65,11 +65,18 @@ wait_for() {
 up() {
     preflight
     network
-    if ! podman pod exists "$POD" 2>/dev/null; then
-        podman pod create --name "$POD" --network "$NET" \
-            -p "127.0.0.1:${GATEWAY_PORT}:9119" \
-            -p "127.0.0.1:${PREVIEW_PORT}:8080" >/dev/null
+    # The dist directory and serve.py are bind mounts fixed when the pod is created. After a
+    # rebuild, or after this repo is checked out into a different workspace, an existing pod
+    # keeps serving the OLD tree — the app looks current and is not. Recreate the pod instead of
+    # reusing it. The data volume and the internal network survive, so seeded state and the
+    # fixture login are kept.
+    if podman pod exists "$POD" 2>/dev/null; then
+        say "recreating pod $POD (its mounts are pinned at creation)"
+        podman pod rm -f "$POD" >/dev/null
     fi
+    podman pod create --name "$POD" --network "$NET" \
+        -p "127.0.0.1:${GATEWAY_PORT}:9119" \
+        -p "127.0.0.1:${PREVIEW_PORT}:8080" >/dev/null
 
     # Stub first: sessions and logs are seeded by running one conversation against it.
     podman run -d --pod "$POD" --name "${POD}-stub" \

@@ -120,5 +120,41 @@ class SeedProfilesTest(unittest.TestCase):
                 seed.seed_profiles()
 
 
+class SeedCronTest(unittest.TestCase):
+    """The endpoint appends, so a second seed used to leave two jobs per name."""
+
+    def test_a_rerun_replaces_its_own_jobs(self) -> None:
+        seen: list[tuple[str, str]] = []
+
+        def call(method: str, path: str, body=None):
+            seen.append((method, path))
+            if method == "GET":
+                return 200, [
+                    {"id": "a1", "name": "daily-digest"},
+                    {"id": "a2", "name": "weekly-report"},
+                ]
+            return 200, {"ok": True}
+
+        with mock.patch.object(seed, "call", call):
+            self.assertEqual(seed.seed_cron(), 2)
+
+        deletes = [path for method, path in seen if method == "DELETE"]
+        self.assertEqual(deletes, ["api/cron/jobs/a1", "api/cron/jobs/a2"])
+        self.assertEqual(sum(1 for method, _ in seen if method == "POST"), 2)
+
+    def test_other_jobs_are_left_alone(self) -> None:
+        seen: list[tuple[str, str]] = []
+
+        def call(method: str, path: str, body=None):
+            seen.append((method, path))
+            if method == "GET":
+                return 200, [{"id": "keep", "name": "human-made-job"}]
+            return 200, {"ok": True}
+
+        with mock.patch.object(seed, "call", call):
+            seed.seed_cron()
+        self.assertFalse([p for m, p in seen if m == "DELETE"], "a foreign job must not be deleted")
+
+
 if __name__ == "__main__":
     unittest.main()
