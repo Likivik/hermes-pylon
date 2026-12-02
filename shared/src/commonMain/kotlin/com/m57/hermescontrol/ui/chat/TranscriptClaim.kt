@@ -23,18 +23,20 @@ data class TranscriptClaim(
     /**
      * Null means the operation may proceed. Anything else is a typed reason it must not.
      */
-    fun check(now: ClaimNow): ClaimRejection? = when {
-        generation != now.generation -> ClaimRejection.Superseded
-        profileId != now.profileId -> ClaimRejection.ProfileChanged
-        sessionId != now.sessionId -> ClaimRejection.SessionSwitched
-        owner != null && now.owner != owner -> ClaimRejection.OwnerChanged
-        // Acquiring a runtime id for this session is not a session switch: the fetched page still describes
-        // this conversation. Losing the runtime, or seeing a different one, means it was rebound under us.
-        runtimeSessionId != null && runtimeSessionId != now.runtimeSessionId -> ClaimRejection.RuntimeRebound
-        transcriptRevision != now.transcriptRevision -> ClaimRejection.RevisionAdvanced
-        !now.bindingIsCurrent -> ClaimRejection.StaleBinding
-        else -> null
-    }
+    fun check(now: ClaimNow): ClaimRejection? =
+        when {
+            generation != now.generation -> ClaimRejection.Superseded
+            profileId != now.profileId -> ClaimRejection.ProfileChanged
+            sessionId != now.sessionId -> ClaimRejection.SessionSwitched
+            owner != null && now.owner != owner -> ClaimRejection.OwnerChanged
+            // Acquiring a runtime id for this session is not a session switch: the fetched page still describes
+            // this conversation. Losing the runtime, or seeing a different one, means it was rebound under us.
+            runtimeSessionId != null && runtimeSessionId != now.runtimeSessionId ->
+                ClaimRejection.RuntimeRebound
+            transcriptRevision != now.transcriptRevision -> ClaimRejection.RevisionAdvanced
+            !now.bindingIsCurrent -> ClaimRejection.StaleBinding
+            else -> null
+        }
 }
 
 /**
