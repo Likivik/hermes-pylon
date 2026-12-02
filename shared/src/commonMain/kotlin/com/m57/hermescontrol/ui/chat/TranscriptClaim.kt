@@ -8,14 +8,15 @@ package com.m57.hermescontrol.ui.chat
  * single answer: immutable facts about *what we asked for*, checked against a [ClaimNow] snapshot of *what is true
  * now*.
  *
- * [owner] is the operation token for the calling path (older paging, WS sync, refresh). The paths keep separate
- * tokens; the check does not care which path it is, only that the same operation still owns the transcript.
+ * [owner] is the operation token for the calling path (older paging, WS sync, refresh). `null` means this
+ * claim does not pin ownership — used while the per-path owner gates still exist; the corridor passes a real
+ * token once they are folded in.
  */
 data class TranscriptClaim(
     val generation: Long,
     val profileId: String?,
     val sessionId: String,
-    val owner: Long,
+    val owner: Long?,
     val runtimeSessionId: String?,
     val transcriptRevision: Long,
 ) {
@@ -26,7 +27,7 @@ data class TranscriptClaim(
         generation != now.generation -> ClaimRejection.Superseded
         profileId != now.profileId -> ClaimRejection.ProfileChanged
         sessionId != now.sessionId -> ClaimRejection.SessionSwitched
-        now.owner != owner -> ClaimRejection.OwnerChanged
+        owner != null && now.owner != owner -> ClaimRejection.OwnerChanged
         // Acquiring a runtime id for this session is not a session switch: the fetched page still describes
         // this conversation. Losing the runtime, or seeing a different one, means it was rebound under us.
         runtimeSessionId != null && runtimeSessionId != now.runtimeSessionId -> ClaimRejection.RuntimeRebound

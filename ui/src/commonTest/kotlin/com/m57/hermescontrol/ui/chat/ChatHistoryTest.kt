@@ -22,7 +22,13 @@ import kotlin.test.assertTrue
  * a 72-line method that also captured fences and bumped tokens. Here every external fact is a lambda.
  */
 class ChatHistoryTest {
-    private fun fence(stillValid: Boolean = true) = HistoryLoadFence("s-1", 7) { stillValid }
+    private fun fence(stillValid: Boolean = true) =
+        HistoryLoadFence(
+            sessionId = "s-1",
+            transcriptRevision = 7,
+            claim = TranscriptClaim(0, null, "s-1", null, null, 7),
+            now = { ClaimNow(0, null, "s-1", null, null, 7, stillValid) },
+        )
 
     private fun page(
         offset: Int,

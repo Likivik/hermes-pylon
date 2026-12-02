@@ -1118,20 +1118,32 @@ class ChatViewModel(
     private fun captureHistoryLoadFence(sessionId: String): HistoryLoadFence? {
         val profileId = selectedGatewayId()
         val binding = wsClient.connectionBinding(profileId) ?: return null
-        val generation = conversationGeneration
-        val runtime = runtimeSessionId
-        val revision = repo.replacementGeneration(sessionId)
-        return HistoryLoadFence(sessionId = sessionId, transcriptRevision = revision) {
-            generation == conversationGeneration &&
-                profileId == selectedGatewayId() &&
-                sessionId == uiStateMutable.value.currentSessionId &&
-                // Acquiring a runtime for this session (the resume ack) is not a session switch:
-                // the page we fetched still describes this conversation. Losing the runtime, or
-                // seeing a different one, means it was rebound under us.
-                (runtime == null || runtime == runtimeSessionId) &&
-                revision == repo.replacementGeneration(sessionId) &&
-                wsClient.isConnectionBindingCurrent(binding)
-        }
+        val claim =
+            TranscriptClaim(
+                generation = conversationGeneration,
+                profileId = profileId,
+                sessionId = sessionId,
+                // Ownership is still enforced by the per-path gates; the ingest corridor passes a real token.
+                owner = null,
+                runtimeSessionId = runtimeSessionId,
+                transcriptRevision = repo.replacementGeneration(sessionId),
+            )
+        return HistoryLoadFence(
+            sessionId = sessionId,
+            transcriptRevision = claim.transcriptRevision,
+            claim = claim,
+            now = {
+                ClaimNow(
+                    generation = conversationGeneration,
+                    profileId = selectedGatewayId(),
+                    sessionId = uiStateMutable.value.currentSessionId,
+                    owner = null,
+                    runtimeSessionId = runtimeSessionId,
+                    transcriptRevision = repo.replacementGeneration(sessionId),
+                    bindingIsCurrent = wsClient.isConnectionBindingCurrent(binding),
+                )
+            },
+        )
     }
 
     private fun isHistoryLoadFenceCurrent(fence: HistoryLoadFence): Boolean = fence.isCurrent()

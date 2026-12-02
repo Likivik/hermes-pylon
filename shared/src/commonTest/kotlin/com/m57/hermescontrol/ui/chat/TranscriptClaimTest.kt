@@ -15,7 +15,7 @@ class TranscriptClaimTest {
         generation: Long = 1,
         profile: String? = "profile",
         session: String = "session",
-        owner: Long = 7,
+        owner: Long? = 7,
         runtime: String? = null,
         revision: Long = 0,
     ) = TranscriptClaim(generation, profile, session, owner, runtime, revision)
@@ -78,6 +78,11 @@ class TranscriptClaimTest {
     @Test
     fun anOwnerlessTranscriptRejectsThePage() {
         assertEquals(ClaimRejection.OwnerChanged, claim(owner = 7).check(now(owner = null)))
+    }
+
+    @Test
+    fun aClaimThatDoesNotPinOwnershipIgnoresTheOwner() {
+        assertNull(claim(owner = null).check(now(owner = 99)))
     }
 
     @Test
