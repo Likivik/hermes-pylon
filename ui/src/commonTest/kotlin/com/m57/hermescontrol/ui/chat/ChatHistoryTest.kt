@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -779,4 +780,244 @@ class ChatHistoryTest {
 
             assertEquals("boom", updates.filterIsInstance<ChatHistoryUpdate.LoadFailed>().single().reason)
         }
+
+    /**
+     * A fence captured before the resume ack has no runtime id; the ack assigns one while the page is in
+     * flight. That is the same conversation, so the page must land. This is 2c3f8608 as a regression test.
+     */
+    @Test
+    fun aPageFetchedBeforeTheResumeAckStillLands() =
+        runTest {
+            val updates = mutableListOf<ChatHistoryUpdate>()
+            var persists = 0
+            var committed: List<String> = emptyList()
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val history =
+                ChatHistory(
+                    io = dispatcher,
+                    launch = { block -> launch { block() } },
+                    fetchPage = { _, _, _, _ -> NetworkResult.Success(page(offset = 150)) },
+                    mapMessages = { _, _, _, _ -> listOf(msg("n1"), msg("n2")) },
+                    persist = { rows, _, _, _ ->
+                        persists += 1
+                        committed = rows.map { it.id }
+                        true
+                    },
+                    // captured with runtime = null; the resume ack supplies one before the page returns
+                    captureFence = {
+                        dynamicFence(capturedRuntime = null) { "runtime-1" to true }
+                    },
+                    write = { updates += it },
+                )
+
+            history.loadOlder(
+                "s-1",
+                hasOlderMessages = true,
+                isLoadingOlder = false,
+                latestPaging = true,
+                loadedOffset = 0,
+                pageSize = 2,
+            )
+            advanceUntilIdle()
+
+            assertEquals(1, persists)
+            assertEquals(listOf("n1", "n2"), committed)
+            assertEquals(1, updates.filterIsInstance<ChatHistoryUpdate.OlderLoaded>().size)
+        }
+
+    /** A runtime rebound to a different id means the page describes a conversation that is gone. */
+    @Test
+    fun aPageFetchedBeforeARuntimeRebindIsDropped() =
+        runTest {
+            val updates = mutableListOf<ChatHistoryUpdate>()
+            var persists = 0
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val history =
+                ChatHistory(
+                    io = dispatcher,
+                    launch = { block -> launch { block() } },
+                    fetchPage = { _, _, _, _ -> NetworkResult.Success(page(offset = 150)) },
+                    mapMessages = { _, _, _, _ -> listOf(msg("n1")) },
+                    persist = { _, _, _, _ ->
+                        persists += 1
+                        true
+                    },
+                    captureFence = {
+                        dynamicFence(capturedRuntime = "runtime-1") { "runtime-2" to true }
+                    },
+                    write = { updates += it },
+                )
+
+            history.loadOlder(
+                "s-1",
+                hasOlderMessages = true,
+                isLoadingOlder = false,
+                latestPaging = true,
+                loadedOffset = 0,
+                pageSize = 2,
+            )
+            advanceUntilIdle()
+
+            assertEquals(0, persists, "a rebound runtime means nothing may be written")
+            assertTrue(updates.none { it is ChatHistoryUpdate.OlderLoaded })
+        }
+
+    /** The store's refusal is silent today: no row, no event, and the in-flight flag is still released. */
+    @Test
+    fun aStoreThatRefusesThePagePublishesNothing() =
+        runTest {
+            val updates = mutableListOf<ChatHistoryUpdate>()
+            var persists = 0
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val history =
+                ChatHistory(
+                    io = dispatcher,
+                    launch = { block -> launch { block() } },
+                    fetchPage = { _, _, _, _ -> NetworkResult.Success(page(offset = 150)) },
+                    mapMessages = { _, _, _, _ -> listOf(msg("n1")) },
+                    persist = { _, _, _, _ ->
+                        persists += 1
+                        false
+                    },
+                    captureFence = { fence() },
+                    write = { updates += it },
+                )
+
+            history.loadOlder(
+                "s-1",
+                hasOlderMessages = true,
+                isLoadingOlder = false,
+                latestPaging = true,
+                loadedOffset = 0,
+                pageSize = 2,
+            )
+            advanceUntilIdle()
+
+            assertEquals(1, persists, "the store is asked once")
+            assertTrue(updates.none { it is ChatHistoryUpdate.OlderLoaded })
+            assertTrue(updates.last() == ChatHistoryUpdate.OlderFinished)
+        }
+
+    /**
+     * Ownership changes while the write is already queued. The store's own `stillCurrent` refuses, so nothing
+     * is committed — the second load is the only one that may write.
+     */
+    @Test
+    fun aPersistQueuedBehindANewerLoadCommitsNothing() =
+        runTest {
+            val updates = mutableListOf<ChatHistoryUpdate>()
+            val gate = CompletableDeferred<Unit>()
+            var committed: List<String> = emptyList()
+            var commits = 0
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val history =
+                ChatHistory(
+                    io = dispatcher,
+                    launch = { block -> launch { block() } },
+                    fetchPage = { _, _, _, _ -> NetworkResult.Success(page(offset = 150)) },
+                    mapMessages = { _, _, _, _ -> listOf(msg("n1")) },
+                    persist = { rows, _, _, stillCurrent ->
+                        gate.await()
+                        if (stillCurrent()) {
+                            committed = rows.map { it.id }
+                            commits += 1
+                        }
+                        stillCurrent()
+                    },
+                    captureFence = { fence() },
+                    write = { updates += it },
+                )
+
+            history.loadOlder(
+                "s-1",
+                hasOlderMessages = true,
+                isLoadingOlder = false,
+                latestPaging = true,
+                loadedOffset = 0,
+                pageSize = 2,
+            )
+            advanceUntilIdle()
+            // a second load takes ownership while the first is parked inside persist
+            history.loadOlder(
+                "s-1",
+                hasOlderMessages = true,
+                isLoadingOlder = false,
+                latestPaging = true,
+                loadedOffset = 0,
+                pageSize = 2,
+            )
+            advanceUntilIdle()
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertTrue(
+                updates.filterIsInstance<ChatHistoryUpdate.OlderLoaded>().size == 1,
+                "only the current owner publishes",
+            )
+            assertEquals(1, commits, "the store accepted exactly one of the two writes")
+            assertEquals(listOf("n1"), committed)
+        }
+
+    /**
+     * Refresh is the third path: it persists the mapped window and publishes the offset the plan chose, not the
+     * offset it asked the gateway for. Pinned before the ingest corridor moves the persist call.
+     */
+    @Test
+    fun aRefreshPersistsThePlannedWindow() =
+        runTest {
+            val updates = mutableListOf<ChatHistoryUpdate>()
+            val persisted = mutableListOf<List<String>>()
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val history =
+                ChatHistory(
+                    io = dispatcher,
+                    launch = { block -> launch { block() } },
+                    fetchPage = { _, offset, _, _ ->
+                        NetworkResult.Success(
+                            SessionMessagesResponse(
+                                messages = listOf(SessionMessage(id = 1, role = "user", content = "x")),
+                                pagination = SessionMessagePagination(offset = offset, order = null, returned = 1),
+                            ),
+                        )
+                    },
+                    mapMessages = { _, _, _, _ -> listOf(msg("r1"), msg("r2")) },
+                    persist = { rows, _, _, _ ->
+                        persisted += rows.map { it.id }
+                        true
+                    },
+                    captureFence = { fence() },
+                    write = { updates += it },
+                )
+
+            history.refresh(
+                sessionId = "s-1",
+                baselineIds = emptySet(),
+                pageSize = 150,
+                awaitSessionOperations = {},
+                countProvider = { 500 },
+            )
+            advanceUntilIdle()
+
+            assertEquals(listOf(listOf("r1", "r2")), persisted)
+            val loaded = updates.filterIsInstance<ChatHistoryUpdate.LoadSucceeded>().single()
+            assertEquals(350, loaded.offset, "the window ends at the newest message")
+            assertFalse(
+                loaded.useLatestPaging,
+                "the gateway echoed no order, so the plan must not claim latest paging",
+            )
+        }
+
+    /** A fence whose captured runtime differs from the live one, for the resume-ack cases. */
+    private fun dynamicFence(
+        capturedRuntime: String?,
+        live: () -> Pair<String?, Boolean>,
+    ) = HistoryLoadFence(
+        sessionId = "s-1",
+        transcriptRevision = 7,
+        claim = TranscriptClaim(0, null, "s-1", null, capturedRuntime, 7),
+        now = {
+            val (runtime, valid) = live()
+            ClaimNow(0, null, "s-1", null, runtime, 7, valid)
+        },
+    )
 }
