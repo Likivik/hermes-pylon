@@ -29,3 +29,6 @@ gradle.properties.local
 result
 .gradle-home/
 .android-sdk/
+
+# jj workspace metadata — never tracked
+.jj/
