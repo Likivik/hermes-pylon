@@ -354,7 +354,11 @@ class ChatHistoryTest {
                     },
                     // Non-empty on purpose: an empty page would mark the session exhausted and the
                     // second read would never fire — this test pins the two request *shapes*.
-                    mapMessages = { _, _, _, _ -> listOf(ChatMessage(id = "x", role = MessageRole.USER, content = "x")) },
+                    mapMessages = { _, _, _, _ ->
+                        listOf(
+                            ChatMessage(id = "x", role = MessageRole.USER, content = "x"),
+                        )
+                    },
                     persist = { _, _, _, _ -> true },
                     captureFence = { fence() },
                     write = {},
