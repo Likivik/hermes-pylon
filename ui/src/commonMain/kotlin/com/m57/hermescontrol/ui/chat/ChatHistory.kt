@@ -202,15 +202,8 @@ internal class ChatHistory(
                     val returned =
                         ((result.data.pagination?.returned ?: fetched.size) - request.overlap).coerceAtLeast(0)
 
-                    val persisted =
-                        withContext(io) {
-                            persist(
-                                merged.messages,
-                                sessionId,
-                                fence.transcriptRevision,
-                            ) { isOlderCurrent(owner, fence) }
-                        }
-                    if (!persisted || !isOlderCurrent(owner, fence)) return@launch
+                    val outcome = ingest(fence, merged.messages) { activeOlderOwner == owner }
+                    if (outcome !is IngestOutcome.Accepted) return@launch
                     println(
                         "CHATDIAG history.landed session=${sessionId.take(12)} " +
                             "added=${older.size} total=${merged.messages.size} returned=$returned",
@@ -291,11 +284,8 @@ internal class ChatHistory(
                             request.useLatestPaging,
                         )
                     if (incoming.isEmpty() || !isSyncCurrent(owner, fence)) return@launch
-                    val persisted =
-                        withContext(io) {
-                            persist(incoming, sessionId, fence.transcriptRevision) { isSyncCurrent(owner, fence) }
-                        }
-                    if (!persisted || !isSyncCurrent(owner, fence)) return@launch
+                    val outcome = ingest(fence, incoming) { activeSyncOwner == owner }
+                    if (outcome !is IngestOutcome.Accepted) return@launch
                     write(ChatHistoryUpdate.SyncMerged(sessionId, incoming))
                 } finally {
                     releaseSync(owner)
@@ -410,13 +400,8 @@ internal class ChatHistory(
                                     offset,
                                     plan.useLatestPaging,
                                 )
-                            val persisted =
-                                withContext(io) {
-                                    persist(mapped, sessionId, fence.transcriptRevision) {
-                                        isRefreshCurrent(fence, owner)
-                                    }
-                                }
-                            if (!persisted || !isRefreshCurrent(fence, owner)) return@launch
+                            val outcome = ingest(fence, mapped) { activeRefreshOwner == owner }
+                            if (outcome !is IngestOutcome.Accepted) return@launch
                             write(
                                 ChatHistoryUpdate.LoadSucceeded(
                                     sessionId = sessionId,
@@ -451,6 +436,55 @@ internal class ChatHistory(
         activeRefreshOwner = null
         refreshJob = null
         write(ChatHistoryUpdate.LoadFinished)
+    }
+
+    /**
+     * Persist a page and decide whether to publish it, in one place.
+     *
+     * Every history write used to spell this out itself: check the fence, call the store, check again, and
+     * return silently if either check failed. Three copies meant three chances to get the predicate wrong —
+     * and the silent `return` is what turned a stale fence into an empty room nobody could explain.
+     *
+     * The shape is deliberate: check → persist → check. The store's own `stillCurrent` guard runs inside the
+     * write, so a page that loses ownership while it is queued is refused by the store rather than written
+     * and then overwritten. [IngestOutcome] then says exactly what happened, because "dropped" and "written
+     * but not published" are not the same fact and must not be retried as if they were.
+     *
+     * @param isOwnerCurrent ownership of this write path only; the transcript identity is the fence's job.
+     */
+    private suspend fun ingest(
+        fence: HistoryLoadFence,
+        rows: List<ChatMessage>,
+        isOwnerCurrent: () -> Boolean,
+    ): IngestOutcome {
+        val beforeNow = if (isOwnerCurrent()) fence.check() else ClaimRejection.OwnerChanged
+        if (beforeNow != null) return IngestOutcome.RejectedBeforeWrite(beforeNow).also(::recordDrop)
+
+        val persisted =
+            withContext(io) {
+                persist(rows, fence.sessionId, fence.transcriptRevision) {
+                    isOwnerCurrent() && fence.check() == null
+                }
+            }
+        if (!persisted) return IngestOutcome.RejectedByStore.also(::recordDrop)
+
+        // Rows are written. A later rejection suppresses publication only — it never implies rollback.
+        val afterNow = if (isOwnerCurrent()) fence.check() else ClaimRejection.OwnerChanged
+        if (afterNow != null) return IngestOutcome.CommittedButStale(afterNow).also(::recordDrop)
+        return IngestOutcome.Accepted(rows.size)
+    }
+
+    /** The drop is a fact about this app, not a state update: it goes to the log, not to the transcript. */
+    private fun recordDrop(outcome: IngestOutcome) {
+        when (outcome) {
+            is IngestOutcome.Accepted -> Unit
+            is IngestOutcome.RejectedBeforeWrite ->
+                HermesLog.w("ChatHistory", "page dropped before write: ${outcome.reason}")
+            IngestOutcome.RejectedByStore ->
+                HermesLog.w("ChatHistory", "store refused the page")
+            is IngestOutcome.CommittedButStale ->
+                HermesLog.w("ChatHistory", "page committed but not published: ${outcome.reason}")
+        }
     }
 
     private fun isRefreshCurrent(
