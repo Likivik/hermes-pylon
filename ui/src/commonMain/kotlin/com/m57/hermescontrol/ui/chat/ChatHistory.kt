@@ -164,7 +164,12 @@ internal class ChatHistory(
                             request.fetchLimit,
                             if (request.useLatestPaging) "latest" else null,
                         )
-                    if (result !is NetworkResult.Success || !isOlderCurrent(owner, fence)) return@launch
+                    if (result !is NetworkResult.Success ||
+                        activeOlderOwner != owner ||
+                        fence.check() != null
+                    ) {
+                        return@launch
+                    }
                     val effectiveOffset = result.data.pagination?.offset ?: request.offset
                     val fetched =
                         mapMessages(
@@ -275,7 +280,12 @@ internal class ChatHistory(
                             request.limit,
                             if (request.useLatestPaging) "latest" else null,
                         )
-                    if (result !is NetworkResult.Success || !isSyncCurrent(owner, fence)) return@launch
+                    if (result !is NetworkResult.Success ||
+                        activeSyncOwner != owner ||
+                        fence.check() != null
+                    ) {
+                        return@launch
+                    }
                     val incoming =
                         mapMessages(
                             sessionId,
@@ -283,7 +293,7 @@ internal class ChatHistory(
                             request.offset,
                             request.useLatestPaging,
                         )
-                    if (incoming.isEmpty() || !isSyncCurrent(owner, fence)) return@launch
+                    if (incoming.isEmpty() || activeSyncOwner != owner || fence.check() != null) return@launch
                     val outcome = ingest(fence, incoming) { activeSyncOwner == owner }
                     if (outcome !is IngestOutcome.Accepted) return@launch
                     write(ChatHistoryUpdate.SyncMerged(sessionId, incoming))
@@ -361,10 +371,10 @@ internal class ChatHistory(
                     // sync loop, which opened the session at the oldest page — so a not-yet-ready fence
                     // is a wait, not an abort.
                     val fence = awaitFence(sessionId, owner) ?: return@launch
-                    if (!isRefreshCurrent(fence, owner)) return@launch
+                    if (activeRefreshOwner != owner || fence.check() != null) return@launch
 
                     val probe = fetchPage(sessionId, 0, pageSize, "latest")
-                    if (!isRefreshCurrent(fence, owner)) return@launch
+                    if (activeRefreshOwner != owner || fence.check() != null) return@launch
                     val probeOrder = (probe as? NetworkResult.Success)?.data?.pagination?.order
                     val messageCount =
                         if (probeOrder != "latest") {
@@ -372,7 +382,7 @@ internal class ChatHistory(
                         } else {
                             null
                         }
-                    if (!isRefreshCurrent(fence, owner)) return@launch
+                    if (activeRefreshOwner != owner || fence.check() != null) return@launch
 
                     val plan =
                         planFirstLoad(
@@ -388,7 +398,7 @@ internal class ChatHistory(
                             probe is NetworkResult.Failure -> probe
                             else -> fetchPage(sessionId, plan.offset, pageSize, null)
                         }
-                    if (!isRefreshCurrent(fence, owner)) return@launch
+                    if (activeRefreshOwner != owner || fence.check() != null) return@launch
 
                     when (result) {
                         is NetworkResult.Success -> {
@@ -487,11 +497,6 @@ internal class ChatHistory(
         }
     }
 
-    private fun isRefreshCurrent(
-        fence: HistoryLoadFence,
-        owner: Long,
-    ): Boolean = activeRefreshOwner == owner && fence.isCurrent()
-
     /**
      * How many messages the session has, preferring a number the client already knows.
      *
@@ -516,16 +521,6 @@ internal class ChatHistory(
         }
         return transcriptSize.takeIf { isCurrent() }
     }
-
-    private fun isOlderCurrent(
-        owner: Long,
-        fence: HistoryLoadFence,
-    ): Boolean = activeOlderOwner == owner && fence.isCurrent()
-
-    private fun isSyncCurrent(
-        owner: Long,
-        fence: HistoryLoadFence,
-    ): Boolean = activeSyncOwner == owner && fence.isCurrent()
 
     private fun release(owner: Long) {
         if (activeOlderOwner != owner) return
