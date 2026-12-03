@@ -98,6 +98,14 @@ The transfer is a work in progress: every screen and view model already lives in
 
 ## Build & Test Commands
 
+**Always build through `./tools/build.sh`.** It is the only supported entry point for a
+local build: it pins `GRADLE_USER_HOME` and `-Dorg.gradle.jvmargs`, runs one build at a
+time (flock), and refuses to start when the box is low on RAM. Do not call `./gradlew`
+directly for builds, and do not pass `-Dorg.gradle.jvmargs` on the command line — Gradle
+treats different JVM arguments as a different daemon, so a long session ends up with
+three JVMs and ~6 GB held for nothing. `./tools/build.sh --stop` returns that memory.
+CI is exempt: it starts clean every time.
+
 ### ✅ Local Android SDK
 
 A local SDK is provisioned and the flavor-qualified Gradle matrix is a
