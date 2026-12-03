@@ -77,7 +77,7 @@ gradle() {
       export PATH=\"\$ANDROID_SDK_ROOT/platform-tools:\$PATH\"
     fi
     [ -n '${FIREFOX_BIN:-}' ] && export FIREFOX_BIN='${FIREFOX_BIN:-}'
-    ./gradlew $1"
+    PYLON_NO_NIX=1 PYLON_WS='$REPO' \"$REPO/tools/build.sh\" $1"
 }
 
 # One summary line for ONE tier's XML (mixing tiers is how you get nonsense like

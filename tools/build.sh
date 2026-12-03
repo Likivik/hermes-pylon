@@ -33,16 +33,38 @@ cd "$WS" || { echo "no such workspace: $WS" >&2; exit 1; }
 export GRADLE_USER_HOME="${GRADLE_USER_HOME:-$WS/.gradle-home}"
 mkdir -p "$GRADLE_USER_HOME"
 
-# One argument set, always. A different -Xmx is a different daemon.
-JVM_ARGS="${PYLON_JVM_ARGS:--Xmx2560m}"
-PINNED=("-Dorg.gradle.jvmargs=$JVM_ARGS" "-Dorg.gradle.workers.max=2")
+# One argument set, always — and it lives in ONE file: $GRADLE_USER_HOME/gradle.properties.
+# Passing -Dorg.gradle.jvmargs here would override the repo's tracked gradle.properties
+# and make the tracked file dead for local builds; two sources that can never agree is
+# the drift this script exists to kill.
+CAPS_FILE="$GRADLE_USER_HOME/gradle.properties"
+CAPS_LINE='org.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8'
+if [ ! -f "$CAPS_FILE" ]; then
+    printf '%s\norg.gradle.workers.max=2\n' "$CAPS_LINE" >"$CAPS_FILE"
+elif ! grep -q '^org\.gradle\.jvmargs=' "$CAPS_FILE"; then
+    printf '%s\n' "$CAPS_LINE" >>"$CAPS_FILE"
+elif ! grep -qF -- "$CAPS_LINE" "$CAPS_FILE"; then
+    echo "pylon-build: $CAPS_FILE defines different jvmargs — that is a second daemon." >&2
+    echo "pylon-build: align it with: $CAPS_LINE" >&2
+fi
+PINNED=()
+
+# Already inside the devshell (scripts/local-tests.sh)? Skip a second nix develop.
+RUNNER=()
+[ "${PYLON_NO_NIX:-0}" = "1" ] || RUNNER=(nix develop -c)
 
 # ---- stop verb -----------------------------------------------------------
 # The memory a daemon holds is only returned when it exits; this is the one
 # command that does it, instead of pkill.
 if [ "${1:-}" = "--stop" ]; then
-    setsid bash -c 'exec "$@"' _ nix develop -c ./gradlew --stop >/dev/null 2>&1 || true
-    pkill -f 'org\.gradle\.launcher\.daemon\.DaemonMain' 2>/dev/null || true
+    setsid bash -c 'exec "$@"' _ "${RUNNER[@]}" ./gradlew --stop >/dev/null 2>&1 || true
+    # Gradle 9.7.1's daemon main class is ...daemon.bootstrap.GradleDaemon; the old
+    # ...DaemonMain pattern matched nothing and left daemons alive. Only java processes
+    # are killed: `pkill -f` would also match a shell whose command line quotes this
+    # pattern (it killed the caller once).
+    for pid in $(pgrep -f 'org\.gradle\.launcher\.daemon\.bootstrap\.GradleDaemon' 2>/dev/null); do
+        [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = "java" ] && kill "$pid" 2>/dev/null
+    done
     pkill -f 'KotlinCompileDaemon' 2>/dev/null || true
     echo "pylon-build: daemons stopped (GRADLE_USER_HOME=$GRADLE_USER_HOME)"
     exit 0
@@ -87,7 +109,10 @@ GRADLE_ARGS=()
 [ "${PYLON_DAEMON:-1}" != "1" ] && GRADLE_ARGS+=(--no-daemon)
 GRADLE_ARGS+=("${PINNED[@]}" "$@")
 
-setsid bash -c 'exec "$@"' _ "${PREFIX[@]}" nix develop -c ./gradlew "${GRADLE_ARGS[@]}" \
+# `exec 9>&-` closes the lock fd in the child: without it the build (and the daemon it
+# starts) inherits fd 9 and keeps the lock held after this script exits, so the NEXT
+# build is refused with 75 even though nothing is running.
+setsid bash -c 'exec 9>&-; exec "$@"' _ "${PREFIX[@]}" "${RUNNER[@]}" ./gradlew "${GRADLE_ARGS[@]}" \
     >"$LOG" 2>&1 &
 BUILD_PID=$!
 BUILD_PGID=$(ps -o pgid= -p "$BUILD_PID" 2>/dev/null | tr -d ' ')

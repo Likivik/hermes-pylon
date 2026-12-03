@@ -30,7 +30,7 @@
 **Files:** `deploy/test/browser/package.json` (add a `providers` note if needed), `playwright.config.ts` (`use.executablePath` from `PYLON_CHROMIUM`)
 
 **Step 1 — red:** `npx playwright test guard.spec.ts` → `npx canceled due to missing packages`. Recorded: the existing specs are dead code locally today.
-**Step 2 — install the package only:** `npm ci` in `deploy/test/browser` (network, one time), and point `executablePath` at `nix shell nixpkgs#chromium -c which chromium`, so no browser download happens.
+**Step 2 — install the package only:** `npm install` in `deploy/test/browser` (network, one time) — there is **no `package-lock.json`**, so `npm ci` fails; CI uses `npm install` too. Point `executablePath` at `nix shell nixpkgs#chromium -c which chromium` so no browser download happens.
 **Step 3 — green:** `guard.spec.ts` passes against a stub — proving the toolchain, not the new spec.
 **Step 4 — commit:** `chore(browser): run the existing specs with the system chromium`
 
@@ -50,7 +50,7 @@ Behaviour:
 served-bundle.sh [--url http://127.0.0.1:8080] [--dist ui/build/dist/wasmJs/developmentExecutable]
 ```
 
-- every `<hash>.wasm` referenced by `$DIST/ui.js` must answer 200 (there are two: the app bundle and the skiko runtime)
+- every **hashed** wasm (`[0-9a-f]{20}\.wasm`) referenced by `$DIST/ui.js` must answer 200 — exactly two today: the app bundle and the skiko runtime. Plain names (`skiko.wasm`, `kotlin.wasm`, `module.wasm`) are `locateFile` string literals, not files, and must be ignored.
 - the app bundle is the larger of the two; that is the one printed as "served"
 - served `ui.js` sha256 must equal the on-disk `ui.js` sha256 (otherwise: stale server, exit 1)
 - `GET $URL/$hash.wasm` must answer 200 (otherwise: dist root mismatch, exit 1)
@@ -77,13 +77,15 @@ served-bundle.sh [--url http://127.0.0.1:8080] [--dist ui/build/dist/wasmJs/deve
 
 1. `test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })`
 2. Load `/`, wait for `window.__pylon` to exist, then read `window.__pylon.chatFontScale` → must be a number in `0.85..1.5` (defaults to 1.0)
-3. Call the app's own setter through the page (`window.__pylon.setChatFontScale(1.5)`) — the same `AuthManager` path the slider uses
-4. Re-read the value → must be 1.5; assert the canvas element still fills the viewport (no layout spill at phone size) and take a screenshot
-5. One negative: `setChatFontScale(9.0)` must land on 1.5, not 9.0 — the stop list is enforced in the browser, not only in tests
+3. Call `window.__pylon.setChatFontScale(1.5)`, then re-read → 1.5
+
+   **This is a test-only path, and the plan must say so:** the slider goes `SettingsScreen → SettingsViewModel → authStore → AuthManager`; the hook calls `AuthManager` directly and therefore skips the view model. It proves the value reaches the composition, not that the slider is wired — that half stays with `SettingsViewModelTest`. Exposing a second write path and calling it "the same path" would be the exact drift this plan warns about.
+4. Assert the canvas still fills the viewport at 390×844 (no layout spill) and take a screenshot for human review
+5. One negative: `setChatFontScale(9.0)` must land on 1.5, not 9.0 — the stop list holds in the browser, not only in tests
 
 **Step 1 — red:** write the spec; it fails because `window.__pylon` does not exist. Record the failure text.
-**Step 2 — implement the hook** — a `LaunchedEffect` that publishes `chatFontScale` and a `setChatFontScale` lambda delegating to `AuthManager`; nothing else is exposed, nothing is mutable from the page except through the app's own API.
-**Step 2 — green:** `npx playwright test phone.spec.ts` with `PYLON_URL=http://127.0.0.1:8080` (the serve.py instance). No gateway is needed: the hook is published before any authenticated call.
+**Step 2 — implement the hook** — a `LaunchedEffect` publishing `chatFontScale` plus a `setChatFontScale` lambda that delegates to `AuthManager`; exactly two members, nothing else exposed.
+**Step 3 — green:** `npx playwright test phone.spec.ts` with `PYLON_URL=http://127.0.0.1:8080`. No gateway is needed: the hook is published before any authenticated call.
 **Step 4 — commit:** `test(browser): phone-size spec that proves the theme wiring`
 
 ---
@@ -101,6 +103,7 @@ served-bundle.sh [--url http://127.0.0.1:8080] [--dist ui/build/dist/wasmJs/deve
 - **`isMobile: true` on Chromium** changes `devicePixelRatio`; the screenshot gate must use the same setting as the human check, or the two disagree.
 - **Playwright needs a login** for anything past the landing screen. The hook test deliberately stays before the login wall; the authenticated path is a separate follow-on, not a silent skip.
 - **`ui.js` names two wasm files today.** The script must iterate what the loader references and fail loudly on zero, rather than assume one — an assumption that would have passed vacuously.
+- **`serve.py` serves `DIST_ROOT` (default `/srv`), not the build directory.** The script's default `--dist` only matches when the server was started with `DIST_ROOT=ui/build/dist/wasmJs/developmentExecutable`; its `--help` must say so, and a mismatch must fail with that sentence instead of a bare 404.
 - **Playwright's browser download is the hidden cost.** Without `executablePath`, `npx playwright install` pulls ~300 MB; on a box that swaps, that is the difference between a spec and a paperweight.
 
 ## Out of scope
