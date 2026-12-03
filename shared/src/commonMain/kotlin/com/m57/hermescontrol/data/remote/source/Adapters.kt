@@ -157,7 +157,7 @@ class DefaultChannels(private val api: HermesApi) : Channels {
     override suspend fun removeMessagingPlatform(platformId: String): GatewayResponse<Unit> =
         api.removeMessagingPlatform(platformId)
 
-    override suspend fun restartGateway(): GatewayResponse<Unit> = api.restartGateway()
+    override suspend fun restartGateway(profile: String?): GatewayResponse<Unit> = api.restartGateway(profile)
 
     override suspend fun startTelegramOnboarding(
         body: TelegramOnboardingStartRequest,
@@ -210,11 +210,12 @@ class DefaultCronJobs(private val api: HermesApi) : CronJobs {
 }
 
 class DefaultGateways(private val api: HermesApi) : Gateways {
-    override suspend fun startGateway(): GatewayResponse<Unit> = api.startGateway()
+    override suspend fun startGateway(profile: String?): GatewayResponse<Unit> = api.startGateway(profile)
 
-    override suspend fun stopGateway(): GatewayResponse<Unit> = api.stopGateway()
+    override suspend fun stopGateway(profile: String?, interrupt: Boolean): GatewayResponse<Unit> =
+        api.stopGateway(profile, interrupt)
 
-    override suspend fun restartGateway(): GatewayResponse<Unit> = api.restartGateway()
+    override suspend fun restartGateway(profile: String?): GatewayResponse<Unit> = api.restartGateway(profile)
 
     override suspend fun getStatus(): GatewayResponse<StatusResponse> = api.getStatus()
 }
@@ -242,7 +243,7 @@ class DefaultKeys(private val api: HermesApi) : Keys {
 
     override suspend fun getEnvVars(): GatewayResponse<Map<String, EnvVarConfig>> = api.getEnvVars()
 
-    override suspend fun restartGateway(): GatewayResponse<Unit> = api.restartGateway()
+    override suspend fun restartGateway(profile: String?): GatewayResponse<Unit> = api.restartGateway(profile)
 
     override suspend fun revealEnvVar(request: EnvVarRevealRequest): GatewayResponse<EnvVarRevealResponse> =
         api.revealEnvVar(request)
@@ -477,7 +478,7 @@ class DefaultHost(private val api: HermesApi) : Host {
     override suspend fun resetMemory(body: MemoryResetRequest): GatewayResponse<MemoryResetResponse> =
         api.resetMemory(body)
 
-    override suspend fun restartGateway(): GatewayResponse<Unit> = api.restartGateway()
+    override suspend fun restartGateway(profile: String?): GatewayResponse<Unit> = api.restartGateway(profile)
 
     override suspend fun runConfigMigrate(): GatewayResponse<ActionResponse> = api.runConfigMigrate()
 
@@ -497,9 +498,10 @@ class DefaultHost(private val api: HermesApi) : Host {
 
     override suspend fun setCuratorPaused(body: JsonObject): GatewayResponse<JsonObject> = api.setCuratorPaused(body)
 
-    override suspend fun startGateway(): GatewayResponse<Unit> = api.startGateway()
+    override suspend fun startGateway(profile: String?): GatewayResponse<Unit> = api.startGateway(profile)
 
-    override suspend fun stopGateway(): GatewayResponse<Unit> = api.stopGateway()
+    override suspend fun stopGateway(profile: String?, interrupt: Boolean): GatewayResponse<Unit> =
+        api.stopGateway(profile, interrupt)
 
     override suspend fun triggerBackup(): GatewayResponse<ActionResponse> = api.triggerBackup()
 

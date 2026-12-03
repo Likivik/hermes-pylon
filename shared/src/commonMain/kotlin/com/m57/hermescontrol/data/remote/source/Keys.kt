@@ -18,7 +18,7 @@ interface Keys {
 
     suspend fun getEnvVars(): GatewayResponse<Map<String, EnvVarConfig>>
 
-    suspend fun restartGateway(): GatewayResponse<Unit>
+    suspend fun restartGateway(profile: String? = null): GatewayResponse<Unit>
 
     suspend fun revealEnvVar(request: EnvVarRevealRequest): GatewayResponse<EnvVarRevealResponse>
 

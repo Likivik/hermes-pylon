@@ -979,6 +979,34 @@ class HermesApiTest {
             assertTrue(response.isSuccessful)
         }
 
+    @Test
+    fun restartGateway_sendsTheProfile() =
+        runTest {
+            var pathAndQuery: String? = null
+            val engine =
+                jsonResponder("""{"ok":true}""") { p, _, _ ->
+                    pathAndQuery = p
+                }
+
+            api(engine).restartGateway(profile = "probe2")
+
+            assertEquals("/api/gateway/restart?profile=probe2", pathAndQuery)
+        }
+
+    @Test
+    fun stopGateway_sendsTheProfileAndInterrupt() =
+        runTest {
+            var pathAndQuery: String? = null
+            val engine =
+                jsonResponder("""{"ok":true}""") { p, _, _ ->
+                    pathAndQuery = p
+                }
+
+            api(engine).stopGateway(profile = "default", interrupt = true)
+
+            assertEquals("/api/gateway/stop?profile=default&interrupt=true", pathAndQuery)
+        }
+
     // ── profiles ───────────────────────────────────────────────────────────
 
     @Test

@@ -71,7 +71,7 @@ interface Host {
 
     suspend fun resetMemory(body: MemoryResetRequest): GatewayResponse<MemoryResetResponse>
 
-    suspend fun restartGateway(): GatewayResponse<Unit>
+    suspend fun restartGateway(profile: String? = null): GatewayResponse<Unit>
 
     suspend fun runConfigMigrate(): GatewayResponse<ActionResponse>
 
@@ -91,9 +91,9 @@ interface Host {
 
     suspend fun setCuratorPaused(body: JsonObject): GatewayResponse<JsonObject>
 
-    suspend fun startGateway(): GatewayResponse<Unit>
+    suspend fun startGateway(profile: String? = null): GatewayResponse<Unit>
 
-    suspend fun stopGateway(): GatewayResponse<Unit>
+    suspend fun stopGateway(profile: String? = null, interrupt: Boolean = false): GatewayResponse<Unit>
 
     suspend fun triggerBackup(): GatewayResponse<ActionResponse>
 

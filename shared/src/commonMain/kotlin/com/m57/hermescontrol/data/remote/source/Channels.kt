@@ -35,7 +35,7 @@ interface Channels {
 
     suspend fun removeMessagingPlatform(platformId: String): GatewayResponse<Unit>
 
-    suspend fun restartGateway(): GatewayResponse<Unit>
+    suspend fun restartGateway(profile: String? = null): GatewayResponse<Unit>
 
     suspend fun startTelegramOnboarding(
         body: TelegramOnboardingStartRequest,
