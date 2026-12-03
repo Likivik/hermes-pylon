@@ -75,7 +75,6 @@ import com.m57.hermescontrol.generated.resources.chat_tool_output_omitted
 import com.m57.hermescontrol.generated.resources.chat_tool_show_parsed
 import com.m57.hermescontrol.generated.resources.chat_tool_show_raw
 import com.m57.hermescontrol.generated.resources.content_desc_copy
-import com.m57.hermescontrol.theme.ChatFontScale
 import com.m57.hermescontrol.theme.HermesStatusColors
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.Spacing
@@ -254,21 +253,19 @@ private fun UserBubble(
                 tonalElevation = 0.dp,
             ) {
                 Column(modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)) {
-                    ChatFontScale {
-                        val isRtl = remember(message.content) { BidiUtils.isRtlText(message.content) }
-                        val textDirection =
-                            if (isRtl) androidx.compose.ui.unit.LayoutDirection.Rtl else LocalLayoutDirection.current
-                        CompositionLocalProvider(LocalLayoutDirection provides textDirection) {
-                            SelectionContainer {
-                                Text(
-                                    text = highlightedText,
-                                    color = userBubbleTextColor,
-                                    style =
-                                        MaterialTheme.typography.bodyMedium.copy(
-                                            textDirection = if (isRtl) TextDirection.Rtl else TextDirection.Ltr,
-                                        ),
-                                )
-                            }
+                    val isRtl = remember(message.content) { BidiUtils.isRtlText(message.content) }
+                    val textDirection =
+                        if (isRtl) androidx.compose.ui.unit.LayoutDirection.Rtl else LocalLayoutDirection.current
+                    CompositionLocalProvider(LocalLayoutDirection provides textDirection) {
+                        SelectionContainer {
+                            Text(
+                                text = highlightedText,
+                                color = userBubbleTextColor,
+                                style =
+                                    MaterialTheme.typography.bodyMedium.copy(
+                                        textDirection = if (isRtl) TextDirection.Rtl else TextDirection.Ltr,
+                                    ),
+                            )
                         }
                     }
                     // Render inline attachments
@@ -410,17 +407,15 @@ private fun AssistantBubble(
                         Spacer(modifier = Modifier.height(6.dp))
                     }
                     if (message.content.isNotBlank() || message.isStreaming) {
-                        ChatFontScale {
-                            SelectionContainer {
-                                MarkdownText(
-                                    text = message.content,
-                                    textColor = textColor,
-                                    isStreaming = message.isStreaming,
-                                    searchQuery = searchQuery,
-                                    isCurrentMatch = isCurrentMatch,
-                                    onImageClick = onImageClick,
-                                )
-                            }
+                        SelectionContainer {
+                            MarkdownText(
+                                text = message.content,
+                                textColor = textColor,
+                                isStreaming = message.isStreaming,
+                                searchQuery = searchQuery,
+                                isCurrentMatch = isCurrentMatch,
+                                onImageClick = onImageClick,
+                            )
                         }
                     }
                     // Render inline attachments (mirrors UserBubble so agent-delivered
