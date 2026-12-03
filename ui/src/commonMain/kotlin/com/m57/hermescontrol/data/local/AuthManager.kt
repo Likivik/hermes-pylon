@@ -22,6 +22,8 @@ import com.m57.hermescontrol.data.security.holdsMonitor
 import com.m57.hermescontrol.data.security.secureRandomBytes
 import com.m57.hermescontrol.data.theme.ThemePreference
 import com.m57.hermescontrol.data.theme.ThemePreset
+import com.m57.hermescontrol.data.theme.ThemeState
+import com.m57.hermescontrol.data.theme.combineThemeState
 import com.m57.hermescontrol.data.ws.WsAuthConfig
 import com.m57.hermescontrol.util.HermesLog
 import com.m57.hermescontrol.util.ioDispatcher
@@ -29,6 +31,7 @@ import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -131,6 +134,18 @@ object AuthManager : WsAuthConfig {
 
     private val _chatFontScaleFlow = MutableStateFlow(1.0f)
     val chatFontScaleFlow: StateFlow<Float> = _chatFontScaleFlow.asStateFlow()
+
+    /**
+     * The four flows above, as one snapshot. Platform entries collect this instead of each
+     * collecting the four by hand — the browser entry collected none and lost the stored theme.
+     */
+    val themeState: Flow<ThemeState> =
+        combineThemeState(
+            preference = themePreferenceFlow,
+            preset = themePresetFlow,
+            useDynamicColors = useDynamicColorsFlow,
+            chatFontScale = chatFontScaleFlow,
+        )
 
     private val _tokenFlow = MutableStateFlow<String?>(null)
     val tokenFlow: StateFlow<String?> = _tokenFlow.asStateFlow()
