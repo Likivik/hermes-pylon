@@ -6,6 +6,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.AppEnvironment
 import com.m57.hermescontrol.BuildFlags
+import com.m57.hermescontrol.data.gateway.ActionPoll
+import com.m57.hermescontrol.data.gateway.GatewayOutcome
+import com.m57.hermescontrol.data.gateway.GatewayVerb
+import com.m57.hermescontrol.data.gateway.pollActionUntilStopped
 import com.m57.hermescontrol.data.model.ActionResponse
 import com.m57.hermescontrol.data.model.ActionStatusResponse
 import com.m57.hermescontrol.data.model.CheckpointsResponse
@@ -28,6 +32,8 @@ import com.m57.hermescontrol.data.remote.source.DefaultHost
 import com.m57.hermescontrol.data.remote.source.Host
 import com.m57.hermescontrol.data.remote.toJsonObject
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.gateway.GatewayActionController
+import com.m57.hermescontrol.ui.gateway.message
 import com.m57.hermescontrol.util.HermesLog
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -38,7 +44,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.m57.hermescontrol.util.ioDispatcher as ioDispatcher
@@ -228,35 +233,23 @@ class SystemViewModel(
 
     // ── Gateway actions ────────────────────────────────────────────────
 
-    fun startGateway() {
-        runGatewayAction("start") { safeApiCall { source.startGateway() } }
-    }
+    private val gatewayActions = GatewayActionController(viewModelScope)
 
-    fun stopGateway() {
-        runGatewayAction("stop") { safeApiCall { source.stopGateway() } }
-    }
+    fun startGateway() = runGatewayVerb(GatewayVerb.Start)
 
-    fun restartGateway() {
-        runGatewayAction("restart") { safeApiCall { source.restartGateway() } }
-    }
+    fun stopGateway() = runGatewayVerb(GatewayVerb.Stop)
 
-    private fun runGatewayAction(
-        name: String,
-        apiCall: suspend () -> NetworkResult<Unit>,
-    ) {
-        viewModelScope.launch {
-            val result = withContext(ioDispatcher) { apiCall() }
-            when (result) {
-                is NetworkResult.Success -> {
-                    _uiState.update { it.copy(toastMessage = "Gateway ${name}ed successfully") }
-                    loadStatus()
-                }
+    fun restartGateway() = runGatewayVerb(GatewayVerb.Restart)
 
-                is NetworkResult.Failure -> {
-                    _uiState.update { it.copy(toastMessage = "Failed to $name gateway: ${result.error.message}") }
-                }
-            }
-        }
+    private fun runGatewayVerb(verb: GatewayVerb) {
+        gatewayActions.run(
+            verb = verb,
+            onStart = { _uiState.update { it.copy(toastMessage = "Gateway ${verb.name.lowercase()} in progress…") } },
+            onOutcome = { outcome ->
+                outcome.message(verb)?.let { message -> _uiState.update { it.copy(toastMessage = message) } }
+                if (outcome == GatewayOutcome.Succeeded) loadStatus()
+            },
+        )
     }
 
     // ── Update actions ─────────────────────────────────────────────────
@@ -682,22 +675,30 @@ class SystemViewModel(
         }
         actionPollingJob =
             viewModelScope.launch {
-                while (isActive) {
-                    delay(1200)
-                    val result =
-                        withContext(ioDispatcher) {
-                            safeApiCall { source.getActionStatus(name) }
+                // One poller serves this log and the gateway lifecycle: same interval, same meaning
+                // for a failed read, same stop condition.
+                val poll =
+                    pollActionUntilStopped(
+                        read = { withContext(ioDispatcher) { source.getActionStatus(name) } },
+                        delay = { ms -> delay(ms) },
+                        pollIntervalMs = 1200,
+                        timeoutMs = 15 * 60 * 1000L,
+                        onTick = { log -> _uiState.update { it.copy(actionLog = log) } },
+                    )
+                when (poll) {
+                    is ActionPoll.Stopped -> {
+                        if (shouldLoadUpdateReceipt(name)) {
+                            loadUpdateReceipt()
                         }
-                    if (result is NetworkResult.Success) {
-                        _uiState.update { it.copy(actionLog = result.data) }
-                        if (result.data.running != true) {
-                            if (shouldLoadUpdateReceipt(name)) {
-                                loadUpdateReceipt()
-                            }
-                            loadAll()
-                            break
-                        }
+                        loadAll()
                     }
+
+                    is ActionPoll.Failed ->
+                        _uiState.update { it.copy(toastMessage = "Action log unreadable: ${poll.detail ?: poll.code}") }
+
+                    ActionPoll.TimedOut -> _uiState.update { it.copy(toastMessage = "$name is still running") }
+
+                    ActionPoll.Superseded -> Unit
                 }
             }
     }

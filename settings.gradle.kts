@@ -12,7 +12,11 @@ pluginManagement {
     }
 }
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    // KGP's BinaryenExtension adds its own repository (github.com/WebAssembly/binaryen releases)
+    // when the wasm targets are configured. That URL is not a Maven layout, so it cannot be
+    // declared here instead; FAIL_ON_PROJECT_REPOS therefore breaks every production wasm build.
+    // PREFER_PROJECT keeps this project's repositories first and lets that one plugin repo through.
+    repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
     repositories {
         google {
             content {

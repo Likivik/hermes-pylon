@@ -569,7 +569,10 @@ class HermesApi(
     // ── gateway control ───────────────────────────────────────────────────
     suspend fun startGateway(): GatewayResponse<Unit> = empty(client.post(url("api/gateway/start")))
 
-    suspend fun stopGateway(): GatewayResponse<Unit> = empty(client.post(url("api/gateway/stop")))
+    // `interrupt` is the only per-call knob the dashboard offers here; the profile is already
+    // appended to every request by the client's ProfileScope plugin (HermesHttpClient).
+    suspend fun stopGateway(interrupt: Boolean = false): GatewayResponse<Unit> =
+        empty(client.post(url(queryPath("api/gateway/stop", "interrupt" to "true".takeIf { interrupt }))))
 
     suspend fun restartGateway(): GatewayResponse<Unit> = empty(client.post(url("api/gateway/restart")))
 

@@ -212,7 +212,7 @@ class DefaultCronJobs(private val api: HermesApi) : CronJobs {
 class DefaultGateways(private val api: HermesApi) : Gateways {
     override suspend fun startGateway(): GatewayResponse<Unit> = api.startGateway()
 
-    override suspend fun stopGateway(): GatewayResponse<Unit> = api.stopGateway()
+    override suspend fun stopGateway(interrupt: Boolean): GatewayResponse<Unit> = api.stopGateway(interrupt)
 
     override suspend fun restartGateway(): GatewayResponse<Unit> = api.restartGateway()
 
@@ -499,7 +499,7 @@ class DefaultHost(private val api: HermesApi) : Host {
 
     override suspend fun startGateway(): GatewayResponse<Unit> = api.startGateway()
 
-    override suspend fun stopGateway(): GatewayResponse<Unit> = api.stopGateway()
+    override suspend fun stopGateway(interrupt: Boolean): GatewayResponse<Unit> = api.stopGateway(interrupt)
 
     override suspend fun triggerBackup(): GatewayResponse<ActionResponse> = api.triggerBackup()
 

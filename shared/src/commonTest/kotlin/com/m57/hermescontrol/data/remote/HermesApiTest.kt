@@ -962,6 +962,20 @@ class HermesApiTest {
         }
 
     @Test
+    fun stopGateway_sendsTheInterruptFlagWhenAsked() =
+        runTest {
+            var pathAndQuery: String? = null
+            val engine =
+                jsonResponder("") { p, _, _ ->
+                    pathAndQuery = p
+                }
+
+            api(engine).stopGateway(interrupt = true)
+
+            assertEquals("/api/gateway/stop?interrupt=true", pathAndQuery)
+        }
+
+    @Test
     fun restartGateway_postsAndAcceptsEmptyBody() =
         runTest {
             var pathAndQuery: String? = null

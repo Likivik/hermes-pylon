@@ -3,6 +3,8 @@ package com.m57.hermescontrol.ui.channels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.AppEnvironment
+import com.m57.hermescontrol.data.gateway.GatewayOutcome
+import com.m57.hermescontrol.data.gateway.GatewayVerb
 import com.m57.hermescontrol.data.model.MessagingPlatform
 import com.m57.hermescontrol.data.model.MessagingPlatformUpdate
 import com.m57.hermescontrol.data.model.TelegramOnboardingApplyRequest
@@ -14,6 +16,8 @@ import com.m57.hermescontrol.data.remote.source.Channels
 import com.m57.hermescontrol.data.remote.source.DefaultChannels
 import com.m57.hermescontrol.ui.common.ToastHost
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
+import com.m57.hermescontrol.ui.gateway.GatewayActionController
+import com.m57.hermescontrol.ui.gateway.message
 import com.m57.hermescontrol.util.nowMillis
 import com.m57.hermescontrol.util.parseIsoUtcSeconds
 import kotlinx.coroutines.CoroutineDispatcher
@@ -67,6 +71,8 @@ class ChannelsViewModel(
         ToastHost {
     private val _uiState = MutableStateFlow(ChannelsUiState())
     val uiState: StateFlow<ChannelsUiState> = _uiState.asStateFlow()
+
+    private val gatewayActions = GatewayActionController(viewModelScope)
 
     private var launchJob: Job? = null
 
@@ -246,31 +252,27 @@ class ChannelsViewModel(
         )
     }
 
-    /** Restart the whole gateway. Reloads platforms after a 4s delay. */
+    /** Restart the whole gateway. Reloads platforms once the job reports success. */
     fun restartGateway() {
-        safeLaunchLoad(
-            ioDispatcher = ioDispatcher,
-            apiCall = { safeApiCall { source.restartGateway() } },
+        gatewayActions.run(
+            verb = GatewayVerb.Restart,
             onStart = {
                 _uiState.update {
                     it.copy(isRestarting = true, errorMessage = null)
                 }
             },
-            onSuccess = {
+            onOutcome = { outcome ->
                 _uiState.update {
-                    it.copy(isRestarting = false, restartNeeded = false)
+                    it.copy(isRestarting = false, restartNeeded = outcome == GatewayOutcome.Succeeded)
                 }
-                viewModelScope.launch {
-                    delay(4000)
-                    loadPlatforms()
+                outcome.message(GatewayVerb.Restart)?.let { message ->
+                    _uiState.update { it.copy(toastMessage = message) }
                 }
-            },
-            onError = { error ->
-                _uiState.update {
-                    it.copy(
-                        isRestarting = false,
-                        toastMessage = "Restart failed: $error",
-                    )
+                if (outcome == GatewayOutcome.Succeeded) {
+                    viewModelScope.launch {
+                        delay(4000)
+                        loadPlatforms()
+                    }
                 }
             },
         )

@@ -3,6 +3,8 @@ package com.m57.hermescontrol.ui.keys
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.AppEnvironment
+import com.m57.hermescontrol.data.gateway.GatewayOutcome
+import com.m57.hermescontrol.data.gateway.GatewayVerb
 import com.m57.hermescontrol.data.model.EnvVarConfig
 import com.m57.hermescontrol.data.model.EnvVarDeleteRequest
 import com.m57.hermescontrol.data.model.EnvVarRevealRequest
@@ -14,6 +16,8 @@ import com.m57.hermescontrol.data.remote.source.DefaultKeys
 import com.m57.hermescontrol.data.remote.source.Keys
 import com.m57.hermescontrol.ui.common.ToastHost
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
+import com.m57.hermescontrol.ui.gateway.GatewayActionController
+import com.m57.hermescontrol.ui.gateway.message
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -61,6 +65,8 @@ class KeysViewModel(
         ToastHost {
     private val _uiState = MutableStateFlow(KeysUiState())
     val uiState: StateFlow<KeysUiState> = _uiState.asStateFlow()
+
+    private val gatewayActions = GatewayActionController(viewModelScope)
 
     private fun buildCategoryList(
         envVars: Map<String, EnvVarConfig>,
@@ -315,33 +321,21 @@ class KeysViewModel(
     }
 
     fun restartGateway() {
-        _uiState.update { it.copy(isRestartingGateway = true) }
-        viewModelScope.launch {
-            val result =
-                withContext(ioDispatcher) {
-                    safeApiCall { source.restartGateway() }
+        gatewayActions.run(
+            verb = GatewayVerb.Restart,
+            onStart = { _uiState.update { it.copy(isRestartingGateway = true) } },
+            onOutcome = { outcome ->
+                _uiState.update {
+                    it.copy(
+                        isRestartingGateway = false,
+                        keysChanged = outcome != GatewayOutcome.Succeeded,
+                    )
                 }
-            when (result) {
-                is NetworkResult.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isRestartingGateway = false,
-                            keysChanged = false,
-                            toastMessage = "Gateway restart initiated",
-                        )
-                    }
+                outcome.message(GatewayVerb.Restart)?.let { message ->
+                    _uiState.update { it.copy(toastMessage = message) }
                 }
-
-                is NetworkResult.Failure -> {
-                    _uiState.update {
-                        it.copy(
-                            isRestartingGateway = false,
-                            toastMessage = "Failed to restart gateway: ${result.error.message}",
-                        )
-                    }
-                }
-            }
-        }
+            },
+        )
     }
 
     override fun clearToast() {
