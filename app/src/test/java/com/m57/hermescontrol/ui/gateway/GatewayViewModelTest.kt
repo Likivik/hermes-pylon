@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.ui.gateway
 
+import com.m57.hermescontrol.data.model.ActionStatusResponse
 import com.m57.hermescontrol.data.model.MemoryPressureStatus
 import com.m57.hermescontrol.data.model.StatusResponse
 import com.m57.hermescontrol.data.remote.GatewayConnection
@@ -186,6 +187,12 @@ class GatewayViewModelTest {
             }
             coEvery { newApi.getStatus() } returns GatewayResponse.success(StatusResponse())
             coEvery { newApi.startGateway() } returns GatewayResponse.success(Unit)
+            // The action is not finished when the request returns: the lifecycle polls the job's
+            // log until it stops, so the fake must have a terminal status.
+            coEvery { newApi.getActionStatus(any(), any()) } returns
+                GatewayResponse.success(ActionStatusResponse(running = false, exit_code = 0))
+            coEvery { oldApi.getActionStatus(any(), any()) } returns
+                GatewayResponse.success(ActionStatusResponse(running = true, exit_code = null))
 
             val viewModel = GatewayViewModel(ioDispatcher = testDispatcher)
             viewModel.onProfileChanged("old")
@@ -202,7 +209,9 @@ class GatewayViewModelTest {
             advanceUntilIdle()
 
             assertNull(viewModel.uiState.value.errorMessage)
-            assertEquals("Gateway started successfully", viewModel.uiState.value.toastMessage)
+            // The wording is now produced once, by GatewayOutcome.message(); the point of this test
+            // is which result lands, not the exact phrase.
+            assertEquals("Gateway started", viewModel.uiState.value.toastMessage)
             assertFalse(viewModel.uiState.value.isActionRunning)
         }
 }
