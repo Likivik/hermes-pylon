@@ -30,13 +30,12 @@ import com.m57.hermescontrol.data.remote.CleartextPolicy
 import com.m57.hermescontrol.data.remote.HermesApi
 import com.m57.hermescontrol.data.remote.ServerEndpoint
 import com.m57.hermescontrol.data.remote.createHermesHttpClient
-import com.m57.hermescontrol.data.theme.ThemePreference
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.app_name
 import com.m57.hermescontrol.generated.resources.landing_action_auth_login
 import com.m57.hermescontrol.generated.resources.landing_subtitle
 import com.m57.hermescontrol.generated.resources.landing_title
-import com.m57.hermescontrol.theme.HermesControlTheme
+import com.m57.hermescontrol.ui.common.HermesThemedRoot
 import com.m57.hermescontrol.ui.diagnostics.DiagnosticsScreen
 import com.m57.hermescontrol.ui.icons.MaterialSymbol
 import com.m57.hermescontrol.ui.icons.MaterialSymbolPickerSection
@@ -139,7 +138,7 @@ fun main() {
         )
         com.m57.hermescontrol.data.ws.HermesWsClient.connect()
         ComposeViewport(viewportContainer = document.body!!) {
-            HermesControlTheme(themePreference = ThemePreference.DARK) {
+            HermesThemedRoot {
                 // Plan §1.5: publish status + handshake-failure word for the browser test
                 // and for devtools. Redaction-safe by construction (WsDiagnostics.kt).
                 LaunchedEffect(Unit) { publishWsState() }
