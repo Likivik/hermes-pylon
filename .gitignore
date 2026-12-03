@@ -32,3 +32,4 @@ result
 
 # jj workspace metadata — never tracked
 .jj/
+.worktrees/
