@@ -12,7 +12,10 @@ import com.m57.hermescontrol.data.remote.GatewayResponse
 interface Gateways {
     suspend fun startGateway(profile: String? = null): GatewayResponse<Unit>
 
-    suspend fun stopGateway(profile: String? = null, interrupt: Boolean = false): GatewayResponse<Unit>
+    suspend fun stopGateway(
+        profile: String? = null,
+        interrupt: Boolean = false,
+    ): GatewayResponse<Unit>
 
     suspend fun restartGateway(profile: String? = null): GatewayResponse<Unit>
 

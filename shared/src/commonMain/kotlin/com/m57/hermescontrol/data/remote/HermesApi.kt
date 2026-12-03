@@ -572,7 +572,10 @@ class HermesApi(
     suspend fun startGateway(profile: String? = null): GatewayResponse<Unit> =
         empty(client.post(url(queryPath("api/gateway/start", "profile" to profile))))
 
-    suspend fun stopGateway(profile: String? = null, interrupt: Boolean = false): GatewayResponse<Unit> =
+    suspend fun stopGateway(
+        profile: String? = null,
+        interrupt: Boolean = false,
+    ): GatewayResponse<Unit> =
         empty(
             client.post(
                 url(queryPath("api/gateway/stop", "profile" to profile, "interrupt" to "true".takeIf { interrupt })),

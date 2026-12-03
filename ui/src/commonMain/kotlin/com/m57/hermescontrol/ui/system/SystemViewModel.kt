@@ -6,6 +6,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.AppEnvironment
 import com.m57.hermescontrol.BuildFlags
+import com.m57.hermescontrol.data.gateway.ActionPoll
+import com.m57.hermescontrol.data.gateway.GatewayOutcome
+import com.m57.hermescontrol.data.gateway.GatewayVerb
+import com.m57.hermescontrol.data.gateway.pollActionUntilStopped
 import com.m57.hermescontrol.data.model.ActionResponse
 import com.m57.hermescontrol.data.model.ActionStatusResponse
 import com.m57.hermescontrol.data.model.CheckpointsResponse
@@ -22,14 +26,14 @@ import com.m57.hermescontrol.data.model.StatusResponse
 import com.m57.hermescontrol.data.model.SystemStatsResponse
 import com.m57.hermescontrol.data.model.UpdateCheckResponse
 import com.m57.hermescontrol.data.remote.GatewayConnection
-import com.m57.hermescontrol.data.gateway.ActionPoll
-import com.m57.hermescontrol.data.gateway.pollActionUntilStopped
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.DefaultHost
 import com.m57.hermescontrol.data.remote.source.Host
 import com.m57.hermescontrol.data.remote.toJsonObject
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.gateway.GatewayActionController
+import com.m57.hermescontrol.ui.gateway.message
 import com.m57.hermescontrol.util.HermesLog
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -40,7 +44,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.m57.hermescontrol.util.ioDispatcher as ioDispatcher
@@ -230,35 +233,24 @@ class SystemViewModel(
 
     // ── Gateway actions ────────────────────────────────────────────────
 
-    fun startGateway() {
-        runGatewayAction("start") { safeApiCall { source.startGateway() } }
-    }
+    private val gatewayActions = GatewayActionController(viewModelScope)
 
-    fun stopGateway() {
-        runGatewayAction("stop") { safeApiCall { source.stopGateway() } }
-    }
+    fun startGateway() = runGatewayVerb(GatewayVerb.Start)
 
-    fun restartGateway() {
-        runGatewayAction("restart") { safeApiCall { source.restartGateway() } }
-    }
+    fun stopGateway() = runGatewayVerb(GatewayVerb.Stop)
 
-    private fun runGatewayAction(
-        name: String,
-        apiCall: suspend () -> NetworkResult<Unit>,
-    ) {
-        viewModelScope.launch {
-            val result = withContext(ioDispatcher) { apiCall() }
-            when (result) {
-                is NetworkResult.Success -> {
-                    _uiState.update { it.copy(toastMessage = "Gateway ${name}ed successfully") }
-                    loadStatus()
-                }
+    fun restartGateway() = runGatewayVerb(GatewayVerb.Restart)
 
-                is NetworkResult.Failure -> {
-                    _uiState.update { it.copy(toastMessage = "Failed to $name gateway: ${result.error.message}") }
-                }
-            }
-        }
+    private fun runGatewayVerb(verb: GatewayVerb) {
+        gatewayActions.run(
+            verb = verb,
+            profile = null,
+            onStart = { _uiState.update { it.copy(toastMessage = "Gateway ${verb.name.lowercase()} in progress…") } },
+            onOutcome = { outcome ->
+                outcome.message(verb)?.let { message -> _uiState.update { it.copy(toastMessage = message) } }
+                if (outcome == GatewayOutcome.Succeeded) loadStatus()
+            },
+        )
     }
 
     // ── Update actions ─────────────────────────────────────────────────

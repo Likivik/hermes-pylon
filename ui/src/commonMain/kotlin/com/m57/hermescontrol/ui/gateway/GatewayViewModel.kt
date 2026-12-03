@@ -3,9 +3,10 @@ package com.m57.hermescontrol.ui.gateway
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.AppEnvironment
+import com.m57.hermescontrol.data.gateway.GatewayOutcome
+import com.m57.hermescontrol.data.gateway.GatewayVerb
 import com.m57.hermescontrol.data.model.StatusResponse
 import com.m57.hermescontrol.data.remote.GatewayConnection
-import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.DefaultGateways
 import com.m57.hermescontrol.data.remote.source.Gateways
@@ -17,8 +18,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import com.m57.hermescontrol.util.ioDispatcher as ioDispatcher
 
 data class GatewayUiState(
@@ -87,58 +86,33 @@ class GatewayViewModel(
         )
     }
 
-    fun startGateway() {
-        runGatewayAction("start") { gateway -> safeApiCall { gateway.startGateway() } }
-    }
+    private val gatewayActions = GatewayActionController(viewModelScope)
 
-    fun stopGateway() {
-        runGatewayAction("stop") { gateway -> safeApiCall { gateway.stopGateway() } }
-    }
+    fun startGateway() = runGatewayVerb(GatewayVerb.Start)
 
-    fun restartGateway() {
-        runGatewayAction("restart") { gateway -> safeApiCall { gateway.restartGateway() } }
-    }
+    fun stopGateway() = runGatewayVerb(GatewayVerb.Stop)
 
-    private fun runGatewayAction(
-        actionName: String,
-        apiCall: suspend (Gateways) -> NetworkResult<Unit>,
-    ) {
+    fun restartGateway() = runGatewayVerb(GatewayVerb.Restart)
+
+    private fun runGatewayVerb(verb: GatewayVerb) {
         if (_uiState.value.isActionRunning) return
+        // A profile or endpoint change mid-action rebuilds the client; the result must not land in
+        // the new one's state. The lifecycle fences newer requests, this fences newer connections.
         val requestedProfileId = profileId
-        // Re-read per action: a profile or endpoint change rebuilds the client, and this action must travel the
-        // current one. The generation number is the fence — the object itself is not compared.
         val startedAt = GatewayConnection.generation
-        val gateway = DefaultGateways(GatewayConnection.hermesApi)
-        val generation = ++actionGeneration
-        _uiState.update { it.copy(isActionRunning = true) }
-        viewModelScope.launch {
-            val result = withContext(ioDispatcher) { apiCall(gateway) }
-            val stale =
-                profileId != requestedProfileId ||
-                    generation != actionGeneration ||
-                    startedAt != GatewayConnection.generation
-            if (stale) return@launch
-            when (result) {
-                is NetworkResult.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isActionRunning = false,
-                            toastMessage = "Gateway ${actionName}ed successfully",
-                        )
-                    }
-                    loadStatus()
+        gatewayActions.run(
+            verb = verb,
+            profile = requestedProfileId,
+            onStart = { _uiState.update { it.copy(isActionRunning = true) } },
+            onOutcome = { outcome ->
+                val stale = profileId != requestedProfileId || startedAt != GatewayConnection.generation
+                if (!stale) {
+                    _uiState.update { it.copy(isActionRunning = false) }
+                    outcome.message(verb)?.let { message -> _uiState.update { it.copy(toastMessage = message) } }
+                    if (outcome == GatewayOutcome.Succeeded) loadStatus()
                 }
-
-                is NetworkResult.Failure -> {
-                    _uiState.update {
-                        it.copy(
-                            isActionRunning = false,
-                            toastMessage = "Failed to $actionName gateway: ${result.error.message}",
-                        )
-                    }
-                }
-            }
-        }
+            },
+        )
     }
 
     override fun clearToast() {

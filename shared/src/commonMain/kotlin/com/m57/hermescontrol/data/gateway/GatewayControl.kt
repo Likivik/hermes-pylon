@@ -13,7 +13,10 @@ import com.m57.hermescontrol.data.remote.HermesApi
 interface GatewayControl {
     suspend fun start(profile: String?): GatewayResponse<Unit>
 
-    suspend fun stop(profile: String?, interrupt: Boolean): GatewayResponse<Unit>
+    suspend fun stop(
+        profile: String?,
+        interrupt: Boolean,
+    ): GatewayResponse<Unit>
 
     suspend fun restart(profile: String?): GatewayResponse<Unit>
 
@@ -24,8 +27,10 @@ interface GatewayControl {
 class HermesGatewayControl(private val api: HermesApi) : GatewayControl {
     override suspend fun start(profile: String?): GatewayResponse<Unit> = api.startGateway(profile)
 
-    override suspend fun stop(profile: String?, interrupt: Boolean): GatewayResponse<Unit> =
-        api.stopGateway(profile, interrupt)
+    override suspend fun stop(
+        profile: String?,
+        interrupt: Boolean,
+    ): GatewayResponse<Unit> = api.stopGateway(profile, interrupt)
 
     override suspend fun restart(profile: String?): GatewayResponse<Unit> = api.restartGateway(profile)
 

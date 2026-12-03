@@ -93,7 +93,10 @@ interface Host {
 
     suspend fun startGateway(profile: String? = null): GatewayResponse<Unit>
 
-    suspend fun stopGateway(profile: String? = null, interrupt: Boolean = false): GatewayResponse<Unit>
+    suspend fun stopGateway(
+        profile: String? = null,
+        interrupt: Boolean = false,
+    ): GatewayResponse<Unit>
 
     suspend fun triggerBackup(): GatewayResponse<ActionResponse>
 
