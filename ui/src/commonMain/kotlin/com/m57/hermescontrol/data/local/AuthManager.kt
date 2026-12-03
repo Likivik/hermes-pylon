@@ -2,6 +2,7 @@
 
 package com.m57.hermescontrol.data.local
 
+import com.m57.hermescontrol.data.config.ChatPrefs
 import com.m57.hermescontrol.data.config.GatewayInstance
 import com.m57.hermescontrol.data.config.ServerStore
 import com.m57.hermescontrol.data.config.ServerStoreState
@@ -49,7 +50,7 @@ private const val TAG = "AuthManager"
  * Must call [init] with a Context before any other method.
  */
 object AuthManager : WsAuthConfig {
-    val chatFontScaleStops = listOf(0.85f, 1.0f, 1.15f, 1.3f, 1.5f)
+    val chatFontScaleStops: List<Float> = ChatPrefs.FONT_SCALE_STOPS
     const val DEFAULT_PROFILE_ID = "default"
     const val DEFAULT_PROFILE_NAME = "Default"
     private const val KEY_SELECTED_PROFILE_ID = "selected_profile_id"
@@ -744,14 +745,37 @@ object AuthManager : WsAuthConfig {
     fun getChatFontScale(): Float = normalizeChatFontScale(serverStore.getLatestState().chatFontScale)
 
     fun setChatFontScale(scale: Float) {
-        val normalized = normalizeChatFontScale(scale)
-        _chatFontScaleFlow.value = normalized
-        serverStore.update { it.copy(chatFontScale = normalized) }
+        updateChatPrefs { it.copy(fontScale = scale) }
     }
 
-    fun normalizeChatFontScale(scale: Float): Float {
-        if (!scale.isFinite()) return 1.0f
-        return chatFontScaleStops.minBy { kotlin.math.abs(it - scale) }
+    fun normalizeChatFontScale(scale: Float): Float = ChatPrefs(fontScale = scale).normalized().fontScale
+
+    /** The three chat settings as one value. A view over the flat stored fields — no migration. */
+    fun getChatPrefs(): ChatPrefs {
+        val state = serverStore.getLatestState()
+        return ChatPrefs(
+            fontScale = state.chatFontScale,
+            typingEffectEnabled = state.typingEffectEnabled,
+            typingDelayMs = state.typingEffectDelayMs,
+        ).normalized()
+    }
+
+    /**
+     * The only writer for the three chat settings.
+     *
+     * Every setter funnels through here so normalisation happens once; a setter that wrote the
+     * store directly could bypass the stop list or the delay range.
+     */
+    fun updateChatPrefs(transform: (ChatPrefs) -> ChatPrefs) {
+        val next = transform(getChatPrefs()).normalized()
+        _chatFontScaleFlow.value = next.fontScale
+        serverStore.update {
+            it.copy(
+                chatFontScale = next.fontScale,
+                typingEffectEnabled = next.typingEffectEnabled,
+                typingEffectDelayMs = next.typingDelayMs,
+            )
+        }
     }
 
     fun isUseDynamicColors(): Boolean = serverStore.getLatestState().useDynamicColors
@@ -791,7 +815,7 @@ object AuthManager : WsAuthConfig {
     fun isTypingEffectEnabled(): Boolean = serverStore.getLatestState().typingEffectEnabled
 
     fun setTypingEffectEnabled(enabled: Boolean) {
-        serverStore.update { it.copy(typingEffectEnabled = enabled) }
+        updateChatPrefs { it.copy(typingEffectEnabled = enabled) }
     }
 
     // ── App display language ───────────────────────────────────────────
@@ -806,6 +830,6 @@ object AuthManager : WsAuthConfig {
     fun getTypingEffectDelayMs(): Int = serverStore.getLatestState().typingEffectDelayMs
 
     fun setTypingEffectDelayMs(delayMs: Int) {
-        serverStore.update { it.copy(typingEffectDelayMs = delayMs) }
+        updateChatPrefs { it.copy(typingDelayMs = delayMs) }
     }
 }
