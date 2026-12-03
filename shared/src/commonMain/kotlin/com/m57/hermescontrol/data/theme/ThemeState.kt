@@ -32,7 +32,12 @@ fun combineThemeState(
     useDynamicColors: Flow<Boolean>,
     chatFontScale: Flow<Float>,
 ): Flow<ThemeState> =
-    combine(preference, preset, useDynamicColors, chatFontScale) { themePreference, themePreset, dynamicColors, fontScale ->
+    combine(
+        preference,
+        preset,
+        useDynamicColors,
+        chatFontScale,
+    ) { themePreference, themePreset, dynamicColors, fontScale ->
         ThemeState(
             preference = themePreference,
             preset = themePreset,

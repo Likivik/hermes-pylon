@@ -21,6 +21,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +40,7 @@ import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.settings_chat_font_scale
 import com.m57.hermescontrol.generated.resources.settings_chat_font_scale_description
 import com.m57.hermescontrol.generated.resources.settings_chat_font_scale_value
+import com.m57.hermescontrol.generated.resources.settings_chat_reset
 import com.m57.hermescontrol.generated.resources.settings_delay_100ms
 import com.m57.hermescontrol.generated.resources.settings_delay_10ms
 import com.m57.hermescontrol.generated.resources.settings_desc_typing_effect
@@ -222,6 +224,8 @@ fun ChatSection(
     onTypingEffectEnabledChange: (Boolean) -> Unit,
     typingEffectDelayMs: Int,
     onTypingEffectDelayMsChange: (Int) -> Unit,
+    onReset: () -> Unit,
+    isDefault: Boolean,
 ) {
     SectionCard {
         val fontScaleStops = authStore.chatFontScaleStops
@@ -328,6 +332,14 @@ fun ChatSection(
                     )
                 }
             }
+        }
+
+        TextButton(
+            onClick = onReset,
+            enabled = !isDefault,
+            modifier = Modifier.padding(top = 8.dp),
+        ) {
+            Text(text = stringResource(Res.string.settings_chat_reset))
         }
     }
 }
