@@ -137,6 +137,9 @@ fun main() {
             ),
         )
         com.m57.hermescontrol.data.ws.HermesWsClient.connect()
+        // Read-only facts for the browser spec; installed before the viewport so it answers on
+        // the sign-in wall as well as inside the app.
+        installTestBridge()
         ComposeViewport(viewportContainer = document.body!!) {
             HermesThemedRoot {
                 // Plan §1.5: publish status + handshake-failure word for the browser test
