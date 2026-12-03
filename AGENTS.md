@@ -653,15 +653,15 @@ machine to a standstill.
 
 - **Verify with CI, not locally.** Open the PR and watch the checks; the local
   suite exists only for compile feedback while iterating.
-- **One build at a time.** The wrapper (`/var/lib/hermes/bin/pylon-build.sh`, not
-  in the repo) takes a global lock and exits `75` when another build holds it —
-  sleep and retry, never launch a second one.
-- **Respect the memory guard.** The same wrapper exits `76` when
-  `MemAvailable < 3 GB`; that means the box is already swapping. Free memory (or
-  wait) instead of forcing the build.
-- **Local caps** live in `$GRADLE_USER_HOME/gradle.properties`, not in the
-  repo's `gradle.properties`: 1.5 GB heap, 2 workers, no parallel. CI is
-  unaffected and must stay that way.
+- **One build at a time.** `./tools/build.sh` takes a lock and exits `75` when another
+  build holds it — sleep and retry, never launch a second one.
+- **Respect the memory guard.** The same script exits `76` when `MemAvailable` is below
+  `PYLON_MIN_FREE_MB` (default 2048 MB); that means the box is already swapping. Free
+  memory, or run `./tools/build.sh --stop` to return the daemon's heap.
+- **Local caps live in ONE file:** `$GRADLE_USER_HOME/gradle.properties` (`-Xmx2560m`,
+  `org.gradle.workers.max=2`). The script creates it on first run and warns when it has
+  drifted. Never pass `-Dorg.gradle.jvmargs` on the command line — a different value is a
+  different daemon. CI uses the repo's tracked `gradle.properties` and is unaffected.
 - **Tests locally = one class.** `--tests '*SomeTest*'` for the class you broke;
   the full suite is CI's job (~10 min there).
 
