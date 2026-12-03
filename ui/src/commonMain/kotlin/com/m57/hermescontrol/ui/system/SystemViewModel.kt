@@ -22,6 +22,8 @@ import com.m57.hermescontrol.data.model.StatusResponse
 import com.m57.hermescontrol.data.model.SystemStatsResponse
 import com.m57.hermescontrol.data.model.UpdateCheckResponse
 import com.m57.hermescontrol.data.remote.GatewayConnection
+import com.m57.hermescontrol.data.gateway.ActionPoll
+import com.m57.hermescontrol.data.gateway.pollActionUntilStopped
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.DefaultHost
@@ -682,22 +684,30 @@ class SystemViewModel(
         }
         actionPollingJob =
             viewModelScope.launch {
-                while (isActive) {
-                    delay(1200)
-                    val result =
-                        withContext(ioDispatcher) {
-                            safeApiCall { source.getActionStatus(name) }
+                // One poller serves this log and the gateway lifecycle: same interval, same meaning
+                // for a failed read, same stop condition.
+                val poll =
+                    pollActionUntilStopped(
+                        read = { withContext(ioDispatcher) { source.getActionStatus(name) } },
+                        delay = { ms -> delay(ms) },
+                        pollIntervalMs = 1200,
+                        timeoutMs = 15 * 60 * 1000L,
+                        onTick = { log -> _uiState.update { it.copy(actionLog = log) } },
+                    )
+                when (poll) {
+                    is ActionPoll.Stopped -> {
+                        if (shouldLoadUpdateReceipt(name)) {
+                            loadUpdateReceipt()
                         }
-                    if (result is NetworkResult.Success) {
-                        _uiState.update { it.copy(actionLog = result.data) }
-                        if (result.data.running != true) {
-                            if (shouldLoadUpdateReceipt(name)) {
-                                loadUpdateReceipt()
-                            }
-                            loadAll()
-                            break
-                        }
+                        loadAll()
                     }
+
+                    is ActionPoll.Failed ->
+                        _uiState.update { it.copy(toastMessage = "Action log unreadable: ${poll.detail ?: poll.code}") }
+
+                    ActionPoll.TimedOut -> _uiState.update { it.copy(toastMessage = "$name is still running") }
+
+                    ActionPoll.Superseded -> Unit
                 }
             }
     }

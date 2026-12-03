@@ -34,20 +34,20 @@ class GatewayLifecycle(
         if (requested != GatewayOutcome.Requested) return requested
 
         var lastTail: List<String> = emptyList()
-        var waited: Long = 0
-        while (waited < timeoutMs) {
-            delay(pollIntervalMs)
-            waited += pollIntervalMs
-            if (mine != generation) return GatewayOutcome.Superseded
-
-            val status = control.actionStatus(verb.action)
-            if (!status.isSuccessful) {
-                return GatewayOutcome.Failed(status.code, listOfNotNull(status.errorBody()))
-            }
-            val body = status.body() ?: return GatewayOutcome.Failed(status.code, lastTail)
-            lastTail = body.lines.orEmpty()
-            if (body.running != true) return body.toTerminalOutcome()
+        val poll =
+            pollActionUntilStopped(
+                read = { control.actionStatus(verb.action) },
+                delay = delay,
+                pollIntervalMs = pollIntervalMs,
+                timeoutMs = timeoutMs,
+                isSuperseded = { mine != generation },
+                onTick = { status -> lastTail = status.lines.orEmpty() },
+            )
+        return when (poll) {
+            is ActionPoll.Stopped -> poll.status.toTerminalOutcome()
+            is ActionPoll.Failed -> GatewayOutcome.Failed(poll.code, listOfNotNull(poll.detail))
+            ActionPoll.TimedOut -> GatewayOutcome.TimedOut(lastTail)
+            ActionPoll.Superseded -> GatewayOutcome.Superseded
         }
-        return GatewayOutcome.TimedOut(lastTail)
     }
 }
