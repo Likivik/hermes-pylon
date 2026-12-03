@@ -822,4 +822,5 @@
     </plurals>
     <string name="task_progress_open_details">فتح تفاصيل المهمة</string>
     <string name="settings_chat_reset">Reset chat settings</string>
+    <string name="settings_chat_preview">Your messages will look like this.</string>
 </resources>

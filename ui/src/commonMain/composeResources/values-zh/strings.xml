@@ -1059,4 +1059,5 @@
     <string name="subagent_status_cancelled">已取消</string>
     <string name="subagent_status_failed">失败</string>
     <string name="settings_chat_reset">Reset chat settings</string>
+    <string name="settings_chat_preview">Your messages will look like this.</string>
 </resources>
