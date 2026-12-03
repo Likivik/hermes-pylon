@@ -33,3 +33,7 @@ result
 # jj workspace metadata — never tracked
 .jj/
 .worktrees/
+
+# Playwright (deploy/test/browser): installed deps and run artefacts
+deploy/test/browser/node_modules/
+deploy/test/browser/test-results/
