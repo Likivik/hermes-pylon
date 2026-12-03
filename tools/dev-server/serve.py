@@ -23,6 +23,7 @@ an SSH tunnel, a LAN bind — is the caller's business, never this file's.
 
 from __future__ import annotations
 
+import hashlib
 import http.server
 import io
 import json
@@ -38,6 +39,20 @@ import urllib.parse
 import urllib.request
 
 DIST_ROOT = os.environ.get("DIST_ROOT", "/srv")
+
+# Reported by GET /__pylon/served; consumed by tools/dev-server/served-bundle.sh.
+SERVED_PATH = "/__pylon/served"
+HASHED_WASM = re.compile(r"[0-9a-f]{20}\.wasm")
+
+
+def hashed_wasm(ui_js: str) -> list[str]:
+    """The wasm files `ui.js` actually references.
+
+    Only hashed asset names are files. `skiko.wasm`, `kotlin.wasm`, `module.wasm` are
+    locateFile() string literals and never exist on disk, so a naive scan would ask the
+    server for files nobody has.
+    """
+    return sorted(set(HASHED_WASM.findall(ui_js)))
 TARGET = urllib.parse.urlsplit(os.environ.get("PYLON_PROXY_TARGET", "http://127.0.0.1:9119"))
 TARGET_HOST = TARGET.hostname or "127.0.0.1"
 TARGET_PORT = TARGET.port or 80
@@ -160,12 +175,53 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return (self.headers.get("Upgrade") or "").lower() == "websocket"
 
     def do_GET(self) -> None:
-        if self._is_upgrade():
+        if self.path.split("?", 1)[0] == SERVED_PATH:
+            self._served_report()
+        elif self._is_upgrade():
             self._relay_websocket()
         elif self._is_proxied():
             self._proxy()
         else:
             super().do_GET()
+
+    def _served_report(self) -> None:
+        """Answer what this process is actually serving.
+
+        One caller needs it: `tools/dev-server/served-bundle.sh`, which compares the answer with
+        the dist on disk. Re-deriving this in bash from `ui.js` would duplicate knowledge the
+        server already holds, and would break the first time the loader changes.
+
+        A zero-length wasm list is a 500, never a 200 with `[]`: an empty list makes the check
+        vacuous and the script would pass while proving nothing.
+        """
+        ui_js = os.path.join(DIST_ROOT, "ui.js")
+        payload: dict[str, object] = {"dist": os.path.abspath(DIST_ROOT)}
+        status = 200
+        if not os.path.isfile(ui_js):
+            status = 500
+            payload["error"] = "no ui.js in DIST_ROOT"
+        else:
+            with open(ui_js, "rb") as fh:
+                raw = fh.read()
+            payload["ui_js_sha256"] = hashlib.sha256(raw).hexdigest()
+            # Only hashed asset names are files. `skiko.wasm`, `kotlin.wasm`, `module.wasm` are
+            # locateFile() string literals and never exist on disk.
+            wasm = hashed_wasm(raw.decode("utf-8", "replace"))
+            payload["wasm"] = wasm
+            index = os.path.join(DIST_ROOT, "index.html")
+            if os.path.isfile(index):
+                payload["index_mtime"] = time.strftime(
+                    "%Y-%m-%dT%H:%M:%SZ", time.gmtime(os.path.getmtime(index))
+                )
+            if not wasm:
+                status = 500
+                payload["error"] = "ui.js names no hashed wasm"
+        body = json.dumps(payload).encode() + b"\n"
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def send_head(self):  # noqa: ANN201 - stdlib signature
         """Serve the shell with the dev-server marker substituted in.
