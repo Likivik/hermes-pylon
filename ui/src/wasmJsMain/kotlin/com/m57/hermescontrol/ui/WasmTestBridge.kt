@@ -1,6 +1,9 @@
 package com.m57.hermescontrol.ui
 
 import com.m57.hermescontrol.data.local.AuthManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * Publishes one read-only fact for the browser spec: the chat font scale the theme will use.
@@ -19,6 +22,13 @@ import com.m57.hermescontrol.data.local.AuthManager
 )
 private external fun publishChatFontScale(scale: Float)
 
+private val bridgeScope = CoroutineScope(Dispatchers.Default)
+
 fun installTestBridge() {
-    publishChatFontScale(AuthManager.getChatFontScale())
+    // The stored value arrives asynchronously (the browser cannot block on the first read), so
+    // publishing once at startup would report the default forever. Follow the flow instead: the
+    // spec waits for the value rather than guessing how long boot takes.
+    bridgeScope.launch {
+        AuthManager.chatFontScaleFlow.collect { scale -> publishChatFontScale(scale) }
+    }
 }

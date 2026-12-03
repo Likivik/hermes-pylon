@@ -56,19 +56,17 @@ test("a fresh install reports the default scale", async ({ page }) => {
   expect(await readScale(page)).toBe(1);
 });
 
-// FIXME(finding): seeding the store blob survives in localStorage but is gone after reload
-// and the app reports 1.0 — the stored chat scale is either overwritten during boot or dropped
-// by the serializer. Confirmed by hand: pre-reload `chatFontScale: 1.5`, post-reload absent.
-// Kept as a fixme rather than deleted: it is the defect this spec was written to catch.
+// These two found a real defect: a boot-time write ran before the store's first read and
+// persisted the defaults over every stored preference, so the font scale died on reload.
+// Fixed in ServerStore (writes are buffered until the stored state has been read); these
+// cases are the regression test for it.
 test("a stored 1.5 reaches the app", async ({ page }) => {
-  test.fixme(true, "stored chat scale does not survive a reload");
   await signIn(page);
   await seedScale(page, 1.5);
   expect(await readScale(page)).toBe(1.5);
 });
 
 test("an out-of-range stored value is normalised, not trusted", async ({ page }) => {
-  test.fixme(true, "depends on the stored value surviving a reload");
   await signIn(page);
   await seedScale(page, 9);
   // ChatPrefs.normalized() snaps to the stop list; 9 is not a stop, 1.5 is the nearest.

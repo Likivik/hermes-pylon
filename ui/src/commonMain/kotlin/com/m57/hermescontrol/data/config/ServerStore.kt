@@ -7,6 +7,8 @@ import androidx.datastore.core.okio.OkioSerializer
 import com.m57.hermescontrol.data.remote.ServerEndpoint
 import com.m57.hermescontrol.util.HermesLog
 import com.m57.hermescontrol.util.ioDispatcher
+import kotlinx.atomicfu.locks.synchronized
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,27 +31,62 @@ import okio.BufferedSource
 class ServerStore(
     private val dataStore: DataStore<ServerStoreState>,
     private val scope: CoroutineScope,
+    /** Injectable so tests can run the load deterministically instead of sleeping. */
+    private val dispatcher: CoroutineDispatcher = ioDispatcher,
 ) {
     private val _stateFlow: MutableStateFlow<ServerStoreState>
     val stateFlow: StateFlow<ServerStoreState>
 
+    private val lock = Any()
+    private var loaded = false
+
+    /**
+     * Writes that arrive before the stored state has been read.
+     *
+     * The browser cannot block on a read, so it starts on the default and boots code (adopting a
+     * session sets `wsAuthParam`) writes before the first emission lands. Buffering those writes
+     * is what keeps them from being persisted over the stored preferences: the old code kept the
+     * loaded state only when nothing had been written yet, so a single boot write discarded every
+     * stored setting and wrote the defaults back — font scale, typing effect and language died on
+     * every reload.
+     */
+    private val pending = mutableListOf<(ServerStoreState) -> ServerStoreState>()
+
     init {
-        // Android and desktop can block until the first read lands; the browser
-        // cannot (no `runBlocking` on wasmJs), so it starts on the default and
-        // the launch below fills it in on the first emission.
+        // Android and desktop can block until the first read lands; the browser cannot (no
+        // `runBlocking` on wasmJs), so it starts on the default and the launch below fills it in.
         _stateFlow = MutableStateFlow(firstBlocking(dataStore.data, ServerStoreSerializer.defaultValue).selfHealed())
         stateFlow = _stateFlow.asStateFlow()
-        scope.launch(ioDispatcher) {
+        scope.launch(dispatcher) {
             runCatching { dataStore.data.first() }
                 .onFailure {
                     HermesLog.w(
                         "ServerStore",
                         "the stored servers could not be read (${it::class.simpleName}); keeping the defaults",
                     )
+                    synchronized(lock) {
+                        loaded = true
+                        pending.clear()
+                    }
                 }
-                .onSuccess { loaded ->
-                    _stateFlow.update { current ->
-                        if (current == ServerStoreSerializer.defaultValue) loaded.selfHealed() else current
+                .onSuccess { stored ->
+                    val settled =
+                        synchronized(lock) {
+                            var next = stored.selfHealed()
+                            pending.forEach { transform -> next = transform(next).selfHealed() }
+                            pending.clear()
+                            loaded = true
+                            next
+                        }
+                    _stateFlow.value = settled
+                    if (settled != stored) {
+                        runCatching { dataStore.updateData { settled } }
+                            .onFailure {
+                                HermesLog.w(
+                                    "ServerStore",
+                                    "the merged servers could not be saved (${it::class.simpleName})",
+                                )
+                            }
                     }
                 }
         }
@@ -58,10 +95,24 @@ class ServerStore(
     fun getLatestState(): ServerStoreState = _stateFlow.value
 
     fun update(transform: (ServerStoreState) -> ServerStoreState) {
+        val buffered =
+            synchronized(lock) {
+                if (loaded) {
+                    false
+                } else {
+                    pending += transform
+                    true
+                }
+            }
+        if (buffered) {
+            // Show the change now; persist it once the stored state has been read, on top of it.
+            _stateFlow.update { transform(it).selfHealed() }
+            return
+        }
         val current = getLatestState()
         val updated = transform(current).selfHealed()
         _stateFlow.value = updated
-        scope.launch(ioDispatcher) {
+        scope.launch(dispatcher) {
             try {
                 dataStore.updateData { updated }
             } catch (e: Exception) {
