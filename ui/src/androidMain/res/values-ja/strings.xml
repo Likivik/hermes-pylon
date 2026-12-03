@@ -1052,4 +1052,6 @@
     <string name="subagent_status_completed">完了</string>
     <string name="subagent_status_cancelled">キャンセル済み</string>
     <string name="subagent_status_failed">失敗</string>
+    <string name="settings_chat_reset">Reset chat settings</string>
+    <string name="settings_chat_preview">Your messages will look like this.</string>
 </resources>

@@ -10,6 +10,7 @@ Run:  python3 tools/dev-server/test_serve.py
 from __future__ import annotations
 
 import http.server
+import json
 import os
 import re
 import shutil
@@ -73,7 +74,12 @@ class DevServerTest(unittest.TestCase):
         with open(os.path.join(cls.dist, "login.html"), "w") as fh:
             fh.write("<html><title>Sign in</title></html>")
         with open(os.path.join(cls.dist, "ui.js"), "w") as fh:
-            fh.write("console.log('pylon');")
+            # Two asset references and one locateFile literal: the route must report the
+            # hashed names only.
+            fh.write(
+                "console.log('pylon');"
+                f'var w="{WASM_NAME}"; var s="skiko.wasm"; var k="kotlin.wasm";'
+            )
         with open(os.path.join(cls.dist, WASM_NAME), "wb") as fh:
             fh.write(b"\x00asm")
 
@@ -125,6 +131,32 @@ class DevServerTest(unittest.TestCase):
                 return resp.status, resp.headers, resp.read()
         except urllib.error.HTTPError as exc:
             return exc.code, exc.headers, exc.read()
+
+    # --- what the server is serving, in one machine-readable answer -----------------------
+
+    def test_served_route_names_the_dist_and_the_hashed_bundle(self):
+        status, headers, body = self.fetch("/__pylon/served")
+        self.assertEqual(200, status)
+        self.assertEqual("application/json", headers.get("Content-Type"))
+        data = json.loads(body)
+        self.assertEqual(os.path.abspath(self.dist), data["dist"])
+        self.assertEqual([WASM_NAME], data["wasm"], "locateFile literals must not be reported")
+        self.assertEqual(64, len(data["ui_js_sha256"]))
+        self.assertIn("index_mtime", data)
+
+    def test_hashed_wasm_ignores_plain_loader_names(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("serve", PROXY)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        names = module.hashed_wasm(
+            'a("41203548298c4f07bacb.wasm"); b("41203548298c4f07bacb.wasm");'
+            ' c("skiko.wasm"); d("kotlin.wasm"); e("module.wasm")'
+        )
+        self.assertEqual(["41203548298c4f07bacb.wasm"], names)
+        self.assertEqual([], module.hashed_wasm("nothing here"))
 
     # --- the bundle is served as itself, never as another app's document -------------------
 

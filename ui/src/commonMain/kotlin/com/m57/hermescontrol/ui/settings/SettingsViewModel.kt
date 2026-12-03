@@ -5,6 +5,7 @@ package com.m57.hermescontrol.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.AppEnvironment
+import com.m57.hermescontrol.data.config.ChatPrefs
 import com.m57.hermescontrol.data.config.GatewayInstance
 import com.m57.hermescontrol.data.config.resolveBaseUrl
 import com.m57.hermescontrol.data.local.AuthDefaults
@@ -43,12 +44,9 @@ data class SettingsUiState(
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
     val useDynamicColors: Boolean = false,
     val themePreset: ThemePreset = ThemePreset.DEFAULT,
-    val chatFontScale: Float = 1.0f,
     val isTesting: Boolean = false,
     val testResult: String? = null,
-    val isSaved: Boolean = false,
-    val typingEffectEnabled: Boolean = false,
-    val typingEffectDelayMs: Int = 30,
+    val chatPrefs: ChatPrefs = ChatPrefs(),
     val profiles: List<GatewayInstance> = emptyList(),
     val selectedGatewayId: String? = null,
     val renameProfileName: String = "",
@@ -97,9 +95,7 @@ class SettingsViewModel(
         val themePreference = authStore.getThemePreference()
         val useDynamicColors = authStore.isUseDynamicColors()
         val themePreset = authStore.getThemePreset()
-        val chatFontScale = authStore.getChatFontScale()
-        val typingEffectEnabled = authStore.isTypingEffectEnabled()
-        val typingEffectDelayMs = authStore.getTypingEffectDelayMs()
+        val chatPrefs = currentChatPrefs()
         val profiles = authStore.getGatewayInstances()
         val appLanguage = authStore.getAppLanguage()
         val renameProfileName =
@@ -115,9 +111,7 @@ class SettingsViewModel(
                 themePreference = themePreference,
                 useDynamicColors = useDynamicColors,
                 themePreset = themePreset,
-                chatFontScale = chatFontScale,
-                typingEffectEnabled = typingEffectEnabled,
-                typingEffectDelayMs = typingEffectDelayMs,
+                chatPrefs = chatPrefs,
                 profiles = profiles,
                 selectedGatewayId = selectedId,
                 renameProfileName = renameProfileName,
@@ -343,7 +337,6 @@ class SettingsViewModel(
                 transportWarning = endpoint?.securityWarning,
                 host = endpoint?.baseUrl?.host ?: it.host,
                 port = endpoint?.baseUrl?.port?.toString() ?: it.port,
-                isSaved = false,
             )
         }
     }
@@ -361,7 +354,7 @@ class SettingsViewModel(
     fun onPortChange(value: String) {
         val port = value.filter { c -> c.isDigit() }.toIntOrNull()
         if (port == null || port !in 1..65535) {
-            _uiState.update { it.copy(port = value, isSaved = false) }
+            _uiState.update { it.copy(port = value) }
             return
         }
         val current =
@@ -373,48 +366,64 @@ class SettingsViewModel(
     }
 
     fun onTokenChange(value: String) {
-        _uiState.update { it.copy(token = value.trim(), isSaved = false) }
+        _uiState.update { it.copy(token = value.trim()) }
     }
 
     fun onAutoReconnectChange(enabled: Boolean) {
-        _uiState.update { it.copy(autoReconnect = enabled, isSaved = false) }
+        _uiState.update { it.copy(autoReconnect = enabled) }
         authStore.setAutoReconnect(enabled)
     }
 
     fun onThemeChange(theme: ThemePreference) {
-        _uiState.update { it.copy(themePreference = theme, isSaved = false) }
+        _uiState.update { it.copy(themePreference = theme) }
         authStore.setThemePreference(theme)
     }
 
     fun onChatFontScaleChange(scale: Float) {
         val normalized = authStore.normalizeChatFontScale(scale)
-        _uiState.update { it.copy(chatFontScale = normalized, isSaved = false) }
         authStore.setChatFontScale(normalized)
+        _uiState.update { it.copy(chatPrefs = it.chatPrefs.copy(fontScale = normalized)) }
     }
 
+    fun onResetChatPrefs() {
+        authStore.setChatFontScale(ChatPrefs().fontScale)
+        authStore.setTypingEffectEnabled(ChatPrefs().typingEffectEnabled)
+        authStore.setTypingEffectDelayMs(ChatPrefs().typingDelayMs)
+        _uiState.update { it.copy(chatPrefs = ChatPrefs()) }
+    }
+
+    /** Reads the three chat settings as one value; normalisation lives in [ChatPrefs]. */
+    private fun currentChatPrefs(): ChatPrefs =
+        ChatPrefs(
+            fontScale = authStore.getChatFontScale(),
+            typingEffectEnabled = authStore.isTypingEffectEnabled(),
+            typingDelayMs = authStore.getTypingEffectDelayMs(),
+        ).normalized()
+
     fun onUseDynamicColorsChange(enabled: Boolean) {
-        _uiState.update { it.copy(useDynamicColors = enabled, isSaved = false) }
+        _uiState.update { it.copy(useDynamicColors = enabled) }
         authStore.setUseDynamicColors(enabled)
     }
 
     fun onThemePresetChange(preset: ThemePreset) {
-        _uiState.update { it.copy(themePreset = preset, isSaved = false) }
+        _uiState.update { it.copy(themePreset = preset) }
         authStore.setThemePreset(preset)
     }
 
     fun onAppLanguageChange(code: String) {
-        _uiState.update { it.copy(appLanguage = code, isSaved = false) }
+        _uiState.update { it.copy(appLanguage = code) }
         authStore.setAppLanguage(code)
     }
 
     fun onTypingEffectEnabledChange(enabled: Boolean) {
-        _uiState.update { it.copy(typingEffectEnabled = enabled, isSaved = false) }
         authStore.setTypingEffectEnabled(enabled)
+        _uiState.update { it.copy(chatPrefs = it.chatPrefs.copy(typingEffectEnabled = enabled)) }
     }
 
     fun onTypingEffectDelayMsChange(delayMs: Int) {
-        _uiState.update { it.copy(typingEffectDelayMs = delayMs, isSaved = false) }
-        authStore.setTypingEffectDelayMs(delayMs)
+        val normalized = ChatPrefs(typingDelayMs = delayMs).normalized().typingDelayMs
+        authStore.setTypingEffectDelayMs(normalized)
+        _uiState.update { it.copy(chatPrefs = it.chatPrefs.copy(typingDelayMs = normalized)) }
     }
 
     /** Clear all auth credentials — logs out and returns to the sign-in page. */
@@ -453,13 +462,13 @@ class SettingsViewModel(
         authStore.setThemePreference(state.themePreference)
         authStore.setUseDynamicColors(state.useDynamicColors)
         authStore.setThemePreset(state.themePreset)
-        authStore.setTypingEffectEnabled(state.typingEffectEnabled)
-        authStore.setTypingEffectDelayMs(state.typingEffectDelayMs)
+        authStore.setTypingEffectEnabled(state.chatPrefs.typingEffectEnabled)
+        authStore.setTypingEffectDelayMs(state.chatPrefs.typingDelayMs)
         GatewayConnection.rebuild()
 
         viewModelScope.launch(ioDispatcher) {
             loadSettings()
-            _uiState.update { it.copy(isSaved = true, testResult = null) }
+            _uiState.update { it.copy(testResult = null) }
         }
     }
 

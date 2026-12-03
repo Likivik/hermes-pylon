@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.m57.hermescontrol.data.config.ChatPrefs
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.settings_sec_about
 import com.m57.hermescontrol.generated.resources.settings_sec_appearance
@@ -123,12 +124,14 @@ fun SettingsChatPage(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             ChatSection(
-                chatFontScale = state.chatFontScale,
+                chatFontScale = state.chatPrefs.fontScale,
                 onChatFontScaleChange = viewModel::onChatFontScaleChange,
-                typingEffectEnabled = state.typingEffectEnabled,
+                typingEffectEnabled = state.chatPrefs.typingEffectEnabled,
                 onTypingEffectEnabledChange = viewModel::onTypingEffectEnabledChange,
-                typingEffectDelayMs = state.typingEffectDelayMs,
+                typingEffectDelayMs = state.chatPrefs.typingDelayMs,
                 onTypingEffectDelayMsChange = viewModel::onTypingEffectDelayMsChange,
+                onReset = viewModel::onResetChatPrefs,
+                isDefault = state.chatPrefs == ChatPrefs(),
             )
         }
     }

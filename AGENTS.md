@@ -98,6 +98,14 @@ The transfer is a work in progress: every screen and view model already lives in
 
 ## Build & Test Commands
 
+**Always build through `./tools/build.sh`.** It is the only supported entry point for a
+local build: it pins `GRADLE_USER_HOME` and `-Dorg.gradle.jvmargs`, runs one build at a
+time (flock), and refuses to start when the box is low on RAM. Do not call `./gradlew`
+directly for builds, and do not pass `-Dorg.gradle.jvmargs` on the command line — Gradle
+treats different JVM arguments as a different daemon, so a long session ends up with
+three JVMs and ~6 GB held for nothing. `./tools/build.sh --stop` returns that memory.
+CI is exempt: it starts clean every time.
+
 ### ✅ Local Android SDK
 
 A local SDK is provisioned and the flavor-qualified Gradle matrix is a
@@ -282,9 +290,46 @@ Drag with touchStart → 8× touchMove (30–45 ms apart) → touchEnd; capture 
 `Page.captureScreenshot` (390×844 @ 3 → 1170×2532 png). The general-purpose browser harness in
 this environment cannot dispatch touch. Use a Chromium you start yourself.
 
+## Engineering Principles
+
+These three rules decide how work is done here. They outrank convenience, and they apply
+to agent work exactly as they apply to human work.
+
+### TDD: the test comes first
+
+- Write the failing test **before** the implementation. Run it and see it fail for the right
+  reason; a test you never watched fail proves nothing.
+- A bug fix starts with a test that reproduces the bug — this repo's regressions (wrong gateway
+  profile, a button that reports success, a theme value nothing reads) all compiled cleanly.
+- A test that cannot fail is not a test. If the assertion would pass against the broken code,
+  it is documentation, not a gate.
+- Keep one assertion of *behaviour*. Mocked-call-count assertions are fine only where the call
+  itself is the behaviour (e.g. "stop sends `interrupt=true`").
+
+### Best design over effort
+
+- Effort, migration cost and refactor size are **not** reasons to keep a wrong design. Name the
+  cost in one line, then do the right thing.
+- If the correct fix is a different shape — an interface, a read-model, a single entry point —
+  build that shape rather than adding a fourth copy of the workaround.
+- "It compiles and the test passes" is not the bar. The bar is that the next person can change
+  this without discovering a trap.
+
+### Unify where it makes sense
+
+- One owner per decision. Profile scoping, action polling, theming, outcome wording: each lives
+  in exactly one place; a second copy that encodes the same decision is a bug, not a style issue.
+- Unify the thing, not the appearance. Two call sites with the same *intent* share an
+  implementation; two call sites that merely *look* alike stay separate.
+- When a screen-level and a widget-level implementation disagree (e.g. a density override applied
+  twice), the answer is one application point, not a guard in both.
+
 ## Code Style
 
-- **ktlint 1.2.1** is enforced in CI. Run `./ktlint --format` before pushing.
+- **ktlint 1.2.1** is enforced in CI. Use the Gradle plugin, never a standalone binary:
+  `./gradlew ktlintCheck` (add `--rerun-tasks` to force a real run) and `./gradlew ktlintFormat`
+  to auto-fix. Do not run ktlintCheck in the same invocation as compile tasks (AGP 9
+  implicit-dependency failure).
 - Import ordering is the #1 CI failure: ktlint enforces ASCII-lexicographic order
   (uppercase before lowercase: `LaunchedEffect` before `collectAsState`).
 - `const val` must use SCREAMING_SNAKE_CASE.
@@ -466,7 +511,7 @@ status colors (success/warning/error/info) remain preset-defined via
 ```bash
 git checkout main && git pull origin main
 git checkout -b fix/issue-N-description    # or feat/...
-# make changes, run ./ktlint --format
+# make changes, run ./gradlew ktlintFormat
 git commit -m "fix(#N): description"
 git push -u origin HEAD
 gh pr create --title "fix(#N): description" --body "Closes #N"
@@ -608,15 +653,15 @@ machine to a standstill.
 
 - **Verify with CI, not locally.** Open the PR and watch the checks; the local
   suite exists only for compile feedback while iterating.
-- **One build at a time.** The wrapper (`/var/lib/hermes/bin/pylon-build.sh`, not
-  in the repo) takes a global lock and exits `75` when another build holds it —
-  sleep and retry, never launch a second one.
-- **Respect the memory guard.** The same wrapper exits `76` when
-  `MemAvailable < 3 GB`; that means the box is already swapping. Free memory (or
-  wait) instead of forcing the build.
-- **Local caps** live in `$GRADLE_USER_HOME/gradle.properties`, not in the
-  repo's `gradle.properties`: 1.5 GB heap, 2 workers, no parallel. CI is
-  unaffected and must stay that way.
+- **One build at a time.** `./tools/build.sh` takes a lock and exits `75` when another
+  build holds it — sleep and retry, never launch a second one.
+- **Respect the memory guard.** The same script exits `76` when `MemAvailable` is below
+  `PYLON_MIN_FREE_MB` (default 2048 MB); that means the box is already swapping. Free
+  memory, or run `./tools/build.sh --stop` to return the daemon's heap.
+- **Local caps live in ONE file:** `$GRADLE_USER_HOME/gradle.properties` (`-Xmx2560m`,
+  `org.gradle.workers.max=2`). The script creates it on first run and warns when it has
+  drifted. Never pass `-Dorg.gradle.jvmargs` on the command line — a different value is a
+  different daemon. CI uses the repo's tracked `gradle.properties` and is unaffected.
 - **Tests locally = one class.** `--tests '*SomeTest*'` for the class you broke;
   the full suite is CI's job (~10 min there).
 

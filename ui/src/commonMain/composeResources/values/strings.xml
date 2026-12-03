@@ -1091,4 +1091,6 @@
     <string name="profiles_pending_note">Browsing %1$s — the gateway still serves %2$s</string>
     <!-- Files is the gateway process's own home; a profile switch cannot move it. -->
     <string name="files_scope_note">This folder belongs to the gateway process, not to a profile.</string>
+    <string name="settings_chat_reset">Reset chat settings</string>
+    <string name="settings_chat_preview">Your messages will look like this.</string>
 </resources>

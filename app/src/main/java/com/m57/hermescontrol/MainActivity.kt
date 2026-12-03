@@ -10,13 +10,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.notification.NotificationHelper
-import com.m57.hermescontrol.theme.HermesControlTheme
+import com.m57.hermescontrol.ui.common.HermesThemedRoot
 import com.m57.hermescontrol.util.LocaleContextWrapper
 
 class MainActivity : ComponentActivity() {
@@ -37,16 +35,7 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
-            val themePreference by AuthManager.themePreferenceFlow.collectAsState()
-            val useDynamicColors by AuthManager.useDynamicColorsFlow.collectAsState()
-            val themePreset by AuthManager.themePresetFlow.collectAsState()
-            val chatFontScale by AuthManager.chatFontScaleFlow.collectAsState()
-            HermesControlTheme(
-                themePreference = themePreference,
-                useDynamicColors = useDynamicColors,
-                themePreset = themePreset,
-                chatFontScale = chatFontScale,
-            ) {
+            HermesThemedRoot {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,

@@ -89,7 +89,7 @@ fun SettingsScreen(
                             icon = HermesIcon.ChatBubbleOutline,
                             label = stringResource(Res.string.settings_sec_chat),
                             summary =
-                                if (state.typingEffectEnabled) {
+                                if (state.chatPrefs.typingEffectEnabled) {
                                     stringResource(Res.string.settings_summary_typing_on)
                                 } else {
                                     stringResource(Res.string.settings_summary_typing_off)

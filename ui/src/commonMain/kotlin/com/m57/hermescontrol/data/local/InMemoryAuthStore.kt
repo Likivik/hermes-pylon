@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.data.local
 
+import com.m57.hermescontrol.data.config.ChatPrefs
 import com.m57.hermescontrol.data.config.GatewayInstance
 import com.m57.hermescontrol.data.model.PinnedModel
 import com.m57.hermescontrol.data.remote.CleartextPolicy
@@ -20,7 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class InMemoryAuthStore : AuthStore {
     private val _selectedGatewayIdFlow = MutableStateFlow(DEFAULT_PROFILE_ID)
-    override val chatFontScaleStops: List<Float> = CHAT_FONT_SCALE_STOPS
+    override val chatFontScaleStops: List<Float> = ChatPrefs.FONT_SCALE_STOPS
 
     override val selectedGatewayIdFlow: StateFlow<String> = _selectedGatewayIdFlow.asStateFlow()
 
@@ -168,8 +169,7 @@ class InMemoryAuthStore : AuthStore {
         chatFontScale = normalizeChatFontScale(scale)
     }
 
-    override fun normalizeChatFontScale(scale: Float): Float =
-        CHAT_FONT_SCALE_STOPS.minBy { kotlin.math.abs(it - scale) }
+    override fun normalizeChatFontScale(scale: Float): Float = ChatPrefs(fontScale = scale).normalized().fontScale
 
     override fun isTypingEffectEnabled(): Boolean = typingEffectEnabled
 
@@ -191,6 +191,5 @@ class InMemoryAuthStore : AuthStore {
 
     private companion object {
         const val DEFAULT_PROFILE_ID = "default"
-        val CHAT_FONT_SCALE_STOPS = listOf(0.85f, 1.0f, 1.15f, 1.3f, 1.5f)
     }
 }

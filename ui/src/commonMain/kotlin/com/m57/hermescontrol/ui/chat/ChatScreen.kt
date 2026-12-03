@@ -83,6 +83,7 @@ import com.m57.hermescontrol.generated.resources.common_save
 import com.m57.hermescontrol.generated.resources.content_desc_new_chat
 import com.m57.hermescontrol.generated.resources.stt_not_available
 import com.m57.hermescontrol.generated.resources.stt_permission_denied
+import com.m57.hermescontrol.theme.ChatFontScale
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.chat.components.ChatConnectionBanner
@@ -615,32 +616,34 @@ fun ChatScreen(
                             }
                         }
                     }
-                    ChatMessageList(
-                        messages = state.messages,
-                        streamingMessage = streamingState.streamingMessage,
-                        isThinking = streamingState.isThinking,
-                        thinkingText = streamingState.thinkingText,
-                        isSearchActive = state.isSearchActive,
-                        searchQuery = state.searchQuery,
-                        currentSearchMatchIndex = state.currentSearchMatchIndex,
-                        searchMatchIndices = state.searchMatchIndices,
-                        typingEffectEnabled = state.typingEffectEnabled,
-                        typingEffectDelayMs = state.typingEffectDelayMs,
-                        isLoading = state.isLoading,
-                        isLoadingOlder = state.isLoadingOlder,
-                        isDark = isDark,
-                        listState = listState,
-                        lastAnimatedMessageId = lastAnimatedMessageId,
-                        onLastAnimatedMessageIdChange = { lastAnimatedMessageId = it },
-                        onRespondApproval = viewModel::respondToApproval,
-                        onCancelApproval = viewModel::cancelApproval,
-                        onOpenAttachment = viewModel::openAttachment,
-                        openingAttachmentPath = state.openingAttachmentPath,
-                        clarifyRequest = state.clarifyRequest,
-                        onRespondClarify = viewModel::respondToClarifyBatch,
-                        onDismissClarify = viewModel::dismissClarify,
-                        onImageClick = { viewingImage = it },
-                    )
+                    ChatFontScale {
+                        ChatMessageList(
+                            messages = state.messages,
+                            streamingMessage = streamingState.streamingMessage,
+                            isThinking = streamingState.isThinking,
+                            thinkingText = streamingState.thinkingText,
+                            isSearchActive = state.isSearchActive,
+                            searchQuery = state.searchQuery,
+                            currentSearchMatchIndex = state.currentSearchMatchIndex,
+                            searchMatchIndices = state.searchMatchIndices,
+                            typingEffectEnabled = state.typingEffectEnabled,
+                            typingEffectDelayMs = state.typingEffectDelayMs,
+                            isLoading = state.isLoading,
+                            isLoadingOlder = state.isLoadingOlder,
+                            isDark = isDark,
+                            listState = listState,
+                            lastAnimatedMessageId = lastAnimatedMessageId,
+                            onLastAnimatedMessageIdChange = { lastAnimatedMessageId = it },
+                            onRespondApproval = viewModel::respondToApproval,
+                            onCancelApproval = viewModel::cancelApproval,
+                            onOpenAttachment = viewModel::openAttachment,
+                            openingAttachmentPath = state.openingAttachmentPath,
+                            clarifyRequest = state.clarifyRequest,
+                            onRespondClarify = viewModel::respondToClarifyBatch,
+                            onDismissClarify = viewModel::dismissClarify,
+                            onImageClick = { viewingImage = it },
+                        )
+                    }
 
                     // The blocking overlay means "not connected yet". A history load on a live
                     // socket is not a connection problem: it gets a hairline bar instead of a
@@ -681,45 +684,47 @@ fun ChatScreen(
                     onClick = viewModel::openContextDetail,
                 )
 
-                ChatInputBar(
-                    inputFieldValue = inputFieldValue,
-                    onInputChange = { inputFieldValue = it },
-                    onSend = {
-                        if (viewModel.sendMessage(inputFieldValue.text)) {
-                            inputFieldValue = TextFieldValue("")
-                            // Jump to bottom after send (serialized through the controller).
-                            scrollController.jumpToBottom(animated = true)
-                        }
-                    },
-                    onMicTap = { chatInput.startSpeechInput() },
-                    isListening = isListening,
-                    isAgentTyping = state.isAgentTyping,
-                    isConnected = state.isConnected,
-                    isSessionReady = state.isSessionReady,
-                    commandCatalog = state.commandCatalog,
-                    slashUsageCounts = state.slashUsageCounts,
-                    pendingAttachments = state.pendingAttachments,
-                    onCameraTap = { chatInput.takePhoto() },
-                    onImageTap = { chatInput.pickFiles() },
-                    onFileTap = { chatInput.pickFiles() },
-                    onRemoveAttachment = viewModel::removeAttachment,
-                    onPreviewAttachment = { attachment ->
-                        viewingImage =
-                            ImageViewerModel(
-                                model = attachment.uri,
-                                name = attachment.name,
-                                mimeType = attachment.mimeType,
-                            )
-                    },
-                    // Composer toolbar wiring (PR 1)
-                    currentSessionModel = state.currentSessionModel,
-                    reasoningLevel = state.reasoningLevel,
-                    canDisableReasoning =
-                        currentModelCapabilities?.can_disable_reasoning,
-                    supportsReasoning = currentModelCapabilities?.reasoning,
-                    onModelTap = { viewModel.openModelPicker() },
-                    onReasoningTap = { level -> viewModel.setReasoningLevel(level) },
-                )
+                ChatFontScale {
+                    ChatInputBar(
+                        inputFieldValue = inputFieldValue,
+                        onInputChange = { inputFieldValue = it },
+                        onSend = {
+                            if (viewModel.sendMessage(inputFieldValue.text)) {
+                                inputFieldValue = TextFieldValue("")
+                                // Jump to bottom after send (serialized through the controller).
+                                scrollController.jumpToBottom(animated = true)
+                            }
+                        },
+                        onMicTap = { chatInput.startSpeechInput() },
+                        isListening = isListening,
+                        isAgentTyping = state.isAgentTyping,
+                        isConnected = state.isConnected,
+                        isSessionReady = state.isSessionReady,
+                        commandCatalog = state.commandCatalog,
+                        slashUsageCounts = state.slashUsageCounts,
+                        pendingAttachments = state.pendingAttachments,
+                        onCameraTap = { chatInput.takePhoto() },
+                        onImageTap = { chatInput.pickFiles() },
+                        onFileTap = { chatInput.pickFiles() },
+                        onRemoveAttachment = viewModel::removeAttachment,
+                        onPreviewAttachment = { attachment ->
+                            viewingImage =
+                                ImageViewerModel(
+                                    model = attachment.uri,
+                                    name = attachment.name,
+                                    mimeType = attachment.mimeType,
+                                )
+                        },
+                        // Composer toolbar wiring (PR 1)
+                        currentSessionModel = state.currentSessionModel,
+                        reasoningLevel = state.reasoningLevel,
+                        canDisableReasoning =
+                            currentModelCapabilities?.can_disable_reasoning,
+                        supportsReasoning = currentModelCapabilities?.reasoning,
+                        onModelTap = { viewModel.openModelPicker() },
+                        onReasoningTap = { level -> viewModel.setReasoningLevel(level) },
+                    )
+                }
             }
         } // Likivik patch: close the rail Row
 

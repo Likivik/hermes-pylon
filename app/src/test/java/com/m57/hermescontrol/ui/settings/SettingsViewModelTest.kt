@@ -2,6 +2,7 @@
 
 package com.m57.hermescontrol.ui.settings
 
+import com.m57.hermescontrol.data.config.ChatPrefs
 import com.m57.hermescontrol.data.config.GatewayInstance
 import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.remote.GatewayConnection
@@ -158,9 +159,9 @@ class SettingsViewModelTest {
             assertEquals(ThemePreference.DARK, state.themePreference)
             assertEquals(false, state.useDynamicColors)
             assertEquals(ThemePreset.CATPPUCCIN, state.themePreset)
-            assertEquals(1.3f, state.chatFontScale)
-            assertEquals(false, state.typingEffectEnabled)
-            assertEquals(15, state.typingEffectDelayMs)
+            assertEquals(1.3f, state.chatPrefs.fontScale)
+            assertEquals(false, state.chatPrefs.typingEffectEnabled)
+            assertEquals(15, state.chatPrefs.typingDelayMs)
             assertEquals(testProfiles, state.profiles)
             assertEquals("prof-2", state.selectedGatewayId)
             assertEquals("Home", state.renameProfileName)
@@ -173,7 +174,7 @@ class SettingsViewModelTest {
 
         viewModel.onChatFontScaleChange(1.5f)
 
-        assertEquals(1.5f, viewModel.uiState.value.chatFontScale)
+        assertEquals(1.5f, viewModel.uiState.value.chatPrefs.fontScale)
         verify { AuthManager.setChatFontScale(1.5f) }
     }
 
@@ -449,5 +450,25 @@ class SettingsViewModelTest {
         verify { AuthManager.setToken(null) }
         verify { AuthManager.setSessionCookie(null) }
         verify { AuthManager.setWsAuthParam("token") }
+    }
+
+    @Test
+    fun chat_prefs_state_matches_the_stored_defaults() {
+        assertEquals(ChatPrefs(), SettingsUiState().chatPrefs)
+    }
+
+    @Test
+    fun reset_restores_every_chat_default() {
+        every { AuthManager.getChatFontScale() } returns 1.5f
+        every { AuthManager.isTypingEffectEnabled() } returns false
+        every { AuthManager.getTypingEffectDelayMs() } returns 90
+
+        val vm = createViewModel()
+        vm.onResetChatPrefs()
+
+        verify { AuthManager.setChatFontScale(1.0f) }
+        verify { AuthManager.setTypingEffectEnabled(true) }
+        verify { AuthManager.setTypingEffectDelayMs(30) }
+        assertEquals(ChatPrefs(), vm.uiState.value.chatPrefs)
     }
 }
