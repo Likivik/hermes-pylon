@@ -4,6 +4,7 @@ import com.m57.hermescontrol.data.gateway.GatewayOutcome
 import com.m57.hermescontrol.data.gateway.GatewayVerb
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -16,12 +17,25 @@ class GatewayActionMessageTest {
     }
 
     @Test
-    fun a_failure_quotes_the_first_non_blank_log_line() {
-        val outcome = GatewayOutcome.Failed(1, listOf("", "✗ no such gateway 'default'"))
+    fun a_failure_quotes_the_newest_log_line() {
+        // The dashboard's action log is cumulative: the first entry can be months old, so quoting
+        // the first non-blank line reported an ancient run as this run's result.
+        val outcome =
+            GatewayOutcome.Failed(
+                1,
+                listOf(
+                    "",
+                    "=== gateway-restart started 2026-11-15 10:34:07 ===",
+                    "⚠ install out of sync",
+                    "✗ no such gateway 'default'",
+                    "",
+                ),
+            )
 
-        val message = outcome.message(GatewayVerb.Restart)
+        val message = outcome.message(GatewayVerb.Restart)!!
 
-        assertTrue(message!!.contains("no such gateway 'default'"), message)
+        assertTrue(message.contains("no such gateway 'default'"), message)
+        assertFalse(message.contains("2026-11-15"), message)
     }
 
     @Test
@@ -40,5 +54,6 @@ class GatewayActionMessageTest {
     fun success_is_reported_as_success_not_as_a_request() {
         assertEquals("Gateway started", GatewayOutcome.Succeeded.message(GatewayVerb.Start))
         assertEquals("Gateway stop requested", GatewayOutcome.Requested.message(GatewayVerb.Stop))
+        assertEquals("Gateway stopped", GatewayOutcome.Succeeded.message(GatewayVerb.Stop))
     }
 }

@@ -962,6 +962,20 @@ class HermesApiTest {
         }
 
     @Test
+    fun stopGateway_sendsTheInterruptFlagWhenAsked() =
+        runTest {
+            var pathAndQuery: String? = null
+            val engine =
+                jsonResponder("") { p, _, _ ->
+                    pathAndQuery = p
+                }
+
+            api(engine).stopGateway(interrupt = true)
+
+            assertEquals("/api/gateway/stop?interrupt=true", pathAndQuery)
+        }
+
+    @Test
     fun restartGateway_postsAndAcceptsEmptyBody() =
         runTest {
             var pathAndQuery: String? = null
@@ -977,34 +991,6 @@ class HermesApiTest {
             assertEquals("/api/gateway/restart", pathAndQuery)
             assertEquals("POST", method)
             assertTrue(response.isSuccessful)
-        }
-
-    @Test
-    fun restartGateway_sendsTheProfile() =
-        runTest {
-            var pathAndQuery: String? = null
-            val engine =
-                jsonResponder("""{"ok":true}""") { p, _, _ ->
-                    pathAndQuery = p
-                }
-
-            api(engine).restartGateway(profile = "probe2")
-
-            assertEquals("/api/gateway/restart?profile=probe2", pathAndQuery)
-        }
-
-    @Test
-    fun stopGateway_sendsTheProfileAndInterrupt() =
-        runTest {
-            var pathAndQuery: String? = null
-            val engine =
-                jsonResponder("""{"ok":true}""") { p, _, _ ->
-                    pathAndQuery = p
-                }
-
-            api(engine).stopGateway(profile = "default", interrupt = true)
-
-            assertEquals("/api/gateway/stop?profile=default&interrupt=true", pathAndQuery)
         }
 
     // ── profiles ───────────────────────────────────────────────────────────

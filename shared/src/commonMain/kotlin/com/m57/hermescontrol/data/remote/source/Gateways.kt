@@ -10,14 +10,11 @@ import com.m57.hermescontrol.data.remote.GatewayResponse
  * 150. `DefaultGateways` is the production adapter; tests pass their own implementation.
  */
 interface Gateways {
-    suspend fun startGateway(profile: String? = null): GatewayResponse<Unit>
+    suspend fun startGateway(): GatewayResponse<Unit>
 
-    suspend fun stopGateway(
-        profile: String? = null,
-        interrupt: Boolean = false,
-    ): GatewayResponse<Unit>
+    suspend fun stopGateway(interrupt: Boolean = false): GatewayResponse<Unit>
 
-    suspend fun restartGateway(profile: String? = null): GatewayResponse<Unit>
+    suspend fun restartGateway(): GatewayResponse<Unit>
 
     suspend fun getStatus(): GatewayResponse<StatusResponse>
 }

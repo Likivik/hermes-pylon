@@ -567,23 +567,14 @@ class HermesApi(
         get(queryPath("api/analytics/models", "days" to days.toString(), "profile" to profile))
 
     // ── gateway control ───────────────────────────────────────────────────
-    // The profile selects which gateway the server acts on: without it the child resolves the
-    // dashboard's own profile, which is not necessarily the one on screen.
-    suspend fun startGateway(profile: String? = null): GatewayResponse<Unit> =
-        empty(client.post(url(queryPath("api/gateway/start", "profile" to profile))))
+    suspend fun startGateway(): GatewayResponse<Unit> = empty(client.post(url("api/gateway/start")))
 
-    suspend fun stopGateway(
-        profile: String? = null,
-        interrupt: Boolean = false,
-    ): GatewayResponse<Unit> =
-        empty(
-            client.post(
-                url(queryPath("api/gateway/stop", "profile" to profile, "interrupt" to "true".takeIf { interrupt })),
-            ),
-        )
+    // `interrupt` is the only per-call knob the dashboard offers here; the profile is already
+    // appended to every request by the client's ProfileScope plugin (HermesHttpClient).
+    suspend fun stopGateway(interrupt: Boolean = false): GatewayResponse<Unit> =
+        empty(client.post(url(queryPath("api/gateway/stop", "interrupt" to "true".takeIf { interrupt }))))
 
-    suspend fun restartGateway(profile: String? = null): GatewayResponse<Unit> =
-        empty(client.post(url(queryPath("api/gateway/restart", "profile" to profile))))
+    suspend fun restartGateway(): GatewayResponse<Unit> = empty(client.post(url("api/gateway/restart")))
 
     // ── profiles ───────────────────────────────────────────────────────────
     suspend fun getProfiles(): GatewayResponse<ProfilesResponse> = get("api/profiles")

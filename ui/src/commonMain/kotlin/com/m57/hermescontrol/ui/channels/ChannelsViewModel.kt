@@ -256,7 +256,6 @@ class ChannelsViewModel(
     fun restartGateway() {
         gatewayActions.run(
             verb = GatewayVerb.Restart,
-            profile = null,
             onStart = {
                 _uiState.update {
                     it.copy(isRestarting = true, errorMessage = null)

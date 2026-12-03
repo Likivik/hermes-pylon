@@ -26,6 +26,13 @@ data class GatewayUiState(
     val status: StatusResponse? = null,
     val errorMessage: String? = null,
     val toastMessage: String? = null,
+    /**
+     * The last lifecycle outcome, kept on screen. The web build has no toast surface, so an
+     * outcome that only lived in [toastMessage] was invisible there: the button looked like it
+     * did nothing at all.
+     */
+    val lastActionMessage: String? = null,
+    val lastActionFailed: Boolean = false,
 )
 
 class GatewayViewModel(
@@ -102,13 +109,21 @@ class GatewayViewModel(
         val startedAt = GatewayConnection.generation
         gatewayActions.run(
             verb = verb,
-            profile = requestedProfileId,
-            onStart = { _uiState.update { it.copy(isActionRunning = true) } },
+            onStart = {
+                _uiState.update { it.copy(isActionRunning = true, lastActionMessage = null, lastActionFailed = false) }
+            },
             onOutcome = { outcome ->
                 val stale = profileId != requestedProfileId || startedAt != GatewayConnection.generation
                 if (!stale) {
-                    _uiState.update { it.copy(isActionRunning = false) }
-                    outcome.message(verb)?.let { message -> _uiState.update { it.copy(toastMessage = message) } }
+                    val message = outcome.message(verb)
+                    _uiState.update {
+                        it.copy(
+                            isActionRunning = false,
+                            toastMessage = message,
+                            lastActionMessage = message,
+                            lastActionFailed = outcome != GatewayOutcome.Succeeded,
+                        )
+                    }
                     if (outcome == GatewayOutcome.Succeeded) loadStatus()
                 }
             },

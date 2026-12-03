@@ -18,17 +18,14 @@ class GatewayLifecycle(
 ) {
     private var generation: Int = 0
 
-    suspend fun run(
-        verb: GatewayVerb,
-        profile: String?,
-    ): GatewayOutcome {
+    suspend fun run(verb: GatewayVerb): GatewayOutcome {
         val mine = ++generation
 
         val request =
             when (verb) {
-                GatewayVerb.Start -> control.start(profile)
-                GatewayVerb.Stop -> control.stop(profile, interrupt = true)
-                GatewayVerb.Restart -> control.restart(profile)
+                GatewayVerb.Start -> control.start()
+                GatewayVerb.Stop -> control.stop(interrupt = true)
+                GatewayVerb.Restart -> control.restart()
             }
         val requested = request.toRequestOutcome()
         if (requested != GatewayOutcome.Requested) return requested

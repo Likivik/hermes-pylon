@@ -244,7 +244,6 @@ class SystemViewModel(
     private fun runGatewayVerb(verb: GatewayVerb) {
         gatewayActions.run(
             verb = verb,
-            profile = null,
             onStart = { _uiState.update { it.copy(toastMessage = "Gateway ${verb.name.lowercase()} in progress…") } },
             onOutcome = { outcome ->
                 outcome.message(verb)?.let { message -> _uiState.update { it.copy(toastMessage = message) } }

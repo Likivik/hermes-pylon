@@ -323,7 +323,6 @@ class KeysViewModel(
     fun restartGateway() {
         gatewayActions.run(
             verb = GatewayVerb.Restart,
-            profile = null,
             onStart = { _uiState.update { it.copy(isRestartingGateway = true) } },
             onOutcome = { outcome ->
                 _uiState.update {

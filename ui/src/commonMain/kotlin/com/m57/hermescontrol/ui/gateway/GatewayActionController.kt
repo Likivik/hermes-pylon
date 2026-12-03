@@ -27,7 +27,6 @@ class GatewayActionController(
 
     fun run(
         verb: GatewayVerb,
-        profile: String?,
         onStart: () -> Unit = {},
         onOutcome: (GatewayOutcome) -> Unit,
     ) {
@@ -35,7 +34,7 @@ class GatewayActionController(
         onStart()
         inFlight =
             scope.launch {
-                onOutcome(lifecycle.run(verb, profile))
+                onOutcome(lifecycle.run(verb))
             }
     }
 
@@ -66,7 +65,10 @@ fun GatewayOutcome.message(verb: GatewayVerb): String? {
         GatewayOutcome.Requested -> "Gateway $present requested"
         GatewayOutcome.Succeeded -> "Gateway $past"
         is GatewayOutcome.Failed -> {
-            val detail = lines.firstOrNull { it.isNotBlank() } ?: "exit code ${exitCode ?: "unknown"}"
+            // The action log is cumulative: its first lines are months old. The newest line is the
+            // one that says what just happened.
+            val detail =
+                lines.lastOrNull { it.isNotBlank() }?.take(200) ?: "exit code ${exitCode ?: "unknown"}"
             "Gateway $present failed: $detail"
         }
         is GatewayOutcome.Refused -> "Gateway $present refused ($status): ${detail.ifBlank { "no detail given" }}"

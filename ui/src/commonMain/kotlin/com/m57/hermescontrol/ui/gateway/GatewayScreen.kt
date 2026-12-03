@@ -279,6 +279,19 @@ fun GatewayScreen(
                                             modifier = Modifier.align(Alignment.CenterHorizontally),
                                         )
                                     }
+
+                                    state.lastActionMessage?.let { message ->
+                                        Text(
+                                            text = message,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color =
+                                                if (state.lastActionFailed) {
+                                                    statusColors.error
+                                                } else {
+                                                    statusColors.success
+                                                },
+                                        )
+                                    }
                                 }
                             }
                         }
