@@ -25,11 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.subagent_status_cancelled
 import com.m57.hermescontrol.generated.resources.subagent_status_completed
@@ -37,6 +35,7 @@ import com.m57.hermescontrol.generated.resources.subagent_status_failed
 import com.m57.hermescontrol.generated.resources.subagent_status_pending
 import com.m57.hermescontrol.generated.resources.subagent_status_running
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.chat.SubagentIndicator
 import com.m57.hermescontrol.ui.chat.TodoItem
@@ -324,16 +323,12 @@ fun InspectionItemCard(indicator: SubagentIndicator) {
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.outline,
-                        fontSize = 9.sp,
                     )
                     indicator.logs.forEach { logLine ->
                         Text(
                             text = "› ${logLine.text}",
                             style =
-                                MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 11.sp,
-                                ),
+                                LocalPylonType.current.codeDense,
                             color =
                                 if (logLine.isError) {
                                     MaterialTheme.colorScheme.error

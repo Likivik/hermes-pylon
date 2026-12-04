@@ -37,7 +37,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.m57.hermescontrol.theme.CodeDiffAddBg
 import com.m57.hermescontrol.theme.CodeDiffAddText
 import com.m57.hermescontrol.theme.CodeDiffDeleteBg
@@ -48,6 +47,7 @@ import com.m57.hermescontrol.theme.CodeTerminalBg
 import com.m57.hermescontrol.theme.CodeTerminalBorder
 import com.m57.hermescontrol.theme.CodeTerminalMuted
 import com.m57.hermescontrol.theme.CodeTerminalText
+import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
 import com.m57.hermescontrol.ui.icons.MaterialSymbol
@@ -301,9 +301,7 @@ fun DiffViewCard(
                         Text(
                             text = line.text,
                             style =
-                                MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 11.sp,
+                                LocalPylonType.current.codeDense.copy(
                                     color = textColor,
                                 ),
                         )

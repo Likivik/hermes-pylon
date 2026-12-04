@@ -1,11 +1,13 @@
 package com.m57.hermescontrol.ui.chat
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.runComposeUiTest
 import com.m57.hermescontrol.theme.HermesControlTheme
+import com.m57.hermescontrol.theme.LocalPylonType
+import com.m57.hermescontrol.theme.rememberPylonType
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -32,10 +34,14 @@ class ChatFontScaleApplicationTest {
             setContent {
                 Column {
                     HermesControlTheme(chatFontScale = 1.0f) {
-                        MaterialTheme { ChatBubble(message = message, isDarkTheme = true) }
+                        CompositionLocalProvider(LocalPylonType provides rememberPylonType()) {
+                            ChatBubble(message = message, isDarkTheme = true)
+                        }
                     }
                     HermesControlTheme(chatFontScale = 1.5f) {
-                        MaterialTheme { ChatBubble(message = message, isDarkTheme = true) }
+                        CompositionLocalProvider(LocalPylonType provides rememberPylonType()) {
+                            ChatBubble(message = message, isDarkTheme = true)
+                        }
                     }
                 }
             }

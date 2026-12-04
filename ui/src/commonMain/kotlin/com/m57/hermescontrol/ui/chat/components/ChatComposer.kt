@@ -56,7 +56,6 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.ws.CommandBlocklist
 import com.m57.hermescontrol.data.ws.CommandCatalog
@@ -67,6 +66,7 @@ import com.m57.hermescontrol.generated.resources.chat_input_placeholder_queue
 import com.m57.hermescontrol.generated.resources.chat_input_placeholder_type_message
 import com.m57.hermescontrol.generated.resources.chat_input_placeholder_waiting
 import com.m57.hermescontrol.generated.resources.chat_send_desc
+import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.chat.ChatInputPolicy
 import com.m57.hermescontrol.ui.icons.HermesIcon
@@ -410,7 +410,7 @@ fun ChatInputBar(
                         leadingIcon = {
                             Text(
                                 text = "📷",
-                                fontSize = 18.sp,
+                                style = LocalPylonType.current.emojiMedium,
                             )
                         },
                     )
@@ -423,7 +423,7 @@ fun ChatInputBar(
                         leadingIcon = {
                             Text(
                                 text = "🖼️",
-                                fontSize = 18.sp,
+                                style = LocalPylonType.current.emojiMedium,
                             )
                         },
                     )
@@ -436,7 +436,7 @@ fun ChatInputBar(
                         leadingIcon = {
                             Text(
                                 text = "📄",
-                                fontSize = 18.sp,
+                                style = LocalPylonType.current.emojiMedium,
                             )
                         },
                     )

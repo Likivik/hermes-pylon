@@ -29,9 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.m57.hermescontrol.generated.resources.Res
@@ -59,6 +57,7 @@ import com.m57.hermescontrol.generated.resources.logs_filter_lines
 import com.m57.hermescontrol.generated.resources.logs_filter_tools
 import com.m57.hermescontrol.generated.resources.logs_filter_warning
 import com.m57.hermescontrol.generated.resources.screen_logs
+import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.LocalSpacing
 import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
@@ -245,8 +244,7 @@ fun LogsScreen(
                             Text(
                                 text = logLine,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp,
+                                style = LocalPylonType.current.code,
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
