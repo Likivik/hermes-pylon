@@ -267,7 +267,7 @@
     <string name="system_label_uptime">مدة التشغيل</string>
     <string name="system_label_load_avg">متوسط الحمل</string>
     <string name="system_label_cores">أنوية</string>
-    <string name="system_label_used_total_percent">%1$s / %2$s (%3$s%%)</string>
+    <string name="system_label_used_total_percent">%1$s / %2$s (%3$s)</string>
     <string name="system_psutil_warning">قم بتثبيت حزمة psutil الإضافية للحصول على مقاييس وحدة المعالجة المركزية / الذاكرة / القرص.</string>
     <string name="system_version_latest">الأحدث</string>
     <string name="system_version_update_available">يتوفر تحديث</string>
@@ -771,8 +771,8 @@
     <string name="analytics_daily_cost">التكلفة اليومية التقديرية</string>
     <string name="analytics_loading_usage">جارٍ تحميل تحليلات الاستخدام…</string>
     <string name="analytics_no_cost_data">لم يتم تسجيل أي تكلفة في هذه الفترة.</string>
-    <string name="analytics_skill_uses">%1$d استخدام \u2022 %2$d%% من الإجمالي</string>
-    <string name="analytics_tool_uses">%1$d نداء \u2022 %2$d%% من الإجمالي</string>
+    <string name="analytics_skill_uses">%1$d استخدام \u2022 %2$s من الإجمالي</string>
+    <string name="analytics_tool_uses">%1$d نداء \u2022 %2$s من الإجمالي</string>
     <string name="processes_kill_confirm">إنهاء</string>
     <string name="processes_kill_cd">إنهاء العملية</string>
     <string name="image_viewer_content_desc">صورة المحادثة</string>

@@ -155,11 +155,11 @@
 
     <!-- Context window meter -->
     <string name="chat_context_meter_label">%1$s / %2$s コンテキスト</string>
-    <string name="chat_context_meter_percent">%1$d%%</string>
+    <string name="chat_context_meter_percent">%1$s</string>
     <string name="chat_context_meter_unknown">\u2014</string>
     <string name="chat_context_detail_title">コンテキストウィンドウ</string>
 
-    <string name="chat_context_detail_used">コンテキストウィンドウの%1$d%%を使用中</string>
+    <string name="chat_context_detail_used">コンテキストウィンドウの%1$sを使用中</string>
     <string name="chat_context_detail_unknown_title">使用率は報告されていません</string>
     <string name="chat_context_detail_unknown_body">このセッションのコンテキストエンジンはターンごとのウィンドウ使用率を報告しないため、不正確な数値を表示せずメーターを空欄にしています。以下のセッション合計は正確です。</string>
     <string name="chat_context_detail_totals">セッション合計</string>
@@ -194,7 +194,7 @@
     <string name="settings_item_typing_effect">タイピング効果</string>
     <string name="settings_chat_font_scale">メッセージの文字サイズ</string>
     <string name="settings_chat_font_scale_description">ユーザーとアシスタントの通常メッセージの文字サイズを調整します</string>
-    <string name="settings_chat_font_scale_value">%1$d%%</string>
+    <string name="settings_chat_font_scale_value">%1$s</string>
     <string name="settings_desc_typing_effect">新しいメッセージを文字単位でアニメーション表示します</string>
     <string name="settings_item_typing_delay">遅延: %1$d ms</string>
     <string name="settings_delay_10ms">10 ms</string>
@@ -356,7 +356,7 @@
     <string name="system_label_uptime">稼働時間</string>
     <string name="system_label_load_avg">平均負荷</string>
     <string name="system_label_cores">コア</string>
-    <string name="system_label_used_total_percent">%1$s / %2$s（%3$s%%）</string>
+    <string name="system_label_used_total_percent">%1$s / %2$s（%3$s）</string>
     <string name="system_psutil_warning">CPU / メモリ / ディスクの指標を表示するには、psutil extra をインストールしてください。</string>
     <string name="system_version_latest">最新</string>
     <string name="system_version_update_available">更新あり</string>
@@ -1004,8 +1004,8 @@
     <string name="analytics_daily_cost">1日あたりの推定コスト</string>
     <string name="analytics_loading_usage">使用状況の分析データを読み込み中…</string>
     <string name="analytics_no_cost_data">この期間に記録されたコストはありません。</string>
-    <string name="analytics_skill_uses">%1$d回使用 \u2022 全体の%2$d%%</string>
-    <string name="analytics_tool_uses">%1$d回呼び出し \u2022 全体の%2$d%%</string>
+    <string name="analytics_skill_uses">%1$d回使用 \u2022 全体の%2$s</string>
+    <string name="analytics_tool_uses">%1$d回呼び出し \u2022 全体の%2$s</string>
     <string name="processes_kill_confirm">強制終了</string>
     <string name="processes_kill_cd">プロセスを強制終了</string>
 

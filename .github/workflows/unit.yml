@@ -109,6 +109,13 @@ jobs:
           python3 scripts/check_swallowed_exceptions.py
           cd scripts && python3 -m unittest test_check_swallowed_exceptions
 
+      # `%%` is a String.format escape Android honours and Compose Multiplatform does not: the
+      # same key printed `85%` on Android and `85%%` on web. Percent signs come from Kotlin now.
+      - name: Check escaped percent signs
+        run: |
+          python3 scripts/check_percent_escapes.py
+          cd scripts && python3 -m unittest test_check_percent_escapes
+
       # A seed that dies in `profiles` never writes `sessions`, and the only symptom is an
       # empty session rail in the app. The resilience and profile-presence rules are pinned here.
       - name: Check the fixture seed

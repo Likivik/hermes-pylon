@@ -68,6 +68,7 @@ import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.NavIcon
 import com.m57.hermescontrol.ui.common.SkeletonListState
 import com.m57.hermescontrol.ui.common.formatIntegerGrouped
+import com.m57.hermescontrol.ui.common.formatPercent
 import com.m57.hermescontrol.ui.common.listContentPadding
 import com.m57.hermescontrol.ui.common.listItemSpacing
 import org.jetbrains.compose.resources.stringResource
@@ -577,7 +578,7 @@ private fun SkillRow(skill: com.m57.hermescontrol.data.model.AnalyticsSkillEntry
                         stringResource(
                             Res.string.analytics_skill_uses,
                             skill.total_count,
-                            skill.percentage.toInt(),
+                            formatPercent(skill.percentage.toInt()),
                         ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -614,7 +615,7 @@ private fun ToolRow(tool: com.m57.hermescontrol.data.model.AnalyticsToolUsage) {
                         stringResource(
                             Res.string.analytics_tool_uses,
                             tool.count,
-                            tool.percentage.toInt(),
+                            formatPercent(tool.percentage.toInt()),
                         ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

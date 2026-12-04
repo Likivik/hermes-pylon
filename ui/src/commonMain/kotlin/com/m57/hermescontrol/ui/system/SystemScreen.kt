@@ -193,6 +193,7 @@ import com.m57.hermescontrol.ui.common.StatusBadge
 import com.m57.hermescontrol.ui.common.StatusBadgeType
 import com.m57.hermescontrol.ui.common.ToastEffect
 import com.m57.hermescontrol.ui.common.formatOneDecimal
+import com.m57.hermescontrol.ui.common.formatPercent
 import com.m57.hermescontrol.ui.common.formatTwoDecimals
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
@@ -571,7 +572,7 @@ private fun LazyListScope.hostSection(
                                     Res.string.system_label_used_total_percent,
                                     formatBytes(mem.used ?: 0L),
                                     formatBytes(mem.total ?: 0L),
-                                    "${(mem.percent ?: 0.0).toInt()}",
+                                    formatPercent((mem.percent ?: 0.0).toInt()),
                                 ),
                         )
                     }
@@ -585,7 +586,7 @@ private fun LazyListScope.hostSection(
                                     Res.string.system_label_used_total_percent,
                                     formatBytes(disk.used ?: 0L),
                                     formatBytes(disk.total ?: 0L),
-                                    "${(disk.percent ?: 0.0).toInt()}",
+                                    formatPercent((disk.percent ?: 0.0).toInt()),
                                 ),
                         )
                     }

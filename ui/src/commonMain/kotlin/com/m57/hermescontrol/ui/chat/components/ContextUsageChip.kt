@@ -28,6 +28,7 @@ import com.m57.hermescontrol.generated.resources.chat_context_meter_unknown
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.formatOneDecimal
+import com.m57.hermescontrol.ui.common.formatPercent
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.min
 
@@ -119,7 +120,7 @@ fun ContextUsageChip(
                     if (usedTokens == null) {
                         stringResource(Res.string.chat_context_meter_unknown)
                     } else {
-                        stringResource(Res.string.chat_context_meter_percent, pct)
+                        stringResource(Res.string.chat_context_meter_percent, formatPercent(pct))
                     },
                 style = MaterialTheme.typography.labelSmall,
                 color = barColor,
