@@ -234,7 +234,7 @@ fun ChatSection(
         val selectedFontScaleIndex = fontScaleStops.indexOf(chatFontScale).coerceAtLeast(0)
         val fontScalePercent = (fontScaleStops[selectedFontScaleIndex] * 100).toInt()
         val fontScaleDescription = stringResource(Res.string.settings_chat_font_scale)
-        val fontScaleState = stringResource(Res.string.settings_chat_font_scale_value, fontScalePercent)
+        val fontScaleState = stringResource(Res.string.settings_chat_font_scale_value, "$fontScalePercent%")
         Text(
             text = fontScaleDescription,
             style = MaterialTheme.typography.bodyLarge,
@@ -261,8 +261,8 @@ fun ChatSection(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(stringResource(Res.string.settings_chat_font_scale_value, 85))
-            Text(stringResource(Res.string.settings_chat_font_scale_value, 150))
+            Text(stringResource(Res.string.settings_chat_font_scale_value, "85%"))
+            Text(stringResource(Res.string.settings_chat_font_scale_value, "150%"))
         }
         ChatFontScale {
             Text(

@@ -163,11 +163,11 @@
 
     <!-- Context window meter -->
     <string name="chat_context_meter_label">%1$s / %2$s context</string>
-    <string name="chat_context_meter_percent">%1$d%%</string>
+    <string name="chat_context_meter_percent">%1$s</string>
     <string name="chat_context_meter_unknown">\u2014</string>
     <string name="chat_context_detail_title">Context window</string>
 
-    <string name="chat_context_detail_used">%1$d%% of the context window in use</string>
+    <string name="chat_context_detail_used">%1$s of the context window in use</string>
     <string name="chat_context_detail_unknown_title">Occupancy unreported</string>
     <string name="chat_context_detail_unknown_body">This session\'s context engine does not report per-turn window occupancy, so the meter stays blank rather than showing a fabricated figure. The session totals below are still accurate.</string>
     <string name="chat_context_detail_totals">Session totals</string>
@@ -202,7 +202,7 @@
     <string name="settings_item_typing_effect">Typing Effect</string>
     <string name="settings_chat_font_scale">Message text size</string>
     <string name="settings_chat_font_scale_description">Adjust ordinary user and assistant message text</string>
-    <string name="settings_chat_font_scale_value">%1$d%%</string>
+    <string name="settings_chat_font_scale_value">%1$s</string>
     <string name="settings_desc_typing_effect">Animate new messages word by word</string>
     <string name="settings_item_typing_delay">Delay: %1$d ms</string>
     <string name="settings_delay_10ms">10 ms</string>
@@ -365,7 +365,7 @@
     <string name="system_label_uptime">Uptime</string>
     <string name="system_label_load_avg">Load avg</string>
     <string name="system_label_cores">cores</string>
-    <string name="system_label_used_total_percent">%1$s / %2$s (%3$s%%)</string>
+    <string name="system_label_used_total_percent">%1$s / %2$s (%3$s)</string>
     <string name="system_psutil_warning">Install the psutil extra for CPU / memory / disk metrics.</string>
     <string name="system_version_latest">latest</string>
     <string name="system_version_update_available">update available</string>
@@ -1029,8 +1029,8 @@
     <string name="analytics_daily_cost">Daily estimated cost</string>
     <string name="analytics_loading_usage">Loading usage analytics…</string>
     <string name="analytics_no_cost_data">No cost recorded in this period.</string>
-    <string name="analytics_skill_uses">%1$d uses \u2022 %2$d%% of total</string>
-    <string name="analytics_tool_uses">%1$d calls \u2022 %2$d%% of total</string>
+    <string name="analytics_skill_uses">%1$d uses \u2022 %2$s of total</string>
+    <string name="analytics_tool_uses">%1$d calls \u2022 %2$s of total</string>
     <string name="processes_kill_confirm">Kill</string>
     <string name="processes_kill_cd">Kill process</string>
 

@@ -36,6 +36,7 @@ import com.m57.hermescontrol.generated.resources.chat_context_detail_used
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.chat.ContextUsage
 import com.m57.hermescontrol.ui.common.formatIntegerGrouped
+import com.m57.hermescontrol.ui.common.formatPercent
 import org.jetbrains.compose.resources.stringResource
 
 /** Detailed, explicitly separated view of live occupancy and lifetime totals. */
@@ -82,7 +83,7 @@ fun ContextUsageDialog(
                     )
                 } else {
                     Text(
-                        text = stringResource(Res.string.chat_context_detail_used, percent),
+                        text = stringResource(Res.string.chat_context_detail_used, formatPercent(percent)),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }

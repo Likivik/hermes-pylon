@@ -27,6 +27,16 @@ fun formatOneDecimal(value: Double): String {
     return "$whole.$frac"
 }
 
+/**
+ * A whole-number percentage, `85%`.
+ *
+ * The percent sign is built here, in Kotlin, and never written into a string resource. The
+ * resources used to hold `%1$d%%`: Android's `String.format` collapses `%%` to `%`, Compose
+ * Multiplatform's formatter does not, so the same key printed `85%` on Android and `85%%` on
+ * web. A resource now takes the finished label (`%1$s`) and there is nothing left to escape.
+ */
+fun formatPercent(value: Int): String = "$value%"
+
 /** Two decimal places with a `.` separator — the multiplatform `"%.2f".format(v)`. */
 fun formatTwoDecimals(value: Double): String {
     val hundredths = (value * 100).roundToInt()
