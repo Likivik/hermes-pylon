@@ -55,14 +55,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.remote.HermesJson
 import com.m57.hermescontrol.data.ws.PrivilegedRequestBinding
@@ -77,6 +75,7 @@ import com.m57.hermescontrol.generated.resources.chat_tool_show_raw
 import com.m57.hermescontrol.generated.resources.content_desc_copy
 import com.m57.hermescontrol.theme.HermesStatusColors
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.theme.onColorFor
 import com.m57.hermescontrol.ui.chat.components.DiffViewCard
@@ -2059,10 +2058,8 @@ private fun ExpandedToolContent(
             Text(
                 text = parsed.summaryText,
                 style =
-                    MaterialTheme.typography.bodySmall.copy(
+                    LocalPylonType.current.codeDense.copy(
                         color = contentColor.copy(alpha = 0.7f),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
                     ),
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -2074,10 +2071,8 @@ private fun ExpandedToolContent(
                 Text(
                     text = it,
                     style =
-                        MaterialTheme.typography.bodySmall.copy(
+                        LocalPylonType.current.codeDense.copy(
                             color = contentColor.copy(alpha = 0.9f),
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
                         ),
                 )
             }
@@ -2085,11 +2080,9 @@ private fun ExpandedToolContent(
                 Text(
                     text = stringResource(Res.string.chat_tool_execution_error, it),
                     style =
-                        MaterialTheme.typography.bodySmall.copy(
+                        LocalPylonType.current.codeDense.copy(
                             color = statusColors.error,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
                         ),
                 )
             }
@@ -2128,9 +2121,8 @@ private fun ExpandedToolContent(
                     Text(
                         text = it,
                         style =
-                            MaterialTheme.typography.bodySmall.copy(
+                            MaterialTheme.typography.labelMedium.copy(
                                 color = contentColor.copy(alpha = 0.9f),
-                                fontSize = 12.sp,
                             ),
                     )
                 }
@@ -2158,9 +2150,8 @@ private fun ExpandedToolContent(
                         Text(
                             text = value,
                             style =
-                                MaterialTheme.typography.bodySmall.copy(
+                                MaterialTheme.typography.labelSmall.copy(
                                     color = contentColor.copy(alpha = 0.9f),
-                                    fontSize = 11.sp,
                                 ),
                         )
                     }
@@ -2237,10 +2228,8 @@ private fun ToolBubble(
                     Text(
                         text = message.progressPreview.orEmpty(),
                         style =
-                            MaterialTheme.typography.bodySmall.copy(
+                            LocalPylonType.current.codeDense.copy(
                                 color = contentColor.copy(alpha = 0.7f),
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 11.sp,
                             ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -2270,10 +2259,8 @@ private fun ToolBubble(
                         Text(
                             text = toolSummaryLabel(parsed.summaryText),
                             style =
-                                MaterialTheme.typography.bodySmall.copy(
+                                LocalPylonType.current.codeDense.copy(
                                     color = contentColor.copy(alpha = 0.7f),
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 11.sp,
                                 ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -2292,10 +2279,8 @@ private fun ToolBubble(
                                 Text(
                                     text = message.content,
                                     style =
-                                        MaterialTheme.typography.bodySmall.copy(
+                                        LocalPylonType.current.codeDense.copy(
                                             color = contentColor.copy(alpha = 0.8f),
-                                            fontFamily = FontFamily.Monospace,
-                                            fontSize = 11.sp,
                                         ),
                                 )
                             }
@@ -2360,10 +2345,8 @@ private fun ToolBubble(
                                 Text(
                                     text = message.content,
                                     style =
-                                        MaterialTheme.typography.bodySmall.copy(
+                                        LocalPylonType.current.codeDense.copy(
                                             color = contentColor.copy(alpha = 0.8f),
-                                            fontFamily = FontFamily.Monospace,
-                                            fontSize = 11.sp,
                                         ),
                                 )
                             }
@@ -2434,9 +2417,8 @@ private fun HeaderRow(
         Text(
             text = message.toolName ?: stringResource(Res.string.chat_tool_fallback),
             style =
-                MaterialTheme.typography.labelMedium.copy(
+                LocalPylonType.current.code.copy(
                     color = contentColor,
-                    fontFamily = FontFamily.Monospace,
                 ),
         )
     }

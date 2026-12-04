@@ -44,7 +44,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.m57.hermescontrol.generated.resources.Res
@@ -179,6 +178,7 @@ import com.m57.hermescontrol.generated.resources.system_version_behind
 import com.m57.hermescontrol.generated.resources.system_version_latest
 import com.m57.hermescontrol.generated.resources.system_version_update_available
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.LocalSpacing
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.EmptyState
@@ -905,7 +905,7 @@ private fun LazyListScope.selfImprovementSection(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 val icon = if (node.kind == "skill") "⚡" else "🧠"
-                                Text(text = icon, fontSize = 16.sp)
+                                Text(text = icon, style = LocalPylonType.current.emojiMedium)
                                 Spacer(modifier = Modifier.width(spacing.xs))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
@@ -922,7 +922,7 @@ private fun LazyListScope.selfImprovementSection(
                                     val creator = node.createdBy?.let { " • by $it" } ?: ""
                                     Text(
                                         text = "[$cat]$creator",
-                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                        style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }

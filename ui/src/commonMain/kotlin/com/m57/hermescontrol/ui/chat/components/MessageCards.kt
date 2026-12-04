@@ -58,7 +58,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.m57.hermescontrol.theme.CodeComment
 import com.m57.hermescontrol.theme.CodeKeyword
 import com.m57.hermescontrol.theme.CodeNumber
@@ -69,6 +68,7 @@ import com.m57.hermescontrol.theme.CodeTerminalBorder
 import com.m57.hermescontrol.theme.CodeTerminalMuted
 import com.m57.hermescontrol.theme.CodeTerminalText
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.theme.searchHighlightColors
 import com.m57.hermescontrol.ui.chat.ClarifyUi
@@ -118,7 +118,7 @@ fun ReasoningCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "🧠",
-                    fontSize = 14.sp,
+                    style = LocalPylonType.current.emojiSmall,
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
@@ -283,8 +283,7 @@ fun CodeBlockCard(
                     remember(highlighted, searchQuery, isCurrentMatch, highlights) {
                         highlighted.withSearchHighlights(searchQuery, isCurrentMatch, highlights)
                     },
-                fontFamily = FontFamily.Monospace,
-                fontSize = 13.sp,
+                style = LocalPylonType.current.code,
                 color = CodeTerminalText,
                 softWrap = false,
                 modifier =
@@ -530,7 +529,7 @@ fun SubagentCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (isComplete) {
-                Text(text = "✅", fontSize = 14.sp)
+                Text(text = "✅", style = LocalPylonType.current.emojiSmall)
             } else {
                 CircularProgressIndicator(
                     modifier = Modifier.size(16.dp),

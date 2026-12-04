@@ -45,7 +45,6 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.hrm.latex.renderer.LatexAutoWrap
 import com.hrm.latex.renderer.measure.LatexMeasurerState
 import com.hrm.latex.renderer.measure.rememberLatexMeasurer
@@ -53,6 +52,8 @@ import com.hrm.latex.renderer.model.LatexConfig
 import com.hrm.latex.renderer.model.LatexTheme
 import com.m57.hermescontrol.data.remote.mediaStore
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.theme.LocalPylonType
+import com.m57.hermescontrol.theme.PylonSpans
 import com.m57.hermescontrol.theme.SearchHighlightColors
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.theme.WithoutChatFontScale
@@ -134,7 +135,7 @@ fun MarkdownText(
                         latex = block.latex,
                         config =
                             LatexConfig(
-                                fontSize = 18.sp,
+                                fontSize = LocalPylonType.current.math.fontSize,
                                 theme =
                                     LatexTheme.light(
                                         color = matchColors?.second ?: textColor,
@@ -163,15 +164,7 @@ fun MarkdownText(
                 }
 
                 is MdBlock.Heading -> {
-                    val fontSize =
-                        when (block.level) {
-                            1 -> 22.sp
-                            2 -> 20.sp
-                            3 -> 18.sp
-                            4 -> 16.sp
-                            5 -> 15.sp
-                            else -> 14.sp
-                        }
+                    val heading = LocalPylonType.current.chatHeading(block.level)
                     val isRtl = remember(block.text) { BidiUtils.isRtlText(block.text) }
                     val blockDirection = if (isRtl) LayoutDirection.Rtl else LocalLayoutDirection.current
                     CompositionLocalProvider(LocalLayoutDirection provides blockDirection) {
@@ -179,13 +172,7 @@ fun MarkdownText(
                             text = block.text,
                             textColor = textColor,
                             latexMeasurer = latexMeasurer,
-                            style =
-                                MaterialTheme.typography.bodyMedium
-                                    .copy(
-                                        fontSize = fontSize,
-                                        fontWeight = FontWeight.Bold,
-                                        textDirection = bidiTextDirection(isRtl),
-                                    ),
+                            style = heading.copy(textDirection = bidiTextDirection(isRtl)),
                             searchQuery = searchQuery,
                             isCurrentMatch = isCurrentMatch,
                             linkColor = linkColor,
@@ -1493,8 +1480,8 @@ private fun parseInlineSource(
                         val content = if (isRtl) BidiUtils.wrapInlineCodeLtrIsolate(raw) else raw
                         withStyle(
                             SpanStyle(
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 13.sp,
+                                fontFamily = PylonSpans.inlineCode.fontFamily,
+                                fontSize = PylonSpans.inlineCode.fontSize,
                                 background = textColor.copy(alpha = 0.08f),
                             ),
                         ) {

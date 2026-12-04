@@ -474,7 +474,7 @@ private fun ReorderableCollectionItemScope.RailItem(
                         // Likivik: no ellipsis — smaller font + CLIP so whatever
                         // doesn't fit is cut at the edge (no "…").
                         lineBreak = LineBreak.Paragraph,
-                        fontSize = MaterialTheme.typography.labelSmall.fontSize * 0.8f,
+                        fontSize = MaterialTheme.typography.labelSmall.fontSize,
                     ),
                 maxLines = 1,
                 overflow = TextOverflow.Clip,

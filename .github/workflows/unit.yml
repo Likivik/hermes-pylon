@@ -116,6 +116,12 @@ jobs:
           python3 scripts/check_percent_escapes.py
           cd scripts && python3 -m unittest test_check_percent_escapes
 
+      # A font size belongs in theme/Type.kt: one role per job, not one number per call site.
+      - name: Check raw font sizes
+        run: |
+          python3 scripts/check_raw_font_sizes.py
+          cd scripts && python3 -m unittest test_check_raw_font_sizes
+
       # A seed that dies in `profiles` never writes `sessions`, and the only symptom is an
       # empty session rail in the app. The resilience and profile-presence rules are pinned here.
       - name: Check the fixture seed

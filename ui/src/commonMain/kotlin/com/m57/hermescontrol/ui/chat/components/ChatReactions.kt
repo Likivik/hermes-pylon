@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.m57.hermescontrol.theme.LocalPylonType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -106,7 +106,7 @@ fun FloatingHeart(
 
     Text(
         text = emoji,
-        fontSize = 24.sp,
+        style = LocalPylonType.current.emojiLarge,
         modifier =
             Modifier
                 .offset(x = horizontalOffset, y = offsetY.value.dp)
