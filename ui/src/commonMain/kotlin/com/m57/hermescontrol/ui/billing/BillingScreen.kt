@@ -198,7 +198,6 @@ private fun PlanCard(subscription: SubscriptionCurrent) {
             Text(
                 text = subscription.tier_name ?: stringResource(Res.string.billing_free_plan),
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
             )
             val creditsRemaining = subscription.credits_remaining
             if (creditsRemaining != null) {
@@ -245,7 +244,6 @@ private fun NoActivePlanCard(subscription: SubscriptionStateResponse) {
             Text(
                 text = stringResource(Res.string.billing_free_plan),
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
             )
             Text(
                 text =
@@ -278,7 +276,7 @@ private fun UsageBarRow(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text = summary,
@@ -304,7 +302,7 @@ private fun SectionTitle(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = Spacing.sm, bottom = Spacing.xs),
     )

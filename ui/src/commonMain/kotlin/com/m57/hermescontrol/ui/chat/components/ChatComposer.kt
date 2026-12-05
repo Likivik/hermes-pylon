@@ -184,7 +184,7 @@ fun ChatInputBar(
                                         text = {
                                             Text(
                                                 cmd,
-                                                fontWeight = FontWeight.Bold,
+                                                fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.primary,
                                             )
                                         },

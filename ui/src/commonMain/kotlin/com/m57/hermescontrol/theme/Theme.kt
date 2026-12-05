@@ -164,7 +164,12 @@ fun HermesControlTheme(
             colorScheme = colorScheme,
             typography = pylonTypography(),
             shapes = HermesShapes,
-            content = content,
-        )
+        ) {
+            // The roles describe *this* typography, so the theme provides them. A screen rendered
+            // through it — test, preview or entry point — never has to install them by hand.
+            CompositionLocalProvider(LocalPylonType provides rememberPylonType()) {
+                content()
+            }
+        }
     }
 }

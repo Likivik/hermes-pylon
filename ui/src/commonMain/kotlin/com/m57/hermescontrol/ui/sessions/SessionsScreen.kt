@@ -214,7 +214,7 @@ private fun highlightText(
                 SpanStyle(
                     background = highlightBackground,
                     color = highlightForeground,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                 ),
             ) {
                 append(text.substring(matchIndex, matchIndex + query.length))
@@ -1084,7 +1084,7 @@ private fun SessionSectionHeader(
         Text(
             text = title,
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }
@@ -1286,7 +1286,7 @@ private fun SessionCard(
                 Text(
                     text = forkDepth.toString(),
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Spacer(modifier = Modifier.width(Spacing.sm))
@@ -1313,7 +1313,7 @@ private fun SessionCard(
                             AnnotatedString(displayTitle)
                         },
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1481,7 +1481,7 @@ private fun SearchResultCard(
                     Text(
                         text = stringResource(Res.string.sessions_search_match_label),
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
                     )
                     if (!session.id.isNullOrBlank()) {

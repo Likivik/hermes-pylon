@@ -250,7 +250,7 @@ fun SkillsStep(
                                 Text(
                                     text = skill.name,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                 )
                                 skill.description?.let {
                                     Text(

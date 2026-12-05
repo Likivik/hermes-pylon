@@ -45,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -101,6 +100,7 @@ import com.m57.hermescontrol.generated.resources.mcp_servers_status_healthy
 import com.m57.hermescontrol.generated.resources.mcp_servers_status_needs_auth
 import com.m57.hermescontrol.generated.resources.mcp_servers_status_testing
 import com.m57.hermescontrol.generated.resources.screen_mcp_servers
+import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.LocalSpacing
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.DetailDialog
@@ -453,7 +453,7 @@ fun McpServersScreen(
                     Spacer(modifier = Modifier.height(spacing.sm))
                     Text(
                         text = stringResource(Res.string.mcp_servers_oauth_dialog_status, flow.status),
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     flow.error?.let { err ->
@@ -659,7 +659,7 @@ private fun ServerCard(
                     Text(
                         text = server.name.replaceFirstChar { it.uppercase() },
                         style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                     )
                     Spacer(modifier = Modifier.width(spacing.sm))
                     when (healthStatus) {
@@ -713,18 +713,18 @@ private fun ServerCard(
                 Spacer(modifier = Modifier.height(spacing.sm))
                 Text(
                     text = serverUrl,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = LocalPylonType.current.mono),
                 )
             } else if (server.command != null) {
                 Spacer(modifier = Modifier.height(spacing.sm))
                 Text(
                     text = stringResource(Res.string.mcp_servers_label_command),
                     style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text = "${server.command} ${server.args.orEmpty().joinToString(" ")}",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = LocalPylonType.current.mono),
                 )
             }
 
@@ -828,10 +828,10 @@ private fun EnvVarSection(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = key, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                    Text(text = key, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                     Text(
                         text = if (value.length > 30) "${value.take(15)}…${value.takeLast(10)}" else value,
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = LocalPylonType.current.mono),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -1012,7 +1012,7 @@ private fun CatalogEntryCard(
                     Text(
                         text = entry.name,
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                     )
                     entry.source?.let {
                         Text(

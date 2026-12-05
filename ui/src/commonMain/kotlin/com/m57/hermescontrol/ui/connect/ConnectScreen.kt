@@ -42,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -130,7 +129,6 @@ fun ConnectScreen(
                 text = stringResource(Res.string.notif_title),
                 style =
                     MaterialTheme.typography.displayMedium.copy(
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
                     ),
             )

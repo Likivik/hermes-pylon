@@ -49,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -93,6 +92,7 @@ import com.m57.hermescontrol.generated.resources.skills_screen_title
 import com.m57.hermescontrol.generated.resources.skills_search_placeholder
 import com.m57.hermescontrol.generated.resources.skills_source_all
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.DetailDialog
 import com.m57.hermescontrol.ui.common.DetailRow
@@ -490,7 +490,7 @@ private fun SkillCard(
                 Text(
                     text = skill.name,
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -897,7 +897,7 @@ fun SkillPreviewDialog(
                                     text = content,
                                     style =
                                         MaterialTheme.typography.bodyMedium.copy(
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = LocalPylonType.current.mono,
                                         ),
                                 )
                             }
@@ -1019,7 +1019,7 @@ fun SkillEditorDialog(
                                         .padding(Spacing.md),
                                 textStyle =
                                     TextStyle(
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = LocalPylonType.current.mono,
                                         color = MaterialTheme.colorScheme.onSurface,
                                     ),
                                 placeholder = {

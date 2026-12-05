@@ -184,7 +184,7 @@ fun KanbanScreen(
                                                     colTasks.size
                                                 })",
                                                 style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold,
+                                                fontWeight = FontWeight.SemiBold,
                                                 modifier = Modifier.padding(bottom = Spacing.sm),
                                             )
 

@@ -185,7 +185,6 @@ fun GatewayScreen(
                                                 stringResource(Res.string.gateway_status_stopped)
                                             },
                                         style = MaterialTheme.typography.headlineSmall,
-                                        fontWeight = FontWeight.Bold,
                                         color =
                                             if (isRunning) {
                                                 MaterialTheme.colorScheme.onPrimaryContainer

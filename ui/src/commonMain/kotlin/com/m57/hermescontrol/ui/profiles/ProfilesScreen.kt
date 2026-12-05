@@ -247,7 +247,6 @@ fun ProfilesScreen(
                                                     Text(
                                                         text = profile.name.replaceFirstChar { it.uppercase() },
                                                         style = MaterialTheme.typography.titleLarge,
-                                                        fontWeight = FontWeight.Bold,
                                                     )
                                                     val profileDescription = profile.description
                                                     val descriptionText =
@@ -293,7 +292,7 @@ fun ProfilesScreen(
                                                                     ),
                                                                 color = MaterialTheme.colorScheme.onErrorContainer,
                                                                 style = MaterialTheme.typography.labelSmall,
-                                                                fontWeight = FontWeight.Bold,
+                                                                fontWeight = FontWeight.SemiBold,
                                                             )
                                                         }
                                                     }

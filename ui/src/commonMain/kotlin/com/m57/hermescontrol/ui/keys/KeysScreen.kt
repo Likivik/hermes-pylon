@@ -49,7 +49,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -99,6 +98,7 @@ import com.m57.hermescontrol.generated.resources.keys_status_configured
 import com.m57.hermescontrol.generated.resources.keys_status_not_set
 import com.m57.hermescontrol.generated.resources.screen_keys
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
@@ -686,8 +686,8 @@ private fun EnvVarRow(
             Text(
                 text = formattedKeyName,
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = LocalPylonType.current.mono,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -790,7 +790,7 @@ private fun EnvVarRow(
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                     },
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = LocalPylonType.current.mono,
                                 maxLines = 1,
                                 softWrap = false,
                             )

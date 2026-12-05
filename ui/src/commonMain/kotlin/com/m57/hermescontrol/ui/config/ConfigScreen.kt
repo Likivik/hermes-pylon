@@ -46,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,6 +75,7 @@ import com.m57.hermescontrol.generated.resources.config_screen_title
 import com.m57.hermescontrol.generated.resources.config_search_placeholder
 import com.m57.hermescontrol.generated.resources.config_search_results
 import com.m57.hermescontrol.generated.resources.config_yaml_editor_label
+import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.ErrorState
 import com.m57.hermescontrol.ui.common.ExposedDropdownField
@@ -353,7 +353,7 @@ private fun YAMLEditor(
                 Modifier
                     .fillMaxWidth()
                     .weight(1f),
-            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = LocalPylonType.current.mono),
             label = { Text(stringResource(Res.string.config_yaml_editor_label)) },
             maxLines = Int.MAX_VALUE,
         )
@@ -505,7 +505,7 @@ private fun FormEditor(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = values[dotPath]?.let(::jsonText) ?: "",
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = LocalPylonType.current.mono),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -692,7 +692,7 @@ private fun ConfigFieldCard(
                 Text(
                     text = row.label,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = if (isModified) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = if (isModified) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
@@ -734,7 +734,7 @@ private fun ConfigFieldCard(
                 // Uncovered path reached via search — show its value read-only
                 Text(
                     text = row.valueText,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = LocalPylonType.current.mono),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = Spacing.xs),
                 )
@@ -1020,7 +1020,7 @@ private fun JsonField(
             } else {
                 null
             },
-        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = LocalPylonType.current.mono),
         label = { Text(label) },
         maxLines = Int.MAX_VALUE,
     )

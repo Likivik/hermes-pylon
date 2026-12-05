@@ -19,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.generated.resources.Res
@@ -73,7 +72,6 @@ fun LandingScreen(
                 text = stringResource(Res.string.landing_title),
                 style =
                     MaterialTheme.typography.displayMedium.copy(
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
                     ),
                 textAlign = TextAlign.Center,

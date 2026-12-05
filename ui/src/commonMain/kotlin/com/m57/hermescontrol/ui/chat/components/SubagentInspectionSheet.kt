@@ -87,7 +87,7 @@ fun SubagentInspectionSheet(
                     Text(
                         text = "Task & Plan Inspection",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
 
@@ -129,7 +129,7 @@ fun SubagentInspectionSheet(
                                 Text(
                                     text = "AGENT PLAN",
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                             }
@@ -159,7 +159,7 @@ fun SubagentInspectionSheet(
                                     Text(
                                         text = "SUBAGENTS",
                                         style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.primary,
                                     )
                                 }
@@ -237,7 +237,7 @@ fun TodoInspectionCard(
                     MaterialTheme.typography.bodyMedium.copy(
                         textDecoration = if (todo.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
                     ),
-                fontWeight = if (todo.isInProgress) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = if (todo.isInProgress) FontWeight.SemiBold else FontWeight.Normal,
                 color =
                     if (todo.isCompleted) {
                         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
@@ -321,7 +321,7 @@ fun InspectionItemCard(indicator: SubagentIndicator) {
                     Text(
                         text = "LIVE TRANSCRIPT",
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.outline,
                     )
                     indicator.logs.forEach { logLine ->

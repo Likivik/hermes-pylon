@@ -386,7 +386,6 @@ private fun StatPill(
                 text = value,
                 style = MaterialTheme.typography.titleLarge,
                 color = color,
-                fontWeight = FontWeight.Bold,
             )
             Text(
                 text = label,
@@ -623,7 +622,7 @@ private fun AchievementCard(
                         Text(
                             text = achievement.name,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                         )
                         achievement.category?.let {
                             Text(
