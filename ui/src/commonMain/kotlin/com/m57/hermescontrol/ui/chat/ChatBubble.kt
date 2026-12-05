@@ -113,8 +113,12 @@ fun ChatBubble(
     onOpenAttachment: (Attachment) -> Unit = {},
     openingAttachmentPath: String? = null,
     onImageClick: (ImageViewerModel) -> Unit = {},
+    presentation: MessagePresentation = MessagePresentation(),
     modifier: Modifier = Modifier,
 ) {
+    // A suppressed message renders nothing — but it keeps its slot in the list, which is what keeps
+    // row keys, search match indices and the scroll controller's item count correct.
+    if (!presentation.bubble) return
     AnimatedVisibility(
         visible = true,
         enter =
@@ -144,6 +148,7 @@ fun ChatBubble(
                     AssistantBubble(
                         message = message,
                         isDarkTheme = isDarkTheme,
+                        reasoning = presentation.reasoning,
                         searchQuery = searchQuery,
                         isCurrentMatch = isCurrentMatch,
                         onOpenAttachment = onOpenAttachment,
@@ -163,7 +168,17 @@ fun ChatBubble(
                 }
 
                 MessageRole.TOOL -> {
-                    ToolBubble(message, isDarkTheme, modifier)
+                    when (presentation.tool) {
+                        ToolMode.NONE -> Unit
+                        ToolMode.PROGRESS -> ToolProgressLine(message = message, modifier = modifier)
+                        ToolMode.CARD ->
+                            ToolBubble(
+                                message = message,
+                                isDarkTheme = isDarkTheme,
+                                initiallyExpanded = presentation.toolExpanded,
+                                modifier = modifier,
+                            )
+                    }
                 }
             }
         }
@@ -337,6 +352,7 @@ private fun UserBubble(
 private fun AssistantBubble(
     message: ChatMessage,
     isDarkTheme: Boolean,
+    reasoning: Fold = Fold.FOLDED,
     searchQuery: String = "",
     isCurrentMatch: Boolean = false,
     onOpenAttachment: (Attachment) -> Unit = {},
@@ -397,10 +413,11 @@ private fun AssistantBubble(
                 tonalElevation = 1.dp,
             ) {
                 Column(modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)) {
-                    if (message.reasoningText.isNotBlank()) {
+                    if (reasoning != Fold.NONE && message.reasoningText.isNotBlank()) {
                         ReasoningCard(
                             reasoningText = message.reasoningText,
                             isStreaming = message.isStreaming,
+                            initiallyExpanded = reasoning == Fold.OPEN,
                             searchQuery = searchQuery,
                             isCurrentMatch = isCurrentMatch,
                         )
@@ -2172,14 +2189,47 @@ private fun ExpandedToolContent(
     }
 }
 
+/**
+ * One line for a tool that is still running while the tool cards are hidden.
+ *
+ * Silence would be a lie about a working agent: without this the screen looks idle exactly when it is
+ * busiest. Only the progress text is shown — no output, no arguments.
+ */
+@Composable
+private fun ToolProgressLine(
+    message: ChatMessage,
+    modifier: Modifier = Modifier,
+) {
+    val contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(12.dp),
+            strokeWidth = 1.5.dp,
+            color = contentColor,
+        )
+        Text(
+            text = message.progressPreview?.takeIf { it.isNotBlank() } ?: message.toolName.orEmpty(),
+            style = LocalPylonType.current.codeDense,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 @Composable
 private fun ToolBubble(
     message: ChatMessage,
     isDarkTheme: Boolean,
+    initiallyExpanded: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val is24Hour = rememberIs24HourFormat()
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember(initiallyExpanded) { mutableStateOf(initiallyExpanded) }
     var showRawJson by remember { mutableStateOf(false) }
     val chipColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val contentColor = MaterialTheme.colorScheme.onSurfaceVariant

@@ -34,18 +34,26 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.m57.hermescontrol.data.config.ChatItemVisibility
 import com.m57.hermescontrol.data.local.authStore
 import com.m57.hermescontrol.data.theme.ThemePreference
 import com.m57.hermescontrol.data.theme.ThemePreset
 import com.m57.hermescontrol.generated.resources.Res
+import com.m57.hermescontrol.generated.resources.settings_chat_collapsed_state
 import com.m57.hermescontrol.generated.resources.settings_chat_font_scale
 import com.m57.hermescontrol.generated.resources.settings_chat_font_scale_description
 import com.m57.hermescontrol.generated.resources.settings_chat_font_scale_limited
 import com.m57.hermescontrol.generated.resources.settings_chat_font_scale_value
+import com.m57.hermescontrol.generated.resources.settings_chat_hidden_state
 import com.m57.hermescontrol.generated.resources.settings_chat_preview
+import com.m57.hermescontrol.generated.resources.settings_chat_reasoning
 import com.m57.hermescontrol.generated.resources.settings_chat_reset
+import com.m57.hermescontrol.generated.resources.settings_chat_shows
+import com.m57.hermescontrol.generated.resources.settings_chat_shows_state
+import com.m57.hermescontrol.generated.resources.settings_chat_tool_activity
 import com.m57.hermescontrol.generated.resources.settings_delay_100ms
 import com.m57.hermescontrol.generated.resources.settings_delay_10ms
+import com.m57.hermescontrol.generated.resources.settings_desc_chat_shows
 import com.m57.hermescontrol.generated.resources.settings_desc_typing_effect
 import com.m57.hermescontrol.generated.resources.settings_desc_use_dynamic_colors
 import com.m57.hermescontrol.generated.resources.settings_item_theme
@@ -223,6 +231,30 @@ fun AppearanceSection(
 }
 
 @Composable
+private fun VisibilityChoice(
+    selected: ChatItemVisibility,
+    onSelect: (ChatItemVisibility) -> Unit,
+) {
+    val options =
+        listOf(
+            ChatItemVisibility.SHOWN to Res.string.settings_chat_shows_state,
+            ChatItemVisibility.COLLAPSED to Res.string.settings_chat_collapsed_state,
+            ChatItemVisibility.HIDDEN to Res.string.settings_chat_hidden_state,
+        )
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, (value, label) ->
+            SegmentedButton(
+                selected = selected == value,
+                onClick = { onSelect(value) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+            ) {
+                Text(text = stringResource(label), maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
 fun ChatSection(
     chatFontScale: Float,
     onChatFontScaleChange: (Float) -> Unit,
@@ -230,6 +262,10 @@ fun ChatSection(
     onTypingEffectEnabledChange: (Boolean) -> Unit,
     typingEffectDelayMs: Int,
     onTypingEffectDelayMsChange: (Int) -> Unit,
+    reasoningVisibility: ChatItemVisibility,
+    onReasoningVisibilityChange: (ChatItemVisibility) -> Unit,
+    toolVisibility: ChatItemVisibility,
+    onToolVisibilityChange: (ChatItemVisibility) -> Unit,
     onReset: () -> Unit,
     isDefault: Boolean,
 ) {
@@ -361,6 +397,37 @@ fun ChatSection(
                 }
             }
         }
+
+        // What the transcript shows. Two rows, because reasoning is the model's thinking and tool
+        // activity is what it executed: wanting to see one and not the other is normal.
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = stringResource(Res.string.settings_chat_shows),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = stringResource(Res.string.settings_desc_chat_shows),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(Res.string.settings_chat_reasoning),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        VisibilityChoice(
+            selected = reasoningVisibility,
+            onSelect = onReasoningVisibilityChange,
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = stringResource(Res.string.settings_chat_tool_activity),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        VisibilityChoice(
+            selected = toolVisibility,
+            onSelect = onToolVisibilityChange,
+        )
 
         TextButton(
             onClick = onReset,

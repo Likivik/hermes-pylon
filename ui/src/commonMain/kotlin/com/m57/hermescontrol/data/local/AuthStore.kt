@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.data.local
 
+import com.m57.hermescontrol.data.config.ChatPrefs
 import com.m57.hermescontrol.data.config.GatewayInstance
 import com.m57.hermescontrol.data.model.PinnedModel
 import com.m57.hermescontrol.data.remote.ServerEndpoint
@@ -110,6 +111,12 @@ interface AuthStore {
     fun isUseDynamicColors(): Boolean
 
     fun setUseDynamicColors(value: Boolean)
+
+    /** Every chat setting as one value. The single seam the settings screen reads. */
+    fun getChatPrefs(): ChatPrefs
+
+    /** The single writer. A new setting needs no new accessor. */
+    fun updateChatPrefs(transform: (ChatPrefs) -> ChatPrefs)
 
     fun getChatFontScale(): Float
 

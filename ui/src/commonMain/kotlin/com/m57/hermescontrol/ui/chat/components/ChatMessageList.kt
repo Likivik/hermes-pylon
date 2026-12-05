@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.m57.hermescontrol.data.config.ChatPrefs
 import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.ws.PrivilegedRequestBinding
 import com.m57.hermescontrol.generated.resources.Res
@@ -26,6 +27,7 @@ import com.m57.hermescontrol.ui.chat.ClarifyUi
 import com.m57.hermescontrol.ui.chat.ImageViewerModel
 import com.m57.hermescontrol.ui.chat.MessageRole
 import com.m57.hermescontrol.ui.chat.messageRowKeys
+import com.m57.hermescontrol.ui.chat.presentationFor
 import com.m57.hermescontrol.ui.common.EmptyState
 import org.jetbrains.compose.resources.stringResource
 
@@ -78,6 +80,7 @@ fun ChatMessageList(
     onRespondClarify: ((ClarifyUi, Map<String, String>) -> Unit)? = null,
     onDismissClarify: (() -> Unit)? = null,
     onImageClick: (ImageViewerModel) -> Unit = {},
+    chatPrefs: ChatPrefs = ChatPrefs(),
 ) {
     if (messages.isEmpty() && !isLoading) {
         Box(
@@ -143,6 +146,9 @@ fun ChatMessageList(
                         onOpenAttachment = onOpenAttachment,
                         openingAttachmentPath = openingAttachmentPath,
                         onImageClick = onImageClick,
+                        // The item suppresses itself; the list keeps its length so keys, search
+                        // indices and the scroll count stay correct without knowing about this.
+                        presentation = presentationFor(message, chatPrefs),
                     )
                 }
             }
@@ -165,6 +171,7 @@ fun ChatMessageList(
                             onOpenAttachment = onOpenAttachment,
                             openingAttachmentPath = openingAttachmentPath,
                             onImageClick = onImageClick,
+                            presentation = presentationFor(streaming, chatPrefs),
                         )
                     }
                 }

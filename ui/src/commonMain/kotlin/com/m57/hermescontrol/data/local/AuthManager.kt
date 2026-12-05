@@ -10,6 +10,8 @@ import com.m57.hermescontrol.data.config.resolveBaseUrl
 import com.m57.hermescontrol.data.config.resolvedBaseUrl
 import com.m57.hermescontrol.data.config.resolvedHost
 import com.m57.hermescontrol.data.config.resolvedPort
+import com.m57.hermescontrol.data.config.toChatPrefs
+import com.m57.hermescontrol.data.config.withChatPrefs
 import com.m57.hermescontrol.data.model.PinnedModel
 import com.m57.hermescontrol.data.remote.CleartextPolicy
 import com.m57.hermescontrol.data.remote.CookiePlatform
@@ -135,6 +137,11 @@ object AuthManager : WsAuthConfig {
 
     private val _chatFontScaleFlow = MutableStateFlow(1.0f)
     val chatFontScaleFlow: StateFlow<Float> = _chatFontScaleFlow.asStateFlow()
+
+    // The whole chat setting set, so a surface that cares about more than the font scale — the
+    // transcript, which needs the visibility choices — has one observable source instead of three.
+    private val _chatPrefsFlow = MutableStateFlow(ChatPrefs())
+    val chatPrefsFlow: StateFlow<ChatPrefs> = _chatPrefsFlow.asStateFlow()
 
     /**
      * The four flows above, as one snapshot. Platform entries collect this instead of each
@@ -750,32 +757,21 @@ object AuthManager : WsAuthConfig {
 
     fun normalizeChatFontScale(scale: Float): Float = ChatPrefs(fontScale = scale).normalized().fontScale
 
-    /** The three chat settings as one value. A view over the flat stored fields — no migration. */
-    fun getChatPrefs(): ChatPrefs {
-        val state = serverStore.getLatestState()
-        return ChatPrefs(
-            fontScale = state.chatFontScale,
-            typingEffectEnabled = state.typingEffectEnabled,
-            typingDelayMs = state.typingEffectDelayMs,
-        ).normalized()
-    }
+    /** Every chat setting as one value. A view over the flat stored fields — no migration. */
+    fun getChatPrefs(): ChatPrefs = serverStore.getLatestState().toChatPrefs()
 
     /**
-     * The only writer for the three chat settings.
+     * The only writer for the chat settings.
      *
      * Every setter funnels through here so normalisation happens once; a setter that wrote the
-     * store directly could bypass the stop list or the delay range.
+     * store directly could bypass the stop list or the delay range. The field mapping itself lives in
+     * `ServerStoreState.withChatPrefs`, so a new setting needs no edit in this file.
      */
     fun updateChatPrefs(transform: (ChatPrefs) -> ChatPrefs) {
         val next = transform(getChatPrefs()).normalized()
         _chatFontScaleFlow.value = next.fontScale
-        serverStore.update {
-            it.copy(
-                chatFontScale = next.fontScale,
-                typingEffectEnabled = next.typingEffectEnabled,
-                typingEffectDelayMs = next.typingDelayMs,
-            )
-        }
+        _chatPrefsFlow.value = next
+        serverStore.update { it.withChatPrefs(next) }
     }
 
     fun isUseDynamicColors(): Boolean = serverStore.getLatestState().useDynamicColors

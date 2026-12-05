@@ -824,4 +824,11 @@
     <string name="settings_chat_reset">Reset chat settings</string>
     <string name="settings_chat_preview">Your messages will look like this.</string>
     <string name="settings_chat_font_scale_limited">يُحدّ حجم الخط الأكبر بنسبة %1$s بسبب إعداد خط النظام.</string>
+    <string name="settings_chat_shows">ما يعرضه الدردشة</string>
+    <string name="settings_desc_chat_shows">يظل التفكير ونشاط الأدوات في المحادثة؛ هذا يحدد كم منها تراه.</string>
+    <string name="settings_chat_reasoning">التفكير</string>
+    <string name="settings_chat_tool_activity">نشاط الأدوات</string>
+    <string name="settings_chat_shows_state">ظاهر</string>
+    <string name="settings_chat_collapsed_state">مطوي</string>
+    <string name="settings_chat_hidden_state">مخفي</string>
 </resources>

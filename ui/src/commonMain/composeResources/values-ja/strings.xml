@@ -1055,4 +1055,11 @@
     <string name="settings_chat_reset">Reset chat settings</string>
     <string name="settings_chat_preview">Your messages will look like this.</string>
     <string name="settings_chat_font_scale_limited">大きい文字はシステムのフォント設定により %1$s に制限されます。</string>
+    <string name="settings_chat_shows">チャットの表示内容</string>
+    <string name="settings_desc_chat_shows">推論とツールの動作は会話に残ります。ここではその表示量を決めます。</string>
+    <string name="settings_chat_reasoning">推論</string>
+    <string name="settings_chat_tool_activity">ツールの動作</string>
+    <string name="settings_chat_shows_state">表示</string>
+    <string name="settings_chat_collapsed_state">折りたたみ</string>
+    <string name="settings_chat_hidden_state">非表示</string>
 </resources>
