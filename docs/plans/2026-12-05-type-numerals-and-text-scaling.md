@@ -224,10 +224,15 @@ pattern: the next row someone writes with `height(44.dp)` clips again. The durab
 given a fixed height by construction. Rows migrate to it as they are touched, and the harness keeps
 the old ones honest in the meantime.
 
-**A harness with a real assertion.** `TextLayoutResult.hasVisualOverflow` is computed by the layout
-engine and readable through `SemanticsActions.GetTextLayoutResult` (both verified present in
-`ui-text` 1.12.2). Render at a chosen font scale, walk every text node, fail with the clipped
-strings. Then fix at the offenders.
+**A harness with a measured assertion.** ~~`TextLayoutResult.hasVisualOverflow`~~ — **corrected
+2026-12-05, after implementing it.** That flag is unreliable here in both directions: on JVM it
+returns true for `Text("hello")` in an unconstrained parent, and on `wasmJsBrowserTest` it returns
+false for 28 sp text inside a 24 dp box. The predicate is instead the paragraph's measured height
+against its laid-out height, which catches the clipping on JVM and sees nothing on wasm.
+
+So the harness lives in `ui/src/jvmTest` and protects the JVM/Android layout path only. Its KDoc
+says so, and it carries two self-tests — a plain `Text` that must stay clean, and a clipped box that
+must be reported — because a harness that cannot fail is worse than no harness.
 
 `TextLayoutResult.hasVisualOverflow` is the assertion: it is true when the text was ellipsised or
 cut by its box, so the test measures the actual failure rather than a screenshot of it.
@@ -371,6 +376,11 @@ and the screens covered.
 
 **Exit criteria:** the harness fails on `main` before the fixes and passes after, for every screen
 in the PR; guard scripts unchanged at 0; no golden re-recorded.
+
+**Delivered so far (PR #314):** the harness, its three self-tests, and one real defect — the landing
+screen's Login button was `height(56.dp)` around a `titleMedium` label, which is 41 dp of text in a
+40 dp box at 2×. Now `heightIn(min = 56.dp)`. A `verticalScroll` was tried and reverted: at 3× the
+content still fits.
 
 ## Risks
 
