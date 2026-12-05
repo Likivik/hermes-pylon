@@ -1061,4 +1061,11 @@
     <string name="settings_chat_reset">Reset chat settings</string>
     <string name="settings_chat_preview">Your messages will look like this.</string>
     <string name="settings_chat_font_scale_limited">큰 글자는 시스템 글꼴 설정으로 인해 %1$s(으)로 제한됩니다.</string>
+    <string name="settings_chat_shows">채팅에 표시할 내용</string>
+    <string name="settings_desc_chat_shows">추론과 도구 활동은 대화에 남습니다. 여기서 표시할 양을 정합니다.</string>
+    <string name="settings_chat_reasoning">추론</string>
+    <string name="settings_chat_tool_activity">도구 활동</string>
+    <string name="settings_chat_shows_state">표시</string>
+    <string name="settings_chat_collapsed_state">접힘</string>
+    <string name="settings_chat_hidden_state">숨김</string>
 </resources>

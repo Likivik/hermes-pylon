@@ -1094,4 +1094,11 @@
     <string name="settings_chat_reset">Reset chat settings</string>
     <string name="settings_chat_preview">Your messages will look like this.</string>
     <string name="settings_chat_font_scale_limited">Larger text is limited to %1$s by your system font setting.</string>
+    <string name="settings_chat_shows">What the chat shows</string>
+    <string name="settings_desc_chat_shows">Reasoning and tool activity stay in the transcript; this decides how much of them you see.</string>
+    <string name="settings_chat_reasoning">Reasoning</string>
+    <string name="settings_chat_tool_activity">Tool activity</string>
+    <string name="settings_chat_shows_state">Shown</string>
+    <string name="settings_chat_collapsed_state">Collapsed</string>
+    <string name="settings_chat_hidden_state">Hidden</string>
 </resources>

@@ -5,6 +5,7 @@ package com.m57.hermescontrol.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.AppEnvironment
+import com.m57.hermescontrol.data.config.ChatItemVisibility
 import com.m57.hermescontrol.data.config.ChatPrefs
 import com.m57.hermescontrol.data.config.GatewayInstance
 import com.m57.hermescontrol.data.config.resolveBaseUrl
@@ -381,24 +382,17 @@ class SettingsViewModel(
 
     fun onChatFontScaleChange(scale: Float) {
         val normalized = authStore.normalizeChatFontScale(scale)
-        authStore.setChatFontScale(normalized)
+        authStore.updateChatPrefs { it.copy(fontScale = normalized) }
         _uiState.update { it.copy(chatPrefs = it.chatPrefs.copy(fontScale = normalized)) }
     }
 
     fun onResetChatPrefs() {
-        authStore.setChatFontScale(ChatPrefs().fontScale)
-        authStore.setTypingEffectEnabled(ChatPrefs().typingEffectEnabled)
-        authStore.setTypingEffectDelayMs(ChatPrefs().typingDelayMs)
+        authStore.updateChatPrefs { ChatPrefs() }
         _uiState.update { it.copy(chatPrefs = ChatPrefs()) }
     }
 
-    /** Reads the three chat settings as one value; normalisation lives in [ChatPrefs]. */
-    private fun currentChatPrefs(): ChatPrefs =
-        ChatPrefs(
-            fontScale = authStore.getChatFontScale(),
-            typingEffectEnabled = authStore.isTypingEffectEnabled(),
-            typingDelayMs = authStore.getTypingEffectDelayMs(),
-        ).normalized()
+    /** Every chat setting as one value; normalisation lives in [ChatPrefs]. */
+    private fun currentChatPrefs(): ChatPrefs = authStore.getChatPrefs()
 
     fun onUseDynamicColorsChange(enabled: Boolean) {
         _uiState.update { it.copy(useDynamicColors = enabled) }
@@ -416,8 +410,18 @@ class SettingsViewModel(
     }
 
     fun onTypingEffectEnabledChange(enabled: Boolean) {
-        authStore.setTypingEffectEnabled(enabled)
+        authStore.updateChatPrefs { it.copy(typingEffectEnabled = enabled) }
         _uiState.update { it.copy(chatPrefs = it.chatPrefs.copy(typingEffectEnabled = enabled)) }
+    }
+
+    fun onReasoningVisibilityChange(visibility: ChatItemVisibility) {
+        authStore.updateChatPrefs { it.copy(reasoningVisibility = visibility) }
+        _uiState.update { it.copy(chatPrefs = it.chatPrefs.copy(reasoningVisibility = visibility)) }
+    }
+
+    fun onToolVisibilityChange(visibility: ChatItemVisibility) {
+        authStore.updateChatPrefs { it.copy(toolVisibility = visibility) }
+        _uiState.update { it.copy(chatPrefs = it.chatPrefs.copy(toolVisibility = visibility)) }
     }
 
     fun onTypingEffectDelayMsChange(delayMs: Int) {
@@ -462,8 +466,7 @@ class SettingsViewModel(
         authStore.setThemePreference(state.themePreference)
         authStore.setUseDynamicColors(state.useDynamicColors)
         authStore.setThemePreset(state.themePreset)
-        authStore.setTypingEffectEnabled(state.chatPrefs.typingEffectEnabled)
-        authStore.setTypingEffectDelayMs(state.chatPrefs.typingDelayMs)
+        authStore.updateChatPrefs { state.chatPrefs }
         GatewayConnection.rebuild()
 
         viewModelScope.launch(ioDispatcher) {

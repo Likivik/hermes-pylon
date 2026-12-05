@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m57.hermescontrol.HistoryScreen
 import com.m57.hermescontrol.NavigationController
+import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.local.AuthSessionState
 import com.m57.hermescontrol.data.local.rememberPreferencesStore
 import com.m57.hermescontrol.data.model.capabilitiesFor
@@ -162,6 +163,9 @@ fun ChatScreen(
             providers = state.modelPickerProviders,
             inventoryResolved = state.modelInventoryResolved,
         )
+    // Transcript visibility is a display choice, so it is read here and handed to the list. The list
+    // keeps every message; the item decides whether it draws anything.
+    val chatPrefs by AuthManager.chatPrefsFlow.collectAsState()
     val listState =
         rememberLazyListState(
             prefetchStrategy = ChatTimelineNoPrefetchStrategy,
@@ -638,6 +642,7 @@ fun ChatScreen(
                             onCancelApproval = viewModel::cancelApproval,
                             onOpenAttachment = viewModel::openAttachment,
                             openingAttachmentPath = state.openingAttachmentPath,
+                            chatPrefs = chatPrefs,
                             clarifyRequest = state.clarifyRequest,
                             onRespondClarify = viewModel::respondToClarifyBatch,
                             onDismissClarify = viewModel::dismissClarify,

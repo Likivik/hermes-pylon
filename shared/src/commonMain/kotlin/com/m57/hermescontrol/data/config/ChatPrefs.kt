@@ -1,7 +1,16 @@
 package com.m57.hermescontrol.data.config
 
 /**
- * The three chat settings, with their rules in one place.
+ * How one kind of transcript item is presented.
+ *
+ * [SHOWN] and [COLLAPSED] both render the card; they differ in whether it starts folded. [HIDDEN]
+ * renders nothing — except a tool call that is still running, which keeps one progress line so the
+ * screen does not go silent while work is happening.
+ */
+enum class ChatItemVisibility { SHOWN, COLLAPSED, HIDDEN }
+
+/**
+ * The chat settings, with their rules in one place.
  *
  * They used to be three loose values pushed through five files, with the allowed stops declared
  * twice (`AuthManager` and `InMemoryAuthStore`) and the delay range hard-coded in the slider.
@@ -12,6 +21,8 @@ data class ChatPrefs(
     val fontScale: Float = 1.0f,
     val typingEffectEnabled: Boolean = true,
     val typingDelayMs: Int = 30,
+    val reasoningVisibility: ChatItemVisibility = ChatItemVisibility.COLLAPSED,
+    val toolVisibility: ChatItemVisibility = ChatItemVisibility.COLLAPSED,
 ) {
     fun normalized(): ChatPrefs =
         copy(
@@ -24,4 +35,32 @@ data class ChatPrefs(
         const val MIN_DELAY_MS = 10
         const val MAX_DELAY_MS = 100
     }
+}
+
+/**
+ * The only mapping from the stored fields to [ChatPrefs].
+ *
+ * Every field appears here once, and again in [withChatPrefs]. That is the point: the previous shape
+ * had five call sites copying fields by hand, so a field added to [ChatPrefs] could persist nothing
+ * and say nothing. A whole-object round-trip test now fails on the day one side is forgotten.
+ */
+fun ServerStoreState.toChatPrefs(): ChatPrefs =
+    ChatPrefs(
+        fontScale = chatFontScale,
+        typingEffectEnabled = typingEffectEnabled,
+        typingDelayMs = typingEffectDelayMs,
+        reasoningVisibility = reasoningVisibility,
+        toolVisibility = toolVisibility,
+    ).normalized()
+
+/** The write half of [toChatPrefs]. */
+fun ServerStoreState.withChatPrefs(prefs: ChatPrefs): ServerStoreState {
+    val next = prefs.normalized()
+    return copy(
+        chatFontScale = next.fontScale,
+        typingEffectEnabled = next.typingEffectEnabled,
+        typingEffectDelayMs = next.typingDelayMs,
+        reasoningVisibility = next.reasoningVisibility,
+        toolVisibility = next.toolVisibility,
+    )
 }

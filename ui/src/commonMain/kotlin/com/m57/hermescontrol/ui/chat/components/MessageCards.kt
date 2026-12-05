@@ -95,9 +95,11 @@ fun ReasoningCard(
     modifier: Modifier = Modifier,
     searchQuery: String = "",
     isCurrentMatch: Boolean = false,
+    initiallyExpanded: Boolean = false,
 ) {
     val highlights = searchHighlightColors(LocalHermesStatusColors.current)
-    var expanded by remember { mutableStateOf(false) }
+    // The fold starts where the setting says; tapping still wins from there.
+    var expanded by remember(initiallyExpanded) { mutableStateOf(initiallyExpanded) }
     val stepCount = remember(reasoningText) { reasoningText.count { it == '\n' } + 1 }
 
     Card(

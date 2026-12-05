@@ -1061,4 +1061,11 @@
     <string name="settings_chat_reset">Reset chat settings</string>
     <string name="settings_chat_preview">Your messages will look like this.</string>
     <string name="settings_chat_font_scale_limited">较大的文字受系统字体设置限制，最高为 %1$s。</string>
+    <string name="settings_chat_shows">聊天显示内容</string>
+    <string name="settings_desc_chat_shows">推理与工具活动保留在对话中；这里决定显示多少。</string>
+    <string name="settings_chat_reasoning">推理</string>
+    <string name="settings_chat_tool_activity">工具活动</string>
+    <string name="settings_chat_shows_state">显示</string>
+    <string name="settings_chat_collapsed_state">折叠</string>
+    <string name="settings_chat_hidden_state">隐藏</string>
 </resources>

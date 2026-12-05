@@ -130,6 +130,10 @@ fun SettingsChatPage(
                 onTypingEffectEnabledChange = viewModel::onTypingEffectEnabledChange,
                 typingEffectDelayMs = state.chatPrefs.typingDelayMs,
                 onTypingEffectDelayMsChange = viewModel::onTypingEffectDelayMsChange,
+                reasoningVisibility = state.chatPrefs.reasoningVisibility,
+                onReasoningVisibilityChange = viewModel::onReasoningVisibilityChange,
+                toolVisibility = state.chatPrefs.toolVisibility,
+                onToolVisibilityChange = viewModel::onToolVisibilityChange,
                 onReset = viewModel::onResetChatPrefs,
                 isDefault = state.chatPrefs == ChatPrefs(),
             )

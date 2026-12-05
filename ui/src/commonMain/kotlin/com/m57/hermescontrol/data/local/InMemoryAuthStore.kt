@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.data.local
 
+import com.m57.hermescontrol.data.config.ChatItemVisibility
 import com.m57.hermescontrol.data.config.ChatPrefs
 import com.m57.hermescontrol.data.config.GatewayInstance
 import com.m57.hermescontrol.data.model.PinnedModel
@@ -41,6 +42,8 @@ class InMemoryAuthStore : AuthStore {
     private var chatFontScale = 1.0f
     private var typingEffectEnabled = true
     private var typingEffectDelayMs = 24
+    private var reasoningVisibility = ChatItemVisibility.COLLAPSED
+    private var toolVisibility = ChatItemVisibility.COLLAPSED
     private var appLanguage = "en"
 
     override fun getSelectedProfileId(): String? = _selectedGatewayIdFlow.value
@@ -161,6 +164,24 @@ class InMemoryAuthStore : AuthStore {
 
     override fun setUseDynamicColors(value: Boolean) {
         dynamicColors = value
+    }
+
+    override fun getChatPrefs(): ChatPrefs =
+        ChatPrefs(
+            fontScale = chatFontScale,
+            typingEffectEnabled = typingEffectEnabled,
+            typingDelayMs = typingEffectDelayMs,
+            reasoningVisibility = reasoningVisibility,
+            toolVisibility = toolVisibility,
+        ).normalized()
+
+    override fun updateChatPrefs(transform: (ChatPrefs) -> ChatPrefs) {
+        val next = transform(getChatPrefs()).normalized()
+        chatFontScale = next.fontScale
+        typingEffectEnabled = next.typingEffectEnabled
+        typingEffectDelayMs = next.typingDelayMs
+        reasoningVisibility = next.reasoningVisibility
+        toolVisibility = next.toolVisibility
     }
 
     override fun getChatFontScale(): Float = chatFontScale

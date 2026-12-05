@@ -42,6 +42,7 @@ class SettingsViewModelTest {
     private val connectWebSocket = mockk<() -> Unit>(relaxed = true)
 
     private var storedSelectedProfileId: String? = null
+    private var storedChatPrefs = ChatPrefs()
 
     private val testProfiles =
         listOf(
@@ -69,6 +70,7 @@ class SettingsViewModelTest {
 
         // Default stubs
         storedSelectedProfileId = null
+        storedChatPrefs = ChatPrefs()
 
         every { AuthManager.getHost() } returns "127.0.0.1"
         every { AuthManager.getPort() } returns 9119
@@ -79,9 +81,16 @@ class SettingsViewModelTest {
         every { AuthManager.getThemePreference() } returns ThemePreference.SYSTEM
         every { AuthManager.isUseDynamicColors() } returns true
         every { AuthManager.getThemePreset() } returns ThemePreset.DEFAULT
-        every { AuthManager.getChatFontScale() } returns 1.0f
-        every { AuthManager.isTypingEffectEnabled() } returns true
-        every { AuthManager.getTypingEffectDelayMs() } returns 30
+        storedChatPrefs = ChatPrefs()
+        every { AuthManager.getChatPrefs() } answers { storedChatPrefs }
+        every {
+            AuthManager.updateChatPrefs(any())
+        } answers {
+            storedChatPrefs = firstArg<(ChatPrefs) -> ChatPrefs>()(storedChatPrefs).normalized()
+        }
+        every { AuthManager.getChatFontScale() } answers { storedChatPrefs.fontScale }
+        every { AuthManager.isTypingEffectEnabled() } answers { storedChatPrefs.typingEffectEnabled }
+        every { AuthManager.getTypingEffectDelayMs() } answers { storedChatPrefs.typingDelayMs }
         every { AuthManager.getAppLanguage() } returns "system"
         every { AuthManager.getGatewayInstances() } returns emptyList()
         every { AuthManager.getSelectedProfileId() } answers { storedSelectedProfileId }
@@ -142,9 +151,7 @@ class SettingsViewModelTest {
             every { AuthManager.getThemePreference() } returns ThemePreference.DARK
             every { AuthManager.isUseDynamicColors() } returns false
             every { AuthManager.getThemePreset() } returns ThemePreset.CATPPUCCIN
-            every { AuthManager.getChatFontScale() } returns 1.3f
-            every { AuthManager.isTypingEffectEnabled() } returns false
-            every { AuthManager.getTypingEffectDelayMs() } returns 15
+            storedChatPrefs = ChatPrefs(fontScale = 1.3f, typingEffectEnabled = false, typingDelayMs = 15)
             every { AuthManager.getGatewayInstances() } returns testProfiles
             every { AuthManager.getAppLanguage() } returns "fr"
 
@@ -175,7 +182,7 @@ class SettingsViewModelTest {
         viewModel.onChatFontScaleChange(1.5f)
 
         assertEquals(1.5f, viewModel.uiState.value.chatPrefs.fontScale)
-        verify { AuthManager.setChatFontScale(1.5f) }
+        assertEquals(1.5f, storedChatPrefs.fontScale)
     }
 
     @Test
@@ -459,16 +466,12 @@ class SettingsViewModelTest {
 
     @Test
     fun reset_restores_every_chat_default() {
-        every { AuthManager.getChatFontScale() } returns 1.5f
-        every { AuthManager.isTypingEffectEnabled() } returns false
-        every { AuthManager.getTypingEffectDelayMs() } returns 90
+        storedChatPrefs = ChatPrefs(fontScale = 1.5f, typingEffectEnabled = false, typingDelayMs = 90)
 
         val vm = createViewModel()
         vm.onResetChatPrefs()
 
-        verify { AuthManager.setChatFontScale(1.0f) }
-        verify { AuthManager.setTypingEffectEnabled(true) }
-        verify { AuthManager.setTypingEffectDelayMs(30) }
+        assertEquals("reset must write every chat setting, not three", ChatPrefs(), storedChatPrefs)
         assertEquals(ChatPrefs(), vm.uiState.value.chatPrefs)
     }
 }

@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.data.local
 
+import com.m57.hermescontrol.data.config.ChatPrefs
 import com.m57.hermescontrol.data.config.GatewayInstance
 import com.m57.hermescontrol.data.model.PinnedModel
 import com.m57.hermescontrol.data.remote.ServerEndpoint
@@ -19,6 +20,10 @@ internal object AuthManagerAuthStore : AuthStore {
     override val chatFontScaleStops: List<Float> get() = AuthManager.chatFontScaleStops
 
     override val selectedGatewayIdFlow: StateFlow<String> get() = AuthManager.selectedGatewayIdFlow
+
+    override fun getChatPrefs(): ChatPrefs = AuthManager.getChatPrefs()
+
+    override fun updateChatPrefs(transform: (ChatPrefs) -> ChatPrefs) = AuthManager.updateChatPrefs(transform)
 
     override fun getSelectedProfileId(): String? = AuthManager.getSelectedProfileId()
 
