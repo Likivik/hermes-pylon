@@ -27,7 +27,9 @@ data class ServerStoreState(
     val chatFontScale: Float = 1.0f,
     // Defaults are the migration: ServerStore decodes with ignoreUnknownKeys and
     // ServerStoreMigration uses copy(), so an old blob simply reads these.
+    @Serializable(with = ChatItemVisibilitySerializer::class)
     val reasoningVisibility: ChatItemVisibility = ChatItemVisibility.COLLAPSED,
+    @Serializable(with = ChatItemVisibilitySerializer::class)
     val toolVisibility: ChatItemVisibility = ChatItemVisibility.COLLAPSED,
     // App display language. "system" = follow device locale; otherwise a BCP-47
     // language code such as "en" or "ko". Applied via ContextWrapper in MainActivity.

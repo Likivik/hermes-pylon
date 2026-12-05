@@ -1,5 +1,7 @@
 package com.m57.hermescontrol.data.config
 
+import kotlinx.serialization.Serializable
+
 /**
  * How one kind of transcript item is presented.
  *
@@ -7,6 +9,7 @@ package com.m57.hermescontrol.data.config
  * renders nothing — except a tool call that is still running, which keeps one progress line so the
  * screen does not go silent while work is happening.
  */
+@Serializable
 enum class ChatItemVisibility { SHOWN, COLLAPSED, HIDDEN }
 
 /**
