@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -58,6 +59,9 @@ import com.m57.hermescontrol.ui.common.DisableDrawerGestures
 import com.m57.hermescontrol.ui.common.DrawerGestureController
 import com.m57.hermescontrol.ui.common.LocalDrawerGestureController
 import com.m57.hermescontrol.ui.icons.HermesSymbol
+import com.m57.hermescontrol.ui.nav.BackIntent
+import com.m57.hermescontrol.ui.nav.backIntent
+import com.m57.hermescontrol.ui.nav.installBackGesture
 import com.m57.hermescontrol.ui.settings.SettingsAboutPage
 import com.m57.hermescontrol.ui.settings.SettingsAppearancePage
 import com.m57.hermescontrol.ui.settings.SettingsBehaviorPage
@@ -226,6 +230,23 @@ fun MainNavigation() {
 
     val backStack = key(startScreen) { rememberNavBackStack(navStateConfiguration, startScreen) }
     NavigationController.backStack = backStack
+
+    // The browser pops its own history and the app never hears about it; this is the only place the
+    // stack's owner can catch the gesture. Installed outside `key(startScreen)`, so a sign-in or
+    // sign-out does not arm a second sentinel. Android and desktop are no-ops.
+    DisposableEffect(Unit) {
+        val dispose =
+            installBackGesture {
+                if (backIntent(NavigationController.backStack?.size ?: 0) == BackIntent.POP) {
+                    NavigationController.goBack()
+                    true
+                } else {
+                    // Root: consume nothing, so the *next* gesture leaves the page.
+                    false
+                }
+            }
+        onDispose { dispose() }
+    }
 
     val currentScreen = backStack.lastOrNull() ?: startScreen
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)

@@ -25,6 +25,10 @@ from pathlib import Path
 # Flags that are acceptable, each with the reason it is acceptable.
 # Key: "<path relative to repo root>:<symbol>"
 ALLOW: dict[str, str] = {
+    "ui/src/jvmAndroidMain/kotlin/com/m57/hermescontrol/ui/nav/BackGesture.jvmAndroid.kt:installBackGesture": (
+        "nothing to install: NavDisplay already handles the system back on Android and desktop, "
+        "so this actual has no body; the wasm one does the work"
+    ),
     "ui/src/wasmJsMain/kotlin/com/m57/hermescontrol/util/TestEnvironmentWeb.kt:isRunningUnderTest": (
         "the browser harness cannot detect itself yet; the value only shortens timeouts, "
         "so a false negative costs seconds, not correctness"
