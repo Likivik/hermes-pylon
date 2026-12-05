@@ -132,7 +132,7 @@ fun ProfileBuilderView(
             Text(
                 text = stringResource(Res.string.profiles_builder_step_indicator, step),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
@@ -504,7 +504,7 @@ private fun McpStep(
                                 Text(
                                     text = server.name,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                 )
                                 Text(
                                     text = "Transport: ${server.transport.uppercase()}",
@@ -710,7 +710,6 @@ private fun ReviewStep(
                 Text(
                     text = name,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
                 )
 
                 if (description.isNotBlank()) {

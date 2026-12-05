@@ -880,7 +880,7 @@ private fun LazyListScope.selfImprovementSection(
                     Text(
                         text = "Recent Agent Self-Improvement Events",
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(modifier = Modifier.height(spacing.xs))
@@ -1859,7 +1859,7 @@ private fun LazyListScope.actionLogSection(
                                     Text(
                                         text = line,
                                         style = MaterialTheme.typography.bodySmall,
-                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                        fontFamily = LocalPylonType.current.mono,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }

@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.m57.hermescontrol.generated.resources.Res
+import com.m57.hermescontrol.generated.resources.jetbrains_mono
 import com.m57.hermescontrol.generated.resources.onest_variable
 import org.jetbrains.compose.resources.Font
 
@@ -61,6 +62,22 @@ fun onestFamily(): FontFamily {
             variationSettings = FontVariation.Settings(FontVariation.Setting("wght", 700f)),
         ),
     )
+}
+
+/**
+ * The app's machine font: JetBrains Mono, subset to Latin + Cyrillic + the symbols code and logs
+ * actually carry (~58 KB, no ligatures — the `liga`/`calt` tables are stripped, so `!=` and `=>`
+ * can never render as one glyph in a transcript of what an agent ran).
+ *
+ * Why bundled: the platform mono is Droid Sans Mono on Android and the browser default on web, so
+ * the same code block has a different width, a different wrap point and a different x-height
+ * depending on where you read it. One family, one line break.
+ *
+ * Licence: SIL Open Font License 1.1 — `third_party/fonts/jetbrains-mono/OFL.txt`.
+ */
+@Composable
+fun jetBrainsMonoFamily(): FontFamily {
+    return FontFamily(Font(Res.font.jetbrains_mono))
 }
 
 /**
@@ -216,19 +233,31 @@ fun pylonTypography(): Typography =
 @Immutable
 class PylonType internal constructor(
     private val base: Typography,
+    /** The machine font. Defaults to the platform mono for plain construction in tests. */
+    val mono: FontFamily = FontFamily.Monospace,
 ) {
     /** Machine text at reading size: inline code, message-card code, logs. */
     val code: TextStyle =
         base.bodySmall.copy(
-            fontFamily = FontFamily.Monospace,
+            fontFamily = mono,
             fontSize = 12.sp,
         )
 
     /** Machine text at the tightest size: diff lines, tool arguments, live transcripts. */
     val codeDense: TextStyle =
         base.bodySmall.copy(
-            fontFamily = FontFamily.Monospace,
+            fontFamily = mono,
             fontSize = 11.sp,
+        )
+
+    /**
+     * Inline code as a span, for `MarkdownText`'s parser: same family and size as [code], so a
+     * `` `term` `` inside a paragraph matches the fenced block below it.
+     */
+    val inlineCode: SpanStyle =
+        SpanStyle(
+            fontFamily = mono,
+            fontSize = 12.sp,
         )
 
     /** Base size for the LaTeX renderer, which sizes its own nodes from it. */
@@ -269,6 +298,13 @@ class PylonType internal constructor(
  * applied at the call site with `.copy(...)`.
  */
 object PylonSpans {
+    /**
+     * Markdown strong text. Bold here is a semantic, not emphasis on a role: a reader must see that
+     * the author asked for **this**, and the role ladder's SemiBold is the same weight the titles
+     * already use. Kept out of call sites so the guard's "no Bold outside theme/" rule holds.
+     */
+    val strong: SpanStyle = SpanStyle(fontWeight = FontWeight.Bold)
+
     val inlineCode: SpanStyle =
         SpanStyle(
             fontFamily = FontFamily.Monospace,
@@ -279,17 +315,19 @@ object PylonSpans {
 /**
  * The type roles for the current theme.
  *
- * Provided by `HermesThemedRoot`. Reading it outside that root is a bug, and the error names the
- * fix rather than silently falling back to Material defaults.
+ * Provided by `HermesControlTheme`, so anything rendered through the theme — a screen, a preview,
+ * a screenshot test — has them. Reading one outside the theme is a bug, and the error names the fix
+ * rather than silently falling back to Material defaults.
  */
 val LocalPylonType =
     staticCompositionLocalOf<PylonType> {
-        error("LocalPylonType was read outside HermesThemedRoot — wrap the screen in it.")
+        error("LocalPylonType was read outside HermesControlTheme — wrap the screen in the theme.")
     }
 
 /** Build the roles from the current theme; rebuilt only when the typography changes. */
 @Composable
 fun rememberPylonType(): PylonType {
     val base = MaterialTheme.typography
-    return remember(base) { PylonType(base) }
+    val mono = jetBrainsMonoFamily()
+    return remember(base, mono) { PylonType(base, mono) }
 }

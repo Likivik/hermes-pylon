@@ -365,7 +365,7 @@ fun ChatScreen(
                     modifier = Modifier.weight(1f).testTag("chat_title"),
                     style =
                         MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                         ),
                 )
                 // Connection status dot — red when offline, hidden when connected

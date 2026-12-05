@@ -183,7 +183,7 @@ fun ModelPickerDialog(
                                     Text(
                                         text = "Pinned",
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.primary,
                                     )
                                 }
@@ -222,7 +222,7 @@ fun ModelPickerDialog(
                                     Text(
                                         text = provider.name,
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface,
                                     )
                                     Spacer(modifier = Modifier.weight(1f))

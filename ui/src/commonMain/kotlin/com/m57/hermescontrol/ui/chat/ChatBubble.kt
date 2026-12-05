@@ -532,7 +532,7 @@ private fun SelfImprovementReviewCard(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -2082,7 +2082,7 @@ private fun ExpandedToolContent(
                     style =
                         LocalPylonType.current.codeDense.copy(
                             color = statusColors.error,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                         ),
                 )
             }
@@ -2144,7 +2144,7 @@ private fun ExpandedToolContent(
                             style =
                                 MaterialTheme.typography.labelSmall.copy(
                                     color = contentColor.copy(alpha = 0.6f),
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                 ),
                         )
                         Text(

@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
@@ -38,8 +39,7 @@ class PylonTypeTest {
     @Test
     fun machine_text_is_monospace_with_two_sizes() =
         roles { t, _ ->
-            assertEquals(FontFamily.Monospace, t.code.fontFamily)
-            assertEquals(FontFamily.Monospace, t.codeDense.fontFamily)
+            assertEquals(t.code.fontFamily, t.codeDense.fontFamily)
             assertEquals(12.sp, t.code.fontSize)
             assertEquals(11.sp, t.codeDense.fontSize)
             assertTrue(t.codeDense.fontSize < t.code.fontSize)
@@ -65,12 +65,23 @@ class PylonTypeTest {
         }
 
     @Test
+    fun machine_text_uses_the_bundled_mono_not_the_platform_one() =
+        roles { t, _ ->
+            // The platform mono is Droid Sans Mono on Android and whatever Chrome picks on web, so
+            // the same code block wraps differently on phone and browser. One bundled family.
+            assertNotEquals(FontFamily.Monospace, t.code.fontFamily)
+            assertNotEquals(FontFamily.Monospace, t.codeDense.fontFamily)
+            assertEquals(t.code.fontFamily, t.codeDense.fontFamily)
+        }
+
+    @Test
     fun roles_inherit_the_family_from_the_typography_they_were_built_with() {
         // Not the current theme: proves the roles derive from their Typography instead of naming a
         // family themselves. This is what keeps emoji on Onest rather than the platform default.
         val custom = Typography(bodyMedium = TextStyle(fontFamily = FontFamily.Serif))
         val type = PylonType(custom)
         assertEquals(FontFamily.Serif, type.emojiSmall.fontFamily)
+        // Plain construction keeps the platform mono; the app passes its bundled one in.
         assertEquals(FontFamily.Monospace, type.code.fontFamily)
         assertEquals(12.sp, type.code.fontSize)
     }

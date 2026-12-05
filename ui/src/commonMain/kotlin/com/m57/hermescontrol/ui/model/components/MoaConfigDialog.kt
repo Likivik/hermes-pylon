@@ -262,7 +262,7 @@ private fun MoaConfigEditor(
                     ) {
                         Text(
                             name,
-                            fontWeight = if (name == selectedPreset) FontWeight.Bold else FontWeight.Normal,
+                            fontWeight = if (name == selectedPreset) FontWeight.SemiBold else FontWeight.Normal,
                             color =
                                 if (name == selectedPreset) {
                                     MaterialTheme.colorScheme.primary
@@ -328,7 +328,7 @@ private fun MoaConfigEditor(
         Text(
             text = "Reference models",
             style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
         )
         Spacer(modifier = Modifier.height(4.dp))
 
@@ -374,7 +374,7 @@ private fun MoaConfigEditor(
         Text(
             text = "Aggregator",
             style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
         )
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
@@ -445,7 +445,7 @@ private fun MoaSlotPicker(
                     Text(
                         text = provider.name,
                         style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(vertical = Spacing.xs),
                     )
 

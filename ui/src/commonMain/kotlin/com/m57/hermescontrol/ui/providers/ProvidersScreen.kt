@@ -26,7 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,6 +54,7 @@ import com.m57.hermescontrol.generated.resources.providers_flow_success
 import com.m57.hermescontrol.generated.resources.providers_pkce_paste_hint
 import com.m57.hermescontrol.generated.resources.screen_providers
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
 import com.m57.hermescontrol.ui.common.HermesIconTile
@@ -196,7 +196,7 @@ private fun ProviderRow(
             Text(
                 text = provider.name,
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -398,7 +398,7 @@ private fun ExternalFlowContent(provider: OAuthProvider) {
             ) {
                 Text(
                     text = "  $cmd",
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = LocalPylonType.current.mono),
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }
@@ -473,7 +473,7 @@ private fun DeviceCodeFlowContent(
             ) {
                 Text(
                     text = "  $code",
-                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
+                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = LocalPylonType.current.mono),
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }
@@ -481,7 +481,7 @@ private fun DeviceCodeFlowContent(
         start?.verificationUrl?.let { url ->
             Text(
                 text = url,
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = LocalPylonType.current.mono),
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

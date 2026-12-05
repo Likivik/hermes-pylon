@@ -187,7 +187,7 @@ private fun BotCard(
             Text(
                 text = profile.effectiveTitle,
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

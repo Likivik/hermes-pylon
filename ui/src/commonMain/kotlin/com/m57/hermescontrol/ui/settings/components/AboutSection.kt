@@ -33,7 +33,7 @@ fun AboutSection() {
                 text = stringResource(Res.string.settings_about_app_name),
                 style =
                     MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                     ),
             )
         }

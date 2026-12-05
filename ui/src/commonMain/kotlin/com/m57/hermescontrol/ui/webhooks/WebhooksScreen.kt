@@ -36,7 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,6 +67,7 @@ import com.m57.hermescontrol.generated.resources.webhooks_no_matching_desc
 import com.m57.hermescontrol.generated.resources.webhooks_search_placeholder
 import com.m57.hermescontrol.generated.resources.webhooks_sec_status
 import com.m57.hermescontrol.generated.resources.webhooks_sec_subscriptions
+import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.DetailDialog
 import com.m57.hermescontrol.ui.common.EmptyState
@@ -363,7 +363,7 @@ fun WebhooksScreen(
                                     Text(
                                         text = stringResource(Res.string.webhooks_sec_status),
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                     )
                                     state.baseUrl?.let {
                                         Text(
@@ -394,7 +394,7 @@ fun WebhooksScreen(
                             Text(
                                 text = stringResource(Res.string.webhooks_sec_subscriptions),
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                             )
                             Text(
                                 text = "(${state.subscriptions.size})",
@@ -517,7 +517,7 @@ private fun SubscriptionRow(
                 Text(
                     text = sub.name.replaceFirstChar { it.uppercase() },
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color =
                         if (isEnabled) {
                             MaterialTheme.colorScheme.onSurface
@@ -588,7 +588,7 @@ private fun SubscriptionRow(
                     text = sub.url,
                     style =
                         MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = LocalPylonType.current.mono,
                         ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

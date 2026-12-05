@@ -37,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -94,6 +93,7 @@ import com.m57.hermescontrol.generated.resources.cron_status_no_change
 import com.m57.hermescontrol.generated.resources.cron_status_paused
 import com.m57.hermescontrol.generated.resources.empty_action_create_job
 import com.m57.hermescontrol.generated.resources.screen_cron
+import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.LocalSpacing
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.EmptyState
@@ -370,7 +370,7 @@ private fun CronJobRow(
                 Text(
                     text = job.name,
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -557,7 +557,7 @@ fun CronJobEditorDialog(
                                 Text(
                                     text = stringResource(Res.string.cron_edit_action_save),
                                     color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                 )
                             }
                         }
@@ -605,7 +605,7 @@ fun CronJobEditorDialog(
                                     .height(120.dp),
                             textStyle =
                                 MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = LocalPylonType.current.mono,
                                 ),
                         )
 

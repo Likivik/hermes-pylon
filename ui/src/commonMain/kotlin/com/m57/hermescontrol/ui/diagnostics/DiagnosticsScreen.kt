@@ -20,8 +20,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.ui.keys.rememberSensitiveCopy
 import com.m57.hermescontrol.util.LogSeverity
 
@@ -97,7 +97,7 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
                 Text(
                     text = record.render(),
                     style = MaterialTheme.typography.bodySmall,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = LocalPylonType.current.mono,
                     color =
                         when (record.severity) {
                             LogSeverity.ERROR -> MaterialTheme.colorScheme.error
@@ -125,7 +125,7 @@ private fun Fact(
 ) {
     Column {
         Text(label, style = MaterialTheme.typography.labelSmall)
-        Text(value, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+        Text(value, style = MaterialTheme.typography.bodySmall, fontFamily = LocalPylonType.current.mono)
     }
 }
 
@@ -135,7 +135,7 @@ private fun CheckRow(check: DiagnosticCheck) {
         Text(
             text = "${check.name} — ${check.outcome} (${check.durationMillis} ms)",
             style = MaterialTheme.typography.bodySmall,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = LocalPylonType.current.mono,
             color =
                 if (check.healthy) {
                     MaterialTheme.colorScheme.onSurface

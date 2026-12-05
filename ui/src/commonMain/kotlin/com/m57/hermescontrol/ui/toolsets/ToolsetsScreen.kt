@@ -171,7 +171,7 @@ fun ToolsetsScreen(
                                                     toolset.label
                                                         ?: toolset.name.replaceFirstChar { it.uppercase() },
                                                 style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold,
+                                                fontWeight = FontWeight.SemiBold,
                                             )
                                             toolset.description?.let {
                                                 Spacer(modifier = Modifier.height(4.dp))

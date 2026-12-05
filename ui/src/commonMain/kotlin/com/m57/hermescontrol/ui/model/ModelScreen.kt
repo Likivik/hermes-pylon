@@ -336,7 +336,7 @@ private fun ModelSettingsSection(
                 Text(
                     text = "Model Settings",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text = "applies to new sessions",
@@ -591,7 +591,7 @@ private fun PinnedSectionCard(
                     Text(
                         text = stringResource(Res.string.model_section_pinned),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
 
@@ -642,7 +642,7 @@ private fun PinnedSectionCard(
                                     Text(
                                         text = pinned.modelName,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                                        fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
                                         color =
                                             if (isActive) {
                                                 MaterialTheme.colorScheme.onPrimaryContainer
@@ -728,7 +728,7 @@ private fun ProviderCard(
                     Text(
                         text = provider.name,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                     )
                     Text(
                         text = stringResource(Res.string.model_label_slug, provider.slug),
@@ -742,7 +742,7 @@ private fun ProviderCard(
                         text = stringResource(Res.string.model_status_current),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
             }
@@ -823,7 +823,7 @@ private fun ProviderCard(
                                                 MaterialTheme.typography.bodyMedium,
                                             fontWeight =
                                                 if (isActive) {
-                                                    FontWeight.Bold
+                                                    FontWeight.SemiBold
                                                 } else {
                                                     FontWeight.Normal
                                                 },

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The raw-font-size guard must fail on a literal sp and ignore the theme."""
+"""The raw-type guard must fail on a literal size or platform mono, and ignore the theme."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_raw_font_sizes import offenders
+from check_raw_font_sizes import family_offenders, offenders
 
 
 def tree(tmp: str, relative: str, body: str) -> Path:
@@ -43,6 +43,34 @@ class RawFontSizeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = tree(tmp, "ui/src/commonMain/kotlin/A.kt", "fontSize = style.fontSize")
             self.assertEqual([], offenders(root))
+
+
+class RawFontFamilyTest(unittest.TestCase):
+    def test_flags_the_platform_mono(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = tree(tmp, "ui/src/commonMain/kotlin/A.kt", "fontFamily = FontFamily.Monospace")
+            self.assertEqual(1, len(family_offenders(root)))
+
+    def test_flags_the_qualified_platform_mono(self) -> None:
+        """A fully-qualified name slipped past the first sweep once already."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = tree(
+                tmp,
+                "ui/src/commonMain/kotlin/A.kt",
+                "fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace",
+            )
+            self.assertEqual(1, len(family_offenders(root)))
+
+    def test_ignores_the_theme(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = tree(tmp, "ui/src/commonMain/kotlin/theme/Type.kt", "mono: FontFamily = FontFamily.Monospace")
+            self.assertEqual([], family_offenders(root))
+
+    def test_ignores_a_test_source_set(self) -> None:
+        """A test may name the platform family to prove the app does not use it."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = tree(tmp, "ui/src/commonTest/kotlin/PylonTypeTest.kt", "assertEquals(FontFamily.Monospace, t)")
+            self.assertEqual([], family_offenders(root))
 
 
 if __name__ == "__main__":

@@ -60,7 +60,7 @@ fun BotAvatar(
                     text = remember(name) { extractInitials(name) },
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     fontSize = (size.value * 0.4f).sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
         }

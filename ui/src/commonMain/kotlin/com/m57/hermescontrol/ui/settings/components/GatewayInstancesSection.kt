@@ -97,7 +97,7 @@ fun GatewayInstancesSection(
                                 text = profile.name,
                                 style =
                                     MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                                        fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
                                     ),
                                 color =
                                     if (isActive) {

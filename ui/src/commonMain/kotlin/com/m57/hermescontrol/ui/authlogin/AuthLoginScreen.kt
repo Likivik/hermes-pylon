@@ -41,7 +41,6 @@ import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -151,9 +150,7 @@ fun AuthLoginScreen(
             Text(
                 text = stringResource(Res.string.auth_login_title),
                 style =
-                    MaterialTheme.typography.headlineLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                    ),
+                    MaterialTheme.typography.headlineLarge.copy(),
             )
 
             Text(

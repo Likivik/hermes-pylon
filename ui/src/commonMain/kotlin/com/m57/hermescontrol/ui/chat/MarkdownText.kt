@@ -35,7 +35,6 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
@@ -392,7 +391,7 @@ fun MarkdownText(
                                     color = textColor,
                                     style =
                                         MaterialTheme.typography.bodyMedium.copy(
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.SemiBold,
                                             textDirection = bidiTextDirection(itemRtl),
                                         ),
                                 )
@@ -435,7 +434,7 @@ fun MarkdownText(
                         Text(
                             text = "Footnotes",
                             color = textColor,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                             modifier = Modifier.padding(bottom = 2.dp),
                         )
                         block.notes.forEach { note ->
@@ -446,7 +445,10 @@ fun MarkdownText(
                                     Text(
                                         text = "[${note.id}] ",
                                         color = textColor,
-                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                        style =
+                                            MaterialTheme.typography.bodySmall.copy(
+                                                fontWeight = FontWeight.SemiBold,
+                                            ),
                                     )
                                     MarkdownInlineText(
                                         text = note.text,
@@ -523,10 +525,12 @@ private fun MarkdownInlineText(
     val isRtl = remember(text) { BidiUtils.isRtlText(text) }
     val resolvedStyle = style.copy(textDirection = bidiTextDirection(isRtl))
     val markup = remember(text) { buildInlineMathMarkup(text) }
+    // Read once, outside `remember`: the parser is a plain function, so the span is handed to it.
+    val inlineCodeStyle = LocalPylonType.current.inlineCode
     if (markup.math.isEmpty()) {
         Text(
             text =
-                remember(text, searchQuery, isCurrentMatch, textColor, linkColor, highlights) {
+                remember(text, searchQuery, isCurrentMatch, textColor, linkColor, highlights, inlineCodeStyle) {
                     anchorTrailingRtlPresentation(
                         parseInlineSource(
                             text,
@@ -536,6 +540,7 @@ private fun MarkdownInlineText(
                             linkColor,
                             highlights,
                             isRtl,
+                            codeStyle = inlineCodeStyle,
                         ),
                         isRtl,
                     )
@@ -570,7 +575,16 @@ private fun MarkdownInlineText(
         }
     val parsed =
         remember(markup.source, searchQuery, isCurrentMatch, textColor, linkColor, highlights, isRtl) {
-            parseInlineSource(markup.source, textColor, searchQuery, isCurrentMatch, linkColor, highlights, isRtl)
+            parseInlineSource(
+                markup.source,
+                textColor,
+                searchQuery,
+                isCurrentMatch,
+                linkColor,
+                highlights,
+                isRtl,
+                codeStyle = inlineCodeStyle,
+            )
         }
     val byMarker = remember(markup) { markup.math.associateBy(InlineMathPlaceholder::marker) }
     val annotated =
@@ -648,7 +662,7 @@ private fun MarkdownTable(
                         highlights = highlights,
                         style =
                             MaterialTheme.typography.bodySmall.copy(
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 textAlign = tableTextAlign(alignments.getOrNull(idx)),
                             ),
                         modifier =
@@ -1329,6 +1343,7 @@ fun parseInline(
     linkColor: Color,
     highlights: SearchHighlightColors,
     isRtl: Boolean = BidiUtils.isRtlText(text),
+    codeStyle: SpanStyle = PylonSpans.inlineCode,
 ): AnnotatedString =
     parseInlineSource(
         text =
@@ -1344,6 +1359,7 @@ fun parseInline(
         linkColor = linkColor,
         highlights = highlights,
         isRtl = isRtl,
+        codeStyle = codeStyle,
     )
 
 private fun AnnotatedString.isolateLtrSnippet(isRtl: Boolean): AnnotatedString =
@@ -1455,6 +1471,7 @@ private fun parseInlineSource(
     highlights: SearchHighlightColors,
     isRtl: Boolean = BidiUtils.isRtlText(text),
     depth: Int = 0,
+    codeStyle: SpanStyle = PylonSpans.inlineCode,
 ): AnnotatedString {
     // Bound recursive rendering and repeated indexing of nested substrings.
     if (depth >= 32) return AnnotatedString(text)
@@ -1479,11 +1496,7 @@ private fun parseInlineSource(
                         val raw = src.substring(runEnd, matchingEnd)
                         val content = if (isRtl) BidiUtils.wrapInlineCodeLtrIsolate(raw) else raw
                         withStyle(
-                            SpanStyle(
-                                fontFamily = PylonSpans.inlineCode.fontFamily,
-                                fontSize = PylonSpans.inlineCode.fontSize,
-                                background = textColor.copy(alpha = 0.08f),
-                            ),
+                            codeStyle.copy(background = textColor.copy(alpha = 0.08f)),
                         ) {
                             append(content)
                         }
@@ -1509,8 +1522,9 @@ private fun parseInlineSource(
                                 highlights,
                                 isRtl && !BidiUtils.isLtrSnippet(raw),
                                 depth + 1,
+                                codeStyle = codeStyle,
                             ).isolateLtrSnippet(isRtl)
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic)) {
+                        withStyle(SpanStyle(fontWeight = PylonSpans.strong.fontWeight, fontStyle = FontStyle.Italic)) {
                             append(content)
                         }
                         i = end + 3
@@ -1534,8 +1548,9 @@ private fun parseInlineSource(
                                 highlights,
                                 isRtl && !BidiUtils.isLtrSnippet(raw),
                                 depth + 1,
+                                codeStyle = codeStyle,
                             ).isolateLtrSnippet(isRtl)
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(nested) }
+                        withStyle(PylonSpans.strong) { append(nested) }
                         i = end + 2
                     } else {
                         append(src[i])
@@ -1575,6 +1590,7 @@ private fun parseInlineSource(
                                 highlights,
                                 isRtl && !BidiUtils.isLtrSnippet(raw),
                                 depth + 1,
+                                codeStyle = codeStyle,
                             ).isolateLtrSnippet(isRtl)
                         withStyle(italic) { append(nested) }
                         i = close + 1
@@ -1636,7 +1652,7 @@ private fun parseInlineSource(
                         val toAppend = if (isRtl) BidiUtils.wrapLtrIsolate(raw) else raw
                         withStyle(
                             SpanStyle(
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = codeStyle.fontFamily,
                                 background = textColor.copy(alpha = 0.12f),
                             ),
                         ) {
@@ -1658,7 +1674,7 @@ private fun parseInlineSource(
                             SpanStyle(
                                 baselineShift = BaselineShift.Superscript,
                                 color = linkColor,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                             ),
                         ) {
                             append("[$id]")
@@ -1689,6 +1705,7 @@ private fun parseInlineSource(
                                     highlights,
                                     isRtl && !BidiUtils.isLtrSnippet(label),
                                     depth + 1,
+                                    codeStyle = codeStyle,
                                 ).isolateLtrSnippet(isRtl)
                             withStyle(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)) {
                                 append(labelText)

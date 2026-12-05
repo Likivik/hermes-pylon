@@ -287,9 +287,7 @@ fun MainNavigation() {
                         Text(
                             text = stringResource(Res.string.nav_drawer_title),
                             style =
-                                MaterialTheme.typography.headlineSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                ),
+                                MaterialTheme.typography.headlineSmall.copy(),
                             color = MaterialTheme.colorScheme.primary,
                         )
                         Spacer(modifier = Modifier.width(8.dp))
