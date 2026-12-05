@@ -198,6 +198,8 @@ fun MaterialSymbol(
         modifier = semanticsModifier,
         color = tint,
         fontFamily = if (useSubset) materialSymbolsSubsetFamily(filled) else materialSymbolsFamily(filled),
+        // An icon is a glyph, not text: this font's line box must equal its point size or the taller
+        // symbols are cut. The one place where a size is allowed to set a line height.
         fontSize = fontSize,
         lineHeight = fontSize,
         maxLines = 1,

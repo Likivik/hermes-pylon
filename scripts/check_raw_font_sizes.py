@@ -19,6 +19,10 @@ MAX_RAW_FAMILIES = 0
 
 SP_LITERAL = re.compile(r"\d+(?:\.\d+)?\.sp\b")
 
+# Tracking and line height are part of a role too. Only a numeric literal is flagged: a derived value
+# (`lineHeight = style.lineHeight`) is the role talking.
+LINE_METRIC_LITERAL = re.compile(r"(?:lineHeight|letterSpacing)\s*=\s*\d+(?:\.\d+)?\.sp\b")
+
 # `*Main` matches commonMain/wasmJsMain but NOT app/src/main (lowercase) — list it explicitly.
 SOURCE_GLOBS = ("ui/src/**/*.kt", "shared/src/**/*.kt", "app/src/main/**/*.kt")
 
@@ -54,7 +58,7 @@ def offenders(root: Path) -> list[str]:
             if "theme" in path.parts:
                 continue
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-                if SP_LITERAL.search(line):
+                if SP_LITERAL.search(line) or LINE_METRIC_LITERAL.search(line):
                     hits.append(f"{path.relative_to(root)}:{number}: {line.strip()}")
     return sorted(hits)
 

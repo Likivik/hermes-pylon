@@ -22,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -142,9 +141,10 @@ fun SkillEditorDialog(
                                     Modifier
                                         .fillMaxSize()
                                         .padding(Spacing.md),
+                                // The mono role, not a hand-built style: this field had no size of
+                                // its own, so it inherited the field default invisibly.
                                 textStyle =
-                                    TextStyle(
-                                        fontFamily = LocalPylonType.current.mono,
+                                    LocalPylonType.current.code.copy(
                                         color = MaterialTheme.colorScheme.onSurface,
                                     ),
                                 placeholder = {

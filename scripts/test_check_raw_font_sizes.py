@@ -39,6 +39,21 @@ class RawFontSizeTest(unittest.TestCase):
             root = tree(tmp, "ui/src/commonMain/kotlin/theme/Type.kt", "fontSize = 11.sp")
             self.assertEqual([], offenders(root))
 
+    def test_flags_a_literal_tracking(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = tree(tmp, "ui/src/commonMain/kotlin/A.kt", "letterSpacing = 0.5.sp")
+            self.assertEqual(1, len(offenders(root)))
+
+    def test_flags_a_literal_line_height(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = tree(tmp, "ui/src/commonMain/kotlin/A.kt", "lineHeight = 18.sp")
+            self.assertEqual(1, len(offenders(root)))
+
+    def test_ignores_a_derived_line_height(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = tree(tmp, "ui/src/commonMain/kotlin/A.kt", "lineHeight = style.lineHeight")
+            self.assertEqual([], offenders(root))
+
     def test_ignores_a_derived_size(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = tree(tmp, "ui/src/commonMain/kotlin/A.kt", "fontSize = style.fontSize")

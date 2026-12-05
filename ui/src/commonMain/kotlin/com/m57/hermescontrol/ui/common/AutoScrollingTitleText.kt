@@ -24,13 +24,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -54,14 +50,11 @@ fun AutoScrollingTitleText(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     color: Color = Color.Unspecified,
-    fontSize: TextUnit = TextUnit.Unspecified,
-    fontStyle: FontStyle? = null,
-    fontWeight: FontWeight? = null,
-    fontFamily: FontFamily? = null,
-    letterSpacing: TextUnit = TextUnit.Unspecified,
     textDecoration: TextDecoration? = null,
     textAlign: TextAlign? = null,
-    lineHeight: TextUnit = TextUnit.Unspecified,
+    // The whole type decision arrives in one value: size, weight, family, tracking and line height
+    // are the role's business. Six parameters that each overrode a piece of that style were the last
+    // place outside theme/ where type could be built by hand.
     style: TextStyle = LocalTextStyle.current,
 ) {
     val scrollState = rememberScrollState()
@@ -138,14 +131,8 @@ fun AutoScrollingTitleText(
                         .horizontalScroll(scrollState, enabled = true)
                         .fillMaxWidth(),
                 color = color,
-                fontSize = fontSize,
-                fontStyle = fontStyle,
-                fontWeight = fontWeight,
-                fontFamily = fontFamily,
-                letterSpacing = letterSpacing,
                 textDecoration = textDecoration,
                 textAlign = textAlign,
-                lineHeight = lineHeight,
                 overflow = TextOverflow.Visible,
                 softWrap = false,
                 maxLines = 1,
