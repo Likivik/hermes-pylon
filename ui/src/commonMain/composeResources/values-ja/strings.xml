@@ -1054,4 +1054,5 @@
     <string name="subagent_status_failed">失敗</string>
     <string name="settings_chat_reset">Reset chat settings</string>
     <string name="settings_chat_preview">Your messages will look like this.</string>
+    <string name="settings_chat_font_scale_limited">大きい文字はシステムのフォント設定により %1$s に制限されます。</string>
 </resources>

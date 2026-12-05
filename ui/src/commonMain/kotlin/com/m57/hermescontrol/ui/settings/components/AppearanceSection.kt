@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -39,6 +40,7 @@ import com.m57.hermescontrol.data.theme.ThemePreset
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.settings_chat_font_scale
 import com.m57.hermescontrol.generated.resources.settings_chat_font_scale_description
+import com.m57.hermescontrol.generated.resources.settings_chat_font_scale_limited
 import com.m57.hermescontrol.generated.resources.settings_chat_font_scale_value
 import com.m57.hermescontrol.generated.resources.settings_chat_preview
 import com.m57.hermescontrol.generated.resources.settings_chat_reset
@@ -61,6 +63,8 @@ import com.m57.hermescontrol.generated.resources.theme_preset_monochrome
 import com.m57.hermescontrol.generated.resources.theme_preset_neon_noir
 import com.m57.hermescontrol.generated.resources.theme_system
 import com.m57.hermescontrol.theme.ChatFontScale
+import com.m57.hermescontrol.theme.MAX_EFFECTIVE_CHAT_SCALE
+import com.m57.hermescontrol.ui.common.formatPercent
 import com.m57.hermescontrol.ui.settings.SectionCard
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -244,6 +248,21 @@ fun ChatSection(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // Two multipliers stack: the system's and this slider. Say the effective ceiling out loud
+        // instead of letting the top of the slider do nothing.
+        val systemFontScale = LocalDensity.current.fontScale
+        val effective = (systemFontScale * chatFontScale).coerceAtMost(MAX_EFFECTIVE_CHAT_SCALE)
+        if (effective < systemFontScale * chatFontScale) {
+            Text(
+                text =
+                    stringResource(
+                        Res.string.settings_chat_font_scale_limited,
+                        formatPercent((effective * 100).toInt()),
+                    ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Slider(
             value = selectedFontScaleIndex.toFloat(),
             onValueChange = { index -> onChatFontScaleChange(fontScaleStops[index.roundToInt()]) },

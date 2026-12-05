@@ -59,11 +59,20 @@ val LocalThemePreset = compositionLocalOf { ThemePreset.DEFAULT }
 val LocalChatFontScale = compositionLocalOf { 1.0f }
 private val LocalChatBaseDensity = compositionLocalOf<Density?> { null }
 
+/**
+ * The largest effective chat scale the layout is designed for.
+ *
+ * Two multipliers stack — the system's font scale and the per-chat one the user chose — and their
+ * product is what the layout actually sees. 2.0 is the top of Android's own range and the scale the
+ * landing screen was verified at; beyond it a single row cannot hold its text.
+ */
+const val MAX_EFFECTIVE_CHAT_SCALE: Float = 2.0f
+
 fun effectiveChatDensity(
     systemDensity: Float,
     systemFontScale: Float,
     chatFontScale: Float,
-): Density = Density(systemDensity, systemFontScale * chatFontScale)
+): Density = Density(systemDensity, (systemFontScale * chatFontScale).coerceAtMost(MAX_EFFECTIVE_CHAT_SCALE))
 
 @Composable
 fun ChatFontScale(content: @Composable () -> Unit) {

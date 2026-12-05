@@ -823,4 +823,5 @@
     <string name="task_progress_open_details">فتح تفاصيل المهمة</string>
     <string name="settings_chat_reset">Reset chat settings</string>
     <string name="settings_chat_preview">Your messages will look like this.</string>
+    <string name="settings_chat_font_scale_limited">يُحدّ حجم الخط الأكبر بنسبة %1$s بسبب إعداد خط النظام.</string>
 </resources>
