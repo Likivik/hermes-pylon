@@ -1060,4 +1060,5 @@
     <string name="subagent_status_failed">실패</string>
     <string name="settings_chat_reset">Reset chat settings</string>
     <string name="settings_chat_preview">Your messages will look like this.</string>
+    <string name="settings_chat_font_scale_limited">큰 글자는 시스템 글꼴 설정으로 인해 %1$s(으)로 제한됩니다.</string>
 </resources>

@@ -1060,4 +1060,5 @@
     <string name="subagent_status_failed">失败</string>
     <string name="settings_chat_reset">Reset chat settings</string>
     <string name="settings_chat_preview">Your messages will look like this.</string>
+    <string name="settings_chat_font_scale_limited">较大的文字受系统字体设置限制，最高为 %1$s。</string>
 </resources>

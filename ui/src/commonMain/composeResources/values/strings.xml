@@ -1093,4 +1093,5 @@
     <string name="files_scope_note">This folder belongs to the gateway process, not to a profile.</string>
     <string name="settings_chat_reset">Reset chat settings</string>
     <string name="settings_chat_preview">Your messages will look like this.</string>
+    <string name="settings_chat_font_scale_limited">Larger text is limited to %1$s by your system font setting.</string>
 </resources>
