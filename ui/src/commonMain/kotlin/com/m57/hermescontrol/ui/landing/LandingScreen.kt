@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -41,6 +42,9 @@ fun LandingScreen(
         contentAlignment = Alignment.Center,
     ) {
         Column(
+            // Content taller than the viewport must scroll, not compress: at a large font scale the
+            // title alone is 90 sp, and a squeezed child draws clipped text rather than a problem
+            // anyone can see coming.
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -90,7 +94,8 @@ fun LandingScreen(
 
             Button(
                 onClick = onAuthLogin,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                // A minimum, not a height: the label is titleMedium, which doubles with the scale.
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) {
                 Text(
                     text = stringResource(Res.string.landing_action_auth_login),
