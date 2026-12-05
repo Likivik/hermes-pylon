@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -596,7 +597,7 @@ private fun SystemBubble(
                     enabled = !approvalInfo.isSubmitting,
                     modifier =
                         Modifier
-                            .height(36.dp)
+                            .heightIn(min = 36.dp)
                             .testTag("approve_button"),
                     colors =
                         ButtonDefaults.filledTonalButtonColors(
@@ -617,7 +618,7 @@ private fun SystemBubble(
                     enabled = !approvalInfo.isSubmitting,
                     modifier =
                         Modifier
-                            .height(36.dp)
+                            .heightIn(min = 36.dp)
                             .testTag("deny_button"),
                     colors =
                         ButtonDefaults.filledTonalButtonColors(
@@ -640,7 +641,7 @@ private fun SystemBubble(
                     enabled = !approvalInfo.isSubmitting,
                     modifier =
                         Modifier
-                            .height(36.dp)
+                            .heightIn(min = 36.dp)
                             .testTag("cancel_approval_button"),
                 ) {
                     Text(stringResource(Res.string.chat_privileged_cancel))

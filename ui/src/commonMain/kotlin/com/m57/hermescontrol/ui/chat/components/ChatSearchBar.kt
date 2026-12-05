@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,6 +28,7 @@ import com.m57.hermescontrol.generated.resources.chat_next_match_desc
 import com.m57.hermescontrol.generated.resources.chat_prev_match_desc
 import com.m57.hermescontrol.generated.resources.chat_search_placeholder
 import com.m57.hermescontrol.theme.Spacing
+import com.m57.hermescontrol.ui.common.PylonTextRow
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
 import org.jetbrains.compose.resources.stringResource
@@ -48,7 +49,7 @@ fun CompactSearchInput(
         onValueChange = onValueChange,
         modifier =
             modifier
-                .height(40.dp)
+                .heightIn(min = 40.dp)
                 .background(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     shape = RoundedCornerShape(20.dp),
@@ -110,12 +111,11 @@ fun SearchBarRow(
 ) {
     val isError = searchQuery.isNotEmpty() && searchMatchCount == 0
 
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(48.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    // A row holding text: its height comes from the content, so a larger font scale grows the bar
+    // instead of cutting the match counter.
+    PylonTextRow(
+        modifier = Modifier.fillMaxWidth(),
+        minHeight = 48.dp,
     ) {
         CompactSearchInput(
             value = searchQuery,

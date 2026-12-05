@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -353,7 +354,7 @@ fun AuthLoginScreen(
                             Unit
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     enabled = !state.isLoading && !state.probing,
                 ) {
                     Text(text = stringResource(Res.string.auth_login_action_nous))
@@ -365,7 +366,7 @@ fun AuthLoginScreen(
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = { viewModel.signInWithNousInBrowser { launcher.openExternalUrl(it) } },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     enabled = !state.isLoading && !state.probing,
                 ) {
                     Text(text = stringResource(Res.string.auth_login_action_nous))
@@ -381,7 +382,7 @@ fun AuthLoginScreen(
                         viewModel.connect()
                     }
                 },
-                modifier = Modifier.fillMaxWidth().height(52.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 enabled = !state.isLoading && !state.probing,
             ) {
                 if (state.isLoading) {
