@@ -81,6 +81,15 @@ fun jetBrainsMonoFamily(): FontFamily {
 }
 
 /**
+ * Tabular figures: every digit takes the same advance, so `1` is as wide as `8`.
+ *
+ * Applied to the whole scale rather than to the screens that show numbers today. A counter that
+ * ticks from 99 to 100 must not shove the row beside it, and a per-site rule only fixes the counters
+ * someone remembered. Onest ships the feature; this only selects it.
+ */
+private fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")
+
+/**
  * The Material 3 type scale, on Onest.
  *
  * Every size, line height and tracking below is the value from the Material 3 spec — not a local
@@ -104,7 +113,7 @@ fun pylonTypography(): Typography =
                 fontSize = 57.sp,
                 lineHeight = 64.sp,
                 letterSpacing = (-0.25).sp,
-            ),
+            ).tabular(),
         displayMedium =
             TextStyle(
                 fontFamily = onestFamily(),
@@ -112,7 +121,7 @@ fun pylonTypography(): Typography =
                 fontSize = 45.sp,
                 lineHeight = 52.sp,
                 letterSpacing = 0.sp,
-            ),
+            ).tabular(),
         displaySmall =
             TextStyle(
                 fontFamily = onestFamily(),
@@ -120,7 +129,7 @@ fun pylonTypography(): Typography =
                 fontSize = 36.sp,
                 lineHeight = 44.sp,
                 letterSpacing = 0.sp,
-            ),
+            ).tabular(),
         // Headline — empty-state titles, screen intros
         headlineLarge =
             TextStyle(
@@ -129,7 +138,7 @@ fun pylonTypography(): Typography =
                 fontSize = 32.sp,
                 lineHeight = 40.sp,
                 letterSpacing = 0.sp,
-            ),
+            ).tabular(),
         headlineMedium =
             TextStyle(
                 fontFamily = onestFamily(),
@@ -137,7 +146,7 @@ fun pylonTypography(): Typography =
                 fontSize = 28.sp,
                 lineHeight = 36.sp,
                 letterSpacing = 0.sp,
-            ),
+            ).tabular(),
         headlineSmall =
             TextStyle(
                 fontFamily = onestFamily(),
@@ -145,7 +154,7 @@ fun pylonTypography(): Typography =
                 fontSize = 24.sp,
                 lineHeight = 32.sp,
                 letterSpacing = 0.sp,
-            ),
+            ).tabular(),
         // Title — TopAppBar, card headings
         titleLarge =
             TextStyle(
@@ -154,7 +163,7 @@ fun pylonTypography(): Typography =
                 fontSize = 22.sp,
                 lineHeight = 28.sp,
                 letterSpacing = 0.sp,
-            ),
+            ).tabular(),
         titleMedium =
             TextStyle(
                 fontFamily = onestFamily(),
@@ -162,7 +171,7 @@ fun pylonTypography(): Typography =
                 fontSize = 16.sp,
                 lineHeight = 24.sp,
                 letterSpacing = 0.15.sp,
-            ),
+            ).tabular(),
         titleSmall =
             TextStyle(
                 fontFamily = onestFamily(),
@@ -170,7 +179,7 @@ fun pylonTypography(): Typography =
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
                 letterSpacing = 0.1.sp,
-            ),
+            ).tabular(),
         // Body — primary reading
         bodyLarge =
             TextStyle(
@@ -179,7 +188,7 @@ fun pylonTypography(): Typography =
                 fontSize = 16.sp,
                 lineHeight = 24.sp,
                 letterSpacing = 0.5.sp,
-            ),
+            ).tabular(),
         bodyMedium =
             TextStyle(
                 fontFamily = onestFamily(),
@@ -187,7 +196,7 @@ fun pylonTypography(): Typography =
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
                 letterSpacing = 0.25.sp,
-            ),
+            ).tabular(),
         bodySmall =
             TextStyle(
                 fontFamily = onestFamily(),
@@ -195,7 +204,7 @@ fun pylonTypography(): Typography =
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
                 letterSpacing = 0.4.sp,
-            ),
+            ).tabular(),
         // Label — buttons, chips, captions
         labelLarge =
             TextStyle(
@@ -204,7 +213,7 @@ fun pylonTypography(): Typography =
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
                 letterSpacing = 0.1.sp,
-            ),
+            ).tabular(),
         labelMedium =
             TextStyle(
                 fontFamily = onestFamily(),
@@ -212,7 +221,7 @@ fun pylonTypography(): Typography =
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
                 letterSpacing = 0.5.sp,
-            ),
+            ).tabular(),
         labelSmall =
             TextStyle(
                 fontFamily = onestFamily(),
@@ -220,7 +229,7 @@ fun pylonTypography(): Typography =
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
                 letterSpacing = 0.5.sp,
-            ),
+            ).tabular(),
     )
 
 /**
