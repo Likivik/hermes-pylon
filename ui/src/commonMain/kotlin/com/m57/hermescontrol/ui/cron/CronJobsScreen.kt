@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -602,7 +603,7 @@ fun CronJobEditorDialog(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .height(120.dp),
+                                    .heightIn(min = 120.dp),
                             textStyle =
                                 MaterialTheme.typography.bodySmall.copy(
                                     fontFamily = LocalPylonType.current.mono,
@@ -633,7 +634,7 @@ fun CronJobEditorDialog(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .height(100.dp),
+                                    .heightIn(min = 100.dp),
                             textStyle = MaterialTheme.typography.bodySmall,
                         )
 

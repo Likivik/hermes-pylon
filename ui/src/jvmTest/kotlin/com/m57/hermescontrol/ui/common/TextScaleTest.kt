@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.ui.common
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -56,6 +57,32 @@ class TextScaleTest {
                 }
             }
         assertTrue(clipped.isNotEmpty(), "a 24 dp box hid 28 sp text and nothing reported it")
+    }
+
+    @Test
+    fun a_text_row_grows_instead_of_cutting_its_label() {
+        // What PylonTextRow buys: the same row, same text, same scale, one of them with a minimum
+        // height instead of a fixed one.
+        val withPrimitive =
+            clippedTextAtScale(2.0f) {
+                PylonTextRow(modifier = androidx.compose.ui.Modifier.fillMaxWidth(), minHeight = 24.dp) {
+                    androidx.compose.material3.Text("Save changes", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        assertTrue(withPrimitive.isEmpty(), "PylonTextRow cut its label: $withPrimitive")
+
+        val withFixedHeight =
+            clippedTextAtScale(2.0f) {
+                androidx.compose.foundation.layout.Row(
+                    modifier = androidx.compose.ui.Modifier.fillMaxWidth().height(24.dp),
+                ) {
+                    androidx.compose.material3.Text("Save changes", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        assertTrue(
+            withFixedHeight.isNotEmpty(),
+            "the control did not clip, so this test proves nothing: $withFixedHeight",
+        )
     }
 
     @Test
