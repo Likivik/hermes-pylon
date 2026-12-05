@@ -235,6 +235,10 @@ object AuthManager : WsAuthConfig {
                     _useDynamicColorsFlow.value = state.useDynamicColors
                     _themePresetFlow.value = state.themePreset
                     _chatFontScaleFlow.value = normalizeChatFontScale(state.chatFontScale)
+                    // The transcript reads more than the font scale. Without this line a cold start
+                    // showed the defaults — a persisted HIDDEN silently became COLLAPSED until the
+                    // setting was touched again, because this flow was only written by the setter.
+                    _chatPrefsFlow.value = state.toChatPrefs()
                 }
             }
         }
