@@ -146,7 +146,7 @@ data class StickyProgressDisplay(
     val activeAgents: Int,
 )
 
-private fun computeStickyProgressDisplay(
+fun computeStickyProgressDisplay(
     todos: List<TodoItem>,
     indicators: List<SubagentIndicator>,
 ): StickyProgressDisplay {
@@ -175,7 +175,7 @@ private fun computeStickyProgressDisplay(
     )
 }
 
-private fun shouldShowStickyProgress(
+fun shouldShowStickyProgress(
     todos: List<TodoItem>,
     indicators: List<SubagentIndicator>,
 ): Boolean =

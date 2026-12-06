@@ -17,6 +17,12 @@ from pathlib import Path
 
 ROOT = Path("ui/src/commonMain/kotlin")
 
+# Declarations are only made in the UI sources, but they are *called* from app tests and from
+# `shared` — a pure function with a unit test has a caller even when no screen uses it. Scanning only
+# `ROOT` for call sites made six tested functions look dead, and marking them private broke the
+# `:app` test compilation.
+CALL_SITE_ROOTS = [Path("ui/src"), Path("app/src"), Path("shared/src")]
+
 # Top-level only: members are indented, top-level declarations start at column 0.
 #
 # Three shapes this must survive, all present in the tree and all found the hard way:
@@ -66,8 +72,13 @@ def unreferenced(sources: dict[str, str]) -> list[tuple[str, str]]:
 
 def main() -> int:
     sources = {str(p): p.read_text(encoding="utf-8") for p in ROOT.rglob("*.kt")}
+    callers = {
+        str(p): p.read_text(encoding="utf-8")
+        for root in CALL_SITE_ROOTS
+        for p in root.rglob("*.kt")
+    }
     duplicates = scan(sources)
-    orphaned = unreferenced(sources)
+    orphaned = unreferenced(callers)
     exit_code = 0
 
     for name in sorted(duplicates):

@@ -27,7 +27,7 @@ import com.m57.hermescontrol.ui.chat.SystemTimelineEvent
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private fun timelineEventLabel(kind: String): StringResource =
+fun timelineEventLabel(kind: String): StringResource =
     when (kind) {
         "model_switch" -> Res.string.timeline_marker_model_switch
         "personality_switch" -> Res.string.timeline_marker_personality_switch
