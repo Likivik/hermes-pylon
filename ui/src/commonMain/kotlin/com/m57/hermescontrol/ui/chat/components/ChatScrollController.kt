@@ -290,7 +290,7 @@ private fun stickySubagentBarLayoutKey(
     )
 }
 
-private fun LazyListState.isAtBottom(tolerance: Int = 8): Boolean {
+fun LazyListState.isAtBottom(tolerance: Int = 8): Boolean {
     val layoutInfo = this.layoutInfo
     val visibleItems = layoutInfo.visibleItemsInfo
     if (visibleItems.isEmpty()) return true
@@ -301,7 +301,7 @@ private fun LazyListState.isAtBottom(tolerance: Int = 8): Boolean {
     return lastBottom <= viewportBottom + tolerance
 }
 
-private suspend fun LazyListState.scrollToBottom(animated: Boolean) {
+suspend fun LazyListState.scrollToBottom(animated: Boolean) {
     val layoutInfo = this.layoutInfo
     if (layoutInfo.totalItemsCount == 0) return
     val lastIndex = layoutInfo.totalItemsCount - 1

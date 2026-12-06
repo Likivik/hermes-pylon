@@ -181,7 +181,7 @@ fun SubagentInspectionSheet(
 }
 
 @Composable
-private fun TodoInspectionCard(
+fun TodoInspectionCard(
     todo: TodoItem,
     depth: Int = 0,
 ) {
@@ -251,7 +251,7 @@ private fun TodoInspectionCard(
 }
 
 @Composable
-private fun InspectionItemCard(indicator: SubagentIndicator) {
+fun InspectionItemCard(indicator: SubagentIndicator) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
