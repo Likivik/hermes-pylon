@@ -1,5 +1,7 @@
 package com.m57.hermescontrol.data.config
 
+import com.m57.hermescontrol.data.theme.ThemePreference
+import com.m57.hermescontrol.data.theme.ThemePreset
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -43,4 +45,18 @@ object ChatItemVisibilitySerializer :
     KSerializer<ChatItemVisibility> by CoercingEnumSerializer(
         ChatItemVisibility.serializer(),
         ChatItemVisibility.COLLAPSED,
+    )
+
+/** [ThemePreference] stored by name, tolerant of a name written by a newer build. */
+object ThemePreferenceSerializer :
+    KSerializer<ThemePreference> by CoercingEnumSerializer(
+        ThemePreference.serializer(),
+        ThemePreference.SYSTEM,
+    )
+
+/** [ThemePreset] stored by name, tolerant of a name written by a newer build. */
+object ThemePresetSerializer :
+    KSerializer<ThemePreset> by CoercingEnumSerializer(
+        ThemePreset.serializer(),
+        ThemePreset.DEFAULT,
     )

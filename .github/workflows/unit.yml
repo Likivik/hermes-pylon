@@ -103,6 +103,13 @@ jobs:
           python3 scripts/check_actuals.py
           cd scripts && python3 -m unittest test_check_actuals
 
+      # A stored enum that decodes strictly resets the whole store on an unknown name; the fix is
+      # always the same annotation, so it is checked rather than remembered.
+      - name: Check stored enums
+        run: |
+          python3 scripts/check_stored_enums.py
+          cd scripts && python3 -m unittest test_check_stored_enums
+
       # A new silent catch fails here; the existing tail is a budget that may only shrink.
       - name: Check swallowed exceptions
         run: |
