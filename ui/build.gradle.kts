@@ -326,7 +326,11 @@ kotlin {
         // engine is a parent decision. See the .hermes/plans/2026-10-19_*.md
         // notes.
         androidMain {
-            kotlin.srcDir(buildConfigOutDir)
+            // The task provider, not the directory: passing the producer is what registers builtBy,
+            // so every consumer of this source root (compile, ktlint's Android source set) knows which
+            // task writes it. Passing only the directory left that relation invisible and Gradle
+            // failed the lint task with "uses this output ... without declaring a dependency".
+            kotlin.srcDir(generateBuildConfig)
             dependencies {
                 // Core Android
                 api(libs.androidx.core.ktx)
@@ -418,7 +422,15 @@ ktlint {
 // androidMainResourceCollectors/ was not). Exclude the generated tree on the lint
 // tasks themselves; they are SourceTasks, so this actually applies. Without it the
 // gate fails on machine-written files that we do not control the style of.
-tasks.matching { it.name.startsWith("ktlint") }.configureEach {
+// `contains`, not `startsWith`: the tasks that read the generated Android source root are named
+// `runKtlintCheckOverAndroidMainSourceSet` / `runKtlintFormatOver…`, which do not start with
+// "ktlint" — the aggregate `ktlintCheck` does.
+//
+// Excluding the files is not enough to satisfy Gradle: the generated *directory* is still one of the
+// task's input roots, so the lint task is declared to depend on the task that writes it. Both are
+// wanted — `exclude` keeps machine-written files out of the gate, `dependsOn` tells Gradle the truth
+// about the order instead of letting it fail validation.
+tasks.matching { it.name.contains("ktlint") }.configureEach {
     if (this is SourceTask) {
         exclude("**/build/generated/**")
     }
