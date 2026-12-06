@@ -71,6 +71,12 @@ jobs:
       - name: Run ktlintCheck
         run: ./gradlew ktlintCheck
 
+      # ktlint and a compile in one invocation is how the BuildConfig wiring bug surfaced: a lint
+      # task consuming another task's output with no declared producer. --dry-run validates the task
+      # graph in seconds and executes nothing.
+      - name: Validate the Gradle task graph
+        run: ./gradlew :ui:ktlintCheck :ui:compileKotlinWasmJs --dry-run
+
       - name: Run checkColorLiterals (hardcoded Color guard, issue #622)
         run: ./gradlew checkColorLiterals
 
