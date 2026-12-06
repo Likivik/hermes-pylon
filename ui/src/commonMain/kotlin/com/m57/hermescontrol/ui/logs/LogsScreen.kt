@@ -316,25 +316,25 @@ private fun LogsFilterControls(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
-        FilterChipRow(
+        LogsFilterChipRow(
             label = stringResource(Res.string.logs_filter_file),
             options = fileOptions,
             selected = filters.file,
             onSelected = { onFiltersChange(filters.copy(file = it)) },
         )
-        FilterChipRow(
+        LogsFilterChipRow(
             label = stringResource(Res.string.logs_filter_level),
             options = levelOptions,
             selected = filters.level,
             onSelected = { onFiltersChange(filters.copy(level = it)) },
         )
-        FilterChipRow(
+        LogsFilterChipRow(
             label = stringResource(Res.string.logs_filter_component),
             options = componentOptions,
             selected = filters.component,
             onSelected = { onFiltersChange(filters.copy(component = it)) },
         )
-        FilterChipRow(
+        LogsFilterChipRow(
             label = stringResource(Res.string.logs_filter_lines),
             options = lineOptions,
             selected = filters.lines.toString(),
@@ -344,7 +344,7 @@ private fun LogsFilterControls(
 }
 
 @Composable
-private fun FilterChipRow(
+private fun LogsFilterChipRow(
     label: String,
     options: List<LogsFilterOption>,
     selected: String,

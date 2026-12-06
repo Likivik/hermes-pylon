@@ -451,7 +451,7 @@ fun ChatInputBar(
  * with a remove button.
  */
 @Composable
-fun AttachmentChip(
+private fun AttachmentChip(
     attachment: Attachment,
     onRemove: () -> Unit,
     onPreview: () -> Unit,

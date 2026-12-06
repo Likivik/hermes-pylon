@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-private val DAY_OPTIONS = listOf(7, 30, 90)
+internal val DAY_OPTIONS = listOf(7, 30, 90)
 
 /**
  * Drives the Analytics screen (issue #537): historical usage + per-model stats

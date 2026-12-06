@@ -27,7 +27,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
@@ -54,7 +53,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.theme.CodeComment
@@ -72,7 +70,6 @@ import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.theme.searchHighlightColors
 import com.m57.hermescontrol.ui.chat.ClarifyUi
 import com.m57.hermescontrol.ui.chat.MarkdownText
-import com.m57.hermescontrol.ui.chat.SubagentIndicator
 import com.m57.hermescontrol.ui.chat.withSearchHighlights
 import com.m57.hermescontrol.ui.icons.MaterialSymbol
 import kotlinx.coroutines.Dispatchers
@@ -325,7 +322,7 @@ private val HIGHLIGHT_TOKENS =
  * applied via token regexes. Covers keywords, strings, comments, numbers,
  * and punctuation — everything else remains the default light-grey.
  */
-fun highlightSyntax(code: String): AnnotatedString =
+private fun highlightSyntax(code: String): AnnotatedString =
     buildAnnotatedString {
         val tokens = HIGHLIGHT_TOKENS
         var lastIndex = 0
@@ -502,63 +499,6 @@ fun ClarifyBubble(
                     Text("Dismiss")
                 }
             }
-        }
-    }
-}
-
-// ── SubagentCard ──────────────────────────────────────────────────────────
-
-/**
- * Inline card showing subagent task progress.
- *
- * - While running: [CircularProgressIndicator] + goal text on [tertiaryContainer].
- * - On completion: ✅ checkmark + summary text.
- */
-@Composable
-fun SubagentCard(
-    indicator: SubagentIndicator,
-    modifier: Modifier = Modifier,
-) {
-    val isComplete = indicator.type == "subagent.complete"
-    Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).testTag("subagent_card"),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.tertiaryContainer,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (isComplete) {
-                Text(text = "✅", style = LocalPylonType.current.emojiSmall)
-            } else {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            // Locals: SubagentIndicator moved to :shared, and neither
-            // isNullOrBlank()'s contract nor a null check enables a smart cast
-            // on a property owned by another module.
-            val summary = indicator.summary
-            val goal = indicator.goal
-            val displayText =
-                if (isComplete && !summary.isNullOrBlank()) {
-                    summary
-                } else if (!goal.isNullOrBlank()) {
-                    goal
-                } else {
-                    "Subagent task"
-                }
-            Text(
-                text = displayText,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }

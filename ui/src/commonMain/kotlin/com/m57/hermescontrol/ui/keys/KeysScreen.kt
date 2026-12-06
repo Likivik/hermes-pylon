@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,8 +28,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -97,7 +94,6 @@ import com.m57.hermescontrol.generated.resources.keys_search_placeholder
 import com.m57.hermescontrol.generated.resources.keys_status_configured
 import com.m57.hermescontrol.generated.resources.keys_status_not_set
 import com.m57.hermescontrol.generated.resources.screen_keys
-import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.EmptyState
@@ -106,6 +102,7 @@ import com.m57.hermescontrol.ui.common.HermesIconTile
 import com.m57.hermescontrol.ui.common.HermesListItem
 import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.NavIcon
+import com.m57.hermescontrol.ui.common.RestartBanner
 import com.m57.hermescontrol.ui.common.SearchBar
 import com.m57.hermescontrol.ui.common.SectionHeader
 import com.m57.hermescontrol.ui.common.SkeletonListState
@@ -329,6 +326,9 @@ fun KeysScreen(
                         if (state.keysChanged) {
                             item(key = "restart-banner") {
                                 RestartBanner(
+                                    title = stringResource(Res.string.keys_restart_title),
+                                    body = stringResource(Res.string.keys_restart_desc),
+                                    actionLabel = stringResource(Res.string.keys_restart_action),
                                     isRestarting = state.isRestartingGateway,
                                     onRestart = onRestartGateway,
                                 )
@@ -873,74 +873,4 @@ private fun EnvVarRow(
         },
         minHeight = 88.dp,
     )
-}
-
-// ── Restart banner ────────────────────────────────────────────────────────────
-
-@Composable
-private fun RestartBanner(
-    isRestarting: Boolean,
-    onRestart: () -> Unit,
-) {
-    val statusColors = LocalHermesStatusColors.current
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, statusColors.warning.copy(alpha = 0.4f)),
-        colors =
-            CardDefaults.cardColors(
-                containerColor = statusColors.warningContainer,
-            ),
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(Res.string.keys_restart_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = statusColors.warning,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = stringResource(Res.string.keys_restart_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = statusColors.warning.copy(alpha = 0.9f),
-                )
-            }
-            Spacer(modifier = Modifier.width(10.dp))
-            Button(
-                onClick = onRestart,
-                enabled = !isRestarting,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = statusColors.warning,
-                        contentColor = MaterialTheme.colorScheme.surface,
-                    ),
-            ) {
-                if (isRestarting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.surface,
-                    )
-                } else {
-                    HermesSymbol(
-                        icon = HermesIcon.RestartAlt,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(Res.string.keys_restart_action))
-                }
-            }
-        }
-    }
 }

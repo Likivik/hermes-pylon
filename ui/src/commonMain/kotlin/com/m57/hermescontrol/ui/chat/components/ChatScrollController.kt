@@ -276,7 +276,7 @@ data class StickySubagentBarLayoutKey(
     val firstActiveTodoContent: String?,
 )
 
-fun stickySubagentBarLayoutKey(
+private fun stickySubagentBarLayoutKey(
     indicators: List<SubagentIndicator>,
     todos: List<TodoItem>,
 ): StickySubagentBarLayoutKey {

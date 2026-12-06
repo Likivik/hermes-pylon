@@ -110,6 +110,13 @@ jobs:
           python3 scripts/check_stored_enums.py
           cd scripts && python3 -m unittest test_check_stored_enums
 
+      # Two rules, one bug behind them: a stale copy of an extracted component, and a component
+      # nothing calls. Both are invisible to the compiler because Kotlin allows them.
+      - name: Check UI declarations have one owner and one caller
+        run: |
+          python3 scripts/check_ui_declarations.py
+          cd scripts && python3 -m unittest test_check_ui_declarations
+
       # A new silent catch fails here; the existing tail is a budget that may only shrink.
       - name: Check swallowed exceptions
         run: |

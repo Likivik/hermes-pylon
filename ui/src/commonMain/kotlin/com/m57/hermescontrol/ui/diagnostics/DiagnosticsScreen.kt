@@ -64,7 +64,7 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
         }
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            item { SectionHeader("Build") }
+            item { SectionDividerLabel("Build") }
             item { Fact("Target", state.environment.target) }
             item { Fact("Page origin", state.environment.origin ?: "—") }
             item { Fact("Endpoint", state.endpoint) }
@@ -75,7 +75,7 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
             item { Fact("Token present", if (state.hasToken) "yes" else "no") }
             item { Fact("Selected profile", state.selectedProfile ?: "—") }
 
-            item { SectionHeader("Checks") }
+            item { SectionDividerLabel("Checks") }
             if (state.checks.isEmpty()) {
                 item { Text("No checks run yet.", style = MaterialTheme.typography.bodySmall) }
             }
@@ -83,7 +83,7 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
                 CheckRow(check)
             }
 
-            item { SectionHeader("Recent log (${events.size})") }
+            item { SectionDividerLabel("Recent log (${events.size})") }
             if (events.isEmpty()) {
                 item {
                     Text(
@@ -111,7 +111,7 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SectionHeader(text: String) {
+private fun SectionDividerLabel(text: String) {
     Column {
         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
         Text(text, style = MaterialTheme.typography.labelLarge)

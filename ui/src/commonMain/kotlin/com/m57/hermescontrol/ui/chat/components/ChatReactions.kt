@@ -73,7 +73,7 @@ fun ReactionHeartsOverlay(
 }
 
 @Composable
-fun FloatingHeart(
+private fun FloatingHeart(
     emoji: String,
     delayMs: Long,
     horizontalOffset: Dp,

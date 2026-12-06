@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -64,6 +63,7 @@ import com.m57.hermescontrol.ui.common.HermesListDefaults
 import com.m57.hermescontrol.ui.common.HermesListItem
 import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.NavIcon
+import com.m57.hermescontrol.ui.common.RestartBanner
 import com.m57.hermescontrol.ui.common.SearchBar
 import com.m57.hermescontrol.ui.common.SkeletonListState
 import com.m57.hermescontrol.ui.common.ToastEffect
@@ -263,6 +263,9 @@ fun ChannelsScreen(
                     if (state.restartNeeded) {
                         item(key = "restart_banner") {
                             RestartBanner(
+                                title = null,
+                                body = stringResource(Res.string.channels_restart_banner),
+                                actionLabel = stringResource(Res.string.channels_action_restart_now),
                                 isRestarting = state.isRestarting,
                                 onRestart = onRestartGateway,
                             )
@@ -450,50 +453,6 @@ private fun SectionHeaderLabel(title: String) {
     )
 }
 
-@Composable
-private fun RestartBanner(
-    isRestarting: Boolean,
-    onRestart: () -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.small,
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = stringResource(Res.string.channels_restart_banner),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Button(
-                onClick = onRestart,
-                enabled = !isRestarting,
-            ) {
-                if (isRestarting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(14.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                }
-                Text(
-                    text = stringResource(Res.string.channels_action_restart_now),
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
-        }
-    }
-}
-
 // ── Gateway offline banner  ───────────────────────────────────────────
 
 @Composable
@@ -583,7 +542,7 @@ fun ConfigureForm(
                 }
                 field.expiresAt?.let { expiry ->
                     Text(
-                        text = "Expires: ${formatTimestamp(expiry)}",
+                        text = "Expires: ${formatIsoTimestamp(expiry)}",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall,
                     )
@@ -681,5 +640,3 @@ private fun AdminSection(envPath: String) {
 }
 
 // ── Telegram Onboarding Dialog ────────────────────────────────────────
-
-private fun formatTimestamp(isoDate: String): String = formatIsoTimestamp(isoDate)

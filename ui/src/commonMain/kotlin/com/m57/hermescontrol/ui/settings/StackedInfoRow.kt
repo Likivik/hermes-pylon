@@ -11,7 +11,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun InfoRow(
+fun StackedInfoRow(
     label: String,
     value: String,
 ) {

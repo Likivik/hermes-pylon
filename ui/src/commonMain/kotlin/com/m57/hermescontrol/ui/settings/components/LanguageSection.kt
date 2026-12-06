@@ -46,7 +46,7 @@ val SUPPORTED_LANGUAGE_CODES =
     )
 
 @Composable
-fun supportedLanguages(): List<Pair<String, String>> =
+private fun supportedLanguages(): List<Pair<String, String>> =
     listOf(
         AppLanguage.SYSTEM to stringResource(Res.string.language_system),
         "en" to stringResource(Res.string.language_english),
