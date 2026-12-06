@@ -31,7 +31,7 @@ import com.m57.hermescontrol.ui.chat.presentationFor
 import com.m57.hermescontrol.ui.common.EmptyState
 import org.jetbrains.compose.resources.stringResource
 
-fun chatMessageContentType(message: ChatMessage): String =
+private fun chatMessageContentType(message: ChatMessage): String =
     when {
         message.approvalInfo != null -> "approval"
         message.clarifyInfo != null -> "clarify"

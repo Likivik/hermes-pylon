@@ -549,7 +549,7 @@ private fun RecentUnlockCard(
             }
             unlock.unlockedAt?.let {
                 Text(
-                    text = formatTimestamp(it),
+                    text = formatEpochSeconds(it),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -705,7 +705,7 @@ private fun AchievementCard(
             if (isUnlocked) {
                 achievement.unlockedAt?.let {
                     Text(
-                        text = stringResource(Res.string.achievements_unlocked_at, formatTimestamp(it)),
+                        text = stringResource(Res.string.achievements_unlocked_at, formatEpochSeconds(it)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -775,6 +775,6 @@ private fun Surface(
 
 // ── Helpers ────────────────────────────────────────────────────────────
 
-private fun formatTimestamp(epochSeconds: Long): String {
+private fun formatEpochSeconds(epochSeconds: Long): String {
     return formatMonthDayHourMinute(epochSeconds * 1_000)
 }

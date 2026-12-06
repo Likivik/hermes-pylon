@@ -40,7 +40,7 @@ enum class ConnectionBannerAction {
 }
 
 /** Only an authoritative authentication failure should ask for credentials. */
-fun connectionBannerAction(connectionStatus: ConnectionStatus): ConnectionBannerAction =
+private fun connectionBannerAction(connectionStatus: ConnectionStatus): ConnectionBannerAction =
     when (connectionStatus) {
         ConnectionStatus.DISCONNECTED,
         ConnectionStatus.NO_NETWORK,

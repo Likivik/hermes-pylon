@@ -34,7 +34,7 @@ import com.m57.hermescontrol.ui.icons.HermesSymbol
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun CompactSearchInput(
+private fun CompactSearchInput(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,

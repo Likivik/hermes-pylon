@@ -56,7 +56,9 @@ def unreferenced(sources: dict[str, str]) -> list[tuple[str, str]]:
             name = match.group(1)
             if match.group(0).lstrip().startswith("private") or name in UNREFERENCED_ALLOWED:
                 continue
-            call = re.compile(rf"\b{re.escape(name)}\s*\(")
+            # `Name(` covers normal calls; `Name {` covers the composable-with-trailing-lambda shape
+            # that made this check report SectionCard as dead while AboutSection was calling it.
+            call = re.compile(r"\b" + re.escape(name) + r"\s*[({]")
             if not any(call.search(body) for other, body in sources.items() if other != path):
                 findings.append((path, name))
     return findings

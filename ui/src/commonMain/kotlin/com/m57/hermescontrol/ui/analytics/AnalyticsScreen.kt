@@ -66,15 +66,15 @@ import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
 import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.NavIcon
+import com.m57.hermescontrol.ui.common.SectionTitle
 import com.m57.hermescontrol.ui.common.SkeletonListState
 import com.m57.hermescontrol.ui.common.formatIntegerGrouped
 import com.m57.hermescontrol.ui.common.formatPercent
+import com.m57.hermescontrol.ui.common.formatTokenCount
 import com.m57.hermescontrol.ui.common.listContentPadding
 import com.m57.hermescontrol.ui.common.listItemSpacing
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToLong
-
-private val DAY_OPTIONS = listOf(7, 30, 90)
 
 @Composable
 fun AnalyticsScreen(
@@ -311,17 +311,6 @@ private fun DayRangeSelector(
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = Spacing.sm, bottom = Spacing.xs),
-    )
-}
-
-@Composable
 private fun TotalsCard(totals: com.m57.hermescontrol.data.model.AnalyticsTotals) {
     val status = LocalHermesStatusColors.current
     Card(
@@ -347,16 +336,16 @@ private fun TotalsCard(totals: com.m57.hermescontrol.data.model.AnalyticsTotals)
             ) {
                 Metric(stringResource(Res.string.analytics_sessions), totals.total_sessions.toString())
                 Metric(stringResource(Res.string.analytics_api_calls), totals.total_api_calls.toString())
-                Metric(stringResource(Res.string.analytics_input_tokens), formatTokens(totals.total_input))
+                Metric(stringResource(Res.string.analytics_input_tokens), formatTokenCount(totals.total_input))
             }
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Metric(stringResource(Res.string.analytics_output_tokens), formatTokens(totals.total_output))
-                Metric(stringResource(Res.string.analytics_cache_read), formatTokens(totals.total_cache_read))
-                Metric(stringResource(Res.string.analytics_reasoning), formatTokens(totals.total_reasoning))
+                Metric(stringResource(Res.string.analytics_output_tokens), formatTokenCount(totals.total_output))
+                Metric(stringResource(Res.string.analytics_cache_read), formatTokenCount(totals.total_cache_read))
+                Metric(stringResource(Res.string.analytics_reasoning), formatTokenCount(totals.total_reasoning))
             }
         }
     }
@@ -487,7 +476,7 @@ private fun ModelRow(model: ModelsAnalyticsModelEntry) {
                     buildString {
                         append(model.provider)
                         append("  •  ")
-                        append(formatTokens(model.input_tokens + model.output_tokens))
+                        append(formatTokenCount(model.input_tokens + model.output_tokens))
                         append(" tokens  •  ")
                         append(stringResource(Res.string.analytics_sessions).lowercase())
                         append(" ")
@@ -530,7 +519,7 @@ private fun ModelEntryRow(entry: com.m57.hermescontrol.data.model.AnalyticsModel
                 Text(
                     text =
                         buildString {
-                            append(formatTokens(entry.input_tokens + entry.output_tokens))
+                            append(formatTokenCount(entry.input_tokens + entry.output_tokens))
                             append(" tokens  •  ")
                             append(entry.sessions)
                             append(" ")
@@ -648,13 +637,4 @@ private fun formatCost(value: Double): String =
         "$" + formatIntegerGrouped(value.roundToLong())
     } else {
         "$" + decimals(value, 2)
-    }
-
-private fun formatTokens(value: Long): String =
-    when {
-        value >= 1_000_000_000_000L -> decimals(value / 1_000_000_000_000.0, 1) + "T"
-        value >= 1_000_000_000L -> decimals(value / 1_000_000_000.0, 1) + "B"
-        value >= 1_000_000L -> decimals(value / 1_000_000.0, 1) + "M"
-        value >= 1_000L -> decimals(value / 1_000.0, 1) + "K"
-        else -> value.toString()
     }

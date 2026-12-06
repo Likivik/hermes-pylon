@@ -75,7 +75,7 @@ data class ParsedDiffResult(
 /**
  * Parses unified diff or patch text into structured lines and line counts.
  */
-fun parseDiffText(
+private fun parseDiffText(
     diffText: String,
     defaultPath: String? = null,
 ): ParsedDiffResult {

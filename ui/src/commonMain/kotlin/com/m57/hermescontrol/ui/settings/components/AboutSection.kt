@@ -21,8 +21,8 @@ import com.m57.hermescontrol.generated.resources.settings_about_commit
 import com.m57.hermescontrol.generated.resources.settings_about_debug
 import com.m57.hermescontrol.generated.resources.settings_about_release
 import com.m57.hermescontrol.generated.resources.settings_about_version
-import com.m57.hermescontrol.ui.settings.InfoRow
 import com.m57.hermescontrol.ui.settings.SectionCard
+import com.m57.hermescontrol.ui.settings.StackedInfoRow
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -42,11 +42,11 @@ fun AboutSection() {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Spacer(modifier = Modifier.height(8.dp))
 
-        InfoRow(
+        StackedInfoRow(
             label = stringResource(Res.string.settings_about_version),
             value = "v${BuildFlags.versionName} (${BuildFlags.versionCode})",
         )
-        InfoRow(
+        StackedInfoRow(
             label = stringResource(Res.string.settings_about_build),
             value =
                 if (BuildFlags.isDebug) {
@@ -56,7 +56,7 @@ fun AboutSection() {
                 },
         )
         if (BuildFlags.gitSha.isNotBlank()) {
-            InfoRow(
+            StackedInfoRow(
                 label = stringResource(Res.string.settings_about_commit),
                 value = BuildFlags.gitSha,
             )

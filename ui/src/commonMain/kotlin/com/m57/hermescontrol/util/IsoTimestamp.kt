@@ -27,7 +27,7 @@ fun formatIsoTimestamp(
 private fun IsoParts.plusMinutes(offsetMinutes: Int): IsoParts {
     if (offsetMinutes == 0) return this
     val total = hour * 60 + minute + offsetMinutes
-    val dayShift = floorDiv(total, 24 * 60)
+    val dayShift = floorDivInt(total, 24 * 60)
     val shifted = total - dayShift * 24 * 60
     return copy(hour = shifted / 60, minute = shifted % 60, day = day + dayShift)
 }
@@ -60,7 +60,7 @@ private fun parseIsoParts(value: String): IsoParts? {
 }
 
 /** Integer division rounding toward negative infinity, without java.lang.Math. */
-private fun floorDiv(
+private fun floorDivInt(
     a: Int,
     b: Int,
 ): Int {

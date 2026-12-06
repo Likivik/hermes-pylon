@@ -44,3 +44,24 @@ fun formatTwoDecimals(value: Double): String {
     val frac = abs(hundredths % 100)
     return "$whole.${frac.toString().padStart(2, '0')}"
 }
+
+/**
+ * A token count for humans: `1.2K`, `2.0B`.
+ *
+ * Two copies existed and they disagreed — an analytics one with T/B/M/K and a chip one capped at M,
+ * so 2 billion read `2000M` in the chip. One function, one answer; `compact = false` returns the
+ * exact number for places that need it.
+ */
+fun formatTokenCount(
+    value: Long,
+    compact: Boolean = true,
+): String {
+    if (!compact) return value.toString()
+    return when {
+        value >= 1_000_000_000_000L -> formatOneDecimal(value / 1_000_000_000_000.0) + "T"
+        value >= 1_000_000_000L -> formatOneDecimal(value / 1_000_000_000.0) + "B"
+        value >= 1_000_000L -> formatOneDecimal(value / 1_000_000.0) + "M"
+        value >= 1_000L -> formatOneDecimal(value / 1_000.0) + "K"
+        else -> value.toString()
+    }
+}

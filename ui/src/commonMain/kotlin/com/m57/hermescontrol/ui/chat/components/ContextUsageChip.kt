@@ -27,8 +27,8 @@ import com.m57.hermescontrol.generated.resources.chat_context_meter_percent
 import com.m57.hermescontrol.generated.resources.chat_context_meter_unknown
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.Spacing
-import com.m57.hermescontrol.ui.common.formatOneDecimal
 import com.m57.hermescontrol.ui.common.formatPercent
+import com.m57.hermescontrol.ui.common.formatTokenCount
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.min
 
@@ -106,9 +106,9 @@ fun ContextUsageChip(
                 text =
                     stringResource(
                         Res.string.chat_context_meter_label,
-                        usedTokens?.let { formatTokens(it) }
+                        usedTokens?.let { formatTokenCount(it) }
                             ?: stringResource(Res.string.chat_context_meter_unknown),
-                        formatTokens(fullTokens),
+                        formatTokenCount(fullTokens),
                     ),
                 style = MaterialTheme.typography.labelSmall,
                 color = labelColor,
@@ -151,22 +151,3 @@ fun ContextUsageChip(
  * Compact token formatting: 1_500 → "1.5k", 262_144 → "262k", 950 → "950".
  * Keeps the chip narrow enough to fit above the composer on a phone screen.
  */
-fun formatTokens(tokens: Long): String =
-    when {
-        tokens >= 1_000_000 -> {
-            "${tokens / 1_000_000}M"
-        }
-
-        tokens >= 100_000 -> {
-            "${tokens / 1000}k"
-        }
-
-        tokens >= 1_000 -> {
-            val k = tokens / 1000.0
-            if (k % 1.0 == 0.0) "${k.toInt()}k" else "${formatOneDecimal(k)}k"
-        }
-
-        else -> {
-            tokens.toString()
-        }
-    }

@@ -276,7 +276,7 @@ data class StickySubagentBarLayoutKey(
     val firstActiveTodoContent: String?,
 )
 
-fun stickySubagentBarLayoutKey(
+private fun stickySubagentBarLayoutKey(
     indicators: List<SubagentIndicator>,
     todos: List<TodoItem>,
 ): StickySubagentBarLayoutKey {
@@ -290,7 +290,7 @@ fun stickySubagentBarLayoutKey(
     )
 }
 
-fun LazyListState.isAtBottom(tolerance: Int = 8): Boolean {
+private fun LazyListState.isAtBottom(tolerance: Int = 8): Boolean {
     val layoutInfo = this.layoutInfo
     val visibleItems = layoutInfo.visibleItemsInfo
     if (visibleItems.isEmpty()) return true
@@ -301,7 +301,7 @@ fun LazyListState.isAtBottom(tolerance: Int = 8): Boolean {
     return lastBottom <= viewportBottom + tolerance
 }
 
-suspend fun LazyListState.scrollToBottom(animated: Boolean) {
+private suspend fun LazyListState.scrollToBottom(animated: Boolean) {
     val layoutInfo = this.layoutInfo
     if (layoutInfo.totalItemsCount == 0) return
     val lastIndex = layoutInfo.totalItemsCount - 1
