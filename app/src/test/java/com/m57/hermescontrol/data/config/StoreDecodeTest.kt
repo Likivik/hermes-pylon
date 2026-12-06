@@ -1,5 +1,7 @@
 package com.m57.hermescontrol.data.config
 
+import com.m57.hermescontrol.data.theme.ThemePreference
+import com.m57.hermescontrol.data.theme.ThemePreset
 import kotlinx.coroutines.runBlocking
 import okio.Buffer
 import org.junit.Assert.assertEquals
@@ -21,6 +23,28 @@ class StoreDecodeTest {
 
             assertEquals("the rest of the stored state must survive", "https://keep.example", state.baseUrl)
             assertEquals(ChatItemVisibility.COLLAPSED, state.reasoningVisibility)
+        }
+
+    @Test
+    fun `an unknown theme preference does not reset the rest of the store`() =
+        runBlocking {
+            val json = """{"baseUrl":"https://keep.example","themePreference":"FUTURE_THEME"}"""
+
+            val state = ServerStoreSerializer.readFrom(Buffer().writeUtf8(json))
+
+            assertEquals("https://keep.example", state.baseUrl)
+            assertEquals(ThemePreference.SYSTEM, state.themePreference)
+        }
+
+    @Test
+    fun `an unknown theme preset does not reset the rest of the store`() =
+        runBlocking {
+            val json = """{"baseUrl":"https://keep.example","themePreset":"FUTURE_PRESET"}"""
+
+            val state = ServerStoreSerializer.readFrom(Buffer().writeUtf8(json))
+
+            assertEquals("https://keep.example", state.baseUrl)
+            assertEquals(ThemePreset.DEFAULT, state.themePreset)
         }
 
     @Test

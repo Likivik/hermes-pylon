@@ -14,8 +14,10 @@ data class ServerStoreState(
     val port: Int = 9119,
     val baseUrl: String? = null,
     val autoReconnect: Boolean = true,
+    @Serializable(with = ThemePreferenceSerializer::class)
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
     val useDynamicColors: Boolean = false,
+    @Serializable(with = ThemePresetSerializer::class)
     val themePreset: ThemePreset = ThemePreset.DEFAULT,
     val connectionProfiles: List<GatewayInstance> = emptyList(),
     val selectedGatewayId: String? = null,
