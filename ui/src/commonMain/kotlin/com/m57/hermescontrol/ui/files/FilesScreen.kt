@@ -8,17 +8,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -83,6 +80,7 @@ import com.m57.hermescontrol.ui.common.HermesIconTile
 import com.m57.hermescontrol.ui.common.HermesListItem
 import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.NavIcon
+import com.m57.hermescontrol.ui.common.PylonDialog
 import com.m57.hermescontrol.ui.common.SecureGatewayMediaPlayer
 import com.m57.hermescontrol.ui.common.SecureGatewayMediaRequest
 import com.m57.hermescontrol.ui.common.SecureMediaOpenRoute
@@ -273,45 +271,23 @@ fun FilesScreen(
 
     // ── Delete confirmation dialog ─────────────────────────────────────
     state.deleteTarget?.let { entry ->
-        AlertDialog(
+        PylonDialog(
             onDismissRequest = actions::dismissDelete,
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    HermesSymbol(
-                        icon = HermesIcon.Delete,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(Res.string.files_dialog_delete_title))
-                }
-            },
-            text = {
-                Text(
-                    stringResource(
-                        Res.string.files_dialog_delete_message,
-                        entry.name,
-                    ),
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = actions::confirmDelete,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                        ),
-                ) {
-                    Text(stringResource(Res.string.files_action_delete))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = actions::dismissDelete) {
-                    Text(stringResource(Res.string.action_cancel))
-                }
-            },
-        )
+            title = stringResource(Res.string.files_dialog_delete_title),
+            icon = HermesIcon.Delete,
+            destructive = true,
+            confirmLabel = stringResource(Res.string.files_action_delete),
+            onConfirm = actions::confirmDelete,
+            dismissLabel = stringResource(Res.string.action_cancel),
+            onDismiss = actions::dismissDelete,
+        ) {
+            Text(
+                stringResource(
+                    Res.string.files_dialog_delete_message,
+                    entry.name,
+                ),
+            )
+        }
     }
 
     HermesScaffold(

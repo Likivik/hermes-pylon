@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -36,6 +35,7 @@ import com.m57.hermescontrol.generated.resources.settings_field_profile_name
 import com.m57.hermescontrol.generated.resources.settings_field_token
 import com.m57.hermescontrol.generated.resources.settings_title_add_profile
 import com.m57.hermescontrol.generated.resources.settings_title_edit_profile
+import com.m57.hermescontrol.ui.common.PylonDialog
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -142,25 +142,16 @@ fun DeleteProfileConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    androidx.compose.material3.AlertDialog(
+    PylonDialog(
         modifier = Modifier.windowInsetsPadding(WindowInsets.ime),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.settings_delete_confirm_title)) },
-        text = {
-            Text(stringResource(Res.string.settings_delete_confirm_message, profileName))
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-            ) {
-                Text(stringResource(Res.string.action_delete))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.action_cancel))
-            }
-        },
-    )
+        title = stringResource(Res.string.settings_delete_confirm_title),
+        destructive = true,
+        confirmLabel = stringResource(Res.string.action_delete),
+        onConfirm = onConfirm,
+        dismissLabel = stringResource(Res.string.action_cancel),
+        onDismiss = onDismiss,
+    ) {
+        Text(stringResource(Res.string.settings_delete_confirm_message, profileName))
+    }
 }

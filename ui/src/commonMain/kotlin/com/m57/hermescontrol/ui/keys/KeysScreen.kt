@@ -27,7 +27,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -102,6 +101,7 @@ import com.m57.hermescontrol.ui.common.HermesIconTile
 import com.m57.hermescontrol.ui.common.HermesListItem
 import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.NavIcon
+import com.m57.hermescontrol.ui.common.PylonDialog
 import com.m57.hermescontrol.ui.common.RestartBanner
 import com.m57.hermescontrol.ui.common.SearchBar
 import com.m57.hermescontrol.ui.common.SectionHeader
@@ -228,40 +228,18 @@ fun KeysScreen(
 
     // ── Delete Confirmation Dialog ──────────────────────────────────────
     state.deleteTargetKey?.let { key ->
-        AlertDialog(
+        PylonDialog(
             onDismissRequest = onDismissDelete,
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    HermesSymbol(
-                        icon = HermesIcon.Delete,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(Res.string.keys_dialog_delete_title))
-                }
-            },
-            text = {
-                Text(stringResource(Res.string.keys_dialog_delete_message, key))
-            },
-            confirmButton = {
-                Button(
-                    onClick = onConfirmDelete,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                        ),
-                ) {
-                    Text(stringResource(Res.string.keys_action_delete))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissDelete) {
-                    Text(stringResource(Res.string.action_cancel))
-                }
-            },
-        )
+            title = stringResource(Res.string.keys_dialog_delete_title),
+            icon = HermesIcon.Delete,
+            destructive = true,
+            confirmLabel = stringResource(Res.string.keys_action_delete),
+            onConfirm = onConfirmDelete,
+            dismissLabel = stringResource(Res.string.action_cancel),
+            onDismiss = onDismissDelete,
+        ) {
+            Text(stringResource(Res.string.keys_dialog_delete_message, key))
+        }
     }
 
     // ── Add Key Dialog ──────────────────────────────────────────────────

@@ -18,8 +18,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -72,6 +69,7 @@ import com.m57.hermescontrol.generated.resources.theme_preset_neon_noir
 import com.m57.hermescontrol.generated.resources.theme_system
 import com.m57.hermescontrol.theme.ChatFontScale
 import com.m57.hermescontrol.theme.MAX_EFFECTIVE_CHAT_SCALE
+import com.m57.hermescontrol.ui.common.SettingsSwitchRow
 import com.m57.hermescontrol.ui.common.formatPercent
 import com.m57.hermescontrol.ui.settings.SectionCard
 import org.jetbrains.compose.resources.stringResource
@@ -116,34 +114,12 @@ fun AppearanceSection(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(Res.string.settings_item_use_dynamic_colors),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = stringResource(Res.string.settings_desc_use_dynamic_colors),
-                    style =
-                        MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                )
-            }
-            Switch(
-                checked = useDynamicColors,
-                onCheckedChange = onUseDynamicColorsChange,
-                colors =
-                    SwitchDefaults.colors(
-                        checkedThumbColor = MaterialTheme.colorScheme.primary,
-                        checkedTrackColor = MaterialTheme.colorScheme.primaryContainer,
-                    ),
-            )
-        }
+        SettingsSwitchRow(
+            title = stringResource(Res.string.settings_item_use_dynamic_colors),
+            description = stringResource(Res.string.settings_desc_use_dynamic_colors),
+            checked = useDynamicColors,
+            onCheckedChange = onUseDynamicColorsChange,
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -328,34 +304,12 @@ fun ChatSection(
         }
         Spacer(modifier = Modifier.height(16.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column {
-                Text(
-                    text = stringResource(Res.string.settings_item_typing_effect),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = stringResource(Res.string.settings_desc_typing_effect),
-                    style =
-                        MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                )
-            }
-            Switch(
-                checked = typingEffectEnabled,
-                onCheckedChange = onTypingEffectEnabledChange,
-                colors =
-                    SwitchDefaults.colors(
-                        checkedThumbColor = MaterialTheme.colorScheme.primary,
-                        checkedTrackColor = MaterialTheme.colorScheme.primaryContainer,
-                    ),
-            )
-        }
+        SettingsSwitchRow(
+            title = stringResource(Res.string.settings_item_typing_effect),
+            description = stringResource(Res.string.settings_desc_typing_effect),
+            checked = typingEffectEnabled,
+            onCheckedChange = onTypingEffectEnabledChange,
+        )
 
         // Delay slider — only visible when effect is enabled
         AnimatedVisibility(visible = typingEffectEnabled) {
