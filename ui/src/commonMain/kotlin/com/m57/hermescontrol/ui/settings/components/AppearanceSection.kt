@@ -14,9 +14,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -69,9 +66,11 @@ import com.m57.hermescontrol.generated.resources.theme_preset_neon_noir
 import com.m57.hermescontrol.generated.resources.theme_system
 import com.m57.hermescontrol.theme.ChatFontScale
 import com.m57.hermescontrol.theme.MAX_EFFECTIVE_CHAT_SCALE
+import com.m57.hermescontrol.ui.common.SettingsChoiceRow
 import com.m57.hermescontrol.ui.common.SettingsSwitchRow
 import com.m57.hermescontrol.ui.common.formatPercent
 import com.m57.hermescontrol.ui.settings.SectionCard
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -85,50 +84,35 @@ fun AppearanceSection(
     onThemePresetChange: (ThemePreset) -> Unit,
 ) {
     SectionCard {
-        Text(
-            text = stringResource(Res.string.settings_item_theme),
-            style = MaterialTheme.typography.bodyLarge,
+        SettingsChoiceRow(
+            title = stringResource(Res.string.settings_item_theme),
+            options =
+                ThemePreference.entries.map { pref ->
+                    pref to
+                        stringResource(
+                            when (pref) {
+                                ThemePreference.SYSTEM -> Res.string.theme_system
+                                ThemePreference.LIGHT -> Res.string.theme_light
+                                ThemePreference.DARK -> Res.string.theme_dark
+                            },
+                        )
+                },
+            selected = themePreference,
+            onSelect = onThemeChange,
         )
-        Spacer(modifier = Modifier.height(8.dp))
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            ThemePreference.entries.forEachIndexed { index, pref ->
-                SegmentedButton(
-                    selected = themePreference == pref,
-                    onClick = { onThemeChange(pref) },
-                    shape =
-                        SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = ThemePreference.entries.size,
-                        ),
-                ) {
-                    Text(
-                        when (pref) {
-                            ThemePreference.SYSTEM -> stringResource(Res.string.theme_system)
-                            ThemePreference.LIGHT -> stringResource(Res.string.theme_light)
-                            ThemePreference.DARK -> stringResource(Res.string.theme_dark)
-                        },
-                    )
-                }
-            }
-        }
-
         Spacer(modifier = Modifier.height(16.dp))
-
         SettingsSwitchRow(
             title = stringResource(Res.string.settings_item_use_dynamic_colors),
             description = stringResource(Res.string.settings_desc_use_dynamic_colors),
             checked = useDynamicColors,
             onCheckedChange = onUseDynamicColorsChange,
         )
-
         Spacer(modifier = Modifier.height(16.dp))
-
         Text(
             text = stringResource(Res.string.settings_item_theme_preset),
             style = MaterialTheme.typography.bodyLarge,
         )
         Spacer(modifier = Modifier.height(8.dp))
-
         var presetsExpanded by remember { mutableStateOf(false) }
         Box(modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
@@ -162,31 +146,26 @@ fun AppearanceSection(
                                             Res.string.theme_preset_default,
                                         )
                                     }
-
                                     ThemePreset.MONOCHROME -> {
                                         stringResource(
                                             Res.string.theme_preset_monochrome,
                                         )
                                     }
-
                                     ThemePreset.GRUVBOX -> {
                                         stringResource(
                                             Res.string.theme_preset_gruvbox,
                                         )
                                     }
-
                                     ThemePreset.CATPPUCCIN -> {
                                         stringResource(
                                             Res.string.theme_preset_catppuccin,
                                         )
                                     }
-
                                     ThemePreset.AMOLED -> {
                                         stringResource(
                                             Res.string.theme_preset_amoled,
                                         )
                                     }
-
                                     ThemePreset.NEON_NOIR -> {
                                         stringResource(
                                             Res.string.theme_preset_neon_noir,
@@ -206,29 +185,12 @@ fun AppearanceSection(
     }
 }
 
-@Composable
-private fun VisibilityChoice(
-    selected: ChatItemVisibility,
-    onSelect: (ChatItemVisibility) -> Unit,
-) {
-    val options =
-        listOf(
-            ChatItemVisibility.SHOWN to Res.string.settings_chat_shows_state,
-            ChatItemVisibility.COLLAPSED to Res.string.settings_chat_collapsed_state,
-            ChatItemVisibility.HIDDEN to Res.string.settings_chat_hidden_state,
-        )
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, (value, label) ->
-            SegmentedButton(
-                selected = selected == value,
-                onClick = { onSelect(value) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-            ) {
-                Text(text = stringResource(label), maxLines = 1)
-            }
-        }
+private fun ChatItemVisibility.labelRes(): StringResource =
+    when (this) {
+        ChatItemVisibility.SHOWN -> Res.string.settings_chat_shows_state
+        ChatItemVisibility.COLLAPSED -> Res.string.settings_chat_collapsed_state
+        ChatItemVisibility.HIDDEN -> Res.string.settings_chat_hidden_state
     }
-}
 
 @Composable
 fun ChatSection(
@@ -303,14 +265,12 @@ fun ChatSection(
             )
         }
         Spacer(modifier = Modifier.height(16.dp))
-
         SettingsSwitchRow(
             title = stringResource(Res.string.settings_item_typing_effect),
             description = stringResource(Res.string.settings_desc_typing_effect),
             checked = typingEffectEnabled,
             onCheckedChange = onTypingEffectEnabledChange,
         )
-
         // Delay slider — only visible when effect is enabled
         AnimatedVisibility(visible = typingEffectEnabled) {
             Column(modifier = Modifier.padding(top = 12.dp)) {
@@ -351,7 +311,6 @@ fun ChatSection(
                 }
             }
         }
-
         // What the transcript shows. Two rows, because reasoning is the model's thinking and tool
         // activity is what it executed: wanting to see one and not the other is normal.
         Spacer(modifier = Modifier.height(16.dp))
@@ -365,24 +324,19 @@ fun ChatSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(Res.string.settings_chat_reasoning),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        VisibilityChoice(
+        SettingsChoiceRow(
+            title = stringResource(Res.string.settings_chat_reasoning),
+            options = ChatItemVisibility.entries.map { it to stringResource(it.labelRes()) },
             selected = reasoningVisibility,
             onSelect = onReasoningVisibilityChange,
         )
         Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = stringResource(Res.string.settings_chat_tool_activity),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        VisibilityChoice(
+        SettingsChoiceRow(
+            title = stringResource(Res.string.settings_chat_tool_activity),
+            options = ChatItemVisibility.entries.map { it to stringResource(it.labelRes()) },
             selected = toolVisibility,
             onSelect = onToolVisibilityChange,
         )
-
         TextButton(
             onClick = onReset,
             enabled = !isDefault,
