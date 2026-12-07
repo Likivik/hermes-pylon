@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -193,6 +194,169 @@ private fun ChatItemVisibility.labelRes(): StringResource =
     }
 
 @Composable
+fun ChatSettingsControls(
+    chatFontScale: Float,
+    onChatFontScaleChange: (Float) -> Unit,
+    typingEffectEnabled: Boolean,
+    onTypingEffectEnabledChange: (Boolean) -> Unit,
+    typingEffectDelayMs: Int,
+    onTypingEffectDelayMsChange: (Int) -> Unit,
+    reasoningVisibility: ChatItemVisibility,
+    onReasoningVisibilityChange: (ChatItemVisibility) -> Unit,
+    toolVisibility: ChatItemVisibility,
+    onToolVisibilityChange: (ChatItemVisibility) -> Unit,
+    onReset: () -> Unit,
+    isDefault: Boolean,
+) {
+    val fontScaleStops = authStore.chatFontScaleStops
+    val selectedFontScaleIndex = fontScaleStops.indexOf(chatFontScale).coerceAtLeast(0)
+    val fontScalePercent = (fontScaleStops[selectedFontScaleIndex] * 100).toInt()
+    val fontScaleDescription = stringResource(Res.string.settings_chat_font_scale)
+    val fontScaleState = stringResource(Res.string.settings_chat_font_scale_value, "$fontScalePercent%")
+    Text(
+        text = fontScaleDescription,
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    Text(
+        text = stringResource(Res.string.settings_chat_font_scale_description),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    // Two multipliers stack: the system's and this slider. Say the effective ceiling out loud
+    // instead of letting the top of the slider do nothing.
+    val systemFontScale = LocalDensity.current.fontScale
+    val effective = (systemFontScale * chatFontScale).coerceAtMost(MAX_EFFECTIVE_CHAT_SCALE)
+    if (effective < systemFontScale * chatFontScale) {
+        Text(
+            text =
+                stringResource(
+                    Res.string.settings_chat_font_scale_limited,
+                    formatPercent((effective * 100).toInt()),
+                ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    Slider(
+        value = selectedFontScaleIndex.toFloat(),
+        onValueChange = { index -> onChatFontScaleChange(fontScaleStops[index.roundToInt()]) },
+        valueRange = 0f..fontScaleStops.lastIndex.toFloat(),
+        steps = fontScaleStops.size - 2,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag("chat_settings_font_scale")
+                .semantics {
+                    contentDescription = fontScaleDescription
+                    stateDescription = fontScaleState
+                },
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(stringResource(Res.string.settings_chat_font_scale_value, "85%"))
+        Text(stringResource(Res.string.settings_chat_font_scale_value, "150%"))
+    }
+    ChatFontScale {
+        Text(
+            text = stringResource(Res.string.settings_chat_preview),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+    Spacer(modifier = Modifier.height(16.dp))
+    SettingsSwitchRow(
+        title = stringResource(Res.string.settings_item_typing_effect),
+        description = stringResource(Res.string.settings_desc_typing_effect),
+        checked = typingEffectEnabled,
+        onCheckedChange = onTypingEffectEnabledChange,
+        modifier = Modifier.testTag("chat_settings_typing_effect"),
+    )
+    // Delay slider — only visible when effect is enabled
+    AnimatedVisibility(visible = typingEffectEnabled) {
+        Column(modifier = Modifier.padding(top = 12.dp).testTag("chat_settings_typing_delay")) {
+            Text(
+                text =
+                    stringResource(
+                        Res.string.settings_item_typing_delay,
+                        typingEffectDelayMs,
+                    ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Slider(
+                value = typingEffectDelayMs.toFloat(),
+                onValueChange = { onTypingEffectDelayMsChange(it.toInt()) },
+                valueRange = 10f..100f,
+                steps = 8, // 10, 20, 30, 40, 50, 60, 70, 80, 90, 100
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(Res.string.settings_delay_10ms),
+                    style =
+                        MaterialTheme.typography.labelSmall.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                )
+                Text(
+                    text = stringResource(Res.string.settings_delay_100ms),
+                    style =
+                        MaterialTheme.typography.labelSmall.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                )
+            }
+        }
+    }
+    // What the transcript shows. Two rows, because reasoning is the model's thinking and tool
+    // activity is what it executed: wanting to see one and not the other is normal.
+    Spacer(modifier = Modifier.height(16.dp))
+    Text(
+        text = stringResource(Res.string.settings_chat_shows),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    Text(
+        text = stringResource(Res.string.settings_desc_chat_shows),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    SettingsChoiceRow(
+        title = stringResource(Res.string.settings_chat_reasoning),
+        options = ChatItemVisibility.entries.map { it to stringResource(it.labelRes()) },
+        selected = reasoningVisibility,
+        onSelect = onReasoningVisibilityChange,
+        modifier = Modifier.testTag("chat_settings_reasoning"),
+    )
+    Spacer(modifier = Modifier.height(12.dp))
+    SettingsChoiceRow(
+        title = stringResource(Res.string.settings_chat_tool_activity),
+        options = ChatItemVisibility.entries.map { it to stringResource(it.labelRes()) },
+        selected = toolVisibility,
+        onSelect = onToolVisibilityChange,
+        modifier = Modifier.testTag("chat_settings_tools"),
+    )
+    TextButton(
+        onClick = onReset,
+        enabled = !isDefault,
+        modifier = Modifier.padding(top = 8.dp).testTag("chat_settings_reset"),
+    ) {
+        Text(text = stringResource(Res.string.settings_chat_reset))
+    }
+}
+
+/**
+ * The settings page's card around the chat rows.
+ *
+ * The card is a layout decision; the rows are the settings. Splitting them is what lets the chat
+ * screen's dialog render the same controls instead of a copy that drifts.
+ */
+@Composable
 fun ChatSection(
     chatFontScale: Float,
     onChatFontScaleChange: (Float) -> Unit,
@@ -208,141 +372,19 @@ fun ChatSection(
     isDefault: Boolean,
 ) {
     SectionCard {
-        val fontScaleStops = authStore.chatFontScaleStops
-        val selectedFontScaleIndex = fontScaleStops.indexOf(chatFontScale).coerceAtLeast(0)
-        val fontScalePercent = (fontScaleStops[selectedFontScaleIndex] * 100).toInt()
-        val fontScaleDescription = stringResource(Res.string.settings_chat_font_scale)
-        val fontScaleState = stringResource(Res.string.settings_chat_font_scale_value, "$fontScalePercent%")
-        Text(
-            text = fontScaleDescription,
-            style = MaterialTheme.typography.bodyLarge,
+        ChatSettingsControls(
+            chatFontScale = chatFontScale,
+            onChatFontScaleChange = onChatFontScaleChange,
+            typingEffectEnabled = typingEffectEnabled,
+            onTypingEffectEnabledChange = onTypingEffectEnabledChange,
+            typingEffectDelayMs = typingEffectDelayMs,
+            onTypingEffectDelayMsChange = onTypingEffectDelayMsChange,
+            reasoningVisibility = reasoningVisibility,
+            onReasoningVisibilityChange = onReasoningVisibilityChange,
+            toolVisibility = toolVisibility,
+            onToolVisibilityChange = onToolVisibilityChange,
+            onReset = onReset,
+            isDefault = isDefault,
         )
-        Text(
-            text = stringResource(Res.string.settings_chat_font_scale_description),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        // Two multipliers stack: the system's and this slider. Say the effective ceiling out loud
-        // instead of letting the top of the slider do nothing.
-        val systemFontScale = LocalDensity.current.fontScale
-        val effective = (systemFontScale * chatFontScale).coerceAtMost(MAX_EFFECTIVE_CHAT_SCALE)
-        if (effective < systemFontScale * chatFontScale) {
-            Text(
-                text =
-                    stringResource(
-                        Res.string.settings_chat_font_scale_limited,
-                        formatPercent((effective * 100).toInt()),
-                    ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Slider(
-            value = selectedFontScaleIndex.toFloat(),
-            onValueChange = { index -> onChatFontScaleChange(fontScaleStops[index.roundToInt()]) },
-            valueRange = 0f..fontScaleStops.lastIndex.toFloat(),
-            steps = fontScaleStops.size - 2,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .semantics {
-                        contentDescription = fontScaleDescription
-                        stateDescription = fontScaleState
-                    },
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(stringResource(Res.string.settings_chat_font_scale_value, "85%"))
-            Text(stringResource(Res.string.settings_chat_font_scale_value, "150%"))
-        }
-        ChatFontScale {
-            Text(
-                text = stringResource(Res.string.settings_chat_preview),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
-        Spacer(modifier = Modifier.height(16.dp))
-        SettingsSwitchRow(
-            title = stringResource(Res.string.settings_item_typing_effect),
-            description = stringResource(Res.string.settings_desc_typing_effect),
-            checked = typingEffectEnabled,
-            onCheckedChange = onTypingEffectEnabledChange,
-        )
-        // Delay slider — only visible when effect is enabled
-        AnimatedVisibility(visible = typingEffectEnabled) {
-            Column(modifier = Modifier.padding(top = 12.dp)) {
-                Text(
-                    text =
-                        stringResource(
-                            Res.string.settings_item_typing_delay,
-                            typingEffectDelayMs,
-                        ),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Slider(
-                    value = typingEffectDelayMs.toFloat(),
-                    onValueChange = { onTypingEffectDelayMsChange(it.toInt()) },
-                    valueRange = 10f..100f,
-                    steps = 8, // 10, 20, 30, 40, 50, 60, 70, 80, 90, 100
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = stringResource(Res.string.settings_delay_10ms),
-                        style =
-                            MaterialTheme.typography.labelSmall.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                    )
-                    Text(
-                        text = stringResource(Res.string.settings_delay_100ms),
-                        style =
-                            MaterialTheme.typography.labelSmall.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                    )
-                }
-            }
-        }
-        // What the transcript shows. Two rows, because reasoning is the model's thinking and tool
-        // activity is what it executed: wanting to see one and not the other is normal.
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = stringResource(Res.string.settings_chat_shows),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        Text(
-            text = stringResource(Res.string.settings_desc_chat_shows),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        SettingsChoiceRow(
-            title = stringResource(Res.string.settings_chat_reasoning),
-            options = ChatItemVisibility.entries.map { it to stringResource(it.labelRes()) },
-            selected = reasoningVisibility,
-            onSelect = onReasoningVisibilityChange,
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        SettingsChoiceRow(
-            title = stringResource(Res.string.settings_chat_tool_activity),
-            options = ChatItemVisibility.entries.map { it to stringResource(it.labelRes()) },
-            selected = toolVisibility,
-            onSelect = onToolVisibilityChange,
-        )
-        TextButton(
-            onClick = onReset,
-            enabled = !isDefault,
-            modifier = Modifier.padding(top = 8.dp),
-        ) {
-            Text(text = stringResource(Res.string.settings_chat_reset))
-        }
     }
 }

@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
@@ -63,6 +64,7 @@ fun PylonDialog(
             Button(
                 onClick = onConfirm,
                 enabled = confirmEnabled && !busy,
+                modifier = Modifier.testTag("pylon_dialog_confirm"),
                 colors =
                     if (destructive) {
                         ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
