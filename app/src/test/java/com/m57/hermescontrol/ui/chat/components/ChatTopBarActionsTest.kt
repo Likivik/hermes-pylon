@@ -25,6 +25,7 @@ class ChatTopBarActionsTest {
         onNewSession: () -> Unit = {},
         onSearch: () -> Unit = {},
         onRefresh: () -> Unit = {},
+        onChatSettings: () -> Unit = {},
     ) {
         compose.setContent {
             HermesControlTheme {
@@ -33,6 +34,7 @@ class ChatTopBarActionsTest {
                     onNewSession = onNewSession,
                     onSearch = onSearch,
                     onRefresh = onRefresh,
+                    onChatSettings = onChatSettings,
                 )
             }
         }
@@ -54,6 +56,7 @@ class ChatTopBarActionsTest {
 
         compose.onNodeWithTag("chat_actions_new_session").assertExists()
         compose.onNodeWithTag("chat_actions_search").assertExists()
+        compose.onNodeWithTag("chat_actions_settings").assertExists()
         compose.onNodeWithTag("chat_actions_refresh").assertExists()
     }
 
@@ -67,6 +70,18 @@ class ChatTopBarActionsTest {
         compose.onNodeWithTag("chat_actions_search").performClick()
 
         assertEquals(1, searches)
+    }
+
+    @Test
+    fun chatSettingsFiresTheCallback() {
+        var opened = 0
+        setActions(onChatSettings = { opened++ })
+
+        compose.onNodeWithTag("chat_actions_button").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("chat_actions_settings").performClick()
+
+        assertEquals(1, opened)
     }
 
     @Test
