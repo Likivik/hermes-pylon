@@ -13,13 +13,15 @@ from pathlib import Path
 ROOT = Path("ui/src/commonMain/kotlin")
 
 # Owner files are allowed to use the shape — that is what they are for.
-OWNERS = {"PylonDialog.kt", "SettingsSwitchRow.kt"}
+OWNERS = {"PylonDialog.kt", "SettingsSwitchRow.kt", "SettingsChoiceRow.kt"}
 
 BUDGETS = {
     # PylonDialog exists; remaining raw AlertDialogs must not grow.
     "AlertDialog(": 42,
     # SettingsSwitchRow exists; the hand-built switch row must not come back.
     "checkedThumbColor = MaterialTheme.colorScheme.primary": 0,
+    # SettingsChoiceRow exists; a hand-built segmented row must not come back.
+    "SingleChoiceSegmentedButtonRow(": 1,
 }
 
 
