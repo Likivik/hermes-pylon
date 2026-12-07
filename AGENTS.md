@@ -651,7 +651,7 @@ This host also builds two other projects. A full Android build is ~5 GB across
 the Gradle daemon and a Kotlin compile daemon; three of those at once swap the
 machine to a standstill.
 
-- **Merge through the queue.** Do not rebase a pull request to satisfy up-to-date checks — the queue tests the merged result for you. A stacked pull request must target `main` before it can enter the queue; a branch base cannot.
+- **No merge queue here.** GitHub offers one only to organization-owned repositories, and this repo is user-owned, so `main` stays strict: merge one pull request at a time and rebase the next before opening it. Two stacked pull requests cost two full CI passes and a rebase in between.
 - **Verify with CI, not locally.** Open the PR and watch the checks; the local
   suite exists only for compile feedback while iterating.
 - **One build at a time.** `./tools/build.sh` takes a lock and exits `75` when another
