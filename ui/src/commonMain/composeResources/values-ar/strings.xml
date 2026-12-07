@@ -94,6 +94,7 @@
     <string name="notif_channel_chat_desc">تنبيهات عند استلام ردود جديدة من Hermes</string>
     <string name="chat_action_search">بحث</string>
     <string name="chat_action_close_search">إغلاق البحث</string>
+    <string name="chat_action_more">إجراءات إضافية</string>
     <string name="chat_action_reconnect">إعادة الاتصال</string>
     <string name="chat_action_relogin">إعادة تسجيل الدخول</string>
     <string name="chat_relogin_title">إعادة تسجيل الدخول إلى Hermes</string>
