@@ -778,7 +778,7 @@ fun SessionsScreen(
                                                     icon = HermesIcon.DeleteSweep,
                                                     contentDescription = null,
                                                     tint = statusColors.warning,
-                                                    modifier = Modifier.size(20.dp),
+                                                    size = 20.dp,
                                                 )
                                                 Spacer(modifier = Modifier.height(Spacing.xs))
                                                 Text(
@@ -1012,7 +1012,7 @@ fun SessionsScreen(
                                         HermesIcon.SelectAll
                                     },
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp),
+                                size = 18.dp,
                             )
                             Spacer(modifier = Modifier.width(Spacing.xs))
                             Text(
@@ -1043,7 +1043,7 @@ fun SessionsScreen(
                                 HermesSymbol(
                                     icon = HermesIcon.Delete,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    size = 18.dp,
                                 )
                             }
                             Spacer(modifier = Modifier.width(Spacing.xs))
@@ -1078,7 +1078,6 @@ private fun SessionSectionHeader(
             name = icon,
             contentDescription = null,
             size = 16.dp,
-            modifier = Modifier.size(16.dp),
             tint = MaterialTheme.colorScheme.primary,
         )
         Text(
@@ -1126,7 +1125,7 @@ private fun AutomationGroupHeader(
                 },
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp),
+            size = 20.dp,
         )
         Spacer(modifier = Modifier.width(spacing.sm))
         Column(modifier = Modifier.weight(1f)) {
@@ -1183,7 +1182,7 @@ private fun SessionPinButton(
                         Res.string.content_desc_pin_session
                     },
                 ),
-            modifier = Modifier.size(16.dp),
+            size = 16.dp,
             tint =
                 if (isPinned) {
                     MaterialTheme.colorScheme.primary
@@ -1280,7 +1279,7 @@ private fun SessionCard(
                             forkDepth,
                         ),
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp),
+                    size = 16.dp,
                 )
                 Spacer(modifier = Modifier.width(Spacing.xs))
                 Text(
@@ -1298,7 +1297,7 @@ private fun SessionCard(
                     icon = srcIcon,
                     contentDescription = sourceLabel(session.source),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
+                    size = 18.dp,
                 )
                 Spacer(modifier = Modifier.width(Spacing.sm))
             }
@@ -1365,7 +1364,7 @@ private fun SessionCard(
                             HermesSymbol(
                                 icon = HermesIcon.Delete,
                                 contentDescription = stringResource(Res.string.action_delete),
-                                modifier = Modifier.size(16.dp),
+                                size = 16.dp,
                                 tint = statusColors.error,
                             )
                         }
@@ -1475,7 +1474,7 @@ private fun SearchResultCard(
                             icon = srcIcon,
                             contentDescription = sourceLabel(session.source),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp),
+                            size = 16.dp,
                         )
                     }
                     Text(
@@ -1567,7 +1566,7 @@ private fun SearchResultCard(
                             HermesSymbol(
                                 icon = HermesIcon.Delete,
                                 contentDescription = stringResource(Res.string.action_delete),
-                                modifier = Modifier.size(16.dp),
+                                size = 16.dp,
                                 tint = statusColors.error,
                             )
                         }

@@ -631,7 +631,7 @@ private fun McpServerTile(enabled: Boolean) {
             icon = HermesIcon.CloudDownload,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(22.dp),
+            size = 22.dp,
         )
     }
 }
@@ -747,7 +747,7 @@ private fun ServerCard(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 ) {
-                    HermesSymbol(icon = HermesIcon.Key, contentDescription = null, modifier = Modifier.size(16.dp))
+                    HermesSymbol(icon = HermesIcon.Key, contentDescription = null, size = 16.dp)
                     Spacer(modifier = Modifier.width(spacing.xs))
                     Text(stringResource(Res.string.mcp_servers_action_authorize))
                 }
@@ -773,7 +773,7 @@ private fun ServerCard(
                         HermesSymbol(
                             icon = HermesIcon.Science,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp),
+                            size = 16.dp,
                         )
                         Spacer(modifier = Modifier.width(spacing.xs))
                         Text(stringResource(Res.string.mcp_servers_action_test), maxLines = 1)
@@ -792,7 +792,7 @@ private fun ServerCard(
                 onClick = { showEnv = !showEnv },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                HermesSymbol(icon = HermesIcon.Storage, contentDescription = null, modifier = Modifier.size(16.dp))
+                HermesSymbol(icon = HermesIcon.Storage, contentDescription = null, size = 16.dp)
                 Spacer(modifier = Modifier.width(spacing.xs))
                 Text(stringResource(Res.string.mcp_servers_env_vars))
             }
@@ -839,7 +839,7 @@ private fun EnvVarSection(
                     HermesSymbol(
                         icon = HermesIcon.Close,
                         contentDescription = "Remove",
-                        modifier = Modifier.size(16.dp),
+                        size = 16.dp,
                     )
                 }
             }
@@ -882,7 +882,7 @@ private fun EnvVarSection(
         }
     } else {
         TextButton(onClick = { actions.startEditingEnv(server) }) {
-            HermesSymbol(icon = HermesIcon.Add, contentDescription = null, modifier = Modifier.size(14.dp))
+            HermesSymbol(icon = HermesIcon.Add, contentDescription = null, size = 14.dp)
             Spacer(modifier = Modifier.width(spacing.xs))
             Text(stringResource(Res.string.mcp_servers_env_add))
         }

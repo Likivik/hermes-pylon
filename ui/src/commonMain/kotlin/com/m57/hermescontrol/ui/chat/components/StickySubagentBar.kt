@@ -131,7 +131,7 @@ fun StickySubagentBar(
                         MaterialTheme.colorScheme.onSurfaceVariant.copy(
                             alpha = 0.7f,
                         ),
-                    modifier = Modifier.size(18.dp),
+                    size = 18.dp,
                 )
             }
         }

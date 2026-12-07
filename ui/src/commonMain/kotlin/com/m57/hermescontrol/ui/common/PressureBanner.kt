@@ -170,7 +170,7 @@ fun PressureBanner(
                 icon = HermesIcon.Warning,
                 contentDescription = null,
                 tint = fgColor,
-                modifier = Modifier.size(16.dp),
+                size = 16.dp,
             )
             Text(
                 text = message,

@@ -543,7 +543,7 @@ private fun FileRow(
                             icon = HermesIcon.Delete,
                             contentDescription = deleteLabel,
                             tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(20.dp),
+                            size = 20.dp,
                         )
                     }
                 }

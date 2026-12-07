@@ -81,7 +81,7 @@ fun SubagentInspectionSheet(
                         icon = HermesIcon.FormatListBulleted,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
+                        size = 20.dp,
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -123,7 +123,7 @@ fun SubagentInspectionSheet(
                                     icon = HermesIcon.FormatListBulleted,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp),
+                                    size = 16.dp,
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
@@ -153,7 +153,7 @@ fun SubagentInspectionSheet(
                                         icon = HermesIcon.Groups,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp),
+                                        size = 16.dp,
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
@@ -228,7 +228,7 @@ fun TodoInspectionCard(
                 name = statusIcon,
                 contentDescription = stringResource(statusDescription),
                 tint = statusTint,
-                modifier = Modifier.size(18.dp),
+                size = 18.dp,
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
@@ -285,7 +285,7 @@ fun InspectionItemCard(indicator: SubagentIndicator) {
                     name = statusIcon,
                     contentDescription = stringResource(statusDescription),
                     tint = statusTint,
-                    modifier = Modifier.size(18.dp),
+                    size = 18.dp,
                 )
                 Spacer(modifier = Modifier.width(8.dp))
 

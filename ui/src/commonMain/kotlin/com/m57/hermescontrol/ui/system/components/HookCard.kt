@@ -59,7 +59,7 @@ fun HookCard(
                     HermesSymbol(
                         icon = HermesIcon.Terminal,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                        size = 16.dp,
                         tint = MaterialTheme.colorScheme.primary,
                     )
                     Text(
@@ -118,7 +118,7 @@ fun HookCard(
                     icon = HermesIcon.Delete,
                     contentDescription = stringResource(Res.string.action_delete),
                     tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(20.dp),
+                    size = 20.dp,
                 )
             }
         }

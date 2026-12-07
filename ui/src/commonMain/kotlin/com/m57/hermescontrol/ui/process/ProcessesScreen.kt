@@ -183,7 +183,7 @@ private fun ProcessCard(
                 icon = process.statusIcon(),
                 contentDescription = null,
                 tint = process.statusColor(statusColors),
-                modifier = Modifier.size(20.dp),
+                size = 20.dp,
             )
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {

@@ -254,7 +254,7 @@ fun SearchBar(
                     icon = HermesIcon.Search,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
+                    size = 18.dp,
                 )
                 Box(modifier = Modifier.weight(1f)) {
                     if (query.isEmpty()) {
@@ -274,7 +274,7 @@ fun SearchBar(
                         HermesSymbol(
                             icon = HermesIcon.Close,
                             contentDescription = stringResource(Res.string.content_desc_clear_search),
-                            modifier = Modifier.size(16.dp),
+                            size = 16.dp,
                         )
                     }
                 }
@@ -345,7 +345,6 @@ fun StatCard(
                         contentDescription = null,
                         tint = accentColor,
                         size = 20.dp,
-                        modifier = Modifier.size(20.dp),
                     )
                 }
                 Text(
@@ -416,7 +415,7 @@ fun HermesIconTile(
             icon = icon,
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(HermesListDefaults.TileGlyphSize),
+            size = HermesListDefaults.TileGlyphSize,
         )
     }
 }
@@ -440,7 +439,7 @@ fun HermesIconButton(
             icon = icon,
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(HermesListDefaults.IconButtonGlyphSize),
+            size = HermesListDefaults.IconButtonGlyphSize,
         )
     }
 }

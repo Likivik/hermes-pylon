@@ -75,7 +75,7 @@ private fun CompactSearchInput(
                     icon = HermesIcon.Search,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
+                    size = 18.dp,
                 )
                 Box(modifier = Modifier.weight(1f)) {
                     if (value.isEmpty()) {
@@ -161,7 +161,7 @@ fun ChatSearchBar(
                 HermesSymbol(
                     icon = HermesIcon.KeyboardArrowUp,
                     contentDescription = stringResource(Res.string.chat_prev_match_desc),
-                    modifier = Modifier.size(20.dp),
+                    size = 20.dp,
                 )
             }
             IconButton(
@@ -172,7 +172,7 @@ fun ChatSearchBar(
                 HermesSymbol(
                     icon = HermesIcon.KeyboardArrowDown,
                     contentDescription = stringResource(Res.string.chat_next_match_desc),
-                    modifier = Modifier.size(20.dp),
+                    size = 20.dp,
                 )
             }
         }
@@ -190,7 +190,7 @@ fun ChatSearchBar(
                             Res.string.chat_clear_search_desc
                         },
                     ),
-                modifier = Modifier.size(20.dp),
+                size = 20.dp,
             )
         }
     }

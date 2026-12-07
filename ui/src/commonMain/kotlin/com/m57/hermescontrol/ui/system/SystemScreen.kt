@@ -690,7 +690,7 @@ private fun LazyListScope.portalSection(
                             onClick = { uriHandler.openUri(url) },
                             modifier = Modifier.padding(top = spacing.xs),
                         ) {
-                            MaterialSymbol("link", contentDescription = null, modifier = Modifier.size(16.dp))
+                            MaterialSymbol("link", contentDescription = null, size = 16.dp)
                             Spacer(modifier = Modifier.size(spacing.xs))
                             Text(
                                 stringResource(Res.string.system_portal_manage_subscription),
@@ -1019,7 +1019,7 @@ private fun LazyListScope.gatewaySection(
                                     MaterialSymbol(
                                         "devices",
                                         contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
+                                        size = 16.dp,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                     Text(
@@ -1268,7 +1268,7 @@ private fun LazyListScope.credentialsSection(
                         )
                         Spacer(modifier = Modifier.size(spacing.sm))
                     } else {
-                        HermesSymbol(icon = HermesIcon.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        HermesSymbol(icon = HermesIcon.Add, contentDescription = null, size = 18.dp)
                         Spacer(modifier = Modifier.size(spacing.xs))
                     }
                     Text(stringResource(Res.string.system_credentials_add_key), maxLines = 1, softWrap = false)
@@ -1475,7 +1475,7 @@ private fun LazyListScope.operationsSection(
                     HermesSymbol(
                         icon = HermesIcon.RestartAlt,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        size = 18.dp,
                     )
                     Spacer(modifier = Modifier.size(spacing.xs))
                     Text(stringResource(Res.string.system_op_restore_upload), maxLines = 1, softWrap = false)
@@ -1520,7 +1520,7 @@ private fun LazyListScope.operationsSection(
                         )
                         Spacer(modifier = Modifier.size(spacing.sm))
                     } else {
-                        MaterialSymbol("share", contentDescription = null, modifier = Modifier.size(18.dp))
+                        MaterialSymbol("share", contentDescription = null, size = 18.dp)
                         Spacer(modifier = Modifier.size(spacing.xs))
                     }
                     Text(
@@ -1591,7 +1591,7 @@ private fun LazyListScope.operationsSection(
                                 HermesSymbol(
                                     icon = HermesIcon.ContentCopy,
                                     contentDescription = stringResource(Res.string.system_debug_share_copy_all),
-                                    modifier = Modifier.size(16.dp),
+                                    size = 16.dp,
                                 )
                             }
                         }
@@ -1647,7 +1647,7 @@ private fun LazyListScope.checkpointsSection(
                         HermesSymbol(
                             icon = HermesIcon.DeleteForever,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            size = 18.dp,
                         )
                         Spacer(modifier = Modifier.size(spacing.xs))
                         Text(stringResource(Res.string.system_checkpoints_prune), maxLines = 1, softWrap = false)
@@ -1670,7 +1670,7 @@ private fun LazyListScope.shellHooksSection(
             title = stringResource(Res.string.system_sec_hooks),
             trailing = {
                 FilledTonalButton(onClick = { viewModel.toggleHookModal() }) {
-                    HermesSymbol(icon = HermesIcon.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    HermesSymbol(icon = HermesIcon.Add, contentDescription = null, size = 16.dp)
                     Spacer(modifier = Modifier.size(spacing.xs))
                     Text(stringResource(Res.string.system_hooks_new), maxLines = 1, softWrap = false)
                 }
@@ -1786,7 +1786,7 @@ private fun LazyListScope.actionLogSection(
             title = stringResource(Res.string.system_action_log_title),
             trailing = {
                 TextButton(onClick = { viewModel.closeActionLog() }) {
-                    HermesSymbol(icon = HermesIcon.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                    HermesSymbol(icon = HermesIcon.Close, contentDescription = null, size = 16.dp)
                     Spacer(modifier = Modifier.size(spacing.xs))
                     Text(stringResource(Res.string.action_cancel))
                 }
@@ -1966,7 +1966,6 @@ private fun ActionButtonContent(
                 name = icon,
                 contentDescription = null,
                 size = 18.dp,
-                modifier = Modifier.size(18.dp),
                 tint = iconTint,
             )
         }

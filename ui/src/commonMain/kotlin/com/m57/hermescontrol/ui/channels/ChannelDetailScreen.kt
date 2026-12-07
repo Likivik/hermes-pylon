@@ -241,7 +241,7 @@ fun ChannelDetailScreen(
                         HermesSymbol(
                             icon = HermesIcon.QrCode,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            size = 18.dp,
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     },

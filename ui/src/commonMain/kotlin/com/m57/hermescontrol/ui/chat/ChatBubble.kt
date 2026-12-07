@@ -338,7 +338,7 @@ private fun UserBubble(
                         HermesSymbol(
                             icon = HermesIcon.ContentCopy,
                             contentDescription = stringResource(Res.string.content_desc_copy),
-                            modifier = Modifier.size(16.dp),
+                            size = 16.dp,
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
                     }
@@ -491,7 +491,7 @@ private fun AssistantBubble(
                         HermesSymbol(
                             icon = HermesIcon.ContentCopy,
                             contentDescription = stringResource(Res.string.content_desc_copy),
-                            modifier = Modifier.size(16.dp),
+                            size = 16.dp,
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
                     }
@@ -545,7 +545,7 @@ private fun SelfImprovementReviewCard(
                     icon = HermesIcon.Help,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp),
+                    size = 18.dp,
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
@@ -624,7 +624,7 @@ private fun SystemBubble(
                     HermesSymbol(
                         icon = HermesIcon.Check,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                        size = 16.dp,
                     )
                     Spacer(Modifier.width(4.dp))
                     Text("Approve")
@@ -645,7 +645,7 @@ private fun SystemBubble(
                     HermesSymbol(
                         icon = HermesIcon.Close,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                        size = 16.dp,
                     )
                     Spacer(Modifier.width(4.dp))
                     Text("Deny")
@@ -2304,7 +2304,7 @@ private fun ToolBubble(
                             name = config.icon,
                             contentDescription = null,
                             tint = contentColor.copy(alpha = 0.7f),
-                            modifier = Modifier.size(13.dp),
+                            size = 13.dp,
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
@@ -2460,7 +2460,7 @@ private fun HeaderRow(
             HermesSymbol(
                 icon = HermesIcon.Help,
                 contentDescription = null,
-                modifier = Modifier.size(14.dp),
+                size = 14.dp,
                 tint = tint,
             )
         }
@@ -2506,7 +2506,7 @@ private fun SecurityRiskChip(
             icon = HermesIcon.Warning,
             contentDescription = null,
             tint = chipColor,
-            modifier = Modifier.size(14.dp),
+            size = 14.dp,
         )
         Text(
             text = label,
@@ -2558,7 +2558,7 @@ private fun CopyButton(
                 HermesSymbol(
                     icon = HermesIcon.ContentCopy,
                     contentDescription = stringResource(Res.string.content_desc_copy),
-                    modifier = Modifier.size(16.dp),
+                    size = 16.dp,
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
             }
@@ -2658,7 +2658,7 @@ private fun InlineAttachment(
                 HermesSymbol(
                     icon = HermesIcon.InsertDriveFile,
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                    size = 24.dp,
                     tint = textColor.copy(alpha = 0.8f),
                 )
                 Spacer(modifier = Modifier.width(8.dp))

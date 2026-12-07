@@ -138,7 +138,7 @@ fun TelegramOnboardingDialog(
                                     HermesSymbol(
                                         icon = HermesIcon.Close,
                                         contentDescription = "Remove",
-                                        modifier = Modifier.size(18.dp),
+                                        size = 18.dp,
                                     )
                                 }
                             }

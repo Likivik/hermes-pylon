@@ -290,7 +290,7 @@ private fun HubSkillCard(
                         HermesSymbol(
                             icon = HermesIcon.CloudDownload,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            size = 18.dp,
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(stringResource(Res.string.skills_hub_install))

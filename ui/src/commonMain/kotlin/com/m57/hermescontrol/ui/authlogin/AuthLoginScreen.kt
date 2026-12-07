@@ -178,7 +178,7 @@ fun AuthLoginScreen(
                         HermesSymbol(
                             icon = HermesIcon.AccountCircle,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            size = 18.dp,
                         )
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(stringResource(Res.string.auth_login_use_profile, profile.name))

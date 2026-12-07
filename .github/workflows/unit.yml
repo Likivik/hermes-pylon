@@ -159,6 +159,15 @@ jobs:
           python3 scripts/check_icon_literals.py
           python3 scripts/check_icon_literals.py --self-test
 
+      # An icon sized through its modifier is drawn at the 24 sp default and clipped by the
+      # smaller box: half the glyph's pixels were the wrong picture at 14–20 dp. The size
+      # belongs in `size = …`; the modifier is for placement.
+      - name: Icon size guard
+        run: |
+          python3 scripts/check_icon_sizes.py
+          python3 scripts/check_icon_sizes.py --self-test
+          cd scripts && python3 -m unittest test_check_icon_sizes
+
       # The shared data/logic layer: ChatViewModel reducers, rail grouping + order
       # persistence, rename fast-path. JUnit + Robolectric, ~7 min.
       - name: Run unit tests (debug)
