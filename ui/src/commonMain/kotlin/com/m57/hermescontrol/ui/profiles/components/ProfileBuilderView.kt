@@ -84,6 +84,7 @@ import com.m57.hermescontrol.generated.resources.profiles_builder_step_skills
 import com.m57.hermescontrol.generated.resources.profiles_builder_title_model
 import com.m57.hermescontrol.generated.resources.profiles_builder_title_provider
 import com.m57.hermescontrol.theme.Spacing
+import com.m57.hermescontrol.ui.common.LoadingState
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
 import com.m57.hermescontrol.ui.profiles.ProfilesUiState
@@ -179,12 +180,7 @@ fun ProfileBuilderView(
                     .fillMaxWidth(),
         ) {
             if (state.isLoadingBuilderData) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator()
-                }
+                LoadingState()
             } else {
                 when (step) {
                     1 -> {

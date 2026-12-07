@@ -48,6 +48,7 @@ import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.ErrorState
 import com.m57.hermescontrol.ui.common.HermesScaffold
+import com.m57.hermescontrol.ui.common.LoadingState
 import com.m57.hermescontrol.ui.common.NavIcon
 import com.m57.hermescontrol.ui.common.PressureBanner
 import com.m57.hermescontrol.ui.common.SkeletonListState
@@ -104,7 +105,7 @@ fun GatewayScreen(
             else -> {
                 Box(Modifier.fillMaxSize()) {
                     if (state.isLoading && state.status == null) {
-                        CircularProgressIndicator()
+                        LoadingState()
                     } else if (state.errorMessage != null && state.status == null) {
                         Column(
                             modifier = Modifier.padding(Spacing.md),

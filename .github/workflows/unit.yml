@@ -123,8 +123,12 @@ jobs:
           python3 scripts/check_swallowed_exceptions.py
           cd scripts && python3 -m unittest test_check_swallowed_exceptions
 
-      # `%%` is a String.format escape Android honours and Compose Multiplatform does not: the
-      # same key printed `85%` on Android and `85%%` on web. Percent signs come from Kotlin now.
+      # PylonDialog and SettingsSwitchRow exist; these counts may only shrink.
+      - name: Check UI repetition budgets
+        run: |
+          python3 scripts/check_ui_budgets.py
+          cd scripts && python3 -m unittest test_check_ui_budgets
+
       - name: Check escaped percent signs
         run: |
           python3 scripts/check_percent_escapes.py

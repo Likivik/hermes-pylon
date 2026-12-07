@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -75,6 +74,7 @@ import com.m57.hermescontrol.ui.common.ErrorState
 import com.m57.hermescontrol.ui.common.HermesListItem
 import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.NavIcon
+import com.m57.hermescontrol.ui.common.PylonDialog
 import com.m57.hermescontrol.ui.common.SearchBar
 import com.m57.hermescontrol.ui.common.SkeletonListState
 import com.m57.hermescontrol.ui.common.StatusBadge
@@ -167,52 +167,20 @@ fun WebhooksScreen(
 
     // ── Delete Confirmation Dialog ──
     state.deleteTarget?.let { target ->
-        AlertDialog(
+        PylonDialog(
             onDismissRequest = onDismissDeleteDialog,
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    HermesSymbol(
-                        icon = HermesIcon.Delete,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        size = 20.dp,
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(Res.string.webhooks_dialog_delete_title))
-                }
-            },
-            text = {
-                Text(stringResource(Res.string.webhooks_dialog_delete_message, target.name))
-            },
-            confirmButton = {
-                Button(
-                    onClick = onConfirmDeleteSubscription,
-                    enabled = !state.isDeleting,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                        ),
-                ) {
-                    if (state.isDeleting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onError,
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                    }
-                    Text(stringResource(Res.string.webhooks_action_delete))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = onDismissDeleteDialog,
-                    enabled = !state.isDeleting,
-                ) {
-                    Text(stringResource(Res.string.action_cancel))
-                }
-            },
-        )
+            title = stringResource(Res.string.webhooks_dialog_delete_title),
+            icon = HermesIcon.Delete,
+            destructive = true,
+            confirmLabel = stringResource(Res.string.webhooks_action_delete),
+            onConfirm = onConfirmDeleteSubscription,
+            busy = state.isDeleting,
+            dismissLabel = stringResource(Res.string.action_cancel),
+            dismissEnabled = !state.isDeleting,
+            onDismiss = onDismissDeleteDialog,
+        ) {
+            Text(stringResource(Res.string.webhooks_dialog_delete_message, target.name))
+        }
     }
 
     // ── Create Subscription Dialog ──
