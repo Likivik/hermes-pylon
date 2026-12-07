@@ -153,6 +153,8 @@ case "${1:-help}" in
       -Pandroid.testInstrumentationRunnerArguments.e2eBaseUrl=http://10.0.2.2:$PORT/"
     summarise gmd ;;
   boundary) python3 scripts/check_kmp_boundary.py && python3 scripts/test_check_kmp_boundary.py ;;
+  sizes)    python3 scripts/check_icon_sizes.py && python3 scripts/check_icon_sizes.py --self-test \
+             && ( cd scripts && python3 -m unittest test_check_icon_sizes ) ;;
   gateway)  python3 scripts/e2e_gateway.py "${2:-start}" "$PORT" ;;
   all)      "$0" boundary && "$0" unit && "$0" wasm && "$0" instrumented && "$0" e2e ;;
   *)        sed -n '2,30p' "$0" ;;

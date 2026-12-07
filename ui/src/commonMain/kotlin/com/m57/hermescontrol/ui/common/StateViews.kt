@@ -106,7 +106,6 @@ fun ErrorState(
             contentDescription = null,
             tint = MaterialTheme.colorScheme.error,
             size = 48.dp,
-            modifier = Modifier.size(48.dp),
         )
         Spacer(modifier = Modifier.height(spacing.sm))
         Text(
@@ -125,7 +124,6 @@ fun ErrorState(
                     icon = HermesIcon.Refresh,
                     contentDescription = null,
                     size = 18.dp,
-                    modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.size(spacing.sm))
                 Text(stringResource(Res.string.action_retry))
@@ -159,7 +157,6 @@ fun EmptyState(
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
             size = 56.dp,
-            modifier = Modifier.size(56.dp),
         )
         Spacer(modifier = Modifier.height(spacing.sm))
         Text(

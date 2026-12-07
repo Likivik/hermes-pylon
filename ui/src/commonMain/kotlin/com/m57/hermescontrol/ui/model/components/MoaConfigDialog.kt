@@ -353,7 +353,7 @@ private fun MoaConfigEditor(
                         HermesSymbol(
                             icon = HermesIcon.Close,
                             contentDescription = "Remove",
-                            modifier = Modifier.size(14.dp),
+                            size = 14.dp,
                         )
                     }
                 }
@@ -364,7 +364,7 @@ private fun MoaConfigEditor(
             onClick = onAddReference,
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
         ) {
-            HermesSymbol(icon = HermesIcon.Add, contentDescription = null, modifier = Modifier.size(14.dp))
+            HermesSymbol(icon = HermesIcon.Add, contentDescription = null, size = 14.dp)
             Spacer(modifier = Modifier.width(4.dp))
             Text("Add reference model", style = MaterialTheme.typography.labelSmall)
         }

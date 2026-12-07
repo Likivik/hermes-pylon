@@ -53,7 +53,7 @@ fun BotAvatar(
                     name = icon,
                     contentDescription = name,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(size * 0.55f),
+                    size = size * 0.55f,
                 )
             } else {
                 Text(

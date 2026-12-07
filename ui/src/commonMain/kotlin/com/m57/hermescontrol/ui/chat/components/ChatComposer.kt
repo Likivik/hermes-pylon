@@ -482,7 +482,7 @@ private fun AttachmentChip(
                 HermesSymbol(
                     icon = HermesIcon.InsertDriveFile,
                     contentDescription = attachment.name,
-                    modifier = Modifier.size(24.dp),
+                    size = 24.dp,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -499,7 +499,7 @@ private fun AttachmentChip(
                 HermesSymbol(
                     icon = HermesIcon.Close,
                     contentDescription = stringResource(Res.string.chat_attach_remove_desc),
-                    modifier = Modifier.size(14.dp),
+                    size = 14.dp,
                 )
             }
         }

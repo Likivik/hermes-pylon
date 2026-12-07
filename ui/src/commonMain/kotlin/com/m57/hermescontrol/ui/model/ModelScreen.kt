@@ -331,7 +331,7 @@ private fun ModelSettingsSection(
                     icon = HermesIcon.Settings,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp),
+                    size = 16.dp,
                 )
                 Text(
                     text = "Model Settings",
@@ -354,7 +354,7 @@ private fun ModelSettingsSection(
                         icon = HermesIcon.Star,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp),
+                        size = 16.dp,
                     )
                 },
                 label = "Main model",
@@ -372,7 +372,7 @@ private fun ModelSettingsSection(
                         icon = HermesIcon.Build,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
+                        size = 16.dp,
                     )
                 },
                 label = "Auxiliary tasks",
@@ -395,7 +395,7 @@ private fun ModelSettingsSection(
                         icon = HermesIcon.Psychology,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
+                        size = 16.dp,
                     )
                 },
                 label = "Mixture of Agents",
@@ -532,7 +532,7 @@ private fun AuxTasksDialog(
                             contentColor = MaterialTheme.colorScheme.error,
                         ),
                 ) {
-                    HermesSymbol(icon = HermesIcon.Delete, contentDescription = null, modifier = Modifier.size(14.dp))
+                    HermesSymbol(icon = HermesIcon.Delete, contentDescription = null, size = 14.dp)
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Reset all to auto")
                 }

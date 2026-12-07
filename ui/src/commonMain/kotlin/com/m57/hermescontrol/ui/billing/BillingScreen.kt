@@ -309,7 +309,8 @@ private fun FeatureUnavailableState(onRetry: () -> Unit) {
             icon = HermesIcon.AccountBalanceWallet,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-            modifier = Modifier.padding(bottom = Spacing.md).size(48.dp),
+            modifier = Modifier.padding(bottom = Spacing.md),
+            size = 48.dp,
         )
         ErrorState(
             message = stringResource(Res.string.billing_feature_unavailable),

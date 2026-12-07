@@ -92,7 +92,7 @@ fun RestartBanner(
                     HermesSymbol(
                         icon = HermesIcon.RestartAlt,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                        size = 16.dp,
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(actionLabel)

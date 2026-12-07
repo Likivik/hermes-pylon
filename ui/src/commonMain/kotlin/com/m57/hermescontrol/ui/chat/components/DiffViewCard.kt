@@ -205,7 +205,7 @@ fun DiffViewCard(
                         icon = HermesIcon.InsertDriveFile,
                         contentDescription = null,
                         tint = CodeTerminalMuted,
-                        modifier = Modifier.size(16.dp),
+                        size = 16.dp,
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
@@ -259,7 +259,7 @@ fun DiffViewCard(
                         name = if (copied) "check" else "content_copy",
                         contentDescription = if (copied) "Copied" else "Copy diff",
                         tint = CodeTerminalMuted,
-                        modifier = Modifier.size(14.dp),
+                        size = 14.dp,
                     )
                 }
             }
@@ -330,7 +330,7 @@ fun DiffViewCard(
                             name = if (expanded) "expand_less" else "expand_more",
                             contentDescription = null,
                             tint = CodeTerminalMuted,
-                            modifier = Modifier.size(16.dp),
+                            size = 16.dp,
                         )
                     }
                 }

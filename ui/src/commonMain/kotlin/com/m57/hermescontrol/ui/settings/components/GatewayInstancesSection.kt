@@ -126,7 +126,7 @@ fun GatewayInstancesSection(
                                 HermesSymbol(
                                     icon = HermesIcon.Edit,
                                     contentDescription = stringResource(Res.string.settings_action_edit_profile),
-                                    modifier = Modifier.size(18.dp),
+                                    size = 18.dp,
                                     tint =
                                         if (isActive) {
                                             MaterialTheme.colorScheme.onPrimaryContainer
@@ -142,7 +142,7 @@ fun GatewayInstancesSection(
                                     icon = HermesIcon.Close,
                                     contentDescription = stringResource(Res.string.content_desc_delete_profile),
                                     tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(18.dp),
+                                    size = 18.dp,
                                 )
                             }
                         }
@@ -159,7 +159,7 @@ fun GatewayInstancesSection(
             HermesSymbol(
                 icon = HermesIcon.Add,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp),
+                size = 18.dp,
             )
             Spacer(modifier = Modifier.size(4.dp))
             Text(stringResource(Res.string.settings_action_add_profile))

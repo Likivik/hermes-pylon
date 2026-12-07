@@ -69,7 +69,7 @@ fun CredentialEntryRow(
                 icon = HermesIcon.Delete,
                 contentDescription = stringResource(Res.string.action_delete),
                 tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(20.dp),
+                size = 20.dp,
             )
         }
     }

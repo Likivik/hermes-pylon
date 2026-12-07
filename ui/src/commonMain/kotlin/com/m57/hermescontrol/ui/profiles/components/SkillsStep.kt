@@ -216,7 +216,7 @@ fun SkillsStep(
                                 HermesSymbol(
                                     icon = HermesIcon.Close,
                                     contentDescription = "Remove",
-                                    modifier = Modifier.size(16.dp),
+                                    size = 16.dp,
                                 )
                             }
                         }
@@ -290,7 +290,7 @@ fun SkillsStep(
                                     HermesSymbol(
                                         icon = HermesIcon.Delete,
                                         contentDescription = "Remove",
-                                        modifier = Modifier.size(16.dp),
+                                        size = 16.dp,
                                     )
                                 } else {
                                     Text("Add")

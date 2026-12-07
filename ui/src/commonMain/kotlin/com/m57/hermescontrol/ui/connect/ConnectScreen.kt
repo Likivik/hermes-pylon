@@ -122,7 +122,7 @@ fun ConnectScreen(
                     icon = HermesIcon.Bolt,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(44.dp),
+                    size = 44.dp,
                 )
             }
 

@@ -554,7 +554,7 @@ private fun SkillTile() {
             icon = HermesIcon.Extension,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(22.dp),
+            size = 22.dp,
         )
     }
 }

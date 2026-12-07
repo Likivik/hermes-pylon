@@ -386,7 +386,7 @@ fun ProfilesScreen(
                                                     HermesSymbol(
                                                         icon = HermesIcon.Edit,
                                                         contentDescription = null,
-                                                        modifier = Modifier.width(16.dp),
+                                                        size = 16.dp,
                                                     )
                                                     Spacer(modifier = Modifier.width(4.dp))
                                                     Text(stringResource(Res.string.profiles_action_edit_soul))

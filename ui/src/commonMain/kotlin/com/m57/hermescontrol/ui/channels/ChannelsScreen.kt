@@ -468,7 +468,7 @@ private fun GatewayOfflineBanner(gatewayCommand: String) {
                 HermesSymbol(
                     icon = HermesIcon.Warning,
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp),
+                    size = 16.dp,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -625,7 +625,7 @@ private fun AdminSection(envPath: String) {
                 HermesSymbol(
                     icon = HermesIcon.Info,
                     contentDescription = null,
-                    modifier = Modifier.size(14.dp),
+                    size = 14.dp,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.width(6.dp))

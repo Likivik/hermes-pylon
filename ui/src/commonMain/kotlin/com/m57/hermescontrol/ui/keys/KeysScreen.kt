@@ -410,7 +410,7 @@ private fun CategoryFilterBar(
                     HermesSymbol(
                         icon = HermesIcon.Apps,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                        size = 16.dp,
                     )
                 },
             )
@@ -428,7 +428,7 @@ private fun CategoryFilterBar(
                     HermesSymbol(
                         icon = categoryIcon(section.name),
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                        size = 16.dp,
                     )
                 },
             )
@@ -467,7 +467,7 @@ private fun AddKeyDialog(
                     icon = HermesIcon.Add,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
+                    size = 20.dp,
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(Res.string.keys_dialog_add_title))

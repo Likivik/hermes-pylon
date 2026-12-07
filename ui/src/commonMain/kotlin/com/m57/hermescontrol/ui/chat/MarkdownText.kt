@@ -248,7 +248,8 @@ fun MarkdownText(
                                             alpha = 0.6f,
                                         )
                                     },
-                                modifier = Modifier.size(18.dp).padding(top = 1.dp, end = 6.dp),
+                                modifier = Modifier.padding(top = 1.dp, end = 6.dp),
+                                size = 18.dp,
                             )
                             MarkdownInlineText(
                                 text = block.text,

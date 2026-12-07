@@ -129,7 +129,7 @@ fun ReasoningCard(
                     name = if (expanded) "expand_less" else "expand_more",
                     contentDescription = if (expanded) "Collapse reasoning" else "Expand reasoning",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
+                    size = 18.dp,
                 )
             }
             AnimatedVisibility(visible = expanded) {
@@ -262,7 +262,7 @@ fun CodeBlockCard(
                         name = if (copied) "check" else "content_copy",
                         contentDescription = if (copied) "Copied" else "Copy code",
                         tint = CodeTerminalMuted,
-                        modifier = Modifier.size(14.dp),
+                        size = 14.dp,
                     )
                 }
             }

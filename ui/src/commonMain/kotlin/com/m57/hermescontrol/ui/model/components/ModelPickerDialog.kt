@@ -97,7 +97,7 @@ fun ModelPickerDialog(
                         icon = HermesIcon.Close,
                         contentDescription = "Close",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
+                        size = 20.dp,
                     )
                 }
             }
@@ -178,7 +178,7 @@ fun ModelPickerDialog(
                                         icon = HermesIcon.PushPin,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp),
+                                        size = 16.dp,
                                     )
                                     Text(
                                         text = "Pinned",
@@ -320,7 +320,7 @@ private fun ModelItemCard(
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                             },
-                        modifier = Modifier.size(16.dp),
+                        size = 16.dp,
                     )
                 }
             }
