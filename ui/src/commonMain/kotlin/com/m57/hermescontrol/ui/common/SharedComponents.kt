@@ -242,6 +242,7 @@ fun SearchBar(
                     shape = MaterialTheme.shapes.medium,
                 ).padding(horizontal = 12.dp),
         singleLine = true,
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         textStyle = MaterialTheme.typography.bodyMedium.copy(color = textColor),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         decorationBox = { innerTextField ->

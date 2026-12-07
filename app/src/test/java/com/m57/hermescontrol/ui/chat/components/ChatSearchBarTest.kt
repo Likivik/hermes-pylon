@@ -1,6 +1,7 @@
 package com.m57.hermescontrol.ui.chat.components
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -102,5 +103,27 @@ class ChatSearchBarTest {
         }
 
         compose.onNodeWithTag("chat_search_counter").assertExists()
+    }
+
+    @Test
+    fun theFieldTakesFocusWhenTheBarAppears() {
+        // The user reported the bar "looks inactive": the caret was drawn in the default black. The
+        // colour is a paint and cannot be asserted here, but focus is the part that can: without it
+        // there would be no caret at all, whatever the colour.
+        compose.setContent {
+            HermesControlTheme {
+                ChatSearchBar(
+                    searchQuery = "",
+                    onQueryChange = {},
+                    searchMatchCount = 0,
+                    currentMatchIndex = 0,
+                    onNavigateUp = {},
+                    onNavigateDown = {},
+                    onClose = {},
+                )
+            }
+        }
+
+        compose.onNodeWithTag("chat_search_field").assertIsFocused()
     }
 }
