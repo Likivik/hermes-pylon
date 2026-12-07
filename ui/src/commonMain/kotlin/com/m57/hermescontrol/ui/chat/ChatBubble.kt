@@ -79,6 +79,7 @@ import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.theme.onColorFor
+import com.m57.hermescontrol.ui.chat.components.ChatMetrics
 import com.m57.hermescontrol.ui.chat.components.DiffViewCard
 import com.m57.hermescontrol.ui.chat.components.ReasoningCard
 import com.m57.hermescontrol.ui.chat.components.SystemTimelineMarker
@@ -251,10 +252,10 @@ private fun UserBubble(
                         .bubbleMaxWidth()
                         .clip(
                             RoundedCornerShape(
-                                topStart = 16.dp,
-                                topEnd = 16.dp,
-                                bottomStart = 16.dp,
-                                bottomEnd = 4.dp,
+                                topStart = ChatMetrics.BUBBLE_RADIUS,
+                                topEnd = ChatMetrics.BUBBLE_RADIUS,
+                                bottomStart = ChatMetrics.BUBBLE_RADIUS,
+                                bottomEnd = ChatMetrics.BUBBLE_TAIL_RADIUS,
                             ),
                         ).background(brush = gradientBrush)
                         .testTag("chat_bubble_user")
@@ -267,7 +268,13 @@ private fun UserBubble(
                 color = Color.Transparent,
                 tonalElevation = 0.dp,
             ) {
-                Column(modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)) {
+                Column(
+                    modifier =
+                        Modifier.padding(
+                            horizontal = ChatMetrics.BUBBLE_PADDING_H,
+                            vertical = ChatMetrics.BUBBLE_PADDING_V,
+                        ),
+                ) {
                     val isRtl = remember(message.content) { BidiUtils.isRtlText(message.content) }
                     val textDirection =
                         if (isRtl) androidx.compose.ui.unit.LayoutDirection.Rtl else LocalLayoutDirection.current
@@ -285,7 +292,7 @@ private fun UserBubble(
                     }
                     // Render inline attachments
                     if (!message.attachments.isNullOrEmpty()) {
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(ChatMetrics.ATTACHMENT_GAP))
                         message.attachments.orEmpty().forEach { attachment ->
                             InlineAttachment(
                                 attachment = attachment,
@@ -392,10 +399,10 @@ private fun AssistantBubble(
                         .animateContentSize()
                         .clip(
                             RoundedCornerShape(
-                                topStart = 4.dp,
-                                topEnd = 16.dp,
-                                bottomStart = 16.dp,
-                                bottomEnd = 16.dp,
+                                topStart = ChatMetrics.BUBBLE_TAIL_RADIUS,
+                                topEnd = ChatMetrics.BUBBLE_RADIUS,
+                                bottomStart = ChatMetrics.BUBBLE_RADIUS,
+                                bottomEnd = ChatMetrics.BUBBLE_RADIUS,
                             ),
                         ).testTag("chat_bubble_assistant")
                         .clickable(
@@ -412,7 +419,13 @@ private fun AssistantBubble(
                     ),
                 tonalElevation = 1.dp,
             ) {
-                Column(modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)) {
+                Column(
+                    modifier =
+                        Modifier.padding(
+                            horizontal = ChatMetrics.BUBBLE_PADDING_H,
+                            vertical = ChatMetrics.BUBBLE_PADDING_V,
+                        ),
+                ) {
                     if (reasoning != Fold.NONE && message.reasoningText.isNotBlank()) {
                         ReasoningCard(
                             reasoningText = message.reasoningText,
@@ -421,7 +434,7 @@ private fun AssistantBubble(
                             searchQuery = searchQuery,
                             isCurrentMatch = isCurrentMatch,
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(ChatMetrics.ATTACHMENT_GAP))
                     }
                     if (message.content.isNotBlank() || message.isStreaming) {
                         SelectionContainer {
@@ -438,7 +451,7 @@ private fun AssistantBubble(
                     // Render inline attachments (mirrors UserBubble so agent-delivered
                     // media — images, files — shows in assistant bubbles too).
                     if (!message.attachments.isNullOrEmpty()) {
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(ChatMetrics.ATTACHMENT_GAP))
                         message.attachments.orEmpty().forEach { attachment ->
                             InlineAttachment(
                                 attachment = attachment,
@@ -2321,7 +2334,7 @@ private fun ToolBubble(
 
                 // ── Expanded content ──
                 if (expanded) {
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(ChatMetrics.ATTACHMENT_GAP))
 
                     if (showRawJson) {
                         // Raw JSON view — selectable + copy button

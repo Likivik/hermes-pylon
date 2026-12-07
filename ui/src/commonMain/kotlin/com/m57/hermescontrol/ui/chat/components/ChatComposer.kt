@@ -167,7 +167,7 @@ fun ChatInputBar(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = Spacing.xs),
+                                    .padding(horizontal = ChatMetrics.FIELD_PADDING_H, vertical = Spacing.xs),
                             shape = MaterialTheme.shapes.medium,
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                             border =
@@ -206,7 +206,7 @@ fun ChatInputBar(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = Spacing.xs),
+                                .padding(horizontal = ChatMetrics.FIELD_PADDING_H, vertical = Spacing.xs),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(
@@ -264,7 +264,7 @@ fun ChatInputBar(
                             modifier =
                                 Modifier
                                     .weight(1f)
-                                    .heightIn(min = 42.dp, max = 120.dp)
+                                    .heightIn(min = ChatMetrics.FIELD_MIN_HEIGHT, max = ChatMetrics.FIELD_MAX_HEIGHT)
                                     .padding(vertical = Spacing.xs)
                                     .onFocusChanged { isFocused = it.isFocused }
                                     .testTag("chat_input"),
@@ -281,7 +281,7 @@ fun ChatInputBar(
                             decorationBox = { innerTextField ->
                                 CompositionLocalProvider(LocalLayoutDirection provides ambientLayoutDirection) {
                                     Surface(
-                                        shape = RoundedCornerShape(18.dp),
+                                        shape = RoundedCornerShape(ChatMetrics.FIELD_RADIUS),
                                         border =
                                             BorderStroke(
                                                 width = if (isFocused) 2.dp else 1.dp,
@@ -299,7 +299,7 @@ fun ChatInputBar(
                                             modifier =
                                                 Modifier
                                                     .padding(
-                                                        start = 12.dp,
+                                                        start = ChatMetrics.FIELD_PADDING_H,
                                                         end = Spacing.xs,
                                                         top = Spacing.sm,
                                                         bottom = Spacing.sm,
