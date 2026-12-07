@@ -320,14 +320,16 @@ object E2eHarness {
      * was rejected with a 4001 server-side). The gateway under test sits on the
      * runner's loopback, so a short, documented settle is enough.
      *
-     * The button is inside a merged node, so it is only reachable through the
-     * unmerged tree.
+     * Refresh moved into the chat top bar's overflow menu, so this opens the menu first. Both nodes
+     * are inside merged parents, so they are only reachable through the unmerged tree.
      */
     fun refreshSessions(
         composeRule: ComposeTestRule,
         settleMillis: Long = 1_500,
     ) {
-        composeRule.onNodeWithTag("refresh_button", useUnmergedTree = true).performClick()
+        composeRule.onNodeWithTag("chat_actions_button", useUnmergedTree = true).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("chat_actions_refresh", useUnmergedTree = true).performClick()
         composeRule.waitForIdle()
         val deadline = System.currentTimeMillis() + settleMillis
         while (System.currentTimeMillis() < deadline) {

@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -70,8 +69,6 @@ import com.m57.hermescontrol.data.model.capabilitiesFor
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.generated.resources.Res
-import com.m57.hermescontrol.generated.resources.chat_action_close_search
-import com.m57.hermescontrol.generated.resources.chat_action_search
 import com.m57.hermescontrol.generated.resources.chat_camera_error
 import com.m57.hermescontrol.generated.resources.chat_mic_listening
 import com.m57.hermescontrol.generated.resources.chat_model_confirm_action
@@ -81,7 +78,6 @@ import com.m57.hermescontrol.generated.resources.chat_model_picker_title_current
 import com.m57.hermescontrol.generated.resources.chat_terminal_backend_content_description
 import com.m57.hermescontrol.generated.resources.common_cancel
 import com.m57.hermescontrol.generated.resources.common_save
-import com.m57.hermescontrol.generated.resources.content_desc_new_chat
 import com.m57.hermescontrol.generated.resources.stt_not_available
 import com.m57.hermescontrol.generated.resources.stt_permission_denied
 import com.m57.hermescontrol.theme.ChatFontScale
@@ -94,6 +90,7 @@ import com.m57.hermescontrol.ui.chat.components.ChatLoadingOverlay
 import com.m57.hermescontrol.ui.chat.components.ChatMessageList
 import com.m57.hermescontrol.ui.chat.components.ChatScrollToBottomFab
 import com.m57.hermescontrol.ui.chat.components.ChatTimelineNoPrefetchStrategy
+import com.m57.hermescontrol.ui.chat.components.ChatTopBarActions
 import com.m57.hermescontrol.ui.chat.components.ContextUsageChip
 import com.m57.hermescontrol.ui.chat.components.ContextUsageDialog
 import com.m57.hermescontrol.ui.chat.components.ReactionHeartsOverlay
@@ -113,9 +110,6 @@ import com.m57.hermescontrol.ui.common.CredentialWarningBanner
 import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.NavIcon
 import com.m57.hermescontrol.ui.common.SecureGatewayMediaPlayer
-import com.m57.hermescontrol.ui.icons.HermesIcon
-import com.m57.hermescontrol.ui.icons.HermesSymbol
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
 import com.m57.hermescontrol.ui.model.components.ModelPickerDialog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -354,11 +348,9 @@ fun ChatScreen(
     HermesScaffold(
         modifier = modifier,
         pinTopBar = true,
-        // Session titles/deletions are owned by the gateway and the rail updates
-        // optimistically, so give the user (and the E2E suite) a way to re-list
-        // and see server truth.
-        onRefresh = { viewModel.refreshSessions() },
-        isRefreshing = state.railRefreshing,
+        // Refresh lives in the top-bar menu here: passing no callback also removes the scaffold's
+        // pull-to-refresh, which on a message list fires while reading history rather than when the
+        // user wants the session list re-listed. Other screens keep both.
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AutoScrollingTitleText(
@@ -422,27 +414,13 @@ fun ChatScreen(
             }
         },
         actions = {
-            // Search toggle
-            IconButton(onClick = { viewModel.toggleSearch() }) {
-                MaterialSymbol(
-                    name = if (state.isSearchActive) "close" else "search",
-                    contentDescription =
-                        if (state.isSearchActive) {
-                            stringResource(
-                                Res.string.chat_action_close_search,
-                            )
-                        } else {
-                            stringResource(Res.string.chat_action_search)
-                        },
-                )
-            }
-
-            IconButton(onClick = { viewModel.createNewSession() }) {
-                HermesSymbol(
-                    icon = HermesIcon.Add,
-                    contentDescription = stringResource(Res.string.content_desc_new_chat),
-                )
-            }
+            ChatTopBarActions(
+                isSearchActive = state.isSearchActive,
+                isRefreshing = state.railRefreshing,
+                onToggleSearch = { viewModel.toggleSearch() },
+                onNewSession = { viewModel.createNewSession() },
+                onRefresh = { viewModel.refreshSessions() },
+            )
         },
     ) { _ ->
         // Likivik patch: Telegram-style session rail on the leading edge.

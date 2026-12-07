@@ -114,6 +114,7 @@
     <!-- Chat Screen & Bubble -->
     <string name="chat_action_search">検索</string>
     <string name="chat_action_close_search">検索を閉じる</string>
+    <string name="chat_action_more">その他の操作</string>
     <string name="chat_model_picker_title">このチャットのモデルを切り替える</string>
     <string name="chat_model_picker_title_current">モデルを切り替える（現在: %1$s）</string>
     <string name="chat_model_confirm_title">モデル切り替えの確認</string>
