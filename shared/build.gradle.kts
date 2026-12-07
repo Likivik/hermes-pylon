@@ -17,34 +17,11 @@ plugins {
     alias(libs.plugins.ktlint)
 }
 
-// The wasm toolchain downloads Node.js (https://nodejs.org/dist) and Yarn
-// (https://github.com/yarnpkg/yarn/releases/download) into the Gradle cache,
-// which registers PROJECT-level ivy repositories. settings.gradle.kts sets
-// FAIL_ON_PROJECT_REPOS, so that registration fails the build at task-graph
-// time ("repository 'Distributions at ...' was added by unknown code").
-// AbstractSetupTask only touches project.repositories when download == true, so
-// turning the downloads off skips it entirely and the plugin falls back to
-// `node`/`yarn` on PATH. Any host running the wasm tier therefore needs node
-// and yarn installed — see scripts/local-tests.sh `wasm` and the unit-tests
-// workflow.
-// The node knob is the root extension's `download`, which every
-// WasmNodeJsEnvSpec conventions from (it covers both `:kotlinWasmNodeJsSetup`
-// and `:shared:kotlinWasmNodeJsSetup`); it is DeprecationLevel.ERROR in Kotlin
-// 2.4, hence the @Suppress. Yarn uses the non-deprecated EnvSpec property.
-@Suppress("DEPRECATION", "DEPRECATION_ERROR")
-fun org.gradle.api.Project.enableSystemToolchainForWasm() {
-    plugins.withType(org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsRootPlugin::class.java) {
-        extensions.getByType(
-            org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsRootExtension::class.java,
-        ).download = false
-    }
-    plugins.withType(org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnPlugin::class.java) {
-        extensions.getByType(
-            org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootEnvSpec::class.java,
-        ).download.set(false)
-    }
-}
-rootProject.enableSystemToolchainForWasm()
+// Node.js and Yarn are provisioned by the Kotlin toolchain, not by this build:
+// `kotlin.js.node.toolchain=PREINSTALLED` (gradle.properties) tells the plugin to
+// use the `node` on PATH instead of downloading it, which is what keeps the
+// project-level ivy repositories out of a FAIL_ON_PROJECT_REPOS build. Kotlin 2.5
+// removed the `WasmNodeJsRootExtension.download` knob the old workaround flipped.
 
 kotlin {
     jvmToolchain(21)
@@ -56,7 +33,6 @@ kotlin {
     // The test run is wired up (scripts/local-tests.sh `wasm`, plus the
     // unit-tests workflow). It is the only target exercising commonMain on a
     // non-JVM runtime, and it has already caught one JVM-only assumption.
-    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs {
         browser {
             testTask {
@@ -79,7 +55,9 @@ kotlin {
     // Android target, consumed by :app.
     android {
         namespace = "com.m57.hermescontrol.shared"
-        compileSdk = 37
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
         minSdk = 26
     }
 

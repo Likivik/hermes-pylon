@@ -138,7 +138,6 @@ kotlin {
     // is invoked from `:shared/build.gradle.kts`; the callback fires once
     // the WasmNodeJsRootPlugin is applied to the root, which any module with a
     // `wasmJs` block triggers, so no second call is needed here.
-    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs {
         browser {
             // `binaries.executable()` is the CMP plugin's switch for a
@@ -167,7 +166,9 @@ kotlin {
 
     android {
         namespace = "com.m57.hermescontrol"
-        compileSdk = 37
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
         minSdk = 26
 
         // Opt in to Android resource processing — disabled by default in the
