@@ -2,12 +2,6 @@
 
 package com.m57.hermescontrol.ui.chat
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -89,13 +83,13 @@ import com.m57.hermescontrol.ui.chat.components.ChatLifecycleEffects
 import com.m57.hermescontrol.ui.chat.components.ChatLoadingOverlay
 import com.m57.hermescontrol.ui.chat.components.ChatMessageList
 import com.m57.hermescontrol.ui.chat.components.ChatScrollToBottomFab
+import com.m57.hermescontrol.ui.chat.components.ChatSearchBar
 import com.m57.hermescontrol.ui.chat.components.ChatTimelineNoPrefetchStrategy
 import com.m57.hermescontrol.ui.chat.components.ChatTopBarActions
 import com.m57.hermescontrol.ui.chat.components.ContextUsageChip
 import com.m57.hermescontrol.ui.chat.components.ContextUsageDialog
 import com.m57.hermescontrol.ui.chat.components.ReactionHeartsOverlay
 import com.m57.hermescontrol.ui.chat.components.ReloginDialog
-import com.m57.hermescontrol.ui.chat.components.SearchBarRow
 import com.m57.hermescontrol.ui.chat.components.StickySubagentBar
 import com.m57.hermescontrol.ui.chat.components.SubagentInspectionSheet
 import com.m57.hermescontrol.ui.chat.components.chatListItemCount
@@ -106,6 +100,7 @@ import com.m57.hermescontrol.ui.chat.rail.RailEvent
 import com.m57.hermescontrol.ui.chat.rail.RailUiModel
 import com.m57.hermescontrol.ui.chat.rail.SessionRail
 import com.m57.hermescontrol.ui.common.AutoScrollingTitleText
+import com.m57.hermescontrol.ui.common.CloseOnBackHandler
 import com.m57.hermescontrol.ui.common.CredentialWarningBanner
 import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.NavIcon
@@ -352,53 +347,65 @@ fun ChatScreen(
         // pull-to-refresh, which on a message list fires while reading history rather than when the
         // user wants the session list re-listed. Other screens keep both.
         title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AutoScrollingTitleText(
-                    text = state.chatTitle,
-                    // Tagged: the top bar title is the only semantics-readable
-                    // signal of which session is active (the rail's active tint
-                    // is not exposed), so the switch E2E can assert on it.
-                    modifier = Modifier.weight(1f).testTag("chat_title"),
-                    style =
-                        MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.SemiBold,
-                        ),
+            if (state.isSearchActive) {
+                ChatSearchBar(
+                    searchQuery = state.searchQuery,
+                    onQueryChange = { viewModel.setSearchQuery(it) },
+                    searchMatchCount = state.searchMatchIndices.size,
+                    currentMatchIndex = state.currentSearchMatchIndex,
+                    onNavigateUp = { viewModel.navigateSearchMatch(-1) },
+                    onNavigateDown = { viewModel.navigateSearchMatch(1) },
+                    onClose = { viewModel.clearSearch() },
                 )
-                // Connection status dot — red when offline, hidden when connected
-                if (!state.isConnected) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(LocalHermesStatusColors.current.error),
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AutoScrollingTitleText(
+                        text = state.chatTitle,
+                        // Tagged: the top bar title is the only semantics-readable
+                        // signal of which session is active (the rail's active tint
+                        // is not exposed), so the switch E2E can assert on it.
+                        modifier = Modifier.weight(1f).testTag("chat_title"),
+                        style =
+                            MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ),
                     )
-                }
-                val terminalBackend = state.terminalBackend
-                if (!terminalBackend.isNullOrBlank() && !terminalBackend.equals("local", ignoreCase = true)) {
-                    val terminalBackendDescription =
-                        stringResource(
-                            Res.string.chat_terminal_backend_content_description,
-                            terminalBackend,
-                        )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ) {
-                        Text(
-                            text = terminalBackend,
+                    // Connection status dot — red when offline, hidden when connected
+                    if (!state.isConnected) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
                             modifier =
                                 Modifier
-                                    .padding(horizontal = Spacing.xs, vertical = 1.dp)
-                                    .semantics {
-                                        contentDescription = terminalBackendDescription
-                                    },
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(LocalHermesStatusColors.current.error),
                         )
+                    }
+                    val terminalBackend = state.terminalBackend
+                    if (!terminalBackend.isNullOrBlank() && !terminalBackend.equals("local", ignoreCase = true)) {
+                        val terminalBackendDescription =
+                            stringResource(
+                                Res.string.chat_terminal_backend_content_description,
+                                terminalBackend,
+                            )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ) {
+                            Text(
+                                text = terminalBackend,
+                                modifier =
+                                    Modifier
+                                        .padding(horizontal = Spacing.xs, vertical = 1.dp)
+                                        .semantics {
+                                            contentDescription = terminalBackendDescription
+                                        },
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
@@ -414,15 +421,20 @@ fun ChatScreen(
             }
         },
         actions = {
-            ChatTopBarActions(
-                isSearchActive = state.isSearchActive,
-                isRefreshing = state.railRefreshing,
-                onToggleSearch = { viewModel.toggleSearch() },
-                onNewSession = { viewModel.createNewSession() },
-                onRefresh = { viewModel.refreshSessions() },
-            )
+            // Hidden while searching: the bar is the search field then, and a menu beside a field
+            // invites the user to look for search inside search.
+            if (!state.isSearchActive) {
+                ChatTopBarActions(
+                    isRefreshing = state.railRefreshing,
+                    onNewSession = { viewModel.createNewSession() },
+                    onSearch = { viewModel.toggleSearch() },
+                    onRefresh = { viewModel.refreshSessions() },
+                )
+            }
         },
     ) { _ ->
+        // Innermost handler, so back closes search before the drawer or the screen.
+        CloseOnBackHandler(enabled = state.isSearchActive) { viewModel.clearSearch() }
         // Likivik patch: Telegram-style session rail on the leading edge.
         val pinnedIds by viewModel.pinnedSessionIds.collectAsState()
         val railMeta by viewModel.railMeta.collectAsState()
@@ -498,35 +510,6 @@ fun ChatScreen(
                         onFix = { NavigationController.navigateTo(com.m57.hermescontrol.ProvidersScreen) },
                         onDismiss = { HermesWsClient.clearCredentialWarning() },
                     )
-                }
-
-                AnimatedVisibility(
-                    visible = state.isSearchActive,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut(),
-                ) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        tonalElevation = 2.dp,
-                        border =
-                            BorderStroke(
-                                width = 1.dp,
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
-                            ),
-                    ) {
-                        Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = Spacing.sm)) {
-                            SearchBarRow(
-                                searchQuery = state.searchQuery,
-                                onQueryChange = { viewModel.setSearchQuery(it) },
-                                searchMatchCount = state.searchMatchIndices.size,
-                                currentMatchIndex = state.currentSearchMatchIndex,
-                                onNavigateUp = { viewModel.navigateSearchMatch(-1) },
-                                onNavigateDown = { viewModel.navigateSearchMatch(1) },
-                                onClose = { viewModel.clearSearch() },
-                            )
-                        }
-                    }
                 }
 
                 StickySubagentBar(

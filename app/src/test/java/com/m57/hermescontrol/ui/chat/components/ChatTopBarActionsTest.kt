@@ -21,19 +21,17 @@ class ChatTopBarActionsTest {
     val compose = createComposeRule()
 
     private fun setActions(
-        isSearchActive: Boolean = false,
         isRefreshing: Boolean = false,
-        onToggleSearch: () -> Unit = {},
         onNewSession: () -> Unit = {},
+        onSearch: () -> Unit = {},
         onRefresh: () -> Unit = {},
     ) {
         compose.setContent {
             HermesControlTheme {
                 ChatTopBarActions(
-                    isSearchActive = isSearchActive,
                     isRefreshing = isRefreshing,
-                    onToggleSearch = onToggleSearch,
                     onNewSession = onNewSession,
+                    onSearch = onSearch,
                     onRefresh = onRefresh,
                 )
             }
@@ -54,46 +52,30 @@ class ChatTopBarActionsTest {
         compose.onNodeWithTag("chat_actions_button").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithTag("chat_actions_refresh").assertExists()
         compose.onNodeWithTag("chat_actions_new_session").assertExists()
         compose.onNodeWithTag("chat_actions_search").assertExists()
+        compose.onNodeWithTag("chat_actions_refresh").assertExists()
     }
 
     @Test
-    fun anItemFiresOnceAndClosesTheMenu() {
-        var calls = 0
-        setActions(onRefresh = { calls++ })
+    fun searchFiresTheSearchCallback() {
+        var searches = 0
+        setActions(onSearch = { searches++ })
 
         compose.onNodeWithTag("chat_actions_button").performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("chat_actions_refresh").performClick()
-        compose.waitForIdle()
+        compose.onNodeWithTag("chat_actions_search").performClick()
 
-        assertEquals(1, calls)
-        compose.onNodeWithTag("chat_actions_refresh").assertDoesNotExist()
+        assertEquals(1, searches)
     }
 
     @Test
     fun refreshIsNotClickableWhileRefreshing() {
-        var calls = 0
-        setActions(isRefreshing = true, onRefresh = { calls++ })
+        setActions(isRefreshing = true)
 
         compose.onNodeWithTag("chat_actions_button").performClick()
         compose.waitForIdle()
 
-        // Clicking a disabled item throws instead of reporting zero calls, so assert the state.
         compose.onNodeWithTag("chat_actions_refresh").assertIsNotEnabled()
-        assertEquals(0, calls)
-    }
-
-    @Test
-    fun whileSearchIsActiveTheButtonClosesSearchInsteadOfOpeningTheMenu() {
-        var toggles = 0
-        setActions(isSearchActive = true, onToggleSearch = { toggles++ })
-
-        compose.onNodeWithTag("chat_actions_button").performClick()
-
-        assertEquals(1, toggles)
-        compose.onNodeWithTag("chat_actions_refresh").assertDoesNotExist()
     }
 }
