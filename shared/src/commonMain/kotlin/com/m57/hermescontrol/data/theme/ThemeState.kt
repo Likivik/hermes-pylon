@@ -16,6 +16,7 @@ data class ThemeState(
     val preset: ThemePreset = ThemePreset.DEFAULT,
     val useDynamicColors: Boolean = false,
     val chatFontScale: Float = 1.0f,
+    val uiFont: String = "ONEST",
 )
 
 /**
@@ -31,17 +32,20 @@ fun combineThemeState(
     preset: Flow<ThemePreset>,
     useDynamicColors: Flow<Boolean>,
     chatFontScale: Flow<Float>,
+    uiFont: Flow<String>,
 ): Flow<ThemeState> =
     combine(
         preference,
         preset,
         useDynamicColors,
         chatFontScale,
-    ) { themePreference, themePreset, dynamicColors, fontScale ->
+        uiFont,
+    ) { themePreference, themePreset, dynamicColors, fontScale, typeface ->
         ThemeState(
             preference = themePreference,
             preset = themePreset,
             useDynamicColors = dynamicColors,
             chatFontScale = fontScale,
+            uiFont = typeface,
         )
     }.distinctUntilChanged()

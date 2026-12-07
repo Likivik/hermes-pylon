@@ -141,6 +141,7 @@ fun HermesControlTheme(
     useDynamicColors: Boolean = false,
     themePreset: ThemePreset = ThemePreset.DEFAULT,
     chatFontScale: Float = 1.0f,
+    uiFont: UiFont = UiFont.ONEST,
     content: @Composable () -> Unit,
 ) {
     val darkTheme =
@@ -161,6 +162,14 @@ fun HermesControlTheme(
 
     val statusColors = resolveStatusColors(themePreset, darkTheme)
 
+    // One place decides the family; every text role takes it from here.
+    val family =
+        when (uiFont) {
+            UiFont.ONEST -> onestFamily()
+            UiFont.INTER -> interFamily()
+            UiFont.ROBOTO -> robotoFamily()
+        }
+
     CompositionLocalProvider(
         LocalThemePreference provides themePreference,
         LocalThemePreset provides themePreset,
@@ -171,7 +180,7 @@ fun HermesControlTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = pylonTypography(),
+            typography = pylonTypography(family),
             shapes = HermesShapes,
         ) {
             // The roles describe *this* typography, so the theme provides them. A screen rendered

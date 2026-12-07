@@ -173,6 +173,7 @@
     <string name="settings_item_use_dynamic_colors">ألوان ديناميكية</string>
     <string name="settings_desc_use_dynamic_colors">استخراج نمط الألوان من خلفية الشاشة (Android 12+)</string>
     <string name="settings_item_theme_preset">السمة المحددة مسبقاً</string>
+    <string name="settings_item_typeface">الخط</string>
     <string name="theme_preset_default">الافتراضي (Voltage Purple)</string>
     <string name="theme_preset_monochrome">أحادي اللون (Monochrome)</string>
     <string name="theme_preset_gruvbox">Gruvbox</string>

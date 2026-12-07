@@ -6,6 +6,7 @@ import com.m57.hermescontrol.data.model.PinnedModel
 import com.m57.hermescontrol.data.remote.ServerEndpoint
 import com.m57.hermescontrol.data.theme.ThemePreference
 import com.m57.hermescontrol.data.theme.ThemePreset
+import com.m57.hermescontrol.theme.UiFont
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -117,6 +118,12 @@ interface AuthStore {
 
     /** The single writer. A new setting needs no new accessor. */
     fun updateChatPrefs(transform: (ChatPrefs) -> ChatPrefs)
+
+    // The app-wide typeface. Not a chat setting: it is the whole interface's face, so it does not
+    // travel through the chat prefs above.
+    fun getUiFont(): UiFont
+
+    fun setUiFont(font: UiFont)
 
     fun getChatFontScale(): Float
 

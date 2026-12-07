@@ -28,6 +28,7 @@ import com.m57.hermescontrol.data.theme.ThemePreset
 import com.m57.hermescontrol.data.theme.ThemeState
 import com.m57.hermescontrol.data.theme.combineThemeState
 import com.m57.hermescontrol.data.ws.WsAuthConfig
+import com.m57.hermescontrol.theme.UiFont
 import com.m57.hermescontrol.util.HermesLog
 import com.m57.hermescontrol.util.ioDispatcher
 import kotlinx.atomicfu.locks.SynchronizedObject
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
 import kotlin.io.encoding.Base64
@@ -138,6 +140,9 @@ object AuthManager : WsAuthConfig {
     private val _chatFontScaleFlow = MutableStateFlow(1.0f)
     val chatFontScaleFlow: StateFlow<Float> = _chatFontScaleFlow.asStateFlow()
 
+    private val _uiFontFlow = MutableStateFlow(UiFont.ONEST)
+    val uiFontFlow: StateFlow<UiFont> = _uiFontFlow.asStateFlow()
+
     // The whole chat setting set, so a surface that cares about more than the font scale — the
     // transcript, which needs the visibility choices — has one observable source instead of three.
     private val _chatPrefsFlow = MutableStateFlow(ChatPrefs())
@@ -153,6 +158,7 @@ object AuthManager : WsAuthConfig {
             preset = themePresetFlow,
             useDynamicColors = useDynamicColorsFlow,
             chatFontScale = chatFontScaleFlow,
+            uiFont = uiFontFlow.map { it.name },
         )
 
     private val _tokenFlow = MutableStateFlow<String?>(null)
@@ -235,6 +241,7 @@ object AuthManager : WsAuthConfig {
                     _useDynamicColorsFlow.value = state.useDynamicColors
                     _themePresetFlow.value = state.themePreset
                     _chatFontScaleFlow.value = normalizeChatFontScale(state.chatFontScale)
+                    _uiFontFlow.value = UiFont.fromNameOrOnest(state.uiFont)
                     // The transcript reads more than the font scale. Without this line a cold start
                     // showed the defaults — a persisted HIDDEN silently became COLLAPSED until the
                     // setting was touched again, because this flow was only written by the setter.
@@ -751,6 +758,14 @@ object AuthManager : WsAuthConfig {
 
     fun setThemePreference(theme: ThemePreference) {
         serverStore.update { it.copy(themePreference = theme) }
+    }
+
+    fun getUiFont(): UiFont = UiFont.fromNameOrOnest(serverStore.getLatestState().uiFont)
+
+    /** One writer: the enum is normalised on read, so a stored unknown value cannot reach the theme. */
+    fun setUiFont(font: UiFont) {
+        _uiFontFlow.value = font
+        serverStore.update { it.copy(uiFont = font.name) }
     }
 
     fun getChatFontScale(): Float = normalizeChatFontScale(serverStore.getLatestState().chatFontScale)

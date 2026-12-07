@@ -53,6 +53,7 @@ import com.m57.hermescontrol.generated.resources.settings_desc_typing_effect
 import com.m57.hermescontrol.generated.resources.settings_desc_use_dynamic_colors
 import com.m57.hermescontrol.generated.resources.settings_item_theme
 import com.m57.hermescontrol.generated.resources.settings_item_theme_preset
+import com.m57.hermescontrol.generated.resources.settings_item_typeface
 import com.m57.hermescontrol.generated.resources.settings_item_typing_delay
 import com.m57.hermescontrol.generated.resources.settings_item_typing_effect
 import com.m57.hermescontrol.generated.resources.settings_item_use_dynamic_colors
@@ -67,6 +68,7 @@ import com.m57.hermescontrol.generated.resources.theme_preset_neon_noir
 import com.m57.hermescontrol.generated.resources.theme_system
 import com.m57.hermescontrol.theme.ChatFontScale
 import com.m57.hermescontrol.theme.MAX_EFFECTIVE_CHAT_SCALE
+import com.m57.hermescontrol.theme.UiFont
 import com.m57.hermescontrol.ui.common.SettingsChoiceRow
 import com.m57.hermescontrol.ui.common.SettingsSwitchRow
 import com.m57.hermescontrol.ui.common.formatPercent
@@ -83,6 +85,8 @@ fun AppearanceSection(
     onUseDynamicColorsChange: (Boolean) -> Unit,
     themePreset: ThemePreset,
     onThemePresetChange: (ThemePreset) -> Unit,
+    uiFont: UiFont,
+    onUiFontChange: (UiFont) -> Unit,
 ) {
     SectionCard {
         SettingsChoiceRow(
@@ -100,6 +104,15 @@ fun AppearanceSection(
                 },
             selected = themePreference,
             onSelect = onThemeChange,
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        // Each option is drawn in the face it selects, so the choice reads before it is made. The
+        // sample is the same string for all three, or the comparison would prove nothing.
+        SettingsChoiceRow(
+            title = stringResource(Res.string.settings_item_typeface),
+            options = UiFont.entries.map { font -> font to font.label },
+            selected = uiFont,
+            onSelect = onUiFontChange,
         )
         Spacer(modifier = Modifier.height(16.dp))
         SettingsSwitchRow(
