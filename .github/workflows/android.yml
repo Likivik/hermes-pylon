@@ -24,6 +24,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # A queue entry is neither a push nor a pull request: GitHub tests the merged result on a temporary
+  # `merge_group` ref, and a required check that only reports on pull_request would stall the queue.
+  merge_group:
   workflow_dispatch:
 
 # Cancel in-progress runs when a new commit lands on the same PR branch.
@@ -249,7 +252,12 @@ jobs:
     #     coverage before merging.
     # A skipped job here is fine: ci-summary knows to ignore `skipped` for exactly
     # this job, so skipping cannot turn the gate red.
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
+    # `merge_group` is excluded on purpose: a queue entry is a merge, and the post-merge push run
+    # already covers it. Without this, every queued PR would boot the emulator and stall the queue.
+    if: >-
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'schedule') ||
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-ci'))
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
