@@ -18,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.m57.hermescontrol.theme.ChatFontScale
 import com.m57.hermescontrol.theme.HermesControlTheme
 import com.m57.hermescontrol.theme.ThemePreference
+import com.m57.hermescontrol.theme.UiFont
 import com.m57.hermescontrol.ui.chat.ChatBubble
 import com.m57.hermescontrol.ui.chat.ChatMessage
 import com.m57.hermescontrol.ui.chat.MessageRole
@@ -45,6 +46,7 @@ class ChatGeometryScreenshotTest {
     private fun render(
         name: String,
         fontScale: Float,
+        font: UiFont = UiFont.ONEST,
     ) {
         val user = ChatMessage(role = MessageRole.USER, content = "audit arrival ping 3–6")
         val assistant =
@@ -56,7 +58,7 @@ class ChatGeometryScreenshotTest {
             )
 
         compose.setContent {
-            HermesControlTheme(themePreference = ThemePreference.DARK, chatFontScale = fontScale) {
+            HermesControlTheme(themePreference = ThemePreference.DARK, chatFontScale = fontScale, uiFont = font) {
                 // The chat's own text scale is applied by the screen's wrapper, not by the theme.
                 ChatFontScale {
                     Column(
@@ -80,7 +82,7 @@ class ChatGeometryScreenshotTest {
         // A path that exists on a CI runner too: the build directory of the module under test.
         // A developer's home directory passed locally and failed on CI.
         val dir = File(System.getProperty("pylon.screenshot.dir") ?: "build/screenshots")
-        val out = File(dir, "chat-geometry-$name.png")
+        val out = File(dir, "chat-font-$name.png")
         out.parentFile?.mkdirs()
         out.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -90,4 +92,15 @@ class ChatGeometryScreenshotTest {
 
     @Test
     fun enlargedScale() = render("scale15", 1.5f)
+
+    /** One frame per face at the size the chat actually uses, so the three can be compared side by side.
+     *  A test per face, not a loop: the compose rule allows one setContent per test. */
+    @Test
+    fun onestFace() = render("onest", 1.0f, UiFont.ONEST)
+
+    @Test
+    fun interFace() = render("inter", 1.0f, UiFont.INTER)
+
+    @Test
+    fun robotoFace() = render("roboto", 1.0f, UiFont.ROBOTO)
 }
