@@ -33,6 +33,10 @@ ALLOW: dict[str, str] = {
         "the browser harness cannot detect itself yet; the value only shortens timeouts, "
         "so a false negative costs seconds, not correctness"
     ),
+    "ui/src/desktopWebMain/kotlin/com/m57/hermescontrol/ui/common/BackAction.desktopWeb.kt:CloseOnBackHandler": (
+        "browser back is history, not an in-app mode: the page must not swallow it, and the one "
+        "popstate slot already belongs to the nav owner (BackGestureSlot), not to a screen"
+    ),
     "ui/src/desktopWebMain/kotlin/com/m57/hermescontrol/ui/common/AppLanguageRestarter.desktopWeb.kt:rememberAppLanguageRestarter": (
         "no desktop shell ships; the restart hook is Android-only until one exists"
     ),
