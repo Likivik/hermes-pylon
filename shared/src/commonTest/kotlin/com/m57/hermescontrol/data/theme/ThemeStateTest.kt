@@ -22,11 +22,12 @@ class ThemeStateTest {
             val preset = MutableStateFlow(ThemePreset.DEFAULT)
             val useDynamicColors = MutableStateFlow(false)
             val chatFontScale = MutableStateFlow(1.0f)
+            val uiFont = MutableStateFlow("ONEST")
 
             val states = mutableListOf<ThemeState>()
             val job =
                 launch(UnconfinedTestDispatcher(testScheduler)) {
-                    combineThemeState(preference, preset, useDynamicColors, chatFontScale)
+                    combineThemeState(preference, preset, useDynamicColors, chatFontScale, uiFont)
                         .collect { states += it }
                 }
 
@@ -36,6 +37,7 @@ class ThemeStateTest {
             preference.value = ThemePreference.LIGHT
             preset.value = ThemePreset.AMOLED
             useDynamicColors.value = true
+            uiFont.value = "ROBOTO"
 
             assertEquals(
                 ThemeState(
@@ -43,6 +45,7 @@ class ThemeStateTest {
                     preset = ThemePreset.AMOLED,
                     useDynamicColors = true,
                     chatFontScale = 1.3f,
+                    uiFont = "ROBOTO",
                 ),
                 states.last(),
             )
@@ -57,11 +60,12 @@ class ThemeStateTest {
             val preset = MutableStateFlow(ThemePreset.DEFAULT)
             val useDynamicColors = MutableStateFlow(false)
             val chatFontScale = MutableStateFlow(1.15f)
+            val uiFont = MutableStateFlow("ONEST")
 
             var emissions = 0
             val job =
                 launch(UnconfinedTestDispatcher(testScheduler)) {
-                    combineThemeState(preference, preset, useDynamicColors, chatFontScale)
+                    combineThemeState(preference, preset, useDynamicColors, chatFontScale, uiFont)
                         .collect { emissions++ }
                 }
 

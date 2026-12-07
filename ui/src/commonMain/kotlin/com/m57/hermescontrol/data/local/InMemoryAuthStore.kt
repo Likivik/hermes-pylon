@@ -8,6 +8,7 @@ import com.m57.hermescontrol.data.remote.CleartextPolicy
 import com.m57.hermescontrol.data.remote.ServerEndpoint
 import com.m57.hermescontrol.data.theme.ThemePreference
 import com.m57.hermescontrol.data.theme.ThemePreset
+import com.m57.hermescontrol.theme.UiFont
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,6 +27,7 @@ class InMemoryAuthStore : AuthStore {
 
     override val selectedGatewayIdFlow: StateFlow<String> = _selectedGatewayIdFlow.asStateFlow()
 
+    private var uiFont: UiFont = UiFont.ONEST
     private var profiles: List<GatewayInstance> = emptyList()
     private val tokens = mutableMapOf<String, String>()
     private val pinnedSessions = mutableMapOf<String, List<String>>()
@@ -174,6 +176,12 @@ class InMemoryAuthStore : AuthStore {
             reasoningVisibility = reasoningVisibility,
             toolVisibility = toolVisibility,
         ).normalized()
+
+    override fun getUiFont(): UiFont = uiFont
+
+    override fun setUiFont(font: UiFont) {
+        uiFont = font
+    }
 
     override fun updateChatPrefs(transform: (ChatPrefs) -> ChatPrefs) {
         val next = transform(getChatPrefs()).normalized()

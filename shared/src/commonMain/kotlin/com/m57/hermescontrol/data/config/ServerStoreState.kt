@@ -36,4 +36,8 @@ data class ServerStoreState(
     // App display language. "system" = follow device locale; otherwise a BCP-47
     // language code such as "en" or "ko". Applied via ContextWrapper in MainActivity.
     val appLanguage: String = "system",
+    // The typeface, by enum name. Stored as a string for the same reason as appLanguage: this file
+    // lives in `shared` and the enum lives with the typography it selects. An unknown value falls
+    // back to Onest on read.
+    val uiFont: String = "ONEST",
 )

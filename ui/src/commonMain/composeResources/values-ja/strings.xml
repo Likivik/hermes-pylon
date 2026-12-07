@@ -237,6 +237,7 @@
     <string name="settings_item_use_dynamic_colors">ダイナミックカラー</string>
     <string name="settings_desc_use_dynamic_colors">壁紙から配色を生成します（Android 12以降）</string>
     <string name="settings_item_theme_preset">プリセットテーマ</string>
+    <string name="settings_item_typeface">書体</string>
     <string name="theme_preset_default">デフォルト（Voltage Purple）</string>
     <string name="theme_preset_monochrome">モノクローム</string>
     <string name="theme_preset_gruvbox">Gruvbox</string>

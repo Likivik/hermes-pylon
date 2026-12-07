@@ -6,6 +6,7 @@ import com.m57.hermescontrol.data.model.PinnedModel
 import com.m57.hermescontrol.data.remote.ServerEndpoint
 import com.m57.hermescontrol.data.theme.ThemePreference
 import com.m57.hermescontrol.data.theme.ThemePreset
+import com.m57.hermescontrol.theme.UiFont
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -20,6 +21,10 @@ internal object AuthManagerAuthStore : AuthStore {
     override val chatFontScaleStops: List<Float> get() = AuthManager.chatFontScaleStops
 
     override val selectedGatewayIdFlow: StateFlow<String> get() = AuthManager.selectedGatewayIdFlow
+
+    override fun getUiFont(): UiFont = AuthManager.getUiFont()
+
+    override fun setUiFont(font: UiFont) = AuthManager.setUiFont(font)
 
     override fun getChatPrefs(): ChatPrefs = AuthManager.getChatPrefs()
 

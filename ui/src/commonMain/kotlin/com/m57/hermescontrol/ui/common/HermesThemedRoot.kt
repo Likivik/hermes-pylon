@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.theme.ThemeState
 import com.m57.hermescontrol.theme.HermesControlTheme
+import com.m57.hermescontrol.theme.UiFont
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -26,6 +27,7 @@ fun HermesThemedRoot(
         useDynamicColors = theme.useDynamicColors,
         themePreset = theme.preset,
         chatFontScale = theme.chatFontScale,
+        uiFont = UiFont.fromNameOrOnest(theme.uiFont),
     ) {
         content()
     }

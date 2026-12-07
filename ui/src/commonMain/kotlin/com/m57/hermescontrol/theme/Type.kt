@@ -13,8 +13,12 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.m57.hermescontrol.generated.resources.Res
+import com.m57.hermescontrol.generated.resources.inter_variable
 import com.m57.hermescontrol.generated.resources.jetbrains_mono
 import com.m57.hermescontrol.generated.resources.onest_variable
+import com.m57.hermescontrol.generated.resources.roboto_bold
+import com.m57.hermescontrol.generated.resources.roboto_medium
+import com.m57.hermescontrol.generated.resources.roboto_regular
 import org.jetbrains.compose.resources.Font
 
 /**
@@ -76,6 +80,28 @@ fun onestFamily(): FontFamily {
  * Licence: SIL Open Font License 1.1 — `third_party/fonts/jetbrains-mono/OFL.txt`.
  */
 @Composable
+fun interFamily(): FontFamily =
+    FontFamily(
+        Font(Res.font.inter_variable, weight = FontWeight.Normal),
+        Font(Res.font.inter_variable, weight = FontWeight.Medium),
+        Font(Res.font.inter_variable, weight = FontWeight.SemiBold),
+        Font(Res.font.inter_variable, weight = FontWeight.Bold),
+    )
+
+/**
+ * Roboto ships as static weights in the upstream repository we subset from: Regular(400), Medium(500),
+ * Bold(700). There is no 600 file, so a SemiBold request resolves to the nearest declared weight — the
+ * reason that weight is declared as Bold here rather than left to synthesis.
+ */
+@Composable
+fun robotoFamily(): FontFamily =
+    FontFamily(
+        Font(Res.font.roboto_regular, weight = FontWeight.Normal),
+        Font(Res.font.roboto_medium, weight = FontWeight.Medium),
+        Font(Res.font.roboto_bold, weight = FontWeight.Bold),
+    )
+
+@Composable
 fun jetBrainsMonoFamily(): FontFamily {
     return FontFamily(Font(Res.font.jetbrains_mono))
 }
@@ -103,12 +129,12 @@ private fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")
  * uses.
  */
 @Composable
-fun pylonTypography(): Typography =
+fun pylonTypography(family: FontFamily = onestFamily()): Typography =
     Typography(
         // Display — hero numbers, big stats
         displayLarge =
             TextStyle(
-                fontFamily = onestFamily(),
+                fontFamily = family,
                 fontWeight = FontWeight.Bold,
                 fontSize = 57.sp,
                 lineHeight = 64.sp,
@@ -116,7 +142,7 @@ fun pylonTypography(): Typography =
             ).tabular(),
         displayMedium =
             TextStyle(
-                fontFamily = onestFamily(),
+                fontFamily = family,
                 fontWeight = FontWeight.Bold,
                 fontSize = 45.sp,
                 lineHeight = 52.sp,
@@ -124,7 +150,7 @@ fun pylonTypography(): Typography =
             ).tabular(),
         displaySmall =
             TextStyle(
-                fontFamily = onestFamily(),
+                fontFamily = family,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 36.sp,
                 lineHeight = 44.sp,
@@ -133,7 +159,7 @@ fun pylonTypography(): Typography =
         // Headline — empty-state titles, screen intros
         headlineLarge =
             TextStyle(
-                fontFamily = onestFamily(),
+                fontFamily = family,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 32.sp,
                 lineHeight = 40.sp,
@@ -141,7 +167,7 @@ fun pylonTypography(): Typography =
             ).tabular(),
         headlineMedium =
             TextStyle(
-                fontFamily = onestFamily(),
+                fontFamily = family,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 28.sp,
                 lineHeight = 36.sp,
@@ -149,7 +175,7 @@ fun pylonTypography(): Typography =
             ).tabular(),
         headlineSmall =
             TextStyle(
-                fontFamily = onestFamily(),
+                fontFamily = family,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 24.sp,
                 lineHeight = 32.sp,
@@ -158,7 +184,7 @@ fun pylonTypography(): Typography =
         // Title — TopAppBar, card headings
         titleLarge =
             TextStyle(
-                fontFamily = onestFamily(),
+                fontFamily = family,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 22.sp,
                 lineHeight = 28.sp,
@@ -166,7 +192,7 @@ fun pylonTypography(): Typography =
             ).tabular(),
         titleMedium =
             TextStyle(
-                fontFamily = onestFamily(),
+                fontFamily = family,
                 fontWeight = FontWeight.Medium,
                 fontSize = 16.sp,
                 lineHeight = 24.sp,
@@ -174,7 +200,7 @@ fun pylonTypography(): Typography =
             ).tabular(),
         titleSmall =
             TextStyle(
-                fontFamily = onestFamily(),
+                fontFamily = family,
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -183,7 +209,7 @@ fun pylonTypography(): Typography =
         // Body — primary reading
         bodyLarge =
             TextStyle(
-                fontFamily = onestFamily(),
+                fontFamily = family,
                 fontWeight = FontWeight.Normal,
                 fontSize = 16.sp,
                 lineHeight = 24.sp,
@@ -191,7 +217,7 @@ fun pylonTypography(): Typography =
             ).tabular(),
         bodyMedium =
             TextStyle(
-                fontFamily = onestFamily(),
+                fontFamily = family,
                 fontWeight = FontWeight.Normal,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -199,7 +225,7 @@ fun pylonTypography(): Typography =
             ).tabular(),
         bodySmall =
             TextStyle(
-                fontFamily = onestFamily(),
+                fontFamily = family,
                 fontWeight = FontWeight.Normal,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
@@ -208,7 +234,7 @@ fun pylonTypography(): Typography =
         // Label — buttons, chips, captions
         labelLarge =
             TextStyle(
-                fontFamily = onestFamily(),
+                fontFamily = family,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -216,7 +242,7 @@ fun pylonTypography(): Typography =
             ).tabular(),
         labelMedium =
             TextStyle(
-                fontFamily = onestFamily(),
+                fontFamily = family,
                 fontWeight = FontWeight.Medium,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
@@ -224,7 +250,7 @@ fun pylonTypography(): Typography =
             ).tabular(),
         labelSmall =
             TextStyle(
-                fontFamily = onestFamily(),
+                fontFamily = family,
                 fontWeight = FontWeight.Medium,
                 fontSize = 11.sp,
                 lineHeight = 16.sp,

@@ -238,6 +238,7 @@
     <string name="settings_item_use_dynamic_colors">动态取色</string>
     <string name="settings_desc_use_dynamic_colors">从壁纸提取配色（Android 12+）</string>
     <string name="settings_item_theme_preset">预设主题</string>
+    <string name="settings_item_typeface">字体</string>
     <string name="theme_preset_default">默认（Voltage Purple）</string>
     <string name="theme_preset_monochrome">单色</string>
     <string name="theme_preset_gruvbox">Gruvbox</string>

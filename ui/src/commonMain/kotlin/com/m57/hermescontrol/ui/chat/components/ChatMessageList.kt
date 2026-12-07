@@ -98,12 +98,12 @@ fun ChatMessageList(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(vertical = CHAT_LIST_VERTICAL_CONTENT_PADDING),
+            contentPadding = PaddingValues(vertical = ChatMetrics.LIST_VERTICAL_CONTENT_PADDING),
         ) {
             if (isLoadingOlder) {
                 item(key = "loading-older", contentType = "loading-older") {
                     Box(
-                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(ChatMetrics.LIST_EDGE_PADDING),
                         contentAlignment = Alignment.Center,
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp))

@@ -328,7 +328,7 @@ fun rememberChatScrollController(
     listState: LazyListState,
     scope: CoroutineScope,
 ): ChatScrollController {
-    val bottomTolerance = with(LocalDensity.current) { CHAT_LIST_VERTICAL_CONTENT_PADDING.roundToPx() }
+    val bottomTolerance = with(LocalDensity.current) { ChatMetrics.LIST_VERTICAL_CONTENT_PADDING.roundToPx() }
     return remember(listState, scope, bottomTolerance) {
         ChatScrollController(listState, scope, bottomTolerance)
     }

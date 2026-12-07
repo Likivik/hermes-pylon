@@ -24,6 +24,7 @@ import com.m57.hermescontrol.data.remote.source.Settings
 import com.m57.hermescontrol.data.theme.ThemePreference
 import com.m57.hermescontrol.data.theme.ThemePreset
 import com.m57.hermescontrol.data.ws.HermesWsClient
+import com.m57.hermescontrol.theme.UiFont
 import com.m57.hermescontrol.ui.authlogin.SignOutReason
 import com.m57.hermescontrol.ui.authlogin.handleSignOut
 import kotlinx.coroutines.CoroutineDispatcher
@@ -45,6 +46,7 @@ data class SettingsUiState(
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
     val useDynamicColors: Boolean = false,
     val themePreset: ThemePreset = ThemePreset.DEFAULT,
+    val uiFont: UiFont = UiFont.ONEST,
     val isTesting: Boolean = false,
     val testResult: String? = null,
     val chatPrefs: ChatPrefs = ChatPrefs(),
@@ -96,6 +98,7 @@ class SettingsViewModel(
         val themePreference = authStore.getThemePreference()
         val useDynamicColors = authStore.isUseDynamicColors()
         val themePreset = authStore.getThemePreset()
+        val uiFont = authStore.getUiFont()
         val chatPrefs = currentChatPrefs()
         val profiles = authStore.getGatewayInstances()
         val appLanguage = authStore.getAppLanguage()
@@ -112,6 +115,7 @@ class SettingsViewModel(
                 themePreference = themePreference,
                 useDynamicColors = useDynamicColors,
                 themePreset = themePreset,
+                uiFont = uiFont,
                 chatPrefs = chatPrefs,
                 profiles = profiles,
                 selectedGatewayId = selectedId,
@@ -397,6 +401,11 @@ class SettingsViewModel(
     fun onUseDynamicColorsChange(enabled: Boolean) {
         _uiState.update { it.copy(useDynamicColors = enabled) }
         authStore.setUseDynamicColors(enabled)
+    }
+
+    fun onUiFontChange(font: UiFont) {
+        authStore.setUiFont(font)
+        _uiState.update { it.copy(uiFont = font) }
     }
 
     fun onThemePresetChange(preset: ThemePreset) {
