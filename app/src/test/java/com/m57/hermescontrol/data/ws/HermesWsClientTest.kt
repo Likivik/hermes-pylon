@@ -316,6 +316,9 @@ class HermesWsClientTest {
             }
 
         assertTrue(HermesWsClient.isConnected)
+        // Ordering, not timing: the booking has to exist by the moment the event is observable.
+        // This assertion used to race the publisher — it held on an idle machine and failed
+        // when three test tasks shared four cores, which is the shape of a real consumer bug.
         assertTrue(HermesWsClient.hasScheduledBackgroundIdleCloseForTest())
         HermesWsClient.expireBackgroundIdleGraceForTest()
 
