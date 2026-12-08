@@ -1,36 +1,35 @@
 package com.m57.hermescontrol.ui.chat.components
 
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.compose.ui.test.runComposeUiTest
 import com.m57.hermescontrol.data.config.ChatPrefs
 import com.m57.hermescontrol.theme.HermesControlTheme
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.junit.jupiter.RobolectricExtension
 
-@RunWith(AndroidJUnit4::class)
+@ExtendWith(RobolectricExtension::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi", application = android.app.Application::class)
+@OptIn(ExperimentalTestApi::class)
 class ChatSettingsDialogTest {
-    @get:Rule
-    val compose = createComposeRule()
-
     /** Renders the dialog and returns everything it writes, newest last. */
-    private fun setDialog(
+    private fun ComposeUiTest.setDialog(
         initial: ChatPrefs,
         onDismiss: () -> Unit = {},
     ): MutableList<ChatPrefs> {
         val written = mutableListOf<ChatPrefs>()
         val prefs = mutableStateOf(initial)
-        compose.setContent {
+        setContent {
             HermesControlTheme {
                 ChatSettingsDialog(
                     prefs = prefs.value,
@@ -47,51 +46,56 @@ class ChatSettingsDialogTest {
     }
 
     @Test
-    fun everyChatSettingIsShown() {
-        setDialog(ChatPrefs(typingEffectEnabled = true))
+    fun everyChatSettingIsShown() =
+        runComposeUiTest {
+            setDialog(ChatPrefs(typingEffectEnabled = true))
 
-        compose.onNodeWithTag("chat_settings_dialog").assertExists()
-        compose.onNodeWithTag("chat_settings_font_scale").assertExists()
-        compose.onNodeWithTag("chat_settings_typing_effect").assertExists()
-        compose.onNodeWithTag("chat_settings_typing_delay").assertExists()
-        compose.onNodeWithTag("chat_settings_reasoning").assertExists()
-        compose.onNodeWithTag("chat_settings_tools").assertExists()
-    }
-
-    @Test
-    fun flippingTheTypingSwitchWritesThePrefs() {
-        val written = setDialog(ChatPrefs(typingEffectEnabled = true))
-
-        compose.onNodeWithTag("chat_settings_typing_effect").performClick()
-
-        assertFalse(written.last().typingEffectEnabled)
-    }
+            onNodeWithTag("chat_settings_dialog").assertExists()
+            onNodeWithTag("chat_settings_font_scale").assertExists()
+            onNodeWithTag("chat_settings_typing_effect").assertExists()
+            onNodeWithTag("chat_settings_typing_delay").assertExists()
+            onNodeWithTag("chat_settings_reasoning").assertExists()
+            onNodeWithTag("chat_settings_tools").assertExists()
+        }
 
     @Test
-    fun theDelayRowIsHiddenWhileTheEffectIsOff() {
-        setDialog(ChatPrefs(typingEffectEnabled = false))
+    fun flippingTheTypingSwitchWritesThePrefs() =
+        runComposeUiTest {
+            val written = setDialog(ChatPrefs(typingEffectEnabled = true))
 
-        compose.onNodeWithTag("chat_settings_typing_delay").assertDoesNotExist()
-    }
+            onNodeWithTag("chat_settings_typing_effect").performClick()
 
-    @Test
-    fun resetWritesTheDefaults() {
-        val written = setDialog(ChatPrefs(fontScale = 1.3f, typingEffectEnabled = false))
-
-        // The dialog body scrolls with a ceiling, and reset is the last row: it can be below the fold.
-        compose.onNodeWithTag("chat_settings_reset").performScrollTo().performClick()
-
-        assertEquals(ChatPrefs(), written.last())
-    }
+            assertFalse(written.last().typingEffectEnabled)
+        }
 
     @Test
-    fun doneDismisses() {
-        var dismissed = 0
-        setDialog(ChatPrefs(), onDismiss = { dismissed++ })
+    fun theDelayRowIsHiddenWhileTheEffectIsOff() =
+        runComposeUiTest {
+            setDialog(ChatPrefs(typingEffectEnabled = false))
 
-        compose.onNodeWithTag("chat_settings_dialog").assertExists()
-        compose.onNodeWithTag("pylon_dialog_confirm").performClick()
+            onNodeWithTag("chat_settings_typing_delay").assertDoesNotExist()
+        }
 
-        assertEquals(1, dismissed)
-    }
+    @Test
+    fun resetWritesTheDefaults() =
+        runComposeUiTest {
+            val written = setDialog(ChatPrefs(fontScale = 1.3f, typingEffectEnabled = false))
+
+            // The dialog body scrolls with a ceiling, and reset is the last row: it can be below the fold.
+            onNodeWithTag("chat_settings_reset").performScrollTo().performClick()
+
+            assertEquals(ChatPrefs(), written.last())
+        }
+
+    @Test
+    fun doneDismisses() =
+        runComposeUiTest {
+            var dismissed = 0
+            setDialog(ChatPrefs(), onDismiss = { dismissed++ })
+
+            onNodeWithTag("chat_settings_dialog").assertExists()
+            onNodeWithTag("pylon_dialog_confirm").performClick()
+
+            assertEquals(1, dismissed)
+        }
 }

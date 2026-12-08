@@ -4,12 +4,12 @@ import androidx.test.core.app.ApplicationProvider
 import com.m57.hermescontrol.ui.chat.SessionUi
 import com.m57.hermescontrol.ui.chat.rail.groupRail
 import com.m57.hermescontrol.ui.chat.rail.mergeArrangement
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.robolectric.annotation.Config
+import org.robolectric.junit.jupiter.RobolectricExtension
 
 /**
  * Persistence contract of the drag-reorder: the ORDER the rail writes to
@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
  * then the rail orders rows by groupRail (RailGrouping.kt:30). We mirror
  * that exact round-trip here.
  */
-@RunWith(RobolectricTestRunner::class)
+@ExtendWith(RobolectricExtension::class)
 // Plain Application on purpose: the real HermesControlApp.onCreate initializes
 // AuthManager → SecureBlobStore → AndroidKeyStore, which Robolectric does not
 // provide ("AndroidKeyStore not found"). This test only needs an app Context.
