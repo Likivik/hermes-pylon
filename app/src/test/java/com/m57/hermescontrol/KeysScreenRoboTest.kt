@@ -1,13 +1,7 @@
 package com.m57.hermescontrol
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.runComposeUiTest
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.m57.hermescontrol.data.model.EnvVarConfig
-import com.m57.hermescontrol.theme.HermesControlTheme
-import com.m57.hermescontrol.theme.ThemePreference
-import com.m57.hermescontrol.theme.ThemePreset
 import com.m57.hermescontrol.ui.keys.CategorySection
 import com.m57.hermescontrol.ui.keys.KeysScreen
 import com.m57.hermescontrol.ui.keys.KeysUiState
@@ -44,34 +38,25 @@ class KeysScreenRoboTest {
     fun capture(
         name: String,
         state: KeysUiState,
-    ) = runComposeUiTest {
-        setContent {
-            HermesControlTheme(
-                themePreference = ThemePreference.DARK,
-                useDynamicColors = false,
-                themePreset = ThemePreset.DEFAULT,
-            ) {
-                KeysScreen(
-                    state = state,
-                    onRefresh = {},
-                    onRetry = {},
-                    onOpenAddDialog = {},
-                    onDismissAddDialog = {},
-                    onNewKeyNameChange = {},
-                    onNewKeyValueChange = {},
-                    onAddKey = {},
-                    onRequestDelete = {},
-                    onDismissDelete = {},
-                    onConfirmDelete = {},
-                    onReveal = {},
-                    onHide = {},
-                    onSaveKey = { _, _ -> },
-                    onShowToast = {},
-                    onRestartGateway = {},
-                )
-            }
-        }
-        onRoot().captureRoboImage("src/test/assets/roborazzi/$name.png")
+    ) = captureScreen(name) {
+        KeysScreen(
+            state = state,
+            onRefresh = {},
+            onRetry = {},
+            onOpenAddDialog = {},
+            onDismissAddDialog = {},
+            onNewKeyNameChange = {},
+            onNewKeyValueChange = {},
+            onAddKey = {},
+            onRequestDelete = {},
+            onDismissDelete = {},
+            onConfirmDelete = {},
+            onReveal = {},
+            onHide = {},
+            onSaveKey = { _, _ -> },
+            onShowToast = {},
+            onRestartGateway = {},
+        )
     }
 
     @Test
