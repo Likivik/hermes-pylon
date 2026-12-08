@@ -68,8 +68,10 @@ jobs:
       # verdict and a local ./gradlew ktlintCheck use the same engine rather
       # than "whatever ktlint is on PATH".
 
-      - name: Run ktlintCheck
-        run: ./gradlew ktlintCheck
+      # ktlint and the colour guard in one invocation: same daemon, same configuration,
+      # same cache. They were two calls and two daemon starts for no attribution gain.
+      - name: Run ktlintCheck and checkColorLiterals
+        run: ./gradlew ktlintCheck checkColorLiterals
 
       # ktlint and a compile in one invocation is how the BuildConfig wiring bug surfaced: a lint
       # task consuming another task's output with no declared producer. --dry-run validates the task
@@ -77,8 +79,6 @@ jobs:
       - name: Validate the Gradle task graph
         run: ./gradlew :ui:ktlintCheck :ui:compileKotlinWasmJs --dry-run
 
-      - name: Run checkColorLiterals (hardcoded Color guard, issue #622)
-        run: ./gradlew checkColorLiterals
 
       - name: Upload ktlint reports
         if: always()

@@ -84,8 +84,8 @@ jobs:
       # shipped with compile-and-ktlint as its only gate. The screen graph is
       # assembled from commonMain, so this is where a definition that only
       # constructs on one platform shows up.
-      - name: Run :ui JVM tests
-        run: ./gradlew :shared:jvmTest :ui:jvmTest -Dorg.gradle.workers.max=2
+      - name: Run JVM tests
+        run: ./gradlew :shared:jvmTest :ui:jvmTest testDebugUnitTest --continue -Dorg.gradle.workers.max=2
 
       # The multiplatform boundary: no platform API imports in :shared/commonMain,
       # and every `expect` declaration has an `actual` in each declared target
@@ -174,10 +174,6 @@ jobs:
           python3 scripts/check_icon_sizes.py --self-test
           cd scripts && python3 -m unittest test_check_icon_sizes
 
-      # The shared data/logic layer: ChatViewModel reducers, rail grouping + order
-      # persistence, rename fast-path. JUnit + Robolectric, ~7 min.
-      - name: Run unit tests (debug)
-        run: ./gradlew testDebugUnitTest -Dorg.gradle.workers.max=2
 
       # The wasmJs target is the only non-JVM runtime :shared/commonMain is
       # exercised on, and it runs the same commonTest sources through karma in a
@@ -192,15 +188,13 @@ jobs:
           npm install --global yarn
           yarn --version
 
-      - name: Run :shared wasmJs tests
-        run: ./gradlew :shared:wasmJsBrowserTest -Dorg.gradle.workers.max=2
 
       # :ui compiles for wasm but its tests were JVM-only, so nothing checked how the
       # shared UI behaves in a browser. Two assertions cannot run here yet — compose
       # resource loading and a semantics-tree difference — and they guard themselves
       # with isWebTestTarget() rather than being deleted: the rest of the suite runs.
-      - name: Run :ui wasmJs tests
-        run: ./gradlew :ui:wasmJsBrowserTest -Dorg.gradle.workers.max=2
+      - name: Run wasmJs tests
+        run: ./gradlew :shared:wasmJsBrowserTest :ui:wasmJsBrowserTest --continue -Dorg.gradle.workers.max=2
 
       - name: Upload unit test reports
         if: failure()
