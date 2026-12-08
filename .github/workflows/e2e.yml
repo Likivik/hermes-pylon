@@ -64,17 +64,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-emulator-snap-v1-
 
-      # Persist the Gradle build cache + Kotlin compile cache between runs.
-      - name: Cache Gradle build outputs
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches/build-cache-1
-            ~/.gradle/caches/modules-2
-            ~/.gradle/caches/kotlin
-          key: ${{ runner.os }}-gradle-build-v1-${{ hashFiles('.github/workflows/e2e.yml', '**/*.gradle*', 'gradle/libs.versions.toml') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-build-v1-
+      # Gradle's build cache is setup-gradle's job, above. A second, hand-rolled cache
+      # over the same directories meant two owners writing keys that never matched.
 
       # Start the REAL Hermes gateway (web_server, not a mock) with a
       # per-run ephemeral password. Non-loopback bind engages the auth gate;
