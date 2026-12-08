@@ -1,10 +1,10 @@
 package com.m57.hermescontrol.notification
 
 import com.m57.hermescontrol.data.ws.WsEvent
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
 
 /**
  * Unit tests for [ChatNotificationService] companion object — specifically
@@ -33,7 +33,7 @@ class ChatNotificationServiceTest {
         atomicBoolean.set(false)
         ChatNotificationService.setAppForeground(true)
 
-        assertEquals("flag should be true after setAppForeground(true)", true, atomicBoolean.get())
+        assertEquals(true, atomicBoolean.get(), "flag should be true after setAppForeground(true)")
     }
 
     @Test
@@ -49,7 +49,7 @@ class ChatNotificationServiceTest {
         atomicBoolean.set(true)
         ChatNotificationService.setAppForeground(false)
 
-        assertEquals("flag should be false after setAppForeground(false)", false, atomicBoolean.get())
+        assertEquals(false, atomicBoolean.get(), "flag should be false after setAppForeground(false)")
     }
 
     @Test
@@ -64,7 +64,7 @@ class ChatNotificationServiceTest {
         // Ensure it's in a clean state
         atomicBoolean.set(false)
 
-        assertEquals("initial value should be false", false, atomicBoolean.get())
+        assertEquals(false, atomicBoolean.get(), "initial value should be false")
     }
 
     @Test
@@ -84,16 +84,12 @@ class ChatNotificationServiceTest {
         // Set true twice
         ChatNotificationService.setAppForeground(true)
         ChatNotificationService.setAppForeground(true)
-        assertEquals("flag should remain true after consecutive setAppForeground(true)", true, atomicBoolean.get())
+        assertEquals(true, atomicBoolean.get(), "flag should remain true after consecutive setAppForeground(true)")
 
         // Set false twice
         ChatNotificationService.setAppForeground(false)
         ChatNotificationService.setAppForeground(false)
-        assertEquals(
-            "flag should remain false after consecutive setAppForeground(false)",
-            false,
-            atomicBoolean.get(),
-        )
+        assertEquals(false, atomicBoolean.get(), "flag should remain false after consecutive setAppForeground(false)")
     }
 }
 
@@ -132,9 +128,9 @@ class ChatNotificationPolicyTest {
     fun `privileged requests are never notified`() {
         privilegedEvents.forEach { event ->
             assertEquals(
-                "$event must not reach the system shade",
                 ChatNotificationDecision.Ignore,
                 notificationDecisionFor(event, storedSessionId = null),
+                "$event must not reach the system shade",
             )
         }
     }

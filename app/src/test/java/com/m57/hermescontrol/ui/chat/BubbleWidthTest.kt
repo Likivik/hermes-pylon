@@ -1,8 +1,8 @@
 package com.m57.hermescontrol.ui.chat
 
 import androidx.compose.ui.unit.Constraints
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
 /**
  * Bubble width must follow the container the parent actually offers, not a

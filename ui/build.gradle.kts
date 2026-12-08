@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.Test
+
 // `:ui` — Phase 1 of the Compose Multiplatform migration.
 //
 // Targets android + jvm + wasmJs (browser). Only `androidMain` carries real
@@ -303,6 +305,9 @@ kotlin {
         jvmTest {
             dependencies {
                 implementation(libs.skiko.awt.runtime.linux.x64)
+                // The engine the JUnit Platform launcher looks for.
+                runtimeOnly(libs.junit.jupiter.engine)
+                runtimeOnly(libs.junit.platform.launcher)
             }
         }
         // Compose desktop runtime — brings in `application { Window { ... } }`
@@ -400,6 +405,13 @@ compose.desktop {
     application {
         mainClass = "com.m57.hermescontrol.ui.MainKt"
     }
+}
+
+// JVM tests run on the Jupiter engine, like :shared. With useJUnitPlatform() the
+// kotlin("test") dependency in commonTest resolves to kotlin-test-junit5 for this
+// target instead of the JUnit 4 variant.
+tasks.named<Test>("jvmTest") {
+    useJUnitPlatform()
 }
 
 ktlint {

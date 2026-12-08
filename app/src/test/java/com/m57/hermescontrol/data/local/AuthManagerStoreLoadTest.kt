@@ -4,10 +4,10 @@ import com.m57.hermescontrol.data.config.ChatItemVisibility
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
@@ -22,12 +22,12 @@ class AuthManagerStoreLoadTest {
 
     // `init` is a singleton and returns early when a store already exists, so a test without this
     // would silently run against the previous test's store.
-    @Before
+    @BeforeEach
     fun setUp() {
         AuthManager.resetAuthStateForTest()
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         AuthManager.resetAuthStateForTest()
         file.delete()

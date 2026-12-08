@@ -68,10 +68,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.*
 import kotlinx.serialization.json.JsonPrimitive
-import org.junit.After
-import org.junit.Assert.*
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -81,7 +81,7 @@ class E2eIntegrationTest {
     private val mockApp = mockk<Application>(relaxed = true)
     private lateinit var connectResolver: FakeStringResolver
 
-    @Before
+    @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
 
@@ -134,7 +134,7 @@ class E2eIntegrationTest {
             }
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
         unmockkAll()

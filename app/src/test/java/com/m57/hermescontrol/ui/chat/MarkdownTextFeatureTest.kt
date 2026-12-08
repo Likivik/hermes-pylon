@@ -15,11 +15,13 @@ import com.m57.hermescontrol.theme.StatusYellow
 import com.m57.hermescontrol.theme.StatusYellowContainer
 import com.m57.hermescontrol.theme.searchHighlightColors
 import com.m57.hermescontrol.util.BidiUtils
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
+import java.util.concurrent.TimeUnit
 
 private val DEFAULT_HIGHLIGHTS =
     searchHighlightColors(
@@ -83,7 +85,8 @@ class MarkdownTextFeatureTest {
         )
     }
 
-    @Test(timeout = 5000)
+    @Test
+    @Timeout(value = 5, unit = TimeUnit.SECONDS)
     fun emphasisIndexHandlesManyUnmatchedRunsWithoutSuffixRescans() {
         val source = "***x **y *z ".repeat(10000)
         emphasisPairs(source, emptyMap())
@@ -201,7 +204,7 @@ class MarkdownTextFeatureTest {
             """.trimIndent()
         val blocks = parseBlocks(md)
         val table = blocks.singleOrNull { it is MdBlock.Table } as MdBlock.Table?
-        assertTrue("table block expected", table != null)
+        assertTrue(table != null, "table block expected")
         assertEquals(listOf("Name", "Age", "Role"), table!!.header)
         assertEquals(2, table.rows.size)
         assertEquals("Alice", table.rows[0][0])
@@ -438,7 +441,7 @@ class MarkdownTextFeatureTest {
     fun testStandaloneImage_parsesToImageBlock() {
         val md = "![cute cat](https://example.com/cat.jpg)"
         val block = parseBlocks(md).singleOrNull() as? MdBlock.Image
-        assertTrue("expected a single Image block", block != null)
+        assertTrue(block != null, "expected a single Image block")
         assertEquals("https://example.com/cat.jpg", block!!.uri)
         assertEquals("cute cat", block.alt)
     }
@@ -449,7 +452,7 @@ class MarkdownTextFeatureTest {
         val uri = "data:image/jpeg;base64,/9j/abc"
         val md = "![pic]($uri)"
         val block = parseBlocks(md).singleOrNull() as? MdBlock.Image
-        assertTrue("data: URL should parse to Image block", block != null)
+        assertTrue(block != null, "data: URL should parse to Image block")
         assertEquals(uri, block!!.uri)
     }
 
@@ -458,7 +461,7 @@ class MarkdownTextFeatureTest {
     fun testInlineImage_inParagraph_staysText() {
         val md = "see this ![cat](https://x/cat.png) for reference"
         val blocks = parseBlocks(md)
-        assertTrue("should remain a paragraph", blocks.single() is MdBlock.Paragraph)
+        assertTrue(blocks.single() is MdBlock.Paragraph, "should remain a paragraph")
     }
 
     // 13. Attachment isGif check (issue #721)
@@ -747,7 +750,8 @@ class MarkdownTextFeatureTest {
         assertTrue(block.code.contains("still inner"))
     }
 
-    @Test(timeout = 5000)
+    @Test
+    @Timeout(value = 5, unit = TimeUnit.SECONDS)
     fun testUnequalBacktickRuns_haveBoundedParsingCost() {
         val input = (1..2000).joinToString("x") { "`".repeat(it) }
         val parsed = parseInline(input, Color.Black, "", false, Color.Blue, DEFAULT_HIGHLIGHTS)
@@ -766,7 +770,7 @@ class MarkdownTextFeatureTest {
             "**outer `*opaque*` *bold* tail**" to "outer *opaque* bold tail",
         ).forEach { (input, expected) ->
             val parsed = parseInline(input, Color.Black, "", false, Color.Blue, DEFAULT_HIGHLIGHTS)
-            assertEquals(input, expected, parsed.text)
+            assertEquals(expected, parsed.text, input)
             val start = parsed.text.lastIndexOf("bold")
             assertTrue(
                 parsed.spanStyles.any {
@@ -893,15 +897,15 @@ class MarkdownTextFeatureTest {
 
         assertEquals(8, highlightStart)
         assertEquals(17, highlightEnd)
-        assertTrue("English query should remain LTR-isolated", highlightStart >= 0)
+        assertTrue(highlightStart >= 0, "English query should remain LTR-isolated")
         assertTrue(
-            "isolated English query should retain its search highlight",
             parsed.spanStyles.any { style ->
                 style.start == highlightStart &&
                     style.end == highlightEnd &&
                     style.item.background == DEFAULT_HIGHLIGHTS.searchBackground &&
                     style.item.color == DEFAULT_HIGHLIGHTS.searchForeground
             },
+            "isolated English query should retain its search highlight",
         )
     }
 

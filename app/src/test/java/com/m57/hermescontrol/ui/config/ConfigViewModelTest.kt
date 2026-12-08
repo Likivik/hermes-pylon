@@ -33,12 +33,12 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -50,7 +50,7 @@ class ConfigViewModelTest {
     private val viewModelJobs = mutableListOf<Job>()
     private var viewModelKey = 0
 
-    @Before
+    @BeforeEach
     fun setUp() {
         viewModelStore = ViewModelStore()
         viewModelJobs.clear()
@@ -60,7 +60,7 @@ class ConfigViewModelTest {
         every { GatewayConnection.hermesApi } returns mockApi
     }
 
-    @After
+    @AfterEach
     fun tearDown() =
         runBlocking {
             viewModelStore.clear()

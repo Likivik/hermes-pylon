@@ -10,10 +10,10 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 /**
  * Pure-logic tests for the config form's data layer: flattening the nested
@@ -469,8 +469,8 @@ class ConfigFormDataTest {
 
         assertEquals(ConfigFieldDraft("-", isValid = false), afterRowLeavesViewport.fieldDrafts["terminal.timeout"])
         assertTrue(
-            "invalid draft must continue to disable Save",
             "terminal.timeout" in afterRowLeavesViewport.invalidKeys,
+            "invalid draft must continue to disable Save",
         )
         val cleared = afterRowLeavesViewport.withoutFieldDraft("terminal.timeout")
         assertTrue(cleared.fieldDrafts.isEmpty())

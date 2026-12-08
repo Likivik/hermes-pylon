@@ -10,11 +10,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.m57.hermescontrol.theme.ChatFontScale
 import com.m57.hermescontrol.theme.HermesControlTheme
 import com.m57.hermescontrol.theme.ThemePreference
@@ -22,11 +22,11 @@ import com.m57.hermescontrol.theme.UiFont
 import com.m57.hermescontrol.ui.chat.ChatBubble
 import com.m57.hermescontrol.ui.chat.ChatMessage
 import com.m57.hermescontrol.ui.chat.MessageRole
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.junit.jupiter.RobolectricExtension
 import java.io.File
 
 /**
@@ -36,18 +36,16 @@ import java.io.File
  * Why here and not the dev server: the live app needs a login, and a screenshot that requires a
  * credential is a screenshot nobody can retake.
  */
-@RunWith(AndroidJUnit4::class)
+@ExtendWith(RobolectricExtension::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w390dp-h844dp-xhdpi", application = android.app.Application::class)
+@OptIn(ExperimentalTestApi::class)
 class ChatGeometryScreenshotTest {
-    @get:Rule
-    val compose = createComposeRule()
-
-    private fun render(
+    fun render(
         name: String,
         fontScale: Float,
         font: UiFont = UiFont.ONEST,
-    ) {
+    ) = runComposeUiTest {
         val user = ChatMessage(role = MessageRole.USER, content = "audit arrival ping 3–6")
         val assistant =
             ChatMessage(
@@ -57,7 +55,7 @@ class ChatGeometryScreenshotTest {
                         "then re-check the wasm hash before you trust the page.",
             )
 
-        compose.setContent {
+        setContent {
             HermesControlTheme(themePreference = ThemePreference.DARK, chatFontScale = fontScale, uiFont = font) {
                 // The chat's own text scale is applied by the screen's wrapper, not by the theme.
                 ChatFontScale {
@@ -76,9 +74,9 @@ class ChatGeometryScreenshotTest {
                 }
             }
         }
-        compose.waitForIdle()
+        waitForIdle()
 
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        val bitmap = onRoot().captureToImage().asAndroidBitmap()
         // A path that exists on a CI runner too: the build directory of the module under test.
         // A developer's home directory passed locally and failed on CI.
         val dir = File(System.getProperty("pylon.screenshot.dir") ?: "build/screenshots")

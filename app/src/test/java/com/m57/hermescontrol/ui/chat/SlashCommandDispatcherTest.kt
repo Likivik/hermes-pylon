@@ -1,7 +1,7 @@
 package com.m57.hermescontrol.ui.chat
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
 /**
  * Issue #549 — Layer 1 audit: the client-side slash dispatcher must route
