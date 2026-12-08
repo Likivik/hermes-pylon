@@ -1,13 +1,7 @@
 package com.m57.hermescontrol
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.runComposeUiTest
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.m57.hermescontrol.data.model.Skill
-import com.m57.hermescontrol.theme.HermesControlTheme
-import com.m57.hermescontrol.theme.ThemePreference
-import com.m57.hermescontrol.theme.ThemePreset
 import com.m57.hermescontrol.ui.skills.SkillsScreen
 import com.m57.hermescontrol.ui.skills.SkillsUiState
 import org.junit.jupiter.api.BeforeEach
@@ -40,35 +34,26 @@ class SkillsScreenRoboTest {
     fun capture(
         name: String,
         state: SkillsUiState,
-    ) = runComposeUiTest {
-        setContent {
-            HermesControlTheme(
-                themePreference = ThemePreference.DARK,
-                useDynamicColors = false,
-                themePreset = ThemePreset.DEFAULT,
-            ) {
-                SkillsScreen(
-                    state = state,
-                    onRefresh = {},
-                    onSearchHub = {},
-                    onUpdateFromHub = {},
-                    onSetViewMode = {},
-                    onToggle = {},
-                    onEdit = {},
-                    onUninstall = {},
-                    onSetSourceFilter = {},
-                    onHubQueryChange = {},
-                    onClearHubSearch = {},
-                    onInstall = {},
-                    onPreviewHubSkill = {},
-                    onSaveContent = { _, _ -> },
-                    onClearEditor = {},
-                    onClearSaveSuccess = {},
-                    onClearPreview = {},
-                )
-            }
-        }
-        onRoot().captureRoboImage("src/test/assets/roborazzi/$name.png")
+    ) = captureScreen(name) {
+        SkillsScreen(
+            state = state,
+            onRefresh = {},
+            onSearchHub = {},
+            onUpdateFromHub = {},
+            onSetViewMode = {},
+            onToggle = {},
+            onEdit = {},
+            onUninstall = {},
+            onSetSourceFilter = {},
+            onHubQueryChange = {},
+            onClearHubSearch = {},
+            onInstall = {},
+            onPreviewHubSkill = {},
+            onSaveContent = { _, _ -> },
+            onClearEditor = {},
+            onClearSaveSuccess = {},
+            onClearPreview = {},
+        )
     }
 
     // Real skill names from this install, with the source values the API returns.

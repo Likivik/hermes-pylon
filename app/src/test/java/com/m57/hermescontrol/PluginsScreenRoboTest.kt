@@ -1,14 +1,8 @@
 package com.m57.hermescontrol
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.runComposeUiTest
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.m57.hermescontrol.data.model.PluginInfo
 import com.m57.hermescontrol.data.model.ProviderOption
-import com.m57.hermescontrol.theme.HermesControlTheme
-import com.m57.hermescontrol.theme.ThemePreference
-import com.m57.hermescontrol.theme.ThemePreset
 import com.m57.hermescontrol.ui.plugins.PluginsScreen
 import com.m57.hermescontrol.ui.plugins.PluginsUiState
 import org.junit.jupiter.api.BeforeEach
@@ -41,34 +35,25 @@ class PluginsScreenRoboTest {
     fun capture(
         name: String,
         state: PluginsUiState,
-    ) = runComposeUiTest {
-        setContent {
-            HermesControlTheme(
-                themePreference = ThemePreference.DARK,
-                useDynamicColors = false,
-                themePreset = ThemePreset.DEFAULT,
-            ) {
-                PluginsScreen(
-                    state = state,
-                    onRefresh = {},
-                    onMemoryProviderChange = {},
-                    onContextEngineChange = {},
-                    onSaveProviders = {},
-                    onInstallUrlChange = {},
-                    onInstallForceChange = {},
-                    onInstallEnableChange = {},
-                    onInstall = {},
-                    onTogglePlugin = {},
-                    onToggleVisibility = {},
-                    onUpdatePlugin = {},
-                    onActivatePlugin = {},
-                    onRequestRemove = {},
-                    onConfirmRemove = {},
-                    onCancelRemove = {},
-                )
-            }
-        }
-        onRoot().captureRoboImage("src/test/assets/roborazzi/$name.png")
+    ) = captureScreen(name) {
+        PluginsScreen(
+            state = state,
+            onRefresh = {},
+            onMemoryProviderChange = {},
+            onContextEngineChange = {},
+            onSaveProviders = {},
+            onInstallUrlChange = {},
+            onInstallForceChange = {},
+            onInstallEnableChange = {},
+            onInstall = {},
+            onTogglePlugin = {},
+            onToggleVisibility = {},
+            onUpdatePlugin = {},
+            onActivatePlugin = {},
+            onRequestRemove = {},
+            onConfirmRemove = {},
+            onCancelRemove = {},
+        )
     }
 
     // Shaped like the real catalogue the gateway serves: name, version, source and the

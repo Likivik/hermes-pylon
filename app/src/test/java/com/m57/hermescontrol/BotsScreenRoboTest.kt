@@ -1,13 +1,7 @@
 package com.m57.hermescontrol
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.runComposeUiTest
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.m57.hermescontrol.data.model.ProfileInfo
-import com.m57.hermescontrol.theme.HermesControlTheme
-import com.m57.hermescontrol.theme.ThemePreference
-import com.m57.hermescontrol.theme.ThemePreset
 import com.m57.hermescontrol.ui.bots.BotsScreen
 import com.m57.hermescontrol.ui.bots.BotsUiState
 import org.junit.jupiter.api.BeforeEach
@@ -43,25 +37,16 @@ class BotsScreenRoboTest {
     fun capture(
         name: String,
         state: BotsUiState,
-    ) = runComposeUiTest {
-        setContent {
-            HermesControlTheme(
-                themePreference = ThemePreference.DARK,
-                useDynamicColors = false,
-                themePreset = ThemePreset.DEFAULT,
-            ) {
-                BotsScreen(
-                    state = state,
-                    selectedGatewayId = "profile-1",
-                    onRefresh = {},
-                    onRetry = {},
-                    onToggleShowHidden = {},
-                    onSearchQueryChange = {},
-                    onBotClick = {},
-                )
-            }
-        }
-        onRoot().captureRoboImage("src/test/assets/roborazzi/$name.png")
+    ) = captureScreen(name) {
+        BotsScreen(
+            state = state,
+            selectedGatewayId = "profile-1",
+            onRefresh = {},
+            onRetry = {},
+            onToggleShowHidden = {},
+            onSearchQueryChange = {},
+            onBotClick = {},
+        )
     }
 
     @Test

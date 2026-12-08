@@ -1,13 +1,7 @@
 package com.m57.hermescontrol
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.runComposeUiTest
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.m57.hermescontrol.data.model.MessagingPlatform
-import com.m57.hermescontrol.theme.HermesControlTheme
-import com.m57.hermescontrol.theme.ThemePreference
-import com.m57.hermescontrol.theme.ThemePreset
 import com.m57.hermescontrol.ui.channels.ChannelsScreen
 import com.m57.hermescontrol.ui.channels.ChannelsUiState
 import org.junit.jupiter.api.BeforeEach
@@ -40,30 +34,21 @@ class ChannelsScreenRoboTest {
     fun capture(
         name: String,
         state: ChannelsUiState,
-    ) = runComposeUiTest {
-        setContent {
-            HermesControlTheme(
-                themePreference = ThemePreference.DARK,
-                useDynamicColors = false,
-                themePreset = ThemePreset.DEFAULT,
-            ) {
-                ChannelsScreen(
-                    state = state,
-                    onRefresh = {},
-                    onRetry = {},
-                    onToggle = { _, _ -> },
-                    onOpen = {},
-                    onStartOnboarding = {},
-                    onRestartGateway = {},
-                    onDismissOnboarding = {},
-                    onAddAllowedId = {},
-                    onRemoveAllowedId = {},
-                    onNewAllowedIdChange = {},
-                    onApplyOnboarding = {},
-                )
-            }
-        }
-        onRoot().captureRoboImage("src/test/assets/roborazzi/$name.png")
+    ) = captureScreen(name) {
+        ChannelsScreen(
+            state = state,
+            onRefresh = {},
+            onRetry = {},
+            onToggle = { _, _ -> },
+            onOpen = {},
+            onStartOnboarding = {},
+            onRestartGateway = {},
+            onDismissOnboarding = {},
+            onAddAllowedId = {},
+            onRemoveAllowedId = {},
+            onNewAllowedIdChange = {},
+            onApplyOnboarding = {},
+        )
     }
 
     @Test

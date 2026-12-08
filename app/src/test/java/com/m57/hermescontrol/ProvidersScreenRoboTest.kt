@@ -1,14 +1,8 @@
 package com.m57.hermescontrol
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.runComposeUiTest
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.m57.hermescontrol.data.model.OAuthProvider
 import com.m57.hermescontrol.data.model.OAuthProviderStatus
-import com.m57.hermescontrol.theme.HermesControlTheme
-import com.m57.hermescontrol.theme.ThemePreference
-import com.m57.hermescontrol.theme.ThemePreset
 import com.m57.hermescontrol.ui.providers.ProvidersScreen
 import com.m57.hermescontrol.ui.providers.ProvidersUiState
 import org.junit.jupiter.api.BeforeEach
@@ -41,27 +35,18 @@ class ProvidersScreenRoboTest {
     fun capture(
         name: String,
         state: ProvidersUiState,
-    ) = runComposeUiTest {
-        setContent {
-            HermesControlTheme(
-                themePreference = ThemePreference.DARK,
-                useDynamicColors = false,
-                themePreset = ThemePreset.DEFAULT,
-            ) {
-                ProvidersScreen(
-                    state = state,
-                    onRefresh = {},
-                    onStartFlow = {},
-                    onDisconnect = {},
-                    onCodeChange = {},
-                    onSubmitCode = {},
-                    onCancelFlow = {},
-                    onDismissFlow = {},
-                    onOpenBrowser = {},
-                )
-            }
-        }
-        onRoot().captureRoboImage("src/test/assets/roborazzi/$name.png")
+    ) = captureScreen(name) {
+        ProvidersScreen(
+            state = state,
+            onRefresh = {},
+            onStartFlow = {},
+            onDisconnect = {},
+            onCodeChange = {},
+            onSubmitCode = {},
+            onCancelFlow = {},
+            onDismissFlow = {},
+            onOpenBrowser = {},
+        )
     }
 
     // Taken from the live catalogue on this machine (GET /api/providers/oauth), not invented:
