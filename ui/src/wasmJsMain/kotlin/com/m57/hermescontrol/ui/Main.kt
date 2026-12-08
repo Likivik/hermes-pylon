@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -140,7 +141,13 @@ fun main() {
         // Read-only facts for the browser spec; installed before the viewport so it answers on
         // the sign-in wall as well as inside the app.
         installTestBridge()
-        ComposeViewport(viewportContainer = document.body!!) {
+        // `enableBrowserWindowInsets` makes the browser report its chrome and the on-screen
+        // keyboard as insets, so the shell can shrink instead of hiding the composer behind
+        // the keyboard. Desktop browsers report zero, so the layout there is unchanged.
+        ComposeViewport(
+            viewportContainer = document.body!!,
+            configure = { enableBrowserWindowInsets = true },
+        ) {
             HermesThemedRoot {
                 // Plan §1.5: publish status + handshake-failure word for the browser test
                 // and for devtools. Redaction-safe by construction (WsDiagnostics.kt).
@@ -186,10 +193,18 @@ fun main() {
                 }
                 // `?icons` still renders the icon-picker proof surface; every
                 // other URL is the real app.
-                if (window.location.search.contains("icons")) {
-                    PylonWebEntry()
-                } else {
-                    com.m57.hermescontrol.MainNavigation()
+                // Web-only inset handling: the browser is the one platform whose keyboard the
+                // app cannot see through Modifier.windowInsetsPadding alone. Zero on desktop.
+                androidx.compose.foundation.layout.Box(
+                    modifier =
+                        androidx.compose.ui.Modifier.fillMaxSize()
+                            .safeDrawingPadding(),
+                ) {
+                    if (window.location.search.contains("icons")) {
+                        PylonWebEntry()
+                    } else {
+                        com.m57.hermescontrol.MainNavigation()
+                    }
                 }
             }
         }
