@@ -23,19 +23,19 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BotsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private lateinit var api: HermesApi
 
-    @Before
+    @BeforeEach
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         mockkObject(GatewayConnection)
@@ -43,7 +43,7 @@ class BotsViewModelTest {
         every { GatewayConnection.hermesApi } returns api
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         unmockkObject(GatewayConnection)
         Dispatchers.resetMain()

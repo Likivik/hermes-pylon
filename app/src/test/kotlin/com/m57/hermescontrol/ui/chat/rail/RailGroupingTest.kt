@@ -1,9 +1,9 @@
 package com.m57.hermescontrol.ui.chat.rail
 
 import com.m57.hermescontrol.ui.chat.SessionUi
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 /**
  * Regression source-of-truth for rail grouping. The empty-rail bug

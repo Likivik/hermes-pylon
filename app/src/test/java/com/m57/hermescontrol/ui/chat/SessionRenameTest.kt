@@ -37,12 +37,12 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 /**
  * Rename-path tests (Likivik patch — rail long-press → Edit → Save).
@@ -73,7 +73,7 @@ class SessionRenameTest {
     /** Request id of the most recent session.resume send. */
     private var resumeRequestId = ""
 
-    @Before
+    @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         val testMainDispatcher = Dispatchers.Main
@@ -135,7 +135,7 @@ class SessionRenameTest {
             )
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         createdViewModels.forEach { it.viewModelScope.cancel() }
         createdViewModels.clear()
@@ -205,27 +205,18 @@ class SessionRenameTest {
         method: String,
         params: Map<String, Any>,
     ) {
-        assertTrue(
-            "expected $method$params; sent=${fakeTransport.sends}",
-            fakeTransport.sends.any { it.method == method && it.params == params },
-        )
+        assertTrue(fakeTransport.sends.any { it.method == method && it.params == params }, "expected $method$params; sent=${fakeTransport.sends}")
     }
 
     private fun verifyNotSent(
         method: String,
         params: Map<String, Any>,
     ) {
-        assertTrue(
-            "did not expect $method$params; sent=${fakeTransport.sends}",
-            fakeTransport.sends.none { it.method == method && it.params == params },
-        )
+        assertTrue(fakeTransport.sends.none { it.method == method && it.params == params }, "did not expect $method$params; sent=${fakeTransport.sends}")
     }
 
     private fun verifyNothingSent(method: String) {
-        assertTrue(
-            "did not expect any $method; sent=${fakeTransport.sends}",
-            fakeTransport.sends.none { it.method == method },
-        )
+        assertTrue(fakeTransport.sends.none { it.method == method }, "did not expect any $method; sent=${fakeTransport.sends}")
     }
 
     // ── Tests ────────────────────────────────────────────────────────────────
@@ -359,11 +350,8 @@ class SessionRenameTest {
             // No title may be sent after a failed resume…
             verifyNothingSent(WsMethods.SESSION_TITLE)
             // …and the failure is surfaced, not silently dropped.
-            assertTrue(
-                "expected the resume failure in errorMessage, got " +
-                    viewModel.uiState.value.errorMessage,
-                viewModel.uiState.value.errorMessage?.contains("session.resume") == true,
-            )
+            assertTrue(viewModel.uiState.value.errorMessage?.contains("session.resume") == true, "expected the resume failure in errorMessage, got " +
+                    viewModel.uiState.value.errorMessage)
         }
 
     @Test
@@ -496,10 +484,7 @@ class SessionRenameTest {
                 2,
                 fakeTransport.sends.count { it.method == WsMethods.SESSION_DELETE },
             )
-            assertTrue(
-                "expected a delete failure message, got " +
-                    viewModel.uiState.value.errorMessage,
-                viewModel.uiState.value.errorMessage?.startsWith("Delete failed") == true,
-            )
+            assertTrue(viewModel.uiState.value.errorMessage?.startsWith("Delete failed") == true, "expected a delete failure message, got " +
+                    viewModel.uiState.value.errorMessage)
         }
 }

@@ -69,14 +69,14 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -99,7 +99,7 @@ class ChatViewModelTest {
     private var reqCount = 0
     private val sentRequestIds = mutableMapOf<String, MutableList<String>>()
 
-    @Before
+    @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         val testMainDispatcher = Dispatchers.Main
@@ -209,7 +209,7 @@ class ChatViewModelTest {
             )
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         createdViewModels.forEach { it.viewModelScope.cancel() }
         createdViewModels.clear()
@@ -721,7 +721,7 @@ class ChatViewModelTest {
             advanceUntilIdle()
 
             val branchSent = captured.firstOrNull { it.first == WsMethods.SESSION_BRANCH }
-            assertNotNull("session.branch should be dispatched for /fork", branchSent)
+            assertNotNull(branchSent, "session.branch should be dispatched for /fork")
             assertEquals(sessionId, branchSent!!.second["session_id"])
             assertEquals("my-fork", branchSent.second["name"])
         }
@@ -743,9 +743,9 @@ class ChatViewModelTest {
             advanceUntilIdle()
 
             val branchSent = captured.firstOrNull { it.first == WsMethods.SESSION_BRANCH }
-            assertNotNull("session.branch should be dispatched for /fork", branchSent)
+            assertNotNull(branchSent, "session.branch should be dispatched for /fork")
             assertEquals(sessionId, branchSent!!.second["session_id"])
-            assertFalse("name param should be omitted when no title given", branchSent.second.containsKey("name"))
+            assertFalse(branchSent.second.containsKey("name"), "name param should be omitted when no title given")
         }
 
     @Test
@@ -927,15 +927,9 @@ class ChatViewModelTest {
             viewModel.sendMessage("/model")
             advanceUntilIdle()
 
-            assertTrue(
-                "picker should be shown when bare /model is typed",
-                viewModel.uiState.value.showModelPicker,
-            )
-            assertTrue(
-                "picker should have preloaded providers (cached at GatewayReady)",
-                viewModel.uiState.value.modelPickerProviders
-                    .isNotEmpty(),
-            )
+            assertTrue(viewModel.uiState.value.showModelPicker, "picker should be shown when bare /model is typed")
+            assertTrue(viewModel.uiState.value.modelPickerProviders
+                    .isNotEmpty(), "picker should have preloaded providers (cached at GatewayReady)")
             verify(exactly = 0) { HermesWsClient.send(WsMethods.COMMAND_DISPATCH, any(), any()) }
             assertTrue(fakeSlashUsageStore.countsNow("profile-a").isEmpty())
         }
@@ -967,14 +961,14 @@ class ChatViewModelTest {
             viewModel.sendSlashModel("openai", "gpt-4o")
             advanceUntilIdle()
 
-            assertFalse("picker closes after selection", viewModel.uiState.value.showModelPicker)
+            assertFalse(viewModel.uiState.value.showModelPicker, "picker closes after selection")
             assertEquals(
                 "openai/gpt-4o",
                 viewModel.uiState.value.currentSessionModel,
             )
             verify { HermesWsClient.request(WsMethods.CONFIG_SET, any(), any()) }
             val call = modelCalls.firstOrNull { it.first == "model" }
-            assertNotNull("selection must route through config.set key=model", call)
+            assertNotNull(call, "selection must route through config.set key=model")
             assertEquals("gpt-4o --provider openai --session", call!!.second)
             assertEquals(sessionId, call.third)
             assertTrue(fakeSlashUsageStore.countsNow("profile-a").isEmpty())
@@ -1156,11 +1150,7 @@ class ChatViewModelTest {
             )
             advanceUntilIdle()
             assertEquals(61_000L, viewModel.uiState.value.contextUsage?.usedTokens)
-            assertEquals(
-                "missing cumulative fields retain the previous totals",
-                1_900_000L,
-                viewModel.uiState.value.contextUsage?.inputTokens,
-            )
+            assertEquals(1_900_000L, viewModel.uiState.value.contextUsage?.inputTokens, "missing cumulative fields retain the previous totals")
 
             mockEventsFlow.emit(
                 WsEvent.MessageComplete(
@@ -1475,10 +1465,7 @@ class ChatViewModelTest {
             viewModel.sendMessage("/model gpt-4o --provider openai --session")
             advanceUntilIdle()
 
-            assertFalse(
-                "typed /model with arg should not open the picker",
-                viewModel.uiState.value.showModelPicker,
-            )
+            assertFalse(viewModel.uiState.value.showModelPicker, "typed /model with arg should not open the picker")
             // A fully-typed /model goes to the backend via the `config.set` RPC
             // (key="model"), which the gateway routes to _apply_model_switch. NOT
             // command.dispatch (4018s on /model) and NOT prompt.submit (LLM would
@@ -1512,16 +1499,9 @@ class ChatViewModelTest {
             advanceUntilIdle()
 
             val call = modelCalls.firstOrNull { it.first == "model" }
-            assertNotNull("uppercase /MODEL must route through config.set key=model", call)
-            assertEquals(
-                "slash prefix must be stripped before send",
-                "gpt-4o --provider openai --session",
-                call!!.second,
-            )
-            assertFalse(
-                "value must not carry the literal /MODEL prefix",
-                call.second.startsWith("/"),
-            )
+            assertNotNull(call, "uppercase /MODEL must route through config.set key=model")
+            assertEquals("gpt-4o --provider openai --session", call!!.second, "slash prefix must be stripped before send")
+            assertFalse(call.second.startsWith("/"), "value must not carry the literal /MODEL prefix")
             assertEquals(sessionId, call.third)
         }
 
@@ -1740,10 +1720,7 @@ class ChatViewModelTest {
             // The rail reads REST, which carries `last_active`; this reply is a signal to
             // re-read, never the rows themselves. Populating from it would resurrect the
             // creation-time stale fold this change removed.
-            assertTrue(
-                "session.list rows must not become rail rows",
-                viewModel.uiState.value.sessions.isEmpty(),
-            )
+            assertTrue(viewModel.uiState.value.sessions.isEmpty(), "session.list rows must not become rail rows")
         }
 
     // ── Streaming tests ──────────────────────────────────────────────────────
@@ -3070,10 +3047,7 @@ class ChatViewModelTest {
             advanceUntilIdle()
 
             assertEquals(2, viewModel.uiState.value.messages.size)
-            assertTrue(
-                "176 on the server, 2 hydrated: the other 174 must stay reachable",
-                viewModel.uiState.value.hasOlderMessages,
-            )
+            assertTrue(viewModel.uiState.value.hasOlderMessages, "176 on the server, 2 hydrated: the other 174 must stay reachable")
         }
 
     @Test
@@ -3107,10 +3081,7 @@ class ChatViewModelTest {
             mockEventsFlow.emit(resumeAck(resumeRequestId, "bare"))
             advanceUntilIdle()
 
-            assertFalse(
-                "a two-row payload with no count is a complete short transcript, not a gap",
-                viewModel.uiState.value.hasOlderMessages,
-            )
+            assertFalse(viewModel.uiState.value.hasOlderMessages, "a two-row payload with no count is a complete short transcript, not a gap")
         }
 
     @Test
@@ -3140,7 +3111,7 @@ class ChatViewModelTest {
             advanceUntilIdle()
             mockEventsFlow.emit(resumeAck(resumeRequestId, "late"))
             advanceUntilIdle()
-            assertFalse("no evidence yet", viewModel.uiState.value.hasOlderMessages)
+            assertFalse(viewModel.uiState.value.hasOlderMessages, "no evidence yet")
 
             // The rail is usually where the count lands first.
             coEvery { api.getSessions(any(), any(), any(), any(), any(), null) } returns
@@ -3158,10 +3129,7 @@ class ChatViewModelTest {
             viewModel.refreshSessions()
             advanceUntilIdle()
 
-            assertTrue(
-                "300 on the server and 2 on screen: the flag must repair without a reload",
-                viewModel.uiState.value.hasOlderMessages,
-            )
+            assertTrue(viewModel.uiState.value.hasOlderMessages, "300 on the server and 2 on screen: the flag must repair without a reload")
         }
 
     // Rename-path coverage lives in SessionRenameTest (addressing by
@@ -3695,10 +3663,7 @@ class ChatViewModelTest {
             releaseFirst.complete(Unit)
             advanceUntilIdle()
 
-            assertFalse(
-                "a response from an older generation overwrote a newer one",
-                viewModel.uiState.value.messages.any { it.content == "first" },
-            )
+            assertFalse(viewModel.uiState.value.messages.any { it.content == "first" }, "a response from an older generation overwrote a newer one")
         }
 
     @Test
@@ -4309,7 +4274,7 @@ class ChatViewModelTest {
                 runCurrent()
                 val prompt = requireNotNull(viewModel.uiState.value.vaultPrompt)
                 assertEquals(origin, prompt.requestedOrigin)
-                assertEquals(origin, valid, prompt.hasValidRequestedOrigin)
+                assertEquals(valid, prompt.hasValidRequestedOrigin, origin)
             }
         }
 
@@ -4658,8 +4623,8 @@ class ChatViewModelTest {
             viewModel.respondToApproval("once")
             runCurrent()
 
-            assertTrue("no standing allow may reach the gateway", calls.isEmpty())
-            assertNotNull("controls stay live", viewModel.approvalMessage())
+            assertTrue(calls.isEmpty(), "no standing allow may reach the gateway")
+            assertNotNull(viewModel.approvalMessage(), "controls stay live")
         }
 
     @Test
@@ -4674,7 +4639,7 @@ class ChatViewModelTest {
             viewModel.respondToApproval("approve")
             runCurrent()
 
-            assertNotNull("controls survive an unacknowledged send", viewModel.approvalMessage())
+            assertNotNull(viewModel.approvalMessage(), "controls survive an unacknowledged send")
 
             ack.complete(mapOf("status" to "ok"))
             runCurrent()
@@ -4695,10 +4660,7 @@ class ChatViewModelTest {
             viewModel.respondToApproval("approve")
             runCurrent()
 
-            assertNotNull(
-                "an unsent approval must remain answerable",
-                viewModel.approvalMessage(),
-            )
+            assertNotNull(viewModel.approvalMessage(), "an unsent approval must remain answerable")
             assertEquals("no longer active", viewModel.uiState.value.errorMessage)
         }
 
@@ -4715,7 +4677,7 @@ class ChatViewModelTest {
 
             assertEquals(1, calls.size)
             assertEquals(WsMethods.APPROVAL_CANCEL, calls[0].method)
-            assertTrue("cancel carries no choice", calls[0].params.isEmpty())
+            assertTrue(calls[0].params.isEmpty(), "cancel carries no choice")
             assertEquals("approval-1", calls[0].binding.requestId)
             assertNull(viewModel.approvalMessage())
         }
@@ -4731,11 +4693,11 @@ class ChatViewModelTest {
 
             advanceTimeBy(29_000)
             runCurrent()
-            assertNotNull("controls live until the server's own deadline", viewModel.approvalMessage())
+            assertNotNull(viewModel.approvalMessage(), "controls live until the server's own deadline")
 
             advanceTimeBy(2_000)
             runCurrent()
-            assertNull("controls retire once the request is gone", viewModel.approvalMessage())
+            assertNull(viewModel.approvalMessage(), "controls retire once the request is gone")
         }
 
     @Test
@@ -4908,7 +4870,7 @@ class ChatViewModelTest {
             viewModel.respondToSudo("hunter2")
             advanceUntilIdle()
 
-            assertNotNull("prompt survives an unacknowledged send", viewModel.uiState.value.sudoPrompt)
+            assertNotNull(viewModel.uiState.value.sudoPrompt, "prompt survives an unacknowledged send")
 
             ack.complete(mapOf("status" to "ok"))
             advanceUntilIdle()
@@ -5026,10 +4988,7 @@ class ChatViewModelTest {
             mismatches.forEach {
                 mockEventsFlow.emit(it)
                 advanceUntilIdle()
-                assertNotNull(
-                    "a non-matching expiry must not clear the prompt: $it",
-                    viewModel.uiState.value.sudoPrompt,
-                )
+                assertNotNull(viewModel.uiState.value.sudoPrompt, "a non-matching expiry must not clear the prompt: $it")
             }
 
             mockEventsFlow.emit(WsEvent.SudoExpire("sudo-1", sessionId, "profile-a", 7))
@@ -5311,7 +5270,7 @@ class ChatViewModelTest {
                     .firstOrNull { it.id == sessionId } != null ||
                     viewModel.uiState.value.messages
                         .any { it.content == "Here is an image" }
-            assertTrue("Message should still be sent despite attachment read failure", sent)
+            assertTrue(sent, "Message should still be sent despite attachment read failure")
         }
 
     /**
@@ -5358,28 +5317,18 @@ class ChatViewModelTest {
 
             viewModel.addAttachment("content://dummy", "test.png", "image/png", 1000)
             advanceUntilIdle()
-            assertTrue(
-                "pendingAttachments must contain the image before send",
-                viewModel.uiState.value.pendingAttachments
-                    .isNotEmpty(),
-            )
-            assertTrue(
-                "attached png must have isImage=true",
-                viewModel.uiState.value.pendingAttachments
+            assertTrue(viewModel.uiState.value.pendingAttachments
+                    .isNotEmpty(), "pendingAttachments must contain the image before send")
+            assertTrue(viewModel.uiState.value.pendingAttachments
                     .first()
-                    .isImage,
-            )
+                    .isImage, "attached png must have isImage=true")
 
             viewModel.sendMessage("Here is an image")
             advanceUntilIdle()
 
             // Verify the image attach RPC was issued with session_id.
             verify { HermesWsClient.request(WsMethods.IMAGE_ATTACH_BYTES, any()) }
-            assertEquals(
-                "session_id must be forwarded to image.attach_bytes",
-                sessionId,
-                paramsSlot.captured["session_id"],
-            )
+            assertEquals(sessionId, paramsSlot.captured["session_id"], "session_id must be forwarded to image.attach_bytes")
         }
 
     @Test
@@ -5863,9 +5812,9 @@ class ChatViewModelTest {
 
             // Last-good rows survive, and the reason is recorded instead of the
             // rail silently rendering nothing.
-            assertEquals("last-good rows survive", 1, viewModel.uiState.value.sessions.size)
+            assertEquals(1, viewModel.uiState.value.sessions.size, "last-good rows survive")
             val status = viewModel.uiState.value.railStatus
-            assertTrue("failure must be visible, got $status", status is RailLoadStatus.Unavailable)
+            assertTrue(status is RailLoadStatus.Unavailable, "failure must be visible, got $status")
             assertEquals("HTTP 500", (status as RailLoadStatus.Unavailable).reason)
         }
 
@@ -5881,8 +5830,8 @@ class ChatViewModelTest {
             advanceUntilIdle()
 
             val status = viewModel.uiState.value.railStatus
-            assertTrue("401 must be visible, got $status", status is RailLoadStatus.Unavailable)
-            assertTrue("401 must ask for sign-in", (status as RailLoadStatus.Unavailable).needsSignIn)
+            assertTrue(status is RailLoadStatus.Unavailable, "401 must be visible, got $status")
+            assertTrue((status as RailLoadStatus.Unavailable).needsSignIn, "401 must ask for sign-in")
         }
 
     @Test

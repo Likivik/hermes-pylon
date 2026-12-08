@@ -4,8 +4,8 @@ import com.m57.hermescontrol.data.theme.ThemePreference
 import com.m57.hermescontrol.data.theme.ThemePreset
 import kotlinx.coroutines.runBlocking
 import okio.Buffer
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
 /**
  * What a stored blob written by a *newer* build does to this build.
@@ -21,7 +21,7 @@ class StoreDecodeTest {
 
             val state = ServerStoreSerializer.readFrom(Buffer().writeUtf8(json))
 
-            assertEquals("the rest of the stored state must survive", "https://keep.example", state.baseUrl)
+            assertEquals("https://keep.example", state.baseUrl, "the rest of the stored state must survive")
             assertEquals(ChatItemVisibility.COLLAPSED, state.reasoningVisibility)
         }
 

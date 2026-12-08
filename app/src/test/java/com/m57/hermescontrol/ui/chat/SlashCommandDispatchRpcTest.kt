@@ -31,11 +31,11 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 /**
  * Issue #549 — Layer 1+2 linkage: a non-hardcoded slash command must be
@@ -66,7 +66,7 @@ class SlashCommandDispatchRpcTest {
      */
     private val createdViewModels = mutableListOf<ChatViewModel>()
 
-    @Before
+    @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         val testMainDispatcher = Dispatchers.Main
@@ -94,7 +94,7 @@ class SlashCommandDispatchRpcTest {
         fakeTransport.bindingIsCurrent = true
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         createdViewModels.forEach { it.viewModelScope.cancel() }
         createdViewModels.clear()
@@ -145,7 +145,7 @@ class SlashCommandDispatchRpcTest {
             vm.sendMessage("/help")
             advanceUntilIdle()
 
-            assertTrue("expected a COMMAND_DISPATCH request", fakeTransport.requests.isNotEmpty())
+            assertTrue(fakeTransport.requests.isNotEmpty(), "expected a COMMAND_DISPATCH request")
             assertEquals(WsMethods.COMMAND_DISPATCH, fakeTransport.requests.last().method)
             val params = fakeTransport.requests.last().params
             assertEquals("help", params["name"])
@@ -259,11 +259,8 @@ class SlashCommandDispatchRpcTest {
             advanceUntilIdle()
 
             val last = vm.uiState.value.messages.lastOrNull()
-            assertTrue(
-                "expected a 'not supported on mobile' message, got: ${last?.content}",
-                last?.content?.contains("not supported on mobile") == true,
-            )
-            assertEquals("no RPC should fire for a blocklisted command", 0, fakeTransport.requests.size)
+            assertTrue(last?.content?.contains("not supported on mobile") == true, "expected a 'not supported on mobile' message, got: ${last?.content}")
+            assertEquals(0, fakeTransport.requests.size, "no RPC should fire for a blocklisted command")
         }
 
     @Test

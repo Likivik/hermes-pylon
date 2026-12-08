@@ -2,9 +2,9 @@ package com.m57.hermescontrol.ui.chat
 
 import com.hrm.latex.parser.LatexParser
 import com.hrm.latex.parser.model.LatexNode
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 class LatexDependencyTest {
     @Test

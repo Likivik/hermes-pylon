@@ -2,9 +2,9 @@ package com.m57.hermescontrol.ui.chat
 
 import com.m57.hermescontrol.data.model.Attachment
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 class ChatAttachmentsDelegateTest {
     private val uiState = MutableStateFlow(ChatUiState())

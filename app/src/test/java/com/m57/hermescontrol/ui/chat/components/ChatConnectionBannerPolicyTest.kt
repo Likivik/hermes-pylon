@@ -1,8 +1,8 @@
 package com.m57.hermescontrol.ui.chat.components
 
 import com.m57.hermescontrol.data.ws.ConnectionStatus
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
 class ChatConnectionBannerPolicyTest {
     @Test

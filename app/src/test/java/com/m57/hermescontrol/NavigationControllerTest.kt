@@ -2,13 +2,13 @@ package com.m57.hermescontrol
 
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 /**
  * Unit tests for [NavigationController] — the central navigation guard that
@@ -23,13 +23,13 @@ import org.junit.Test
  * [NavBackStack] instance.
  */
 class NavigationControllerTest {
-    @Before
+    @BeforeEach
     fun setUp() {
         // Start fresh — no pinned back stack from a previous test
         NavigationController.backStack = null
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         NavigationController.backStack = null
     }
@@ -40,7 +40,7 @@ class NavigationControllerTest {
     fun `navigateTo with null backStack does nothing`() {
         NavigationController.backStack = null
         NavigationController.navigateTo(ChatScreen)
-        assertNull("backStack should remain null when not initialised", NavigationController.backStack)
+        assertNull(NavigationController.backStack, "backStack should remain null when not initialised")
     }
 
     @Test
@@ -51,8 +51,8 @@ class NavigationControllerTest {
 
         NavigationController.navigateTo(SkillsScreen)
 
-        assertEquals("stack size should not change when navigating to the same screen", sizeBefore, backStack.size)
-        assertEquals("top of stack should still be SkillsScreen", SkillsScreen, backStack.lastOrNull())
+        assertEquals(sizeBefore, backStack.size, "stack size should not change when navigating to the same screen")
+        assertEquals(SkillsScreen, backStack.lastOrNull(), "top of stack should still be SkillsScreen")
     }
 
     @Test
@@ -81,7 +81,7 @@ class NavigationControllerTest {
         // Now navigate to a different primary screen — must clear
         NavigationController.navigateTo(SkillsScreen)
 
-        assertEquals("primary screen navigation should clear the stack", 1, backStack.size)
+        assertEquals(1, backStack.size, "primary screen navigation should clear the stack")
         assertEquals(SkillsScreen, backStack.lastOrNull())
     }
 
@@ -101,7 +101,7 @@ class NavigationControllerTest {
         NavigationController.navigateTo(ChatScreen)
 
         // Primary screen navigation clears the stack
-        assertEquals("primary navigation clears stack", 1, backStack.size)
+        assertEquals(1, backStack.size, "primary navigation clears stack")
         assertEquals(ChatScreen, backStack.lastOrNull())
     }
 
@@ -169,7 +169,7 @@ class NavigationControllerTest {
         NavigationController.goBack()
 
         assertEquals(1, backStack.size)
-        assertEquals("default fallback should be ChatScreen", ChatScreen, backStack.lastOrNull())
+        assertEquals(ChatScreen, backStack.lastOrNull(), "default fallback should be ChatScreen")
     }
 
     @Test
@@ -195,17 +195,17 @@ class NavigationControllerTest {
 
     @Test
     fun `isPrimaryScreen returns true for default screens`() {
-        assertTrue("ChatScreen should be primary by default", NavigationController.isPrimaryScreen(ChatScreen))
-        assertTrue("SkillsScreen should be primary by default", NavigationController.isPrimaryScreen(SkillsScreen))
-        assertTrue("CronJobsScreen should be primary by default", NavigationController.isPrimaryScreen(CronJobsScreen))
-        assertTrue("SystemScreen should be primary by default", NavigationController.isPrimaryScreen(SystemScreen))
-        assertTrue("SettingsScreen should be primary by default", NavigationController.isPrimaryScreen(SettingsScreen))
+        assertTrue(NavigationController.isPrimaryScreen(ChatScreen), "ChatScreen should be primary by default")
+        assertTrue(NavigationController.isPrimaryScreen(SkillsScreen), "SkillsScreen should be primary by default")
+        assertTrue(NavigationController.isPrimaryScreen(CronJobsScreen), "CronJobsScreen should be primary by default")
+        assertTrue(NavigationController.isPrimaryScreen(SystemScreen), "SystemScreen should be primary by default")
+        assertTrue(NavigationController.isPrimaryScreen(SettingsScreen), "SettingsScreen should be primary by default")
     }
 
     @Test
     fun `isPrimaryScreen returns false for non-default screens`() {
-        assertFalse("ProfilesScreen should NOT be primary", NavigationController.isPrimaryScreen(ProfilesScreen))
-        assertFalse("LogsScreen should NOT be primary", NavigationController.isPrimaryScreen(LogsScreen))
-        assertFalse("ConfigScreen should NOT be primary", NavigationController.isPrimaryScreen(ConfigScreen))
+        assertFalse(NavigationController.isPrimaryScreen(ProfilesScreen), "ProfilesScreen should NOT be primary")
+        assertFalse(NavigationController.isPrimaryScreen(LogsScreen), "LogsScreen should NOT be primary")
+        assertFalse(NavigationController.isPrimaryScreen(ConfigScreen), "ConfigScreen should NOT be primary")
     }
 }

@@ -14,13 +14,14 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -53,7 +54,7 @@ class AuthManagerTest {
     private lateinit var testContext: Context
     private lateinit var testSecretStore: SecretStore
 
-    @Before
+    @BeforeEach
     fun setUp() {
         mockPrefs = mockk(relaxed = true)
         mockEditor = mockk(relaxed = true)
@@ -115,7 +116,7 @@ class AuthManagerTest {
         AuthManager.serverStore.getLatestState()
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         // Stop the process-global DataStore collector before another test resets
         // Dispatchers.Main. Otherwise its IO continuation can publish into a
@@ -185,19 +186,23 @@ class AuthManagerTest {
         assertTrue(passwords.all { it.size == 32 && it.contentEquals(passwords.first()) })
     }
 
-    @Test(expected = com.m57.hermescontrol.data.security.SecureBlobException::class)
+    @Test
     fun databasePasswordRejectsMalformedBase64() {
         every { mockPrefs.getString("db_password", null) } returns "%%%"
 
-        AuthManager.getDatabasePassword()
+        assertThrows(com.m57.hermescontrol.data.security.SecureBlobException::class.java) {
+            AuthManager.getDatabasePassword()
+        }
     }
 
-    @Test(expected = com.m57.hermescontrol.data.security.SecureBlobException::class)
+    @Test
     fun databasePasswordRejectsWrongDecodedLength() {
         every { mockPrefs.getString("db_password", null) } returns
             java.util.Base64.getEncoder().withoutPadding().encodeToString(ByteArray(16))
 
-        AuthManager.getDatabasePassword()
+        assertThrows(com.m57.hermescontrol.data.security.SecureBlobException::class.java) {
+            AuthManager.getDatabasePassword()
+        }
     }
 
     @Test
@@ -535,10 +540,7 @@ class AuthManagerTest {
             // within 100 ms, which is a statement about scheduler latency: on a
             // loaded runner the thread had simply not started yet, and the test
             // failed without the code being wrong.
-            assertTrue(
-                "snapshot thread never blocked; state=${snapshotThread.state}",
-                awaitThreadState(snapshotThread, Thread.State.BLOCKED, 5_000),
-            )
+            assertTrue(awaitThreadState(snapshotThread, Thread.State.BLOCKED, 5_000), "snapshot thread never blocked; state=${snapshotThread.state}")
             assertFalse(snapshotFinished.await(0, TimeUnit.MILLISECONDS))
             releaseTokenRead.countDown()
             transition.join(5_000)
@@ -725,7 +727,7 @@ class AuthManagerTest {
                 switched.countDown()
             }
         try {
-            assertTrue("publication not reached; accepted=$accepted", publicationReached.await(5, TimeUnit.SECONDS))
+            assertTrue(publicationReached.await(5, TimeUnit.SECONDS), "publication not reached; accepted=$accepted")
             switch.start()
             assertTrue(!switched.await(100, TimeUnit.MILLISECONDS))
             releasePublication.countDown()
