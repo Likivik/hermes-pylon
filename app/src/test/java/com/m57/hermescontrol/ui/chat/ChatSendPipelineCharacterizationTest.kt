@@ -144,7 +144,10 @@ class ChatSendPipelineCharacterizationTest {
             assertTrue(vm.sendMessage("/status"), "a slash command is accepted")
             advanceUntilIdle()
 
-            assertTrue(fakeTransport.sentMessages.none { it.text.contains("/status") }, "the text must not reach prompt.submit")
+            assertTrue(
+                fakeTransport.sentMessages.none { it.text.contains("/status") },
+                "the text must not reach prompt.submit",
+            )
         }
 
     @Test

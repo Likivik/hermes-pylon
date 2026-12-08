@@ -259,7 +259,10 @@ class SlashCommandDispatchRpcTest {
             advanceUntilIdle()
 
             val last = vm.uiState.value.messages.lastOrNull()
-            assertTrue(last?.content?.contains("not supported on mobile") == true, "expected a 'not supported on mobile' message, got: ${last?.content}")
+            assertTrue(
+                last?.content?.contains("not supported on mobile") == true,
+                "expected a 'not supported on mobile' message, got: ${last?.content}",
+            )
             assertEquals(0, fakeTransport.requests.size, "no RPC should fire for a blocklisted command")
         }
 

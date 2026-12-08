@@ -16,9 +16,9 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -540,7 +540,10 @@ class AuthManagerTest {
             // within 100 ms, which is a statement about scheduler latency: on a
             // loaded runner the thread had simply not started yet, and the test
             // failed without the code being wrong.
-            assertTrue(awaitThreadState(snapshotThread, Thread.State.BLOCKED, 5_000), "snapshot thread never blocked; state=${snapshotThread.state}")
+            assertTrue(
+                awaitThreadState(snapshotThread, Thread.State.BLOCKED, 5_000),
+                "snapshot thread never blocked; state=${snapshotThread.state}",
+            )
             assertFalse(snapshotFinished.await(0, TimeUnit.MILLISECONDS))
             releaseTokenRead.countDown()
             transition.join(5_000)

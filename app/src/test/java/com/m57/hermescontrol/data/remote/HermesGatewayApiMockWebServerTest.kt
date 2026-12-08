@@ -472,7 +472,11 @@ class HermesGatewayApiMockWebServerTest {
             api.getSessionMessages(sessionId)
 
             val request = mockServer.takeRequest()
-            assertEquals("/api/sessions/session/with/slashes/messages?offset=0", request.path, "path should contain the session ID with slashes preserved")
+            assertEquals(
+                "/api/sessions/session/with/slashes/messages?offset=0",
+                request.path,
+                "path should contain the session ID with slashes preserved",
+            )
         }
 
     @Test

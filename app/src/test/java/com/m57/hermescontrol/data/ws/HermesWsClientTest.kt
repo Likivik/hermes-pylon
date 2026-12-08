@@ -36,16 +36,16 @@ import okhttp3.WebSocketListener
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.QueueDispatcher
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.fail
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
@@ -1866,7 +1866,11 @@ class HermesWsClientTest {
         runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
 
         // After connect, backoff should be back to initial
-        assertEquals(1000L, HermesWsClient.currentBackoffForTest, "Backoff should reset to initial after successful connect")
+        assertEquals(
+            1000L,
+            HermesWsClient.currentBackoffForTest,
+            "Backoff should reset to initial after successful connect",
+        )
     }
 
     @Test
@@ -2074,7 +2078,10 @@ class HermesWsClientTest {
         // Before the fix, a null bare cookie short-circuited to AUTH_EXPIRED and
         // the ticket endpoint was NEVER called. After the fix it is attempted,
         // so the connection reaches CONNECTED.
-        assertTrue(connectLatch.await(5, TimeUnit.SECONDS), "Gated WS ticket fetch should be attempted even without a bare cookie")
+        assertTrue(
+            connectLatch.await(5, TimeUnit.SECONDS),
+            "Gated WS ticket fetch should be attempted even without a bare cookie",
+        )
         // The server-side onOpen latch fires a hair before the client receives
         // the 101 handshake and WsListenerImpl sets CONNECTED — await the real
         // status transition (as every other connect test does) instead of a
@@ -2260,7 +2267,10 @@ class HermesWsClientTest {
 
             HermesWsClient.connect()
 
-            assertTrue(secondOpen.await(5, TimeUnit.SECONDS), "4401 should trigger one fresh-ticket WebSocket handshake")
+            assertTrue(
+                secondOpen.await(5, TimeUnit.SECONDS),
+                "4401 should trigger one fresh-ticket WebSocket handshake",
+            )
             assertEquals(2, ticketServer.requestCount)
         } finally {
             ticketServer.shutdown()
@@ -2317,7 +2327,11 @@ class HermesWsClientTest {
 
         HermesWsClient.disconnect()
 
-        assertEquals(1, outboundQueue().size, "A plain disconnect must keep the queue — offline sends are the reason it exists")
+        assertEquals(
+            1,
+            outboundQueue().size,
+            "A plain disconnect must keep the queue — offline sends are the reason it exists",
+        )
     }
 
     @Test
@@ -2336,7 +2350,10 @@ class HermesWsClientTest {
 
         HermesWsClient.send("late_method", mapOf("param" to "value"))
 
-        assertTrue(outboundQueue().isEmpty(), "A send racing a credential-clearing disconnect must not repopulate the queue")
+        assertTrue(
+            outboundQueue().isEmpty(),
+            "A send racing a credential-clearing disconnect must not repopulate the queue",
+        )
     }
 
     @Test
@@ -2417,6 +2434,11 @@ class HermesWsClientTest {
         Thread.sleep(300)
 
         val frames = synchronized(received) { received.toList() }
-        assertFalse(frames.any { it.contains("previous_profile_prompt") }, "Frame queued under the previous credentials must never reach the new session")
+        assertFalse(
+            frames.any {
+                it.contains("previous_profile_prompt")
+            },
+            "Frame queued under the previous credentials must never reach the new session",
+        )
     }
 }

@@ -16,12 +16,15 @@ import org.junit.jupiter.api.Test
 class ChatInputPolicyTest {
     @Test
     fun canSend_allowsRegularPromptWhileAgentTyping() {
-        assertTrue(ChatInputPolicy.canSend(
+        assertTrue(
+            ChatInputPolicy.canSend(
                 "next task",
                 emptyList(),
                 isConnected = true,
                 isSessionReady = true,
-            ), "regular prompt must be sendable while agent is typing")
+            ),
+            "regular prompt must be sendable while agent is typing",
+        )
     }
 
     @Test
@@ -29,79 +32,106 @@ class ChatInputPolicyTest {
         // Approval-pending surfaces as isAgentTyping=false in this client, but
         // the gateway still queues the prompt.submit — connection + non-empty
         // text plus a ready session are the only gates, so it must be allowed.
-        assertTrue(ChatInputPolicy.canSend(
+        assertTrue(
+            ChatInputPolicy.canSend(
                 "yes, proceed",
                 emptyList(),
                 isConnected = true,
                 isSessionReady = true,
-            ), "regular prompt must be sendable while an approval is pending")
+            ),
+            "regular prompt must be sendable while an approval is pending",
+        )
     }
 
     @Test
     fun canSend_blocksWhenDisconnected() {
-        assertFalse(ChatInputPolicy.canSend(
+        assertFalse(
+            ChatInputPolicy.canSend(
                 "next task",
                 emptyList(),
                 isConnected = false,
                 isSessionReady = true,
-            ), "no sends while disconnected")
+            ),
+            "no sends while disconnected",
+        )
     }
 
     @Test
     fun canSend_blocksUntilSessionIsReady() {
-        assertFalse(ChatInputPolicy.canSend(
+        assertFalse(
+            ChatInputPolicy.canSend(
                 "first prompt",
                 emptyList(),
                 isConnected = true,
                 isSessionReady = false,
-            ), "a connected socket is insufficient before session.create completes")
+            ),
+            "a connected socket is insufficient before session.create completes",
+        )
     }
 
     @Test
     fun canSend_blocksWhenInputEmptyAndNoAttachments() {
-        assertFalse(ChatInputPolicy.canSend(
+        assertFalse(
+            ChatInputPolicy.canSend(
                 "",
                 emptyList(),
                 isConnected = true,
                 isSessionReady = true,
-            ), "empty input with no attachments must not enable send")
+            ),
+            "empty input with no attachments must not enable send",
+        )
     }
 
     @Test
     fun canSend_allowsAttachmentWithEmptyText() {
-        assertTrue(ChatInputPolicy.canSend(
+        assertTrue(
+            ChatInputPolicy.canSend(
                 "",
                 listOf("att"),
                 isConnected = true,
                 isSessionReady = true,
-            ), "a pending attachment enables send even with empty text")
+            ),
+            "a pending attachment enables send even with empty text",
+        )
     }
 
     @Test
     fun showQueuePlaceholder_trueWhenTypingAndHasText() {
-        assertTrue(ChatInputPolicy.showQueuePlaceholder("next task", isAgentTyping = true), "placeholder should read 'queued' while typing with text present")
+        assertTrue(
+            ChatInputPolicy.showQueuePlaceholder("next task", isAgentTyping = true),
+            "placeholder should read 'queued' while typing with text present",
+        )
     }
 
     @Test
     fun showQueuePlaceholder_falseWhenTypingButNoText() {
-        assertFalse(ChatInputPolicy.showQueuePlaceholder("", isAgentTyping = true), "plain 'waiting' hint when typing but input empty")
+        assertFalse(
+            ChatInputPolicy.showQueuePlaceholder("", isAgentTyping = true),
+            "plain 'waiting' hint when typing but input empty",
+        )
     }
 
     @Test
     fun showQueuePlaceholder_falseWhenIdle() {
-        assertFalse(ChatInputPolicy.showQueuePlaceholder("next task", isAgentTyping = false), "no 'queued' hint when the agent is idle")
+        assertFalse(
+            ChatInputPolicy.showQueuePlaceholder("next task", isAgentTyping = false),
+            "no 'queued' hint when the agent is idle",
+        )
     }
 
     @Test
     fun slashCommandStillRoutesThroughSendPath() {
         // Slash commands were already allowed mid-turn; ensure the policy does
         // not regress that by blocking a non-blank slash command.
-        assertTrue(ChatInputPolicy.canSend(
+        assertTrue(
+            ChatInputPolicy.canSend(
                 "/stop",
                 emptyList(),
                 isConnected = true,
                 isSessionReady = true,
-            ), "/stop must remain sendable while typing")
+            ),
+            "/stop must remain sendable while typing",
+        )
     }
 
     @Test

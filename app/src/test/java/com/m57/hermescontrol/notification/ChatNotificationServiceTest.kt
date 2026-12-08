@@ -127,7 +127,11 @@ class ChatNotificationPolicyTest {
     @Test
     fun `privileged requests are never notified`() {
         privilegedEvents.forEach { event ->
-            assertEquals(ChatNotificationDecision.Ignore, notificationDecisionFor(event, storedSessionId = null), "$event must not reach the system shade")
+            assertEquals(
+                ChatNotificationDecision.Ignore,
+                notificationDecisionFor(event, storedSessionId = null),
+                "$event must not reach the system shade",
+            )
         }
     }
 

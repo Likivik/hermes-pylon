@@ -896,8 +896,11 @@ class EventParserPrivilegedTest {
                     mapOf("request_id" to "req-1")
                 }
             listOf(null, "", "   ").forEach { sessionId ->
-                assertTrue(EventParser.parse(privilegedEvent(type, payload, sessionId)) is
-                        WsEvent.PrivilegedRequestRejected, "$type with session_id=$sessionId must reject")
+                assertTrue(
+                    EventParser.parse(privilegedEvent(type, payload, sessionId)) is
+                        WsEvent.PrivilegedRequestRejected,
+                    "$type with session_id=$sessionId must reject",
+                )
             }
         }
     }

@@ -205,18 +205,31 @@ class SessionRenameTest {
         method: String,
         params: Map<String, Any>,
     ) {
-        assertTrue(fakeTransport.sends.any { it.method == method && it.params == params }, "expected $method$params; sent=${fakeTransport.sends}")
+        assertTrue(
+            fakeTransport.sends.any {
+                it.method == method && it.params == params
+            },
+            "expected $method$params; sent=${fakeTransport.sends}",
+        )
     }
 
     private fun verifyNotSent(
         method: String,
         params: Map<String, Any>,
     ) {
-        assertTrue(fakeTransport.sends.none { it.method == method && it.params == params }, "did not expect $method$params; sent=${fakeTransport.sends}")
+        assertTrue(
+            fakeTransport.sends.none {
+                it.method == method && it.params == params
+            },
+            "did not expect $method$params; sent=${fakeTransport.sends}",
+        )
     }
 
     private fun verifyNothingSent(method: String) {
-        assertTrue(fakeTransport.sends.none { it.method == method }, "did not expect any $method; sent=${fakeTransport.sends}")
+        assertTrue(
+            fakeTransport.sends.none { it.method == method },
+            "did not expect any $method; sent=${fakeTransport.sends}",
+        )
     }
 
     // ── Tests ────────────────────────────────────────────────────────────────
@@ -350,8 +363,11 @@ class SessionRenameTest {
             // No title may be sent after a failed resume…
             verifyNothingSent(WsMethods.SESSION_TITLE)
             // …and the failure is surfaced, not silently dropped.
-            assertTrue(viewModel.uiState.value.errorMessage?.contains("session.resume") == true, "expected the resume failure in errorMessage, got " +
-                    viewModel.uiState.value.errorMessage)
+            assertTrue(
+                viewModel.uiState.value.errorMessage?.contains("session.resume") == true,
+                "expected the resume failure in errorMessage, got " +
+                    viewModel.uiState.value.errorMessage,
+            )
         }
 
     @Test
@@ -484,7 +500,10 @@ class SessionRenameTest {
                 2,
                 fakeTransport.sends.count { it.method == WsMethods.SESSION_DELETE },
             )
-            assertTrue(viewModel.uiState.value.errorMessage?.startsWith("Delete failed") == true, "expected a delete failure message, got " +
-                    viewModel.uiState.value.errorMessage)
+            assertTrue(
+                viewModel.uiState.value.errorMessage?.startsWith("Delete failed") == true,
+                "expected a delete failure message, got " +
+                    viewModel.uiState.value.errorMessage,
+            )
         }
 }

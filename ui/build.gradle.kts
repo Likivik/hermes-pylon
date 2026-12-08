@@ -407,7 +407,6 @@ compose.desktop {
     }
 }
 
-
 // JVM tests run on the Jupiter engine, like :shared. With useJUnitPlatform() the
 // kotlin("test") dependency in commonTest resolves to kotlin-test-junit5 for this
 // target instead of the JUnit 4 variant.

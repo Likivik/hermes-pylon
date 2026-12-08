@@ -147,7 +147,12 @@ class ChatRouterCharacterizationTest {
             advanceUntilIdle()
 
             val state = vm.uiState.value
-            assertTrue(state.messages.none { it.content.contains("leaked") }, "nothing from another session may reach the transcript")
+            assertTrue(
+                state.messages.none {
+                    it.content.contains("leaked")
+                },
+                "nothing from another session may reach the transcript",
+            )
         }
 
     @Test

@@ -19,9 +19,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
-import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
+import java.util.concurrent.TimeUnit
 
 private val DEFAULT_HIGHLIGHTS =
     searchHighlightColors(
@@ -898,12 +898,15 @@ class MarkdownTextFeatureTest {
         assertEquals(8, highlightStart)
         assertEquals(17, highlightEnd)
         assertTrue(highlightStart >= 0, "English query should remain LTR-isolated")
-        assertTrue(parsed.spanStyles.any { style ->
+        assertTrue(
+            parsed.spanStyles.any { style ->
                 style.start == highlightStart &&
                     style.end == highlightEnd &&
                     style.item.background == DEFAULT_HIGHLIGHTS.searchBackground &&
                     style.item.color == DEFAULT_HIGHLIGHTS.searchForeground
-            }, "isolated English query should retain its search highlight")
+            },
+            "isolated English query should retain its search highlight",
+        )
     }
 
     @Test

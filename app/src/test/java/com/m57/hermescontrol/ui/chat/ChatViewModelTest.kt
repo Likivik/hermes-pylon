@@ -928,8 +928,11 @@ class ChatViewModelTest {
             advanceUntilIdle()
 
             assertTrue(viewModel.uiState.value.showModelPicker, "picker should be shown when bare /model is typed")
-            assertTrue(viewModel.uiState.value.modelPickerProviders
-                    .isNotEmpty(), "picker should have preloaded providers (cached at GatewayReady)")
+            assertTrue(
+                viewModel.uiState.value.modelPickerProviders
+                    .isNotEmpty(),
+                "picker should have preloaded providers (cached at GatewayReady)",
+            )
             verify(exactly = 0) { HermesWsClient.send(WsMethods.COMMAND_DISPATCH, any(), any()) }
             assertTrue(fakeSlashUsageStore.countsNow("profile-a").isEmpty())
         }
@@ -1150,7 +1153,11 @@ class ChatViewModelTest {
             )
             advanceUntilIdle()
             assertEquals(61_000L, viewModel.uiState.value.contextUsage?.usedTokens)
-            assertEquals(1_900_000L, viewModel.uiState.value.contextUsage?.inputTokens, "missing cumulative fields retain the previous totals")
+            assertEquals(
+                1_900_000L,
+                viewModel.uiState.value.contextUsage?.inputTokens,
+                "missing cumulative fields retain the previous totals",
+            )
 
             mockEventsFlow.emit(
                 WsEvent.MessageComplete(
@@ -1500,7 +1507,11 @@ class ChatViewModelTest {
 
             val call = modelCalls.firstOrNull { it.first == "model" }
             assertNotNull(call, "uppercase /MODEL must route through config.set key=model")
-            assertEquals("gpt-4o --provider openai --session", call!!.second, "slash prefix must be stripped before send")
+            assertEquals(
+                "gpt-4o --provider openai --session",
+                call!!.second,
+                "slash prefix must be stripped before send",
+            )
             assertFalse(call.second.startsWith("/"), "value must not carry the literal /MODEL prefix")
             assertEquals(sessionId, call.third)
         }
@@ -3047,7 +3058,10 @@ class ChatViewModelTest {
             advanceUntilIdle()
 
             assertEquals(2, viewModel.uiState.value.messages.size)
-            assertTrue(viewModel.uiState.value.hasOlderMessages, "176 on the server, 2 hydrated: the other 174 must stay reachable")
+            assertTrue(
+                viewModel.uiState.value.hasOlderMessages,
+                "176 on the server, 2 hydrated: the other 174 must stay reachable",
+            )
         }
 
     @Test
@@ -3081,7 +3095,10 @@ class ChatViewModelTest {
             mockEventsFlow.emit(resumeAck(resumeRequestId, "bare"))
             advanceUntilIdle()
 
-            assertFalse(viewModel.uiState.value.hasOlderMessages, "a two-row payload with no count is a complete short transcript, not a gap")
+            assertFalse(
+                viewModel.uiState.value.hasOlderMessages,
+                "a two-row payload with no count is a complete short transcript, not a gap",
+            )
         }
 
     @Test
@@ -3129,7 +3146,10 @@ class ChatViewModelTest {
             viewModel.refreshSessions()
             advanceUntilIdle()
 
-            assertTrue(viewModel.uiState.value.hasOlderMessages, "300 on the server and 2 on screen: the flag must repair without a reload")
+            assertTrue(
+                viewModel.uiState.value.hasOlderMessages,
+                "300 on the server and 2 on screen: the flag must repair without a reload",
+            )
         }
 
     // Rename-path coverage lives in SessionRenameTest (addressing by
@@ -3663,7 +3683,12 @@ class ChatViewModelTest {
             releaseFirst.complete(Unit)
             advanceUntilIdle()
 
-            assertFalse(viewModel.uiState.value.messages.any { it.content == "first" }, "a response from an older generation overwrote a newer one")
+            assertFalse(
+                viewModel.uiState.value.messages.any {
+                    it.content == "first"
+                },
+                "a response from an older generation overwrote a newer one",
+            )
         }
 
     @Test
@@ -4988,7 +5013,10 @@ class ChatViewModelTest {
             mismatches.forEach {
                 mockEventsFlow.emit(it)
                 advanceUntilIdle()
-                assertNotNull(viewModel.uiState.value.sudoPrompt, "a non-matching expiry must not clear the prompt: $it")
+                assertNotNull(
+                    viewModel.uiState.value.sudoPrompt,
+                    "a non-matching expiry must not clear the prompt: $it",
+                )
             }
 
             mockEventsFlow.emit(WsEvent.SudoExpire("sudo-1", sessionId, "profile-a", 7))
@@ -5317,18 +5345,28 @@ class ChatViewModelTest {
 
             viewModel.addAttachment("content://dummy", "test.png", "image/png", 1000)
             advanceUntilIdle()
-            assertTrue(viewModel.uiState.value.pendingAttachments
-                    .isNotEmpty(), "pendingAttachments must contain the image before send")
-            assertTrue(viewModel.uiState.value.pendingAttachments
+            assertTrue(
+                viewModel.uiState.value.pendingAttachments
+                    .isNotEmpty(),
+                "pendingAttachments must contain the image before send",
+            )
+            assertTrue(
+                viewModel.uiState.value.pendingAttachments
                     .first()
-                    .isImage, "attached png must have isImage=true")
+                    .isImage,
+                "attached png must have isImage=true",
+            )
 
             viewModel.sendMessage("Here is an image")
             advanceUntilIdle()
 
             // Verify the image attach RPC was issued with session_id.
             verify { HermesWsClient.request(WsMethods.IMAGE_ATTACH_BYTES, any()) }
-            assertEquals(sessionId, paramsSlot.captured["session_id"], "session_id must be forwarded to image.attach_bytes")
+            assertEquals(
+                sessionId,
+                paramsSlot.captured["session_id"],
+                "session_id must be forwarded to image.attach_bytes",
+            )
         }
 
     @Test
