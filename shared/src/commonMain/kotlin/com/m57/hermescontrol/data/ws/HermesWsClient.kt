@@ -1902,6 +1902,13 @@ object HermesWsClient {
                     }
                     else -> Unit
                 }
+                // Settle every piece of state the event implies BEFORE observers see it. The
+                // idle-close booking lives in here: a consumer that reacts to message.complete
+                // was previously able to observe the event with no booking yet made, because
+                // this ran after the emit. On one thread that window is microseconds; on a
+                // loaded CI runner it is long enough to fail an assertion, and for a real
+                // observer it is a lie about the client's state.
+                disconnectIfIdleInBackground()
                 val emitted =
                     parsedEvents.tryEmit(
                         SourcedWsEvent(
@@ -1926,7 +1933,6 @@ object HermesWsClient {
                     HermesLog.w(TAG, "socket message dropped due to buffer overflow")
                 }
             }
-            disconnectIfIdleInBackground()
         }
 
         override fun onClosing(
