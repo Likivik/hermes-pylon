@@ -3,7 +3,6 @@ package com.m57.hermescontrol.ui.chat
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.data.local.AuthManager
-import com.m57.hermescontrol.data.local.HermesDatabase
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.WsEvent
 import com.m57.hermescontrol.ui.chat.fakes.FakeChatGateway
@@ -59,7 +58,6 @@ class ChatRouterCharacterizationTest {
         Dispatchers.setMain(testDispatcher)
 
         mockkObject(AuthManager)
-        mockkObject(HermesDatabase)
         every { AuthManager.getToken() } returns "test-token"
         every { AuthManager.getSelectedProfileId() } returns "profile-test"
         every { AuthManager.isTypingEffectEnabled() } returns false

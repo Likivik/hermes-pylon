@@ -5,7 +5,6 @@ package com.m57.hermescontrol.ui.chat
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.data.local.AuthManager
-import com.m57.hermescontrol.data.local.HermesDatabase
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.session.ActiveSessionHolder
 import com.m57.hermescontrol.data.ws.ConnectionStatus
@@ -85,7 +84,6 @@ class SessionRenameTest {
 
         mockkObject(AuthManager)
         every { AuthManager.getPinnedModels() } returns emptyList()
-        mockkObject(HermesDatabase)
 
         app = mockk(relaxed = true)
         resolver = FakeStringResolver()
