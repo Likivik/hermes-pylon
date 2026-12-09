@@ -59,7 +59,6 @@ class ChatRouterCharacterizationTest {
         Dispatchers.setMain(testDispatcher)
 
         mockkObject(AuthManager)
-        mockkObject(HermesDatabase)
         every { AuthManager.getToken() } returns "test-token"
         every { AuthManager.getSelectedProfileId() } returns "profile-test"
         every { AuthManager.isTypingEffectEnabled() } returns false

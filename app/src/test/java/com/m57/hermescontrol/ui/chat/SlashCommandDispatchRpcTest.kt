@@ -76,7 +76,6 @@ class SlashCommandDispatchRpcTest {
         every { Dispatchers.Main } returns testMainDispatcher
 
         mockkObject(AuthManager)
-        mockkObject(HermesDatabase)
 
         app = mockk(relaxed = true)
         resolver = FakeStringResolver()

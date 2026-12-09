@@ -118,7 +118,6 @@ class ChatViewModelTest {
         every { AuthManager.getPinnedModels() } returns emptyList()
         mockkObject(HermesWsClient)
         mockkObject(GatewayConnection)
-        mockkObject(HermesDatabase)
 
         app = mockk(relaxed = true)
         installAttachmentReader(AndroidAttachmentReader(app))

@@ -85,7 +85,6 @@ class SessionRenameTest {
 
         mockkObject(AuthManager)
         every { AuthManager.getPinnedModels() } returns emptyList()
-        mockkObject(HermesDatabase)
 
         app = mockk(relaxed = true)
         resolver = FakeStringResolver()
