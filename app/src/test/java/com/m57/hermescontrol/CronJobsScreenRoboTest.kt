@@ -1,13 +1,7 @@
 package com.m57.hermescontrol
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.runComposeUiTest
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.m57.hermescontrol.data.model.CronJob
-import com.m57.hermescontrol.theme.HermesControlTheme
-import com.m57.hermescontrol.theme.ThemePreference
-import com.m57.hermescontrol.theme.ThemePreset
 import com.m57.hermescontrol.ui.cron.CronJobsScreen
 import com.m57.hermescontrol.ui.cron.CronJobsUiState
 import kotlinx.serialization.json.JsonPrimitive
@@ -41,35 +35,26 @@ class CronJobsScreenRoboTest {
     fun capture(
         name: String,
         state: CronJobsUiState,
-    ) = runComposeUiTest {
-        setContent {
-            HermesControlTheme(
-                themePreference = ThemePreference.DARK,
-                useDynamicColors = false,
-                themePreset = ThemePreset.DEFAULT,
-            ) {
-                CronJobsScreen(
-                    state = state,
-                    onRefresh = {},
-                    onRetry = {},
-                    onAddJob = {},
-                    onEditJob = { },
-                    onToggleEnabled = { _, _ -> },
-                    onRunJob = {},
-                    onRequestDelete = {},
-                    onConfirmDelete = {},
-                    onDismissDelete = {},
-                    onEditorFieldChange = { _, _ -> },
-                    onEditorToggleNoAgent = {},
-                    onEditorToggleRunContinuity = {},
-                    onEditorSetMonitorMode = {},
-                    onEditorSave = {},
-                    onEditorDismiss = {},
-                    onEditorClearToast = {},
-                )
-            }
-        }
-        onRoot().captureRoboImage("src/test/assets/roborazzi/$name.png")
+    ) = captureScreen(name) {
+        CronJobsScreen(
+            state = state,
+            onRefresh = {},
+            onRetry = {},
+            onAddJob = {},
+            onEditJob = { },
+            onToggleEnabled = { _, _ -> },
+            onRunJob = {},
+            onRequestDelete = {},
+            onConfirmDelete = {},
+            onDismissDelete = {},
+            onEditorFieldChange = { _, _ -> },
+            onEditorToggleNoAgent = {},
+            onEditorToggleRunContinuity = {},
+            onEditorSetMonitorMode = {},
+            onEditorSave = {},
+            onEditorDismiss = {},
+            onEditorClearToast = {},
+        )
     }
 
     @Test

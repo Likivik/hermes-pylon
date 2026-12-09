@@ -10,7 +10,6 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.local.ChatMessageEntity
-import com.m57.hermescontrol.data.local.HermesDatabase
 import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.model.AttachmentSource
 import com.m57.hermescontrol.data.remote.AndroidAttachmentReader
@@ -118,7 +117,6 @@ class ChatViewModelTest {
         every { AuthManager.getPinnedModels() } returns emptyList()
         mockkObject(HermesWsClient)
         mockkObject(GatewayConnection)
-        mockkObject(HermesDatabase)
 
         app = mockk(relaxed = true)
         installAttachmentReader(AndroidAttachmentReader(app))

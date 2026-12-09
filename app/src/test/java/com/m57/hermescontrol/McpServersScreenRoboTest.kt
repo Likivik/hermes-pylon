@@ -1,13 +1,7 @@
 package com.m57.hermescontrol
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.runComposeUiTest
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.m57.hermescontrol.data.model.McpServer
-import com.m57.hermescontrol.theme.HermesControlTheme
-import com.m57.hermescontrol.theme.ThemePreference
-import com.m57.hermescontrol.theme.ThemePreset
 import com.m57.hermescontrol.ui.mcp.McpActions
 import com.m57.hermescontrol.ui.mcp.McpServersScreen
 import com.m57.hermescontrol.ui.mcp.McpServersUiState
@@ -110,17 +104,8 @@ class McpServersScreenRoboTest {
     fun capture(
         name: String,
         state: McpServersUiState,
-    ) = runComposeUiTest {
-        setContent {
-            HermesControlTheme(
-                themePreference = ThemePreference.DARK,
-                useDynamicColors = false,
-                themePreset = ThemePreset.DEFAULT,
-            ) {
-                McpServersScreen(state = state, actions = noActions)
-            }
-        }
-        onRoot().captureRoboImage("src/test/assets/roborazzi/$name.png")
+    ) = captureScreen(name) {
+        McpServersScreen(state = state, actions = noActions)
     }
 
     private val servers =

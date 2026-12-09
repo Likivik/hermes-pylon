@@ -1,238 +1,167 @@
 package com.m57.hermescontrol.data.local
 
-import io.mockk.coEvery
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.unmockkAll
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.robolectric.junit.jupiter.RobolectricExtension
 
 /**
- * Tests for [ChatMessageDao] operations.
+ * Tests for [ChatMessageDao] against a real in-memory Room database.
  *
- * Uses [HermesDatabase.setForTest] to inject a mocked database + DAO so we can
- * verify CRUD operations without needing a real Room in-memory database (which
- * requires Android SDK classes not available in JVM unit tests).
- *
- * TEST-04 (issue #292)
+ * These used to run against a mocked DAO that answered with whatever the test had just
+ * stubbed, so they asserted mockk rather than SQL. A real database means the ordering, the
+ * upsert-replaces-on-conflict behaviour and the nullable columns are the ones Room actually
+ * produces — and nothing here touches the process-wide singleton.
  */
+@ExtendWith(RobolectricExtension::class)
 class ChatMessageDaoTest {
+    private lateinit var db: HermesDatabase
     private lateinit var dao: ChatMessageDao
-    private lateinit var mockDb: HermesDatabase
 
     @BeforeEach
     fun setUp() {
-        dao = mockk(relaxed = true)
-        mockDb = mockk(relaxed = true)
-        every { mockDb.chatMessageDao() } returns dao
-        HermesDatabase.setForTest(mockDb)
+        db =
+            Room.inMemoryDatabaseBuilder(
+                ApplicationProvider.getApplicationContext(),
+                HermesDatabase::class.java,
+            ).allowMainThreadQueries().build()
+        dao = db.chatMessageDao()
     }
 
     @AfterEach
     fun tearDown() {
-        HermesDatabase.setForTest(null)
-        unmockkAll()
+        db.close()
     }
 
+    private fun message(
+        id: String,
+        sessionId: String = "session-a",
+        role: String = "user",
+        content: String = "Hello",
+        timestamp: Long = 1000L,
+        toolName: String? = null,
+        toolStatus: String? = null,
+        isStreaming: Boolean = false,
+    ) = ChatMessageEntity(
+        id = id,
+        sessionId = sessionId,
+        role = role,
+        content = content,
+        timestamp = timestamp,
+        toolName = toolName,
+        toolStatus = toolStatus,
+        isStreaming = isStreaming,
+    )
+
     @Test
-    fun testUpsertAndRetrieve() =
+    fun `upsert then read returns the stored row`() =
         runTest {
-            val message =
-                ChatMessageEntity(
-                    id = "msg-1",
-                    sessionId = "session-a",
-                    role = "user",
-                    content = "Hello",
-                    timestamp = 1000L,
-                )
-            coEvery { dao.getMessagesForSession("session-a") } returns listOf(message)
+            dao.upsert(message("msg-1"))
 
-            dao.upsert(message)
-
-            val messages = dao.getMessagesForSession("session-a")
-            assertEquals(1, messages.size)
-            assertEquals("msg-1", messages[0].id)
-            assertEquals("user", messages[0].role)
-            assertEquals("Hello", messages[0].content)
+            val stored = dao.getMessagesForSession("session-a")
+            assertEquals(1, stored.size)
+            assertEquals("msg-1", stored[0].id)
+            assertEquals("user", stored[0].role)
+            assertEquals("Hello", stored[0].content)
         }
 
     @Test
-    fun testUpsertReplacesExisting() =
+    fun `upsert with an existing id replaces the row`() =
         runTest {
-            val original =
-                ChatMessageEntity(
-                    id = "msg-1",
-                    sessionId = "session-a",
-                    role = "user",
-                    content = "Hello",
-                    timestamp = 1000L,
-                )
-            val replacement =
-                ChatMessageEntity(
-                    id = "msg-1",
-                    sessionId = "session-a",
-                    role = "assistant",
-                    content = "Hello World!",
-                    timestamp = 2000L,
-                )
-            coEvery { dao.getMessagesForSession("session-a") } returns listOf(replacement)
+            dao.upsert(message("msg-1"))
+            dao.upsert(message("msg-1", role = "assistant", content = "Hello World!", timestamp = 2000L))
 
-            dao.upsert(original)
-            dao.upsert(replacement)
-
-            val messages = dao.getMessagesForSession("session-a")
-            assertEquals(1, messages.size)
-            assertEquals("assistant", messages[0].role)
-            assertEquals("Hello World!", messages[0].content)
+            val stored = dao.getMessagesForSession("session-a")
+            assertEquals(1, stored.size)
+            assertEquals("assistant", stored[0].role)
+            assertEquals("Hello World!", stored[0].content)
         }
 
     @Test
-    fun testEmptySessionReturnsEmptyList() =
+    fun `session without rows is empty`() =
         runTest {
-            coEvery { dao.getMessagesForSession("nonexistent-session") } returns emptyList()
-
-            val messages = dao.getMessagesForSession("nonexistent-session")
-            assertTrue(messages.isEmpty())
+            assertTrue(dao.getMessagesForSession("nonexistent-session").isEmpty())
         }
 
     @Test
-    fun testMessagesOrderedByTimestamp() =
+    fun `messages come back ordered by timestamp`() =
         runTest {
-            val msg1 =
-                ChatMessageEntity(
-                    id = "msg-1",
-                    sessionId = "session-a",
-                    role = "assistant",
-                    content = "Third",
-                    timestamp = 3000L,
-                )
-            val msg2 =
-                ChatMessageEntity(
-                    id = "msg-2",
-                    sessionId = "session-a",
-                    role = "user",
-                    content = "First",
-                    timestamp = 1000L,
-                )
-            val msg3 =
-                ChatMessageEntity(
-                    id = "msg-3",
-                    sessionId = "session-a",
-                    role = "assistant",
-                    content = "Second",
-                    timestamp = 2000L,
-                )
-            coEvery { dao.getMessagesForSession("session-a") } returns listOf(msg2, msg3, msg1)
+            dao.upsert(message("msg-1", role = "assistant", content = "Third", timestamp = 3000L))
+            dao.upsert(message("msg-2", content = "First", timestamp = 1000L))
+            dao.upsert(message("msg-3", role = "assistant", content = "Second", timestamp = 2000L))
 
-            val messages = dao.getMessagesForSession("session-a")
-            assertEquals(3, messages.size)
-            assertEquals("First", messages[0].content)
-            assertEquals("Second", messages[1].content)
-            assertEquals("Third", messages[2].content)
+            val stored = dao.getMessagesForSession("session-a")
+            assertEquals(listOf("First", "Second", "Third"), stored.map { it.content })
         }
 
     @Test
-    fun testMultipleSessionsAreSeparate() =
+    fun `sessions do not see each other`() =
         runTest {
-            val msgA =
-                ChatMessageEntity(
-                    id = "session-a-msg-1",
-                    sessionId = "session-a",
-                    role = "user",
-                    content = "Hello from A",
-                    timestamp = 1000L,
-                )
-            val msgB =
-                ChatMessageEntity(
-                    id = "session-b-msg-1",
-                    sessionId = "session-b",
-                    role = "user",
-                    content = "Hello from B",
-                    timestamp = 2000L,
-                )
-            coEvery { dao.getMessagesForSession("session-a") } returns listOf(msgA)
-            coEvery { dao.getMessagesForSession("session-b") } returns listOf(msgB)
+            dao.upsert(message("a-1", sessionId = "session-a", content = "Hello from A"))
+            dao.upsert(message("b-1", sessionId = "session-b", content = "Hello from B", timestamp = 2000L))
 
-            assertEquals(1, dao.getMessagesForSession("session-a").size)
-            assertEquals("Hello from A", dao.getMessagesForSession("session-a")[0].content)
-            assertEquals(1, dao.getMessagesForSession("session-b").size)
-            assertEquals("Hello from B", dao.getMessagesForSession("session-b")[0].content)
+            assertEquals(listOf("Hello from A"), dao.getMessagesForSession("session-a").map { it.content })
+            assertEquals(listOf("Hello from B"), dao.getMessagesForSession("session-b").map { it.content })
         }
 
     @Test
-    fun testNullableFields_storedAndRetrieved() =
+    fun `tool columns survive a round trip`() =
         runTest {
-            val msg =
-                ChatMessageEntity(
+            dao.upsert(
+                message(
                     id = "msg-tool-1",
-                    sessionId = "session-a",
                     role = "tool",
                     content = """{"result": "42"}""",
                     timestamp = 5000L,
                     toolName = "calculator",
                     toolStatus = "completed",
-                )
-            coEvery { dao.getMessagesForSession("session-a") } returns listOf(msg)
+                ),
+            )
 
-            dao.upsert(msg)
-
-            val messages = dao.getMessagesForSession("session-a")
-            assertEquals(1, messages.size)
-            assertEquals("calculator", messages[0].toolName)
-            assertEquals("completed", messages[0].toolStatus)
+            val stored = dao.getMessagesForSession("session-a").single()
+            assertEquals("calculator", stored.toolName)
+            assertEquals("completed", stored.toolStatus)
         }
 
     @Test
-    fun testNullableFields_defaultToNull() =
+    fun `absent tool columns read back as null`() =
         runTest {
-            val msg =
-                ChatMessageEntity(
-                    id = "msg-no-tool",
-                    sessionId = "session-a",
-                    role = "user",
-                    content = "plain message",
-                    timestamp = 6000L,
-                )
-            coEvery { dao.getMessagesForSession("session-a") } returns listOf(msg)
+            dao.upsert(message("msg-no-tool", content = "plain message", timestamp = 6000L))
 
-            dao.upsert(msg)
-
-            val messages = dao.getMessagesForSession("session-a")
-            assertEquals(1, messages.size)
-            assertEquals(null, messages[0].toolName)
-            assertEquals(null, messages[0].toolStatus)
+            val stored = dao.getMessagesForSession("session-a").single()
+            assertNull(stored.toolName)
+            assertNull(stored.toolStatus)
         }
 
     @Test
-    fun testIsStreamingField() =
+    fun `streaming flag survives a round trip`() =
         runTest {
-            val msg =
-                ChatMessageEntity(
-                    id = "msg-streaming",
-                    sessionId = "session-a",
+            dao.upsert(
+                message(
+                    "msg-streaming",
                     role = "assistant",
                     content = "partial...",
                     timestamp = 7000L,
                     isStreaming = true,
-                )
-            coEvery { dao.getMessagesForSession("session-a") } returns listOf(msg)
+                ),
+            )
 
-            dao.upsert(msg)
-
-            val messages = dao.getMessagesForSession("session-a")
-            assertTrue(messages[0].isStreaming)
+            assertTrue(dao.getMessagesForSession("session-a").single().isStreaming)
         }
 
     @Test
-    fun testUpsertAll_batchInsert() =
+    fun `upsertAll stores the whole batch in timestamp order`() =
         runTest {
-            val messages =
+            val batch =
                 (1..10).map { i ->
-                    ChatMessageEntity(
+                    message(
                         id = "batch-msg-$i",
                         sessionId = "session-batch",
                         role = if (i % 2 == 0) "assistant" else "user",
@@ -240,13 +169,11 @@ class ChatMessageDaoTest {
                         timestamp = i * 1000L,
                     )
                 }
-            coEvery { dao.getMessagesForSession("session-batch") } returns messages
+            dao.upsertAll(batch)
 
-            dao.upsertAll(messages)
-
-            val retrieved = dao.getMessagesForSession("session-batch")
-            assertEquals(10, retrieved.size)
-            assertEquals("Message 1", retrieved[0].content)
-            assertEquals("Message 10", retrieved[9].content)
+            val stored = dao.getMessagesForSession("session-batch")
+            assertEquals(10, stored.size)
+            assertEquals("Message 1", stored[0].content)
+            assertEquals("Message 10", stored[9].content)
         }
 }

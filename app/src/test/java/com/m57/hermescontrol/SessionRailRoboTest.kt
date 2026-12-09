@@ -18,11 +18,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.m57.hermescontrol.data.ws.CommandCatalog
 import com.m57.hermescontrol.theme.HermesControlTheme
 import com.m57.hermescontrol.theme.ThemePreference
@@ -71,18 +68,12 @@ class SessionRailRoboTest {
         name: String,
         dark: Boolean,
         preset: ThemePreset,
-    ) = runComposeUiTest {
-        setContent {
-            HermesControlTheme(
-                themePreference = if (dark) ThemePreference.DARK else ThemePreference.LIGHT,
-                useDynamicColors = false,
-                themePreset = preset,
-            ) {
-                FullScreenRailBody(dark = dark)
-            }
-        }
-        onRoot()
-            .captureRoboImage("src/test/assets/roborazzi/$name.png")
+    ) = captureScreen(
+        name,
+        themePreference = if (dark) ThemePreference.DARK else ThemePreference.LIGHT,
+        themePreset = preset,
+    ) {
+        FullScreenRailBody(dark = dark)
     }
 
     @Test

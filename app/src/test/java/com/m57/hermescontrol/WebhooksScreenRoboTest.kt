@@ -1,13 +1,7 @@
 package com.m57.hermescontrol
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.runComposeUiTest
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.m57.hermescontrol.data.model.WebhookSubscription
-import com.m57.hermescontrol.theme.HermesControlTheme
-import com.m57.hermescontrol.theme.ThemePreference
-import com.m57.hermescontrol.theme.ThemePreset
 import com.m57.hermescontrol.ui.webhooks.WebhooksScreen
 import com.m57.hermescontrol.ui.webhooks.WebhooksUiState
 import org.junit.jupiter.api.BeforeEach
@@ -40,34 +34,25 @@ class WebhooksScreenRoboTest {
     fun capture(
         name: String,
         state: WebhooksUiState,
-    ) = runComposeUiTest {
-        setContent {
-            HermesControlTheme(
-                themePreference = ThemePreference.DARK,
-                useDynamicColors = false,
-                themePreset = ThemePreset.DEFAULT,
-            ) {
-                WebhooksScreen(
-                    state = state,
-                    onRefresh = {},
-                    onRetry = {},
-                    onToggleGlobal = { },
-                    onToggleSubscription = { _, _ -> },
-                    onShowCreateDialog = {},
-                    onDismissCreateDialog = {},
-                    onCreateFormNameChange = {},
-                    onCreateFormDescriptionChange = {},
-                    onCreateFormEventsChange = {},
-                    onCreateFormDeliverChange = {},
-                    onCreateFormSecretChange = {},
-                    onCreateSubscription = {},
-                    onPromptDeleteSubscription = {},
-                    onDismissDeleteDialog = {},
-                    onConfirmDeleteSubscription = {},
-                )
-            }
-        }
-        onRoot().captureRoboImage("src/test/assets/roborazzi/$name.png")
+    ) = captureScreen(name) {
+        WebhooksScreen(
+            state = state,
+            onRefresh = {},
+            onRetry = {},
+            onToggleGlobal = { },
+            onToggleSubscription = { _, _ -> },
+            onShowCreateDialog = {},
+            onDismissCreateDialog = {},
+            onCreateFormNameChange = {},
+            onCreateFormDescriptionChange = {},
+            onCreateFormEventsChange = {},
+            onCreateFormDeliverChange = {},
+            onCreateFormSecretChange = {},
+            onCreateSubscription = {},
+            onPromptDeleteSubscription = {},
+            onDismissDeleteDialog = {},
+            onConfirmDeleteSubscription = {},
+        )
     }
 
     @Test

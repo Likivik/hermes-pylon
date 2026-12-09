@@ -1,13 +1,7 @@
 package com.m57.hermescontrol
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.runComposeUiTest
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.m57.hermescontrol.data.model.MessagingPlatform
-import com.m57.hermescontrol.theme.HermesControlTheme
-import com.m57.hermescontrol.theme.ThemePreference
-import com.m57.hermescontrol.theme.ThemePreset
 import com.m57.hermescontrol.ui.channels.ChannelDetailScreen
 import com.m57.hermescontrol.ui.channels.ChannelsUiState
 import org.junit.jupiter.api.BeforeEach
@@ -40,25 +34,16 @@ class ChannelDetailScreenRoboTest {
         name: String,
         state: ChannelsUiState,
         platformId: String,
-    ) = runComposeUiTest {
-        setContent {
-            HermesControlTheme(
-                themePreference = ThemePreference.DARK,
-                useDynamicColors = false,
-                themePreset = ThemePreset.DEFAULT,
-            ) {
-                ChannelDetailScreen(
-                    state = state,
-                    platformId = platformId,
-                    onBack = {},
-                    onTest = {},
-                    onSave = {},
-                    onRemove = {},
-                    onStartOnboarding = {},
-                )
-            }
-        }
-        onRoot().captureRoboImage("src/test/assets/roborazzi/$name.png")
+    ) = captureScreen(name) {
+        ChannelDetailScreen(
+            state = state,
+            platformId = platformId,
+            onBack = {},
+            onTest = {},
+            onSave = {},
+            onRemove = {},
+            onStartOnboarding = {},
+        )
     }
 
     @Test
