@@ -84,8 +84,17 @@ jobs:
       # shipped with compile-and-ktlint as its only gate. The screen graph is
       # assembled from commonMain, so this is where a definition that only
       # constructs on one platform shows up.
+      # The cap was 2, chosen to protect a 2-core runner. On the current 4-core
+      # image it also meant three test tasks competing for two worker slots, so
+      # the suites that could run side by side were queued. Printed here so the
+      # next tuning decision reads a number instead of a memory of one.
+      - name: Report runner shape
+        run: |
+          nproc
+          free -g | head -2
+
       - name: Run JVM tests
-        run: ./gradlew :shared:jvmTest :ui:jvmTest testDebugUnitTest --continue -Dorg.gradle.workers.max=2
+        run: ./gradlew :shared:jvmTest :ui:jvmTest testDebugUnitTest --continue -Dorg.gradle.workers.max=4
 
       # The multiplatform boundary: no platform API imports in :shared/commonMain,
       # and every `expect` declaration has an `actual` in each declared target
@@ -194,7 +203,7 @@ jobs:
       # resource loading and a semantics-tree difference — and they guard themselves
       # with isWebTestTarget() rather than being deleted: the rest of the suite runs.
       - name: Run wasmJs tests
-        run: ./gradlew :shared:wasmJsBrowserTest :ui:wasmJsBrowserTest --continue -Dorg.gradle.workers.max=2
+        run: ./gradlew :shared:wasmJsBrowserTest :ui:wasmJsBrowserTest --continue -Dorg.gradle.workers.max=4
 
       # The XML Gradle writes anyway is the only per-class timing we have. It used to be
       # uploaded on failure alone, so a green run told us a total and nothing else.
