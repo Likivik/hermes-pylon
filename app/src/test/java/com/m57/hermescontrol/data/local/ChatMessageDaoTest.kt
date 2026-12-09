@@ -143,7 +143,15 @@ class ChatMessageDaoTest {
     @Test
     fun `streaming flag survives a round trip`() =
         runTest {
-            dao.upsert(message("msg-streaming", role = "assistant", content = "partial...", timestamp = 7000L, isStreaming = true))
+            dao.upsert(
+                message(
+                    "msg-streaming",
+                    role = "assistant",
+                    content = "partial...",
+                    timestamp = 7000L,
+                    isStreaming = true,
+                ),
+            )
 
             assertTrue(dao.getMessagesForSession("session-a").single().isStreaming)
         }
