@@ -196,8 +196,15 @@ jobs:
       - name: Run wasmJs tests
         run: ./gradlew :shared:wasmJsBrowserTest :ui:wasmJsBrowserTest --continue -Dorg.gradle.workers.max=2
 
+      # The XML Gradle writes anyway is the only per-class timing we have. It used to be
+      # uploaded on failure alone, so a green run told us a total and nothing else.
+      - name: Rank test classes by duration
+        if: always()
+        run: |
+          python3 scripts/report_slow_tests.py >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload unit test reports
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v5
         with:
           name: unit-test-reports
