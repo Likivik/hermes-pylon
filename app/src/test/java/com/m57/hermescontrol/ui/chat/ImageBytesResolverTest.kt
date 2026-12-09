@@ -15,12 +15,12 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.util.Base64
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -28,7 +28,7 @@ class ImageBytesResolverTest {
     private val context = mockk<Context>(relaxed = true)
     private lateinit var cacheDir: java.io.File
 
-    @Before
+    @BeforeEach
     fun setUp() {
         // resolve() runs on Dispatchers.IO; bind the main dispatcher for tests.
         Dispatchers.setMain(StandardTestDispatcher())
@@ -40,7 +40,7 @@ class ImageBytesResolverTest {
         every { context.cacheDir } returns cacheDir
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         // Both overrides are process-global; leaking them corrupts later classes
         // that share this JVM, notably FilesViewModelTest's GatewayFileClient.

@@ -17,12 +17,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.m57.hermescontrol.data.ws.CommandCatalog
 import com.m57.hermescontrol.theme.HermesControlTheme
 import com.m57.hermescontrol.theme.ThemePreference
@@ -34,12 +31,12 @@ import com.m57.hermescontrol.ui.chat.SessionUi
 import com.m57.hermescontrol.ui.chat.components.ChatInputBar
 import com.m57.hermescontrol.ui.chat.components.ChatMessageList
 import com.m57.hermescontrol.ui.chat.rail.RailUiModel
-import org.junit.Before
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.junit.jupiter.RobolectricExtension
 import com.m57.hermescontrol.ui.chat.rail.SessionRail as RailComposable
 
 /**
@@ -50,7 +47,7 @@ import com.m57.hermescontrol.ui.chat.rail.SessionRail as RailComposable
  * Record:  ./gradlew recordRoborazziDebug   (writes goldens into repo)
  * Verify:  ./gradlew verifyRoborazziDebug   (CI gate; fails on diff)
  */
-@RunWith(AndroidJUnit4::class)
+@ExtendWith(RobolectricExtension::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 // Plain Application on purpose: HermesControlApp.onCreate initializes
 // AuthManager → SecureBlobStore → AndroidKeyStore, which Robolectric does not
@@ -60,31 +57,23 @@ import com.m57.hermescontrol.ui.chat.rail.SessionRail as RailComposable
     qualifiers = "w460dp-h920dp-420dpi",
     application = android.app.Application::class,
 )
+@OptIn(ExperimentalTestApi::class)
 class SessionRailRoboTest {
-    @get:Rule
-    val composeRule = createComposeRule()
-
-    @Before
+    @BeforeEach
     fun setUp() {
         FakeAndroidKeyStore.setup
     }
 
-    private fun capture(
+    fun capture(
         name: String,
         dark: Boolean,
         preset: ThemePreset,
+    ) = captureScreen(
+        name,
+        themePreference = if (dark) ThemePreference.DARK else ThemePreference.LIGHT,
+        themePreset = preset,
     ) {
-        composeRule.setContent {
-            HermesControlTheme(
-                themePreference = if (dark) ThemePreference.DARK else ThemePreference.LIGHT,
-                useDynamicColors = false,
-                themePreset = preset,
-            ) {
-                FullScreenRailBody(dark = dark)
-            }
-        }
-        composeRule.onRoot()
-            .captureRoboImage("src/test/assets/roborazzi/$name.png")
+        FullScreenRailBody(dark = dark)
     }
 
     @Test

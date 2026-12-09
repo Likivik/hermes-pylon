@@ -17,12 +17,12 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class KeysViewModelTest {
@@ -35,7 +35,7 @@ class KeysViewModelTest {
         return vm
     }
 
-    @Before
+    @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
 
@@ -44,7 +44,7 @@ class KeysViewModelTest {
         coEvery { mockApi.getEnvVars() } returns GatewayResponse.success(emptyMap())
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         unmockkAll()
         Dispatchers.resetMain()
@@ -185,14 +185,8 @@ class KeysViewModelTest {
         // Assert
         var categories = viewModel.uiState.value.categories
         assertEquals(2, categories.size)
-        assertTrue(
-            "LLM Providers should be expanded",
-            categories.first { it.name == "LLM Providers" }.expanded,
-        )
-        assertTrue(
-            "Tool API Keys should remain expanded",
-            categories.first { it.name == "Tool API Keys" }.expanded,
-        )
+        assertTrue(categories.first { it.name == "LLM Providers" }.expanded, "LLM Providers should be expanded")
+        assertTrue(categories.first { it.name == "Tool API Keys" }.expanded, "Tool API Keys should remain expanded")
 
         // Act - collapse it again
         viewModel.toggleCategory("LLM Providers")
@@ -200,28 +194,16 @@ class KeysViewModelTest {
         // Assert
         categories = viewModel.uiState.value.categories
         assertEquals(2, categories.size)
-        assertFalse(
-            "LLM Providers should be collapsed",
-            categories.first { it.name == "LLM Providers" }.expanded,
-        )
-        assertTrue(
-            "Tool API Keys should remain expanded",
-            categories.first { it.name == "Tool API Keys" }.expanded,
-        )
+        assertFalse(categories.first { it.name == "LLM Providers" }.expanded, "LLM Providers should be collapsed")
+        assertTrue(categories.first { it.name == "Tool API Keys" }.expanded, "Tool API Keys should remain expanded")
 
         // Act - toggle the other category, ensure first stays untouched
         viewModel.toggleCategory("Tool API Keys")
 
         // Assert
         categories = viewModel.uiState.value.categories
-        assertFalse(
-            "LLM Providers should stay collapsed",
-            categories.first { it.name == "LLM Providers" }.expanded,
-        )
-        assertFalse(
-            "Tool API Keys should now be collapsed",
-            categories.first { it.name == "Tool API Keys" }.expanded,
-        )
+        assertFalse(categories.first { it.name == "LLM Providers" }.expanded, "LLM Providers should stay collapsed")
+        assertFalse(categories.first { it.name == "Tool API Keys" }.expanded, "Tool API Keys should now be collapsed")
     }
 
     private fun seedRevealedValue(

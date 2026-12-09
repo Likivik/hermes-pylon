@@ -6,13 +6,13 @@ import com.m57.hermescontrol.data.model.StatusResponse
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 /**
  * MockWebServer-based tests for [HermesApi].
@@ -25,7 +25,7 @@ class HermesGatewayApiMockWebServerTest {
     private lateinit var mockServer: MockWebServer
     private lateinit var api: HermesApi
 
-    @Before
+    @BeforeEach
     fun setUp() {
         mockServer = MockWebServer()
         mockServer.start()
@@ -35,7 +35,7 @@ class HermesGatewayApiMockWebServerTest {
         api = HermesApi(client, baseUrl)
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         mockServer.shutdown()
     }
@@ -455,14 +455,8 @@ class HermesGatewayApiMockWebServerTest {
             api.searchSessions(q = "hello world", profile = "work")
 
             val request = mockServer.takeRequest()
-            assertTrue(
-                "q must be URL-encoded",
-                request.path!!.contains("q=hello%20world"),
-            )
-            assertTrue(
-                "profile param must be sent",
-                request.path!!.contains("profile=work"),
-            )
+            assertTrue(request.path!!.contains("q=hello%20world"), "q must be URL-encoded")
+            assertTrue(request.path!!.contains("profile=work"), "profile param must be sent")
         }
 
     @Test
@@ -479,9 +473,9 @@ class HermesGatewayApiMockWebServerTest {
 
             val request = mockServer.takeRequest()
             assertEquals(
-                "path should contain the session ID with slashes preserved",
                 "/api/sessions/session/with/slashes/messages?offset=0",
                 request.path,
+                "path should contain the session ID with slashes preserved",
             )
         }
 

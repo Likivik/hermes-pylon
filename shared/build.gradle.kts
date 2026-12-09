@@ -7,6 +7,8 @@
 // Since AGP 9.0 the plain `com.android.library` plugin is NOT compatible with
 // the Kotlin Multiplatform plugin. AGP's supported path is the KMP-native
 // `com.android.kotlin.multiplatform.library`, configured inside `kotlin { }`.
+import org.gradle.api.tasks.testing.Test
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
@@ -120,6 +122,15 @@ kotlin {
             }
         }
 
+        jvmTest {
+            dependencies {
+                // `useJUnitPlatform()` selects the engine; without these two the
+                // launcher finds no engine and reports "no tests found".
+                runtimeOnly(libs.junit.jupiter.engine)
+                runtimeOnly(libs.junit.platform.launcher)
+            }
+        }
+
         androidMain {
             dependencies {
                 // Engine for the Android target comes from engine-defaults in
@@ -146,6 +157,14 @@ kotlin {
             }
         }
     }
+}
+
+// JVM tests run on the Jupiter engine. With `useJUnitPlatform()` set, the
+// `kotlin("test")` dependency in commonTest resolves to the kotlin-test-junit5
+// variant for this target instead of the JUnit 4 one — which is the point:
+// one engine across :shared, :ui and the app suite.
+tasks.named<Test>("jvmTest") {
+    useJUnitPlatform()
 }
 
 ktlint {

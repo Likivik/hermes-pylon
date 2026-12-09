@@ -5,11 +5,11 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
 import kotlinx.coroutines.test.runTest
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 /**
  * Tests for [ChatMessageDao] operations.
@@ -24,7 +24,7 @@ class ChatMessageDaoTest {
     private lateinit var dao: ChatMessageDao
     private lateinit var mockDb: HermesDatabase
 
-    @Before
+    @BeforeEach
     fun setUp() {
         dao = mockk(relaxed = true)
         mockDb = mockk(relaxed = true)
@@ -32,7 +32,7 @@ class ChatMessageDaoTest {
         HermesDatabase.setForTest(mockDb)
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         HermesDatabase.setForTest(null)
         unmockkAll()

@@ -36,17 +36,17 @@ import okhttp3.WebSocketListener
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.QueueDispatcher
-import org.junit.After
-import org.junit.AfterClass
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
-import org.junit.Before
-import org.junit.BeforeClass
-import org.junit.Test
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.fail
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -70,14 +70,14 @@ class HermesWsClientTest {
          * means that cost is paid once per class instead of once per test.
          */
         @JvmStatic
-        @BeforeClass
+        @BeforeAll
         fun startSharedServer() {
             sharedServer = MockWebServer()
             sharedServer.start()
         }
 
         @JvmStatic
-        @AfterClass
+        @AfterAll
         fun stopSharedServer() {
             runCatching { sharedServer.shutdown() }
         }
@@ -85,7 +85,7 @@ class HermesWsClientTest {
         private lateinit var sharedServer: MockWebServer
     }
 
-    @Before
+    @BeforeEach
     fun setUp() {
         mockWebServer = sharedServer
         // Fresh queue per test: a leftover response from a previous test would
@@ -237,7 +237,7 @@ class HermesWsClientTest {
 
         HermesWsClient.sendMessage("runtime-session", "background prompt")
 
-        assertTrue("Background prompt did not reconnect and flush", received.await(5, TimeUnit.SECONDS))
+        assertTrue(received.await(5, TimeUnit.SECONDS), "Background prompt did not reconnect and flush")
     }
 
     @Test
@@ -616,8 +616,8 @@ class HermesWsClientTest {
 
             ping.cancelAndJoin()
 
-            assertTrue("cancelled ping must remove its pending request", pendingCallIds().isEmpty())
-            assertTrue("cancelled ping must cancel its timeout", timeoutJob.isCancelled)
+            assertTrue(pendingCallIds().isEmpty(), "cancelled ping must remove its pending request")
+            assertTrue(timeoutJob.isCancelled, "cancelled ping must cancel its timeout")
         }
 
     // ── Privileged sends (hermes-agent d90045be2 / a77692158) ────────────
@@ -699,7 +699,7 @@ class HermesWsClientTest {
         )
 
         val frame = awaitFrame(frames, WsMethods.SUDO_RESPOND)
-        assertNotNull("privileged frame was not sent", frame)
+        assertNotNull(frame, "privileged frame was not sent")
         assertTrue(frame!!.contains("\"request_id\":\"req-1\""))
         assertTrue(frame.contains("\"session_id\":\"session-a\""))
         assertTrue(frame.contains("\"password\":\"hunter2\""))
@@ -739,7 +739,7 @@ class HermesWsClientTest {
         assertTrue(deferred.isCompleted)
         assertNotNull(deferred.getCompletionExceptionOrNull())
         assertNull(awaitFrame(frames, WsMethods.APPROVAL_RESPOND, timeoutMs = 250))
-        assertTrue("a refused privileged frame is never queued", outboundQueue().isEmpty())
+        assertTrue(outboundQueue().isEmpty(), "a refused privileged frame is never queued")
     }
 
     @Test
@@ -866,7 +866,7 @@ class HermesWsClientTest {
 
         val frame = awaitFrame(frames, WsMethods.APPROVAL_RESPOND)
         assertNotNull(frame)
-        assertFalse("a written frame is not an acknowledgement", deferred.isCompleted)
+        assertFalse(deferred.isCompleted, "a written frame is not an acknowledgement")
 
         val rpcId = Regex("\"id\":\"(\\d+)\"").find(frame!!)!!.groupValues[1]
         serverSocket!!.send("""{"jsonrpc":"2.0","id":"$rpcId","result":{"status":"ok"}}""")
@@ -1392,14 +1392,14 @@ class HermesWsClientTest {
         return queue.isEmpty()
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         HermesWsClient.disconnect()
         ActiveSessionHolder.clear()
         // No mockWebServer.shutdown() here: the server is shared for the class
         // (see the companion object) because shutdown() blocks ~5s while a
         // WebSocket is still open. The client side is closed by disconnect()
-        // and the response queue is reset in @Before via a fresh dispatcher.
+        // and the response queue is reset in @BeforeEach via a fresh dispatcher.
         unmockkAll()
     }
 
@@ -1434,7 +1434,7 @@ class HermesWsClientTest {
 
         HermesWsClient.connect()
         runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
-        assertTrue("Server failed to accept connection", serverLatch.await(5, TimeUnit.SECONDS))
+        assertTrue(serverLatch.await(5, TimeUnit.SECONDS), "Server failed to accept connection")
         assertTrue(HermesWsClient.isConnected)
         assertEquals(ConnectionStatus.CONNECTED, HermesWsClient.connectionStatus.value)
 
@@ -1442,7 +1442,7 @@ class HermesWsClientTest {
         val id = HermesWsClient.send("test_method", mapOf("param" to "value"))
 
         // Verify message received by server
-        assertTrue("Message not received", messageLatch.await(5, TimeUnit.SECONDS))
+        assertTrue(messageLatch.await(5, TimeUnit.SECONDS), "Message not received")
         assertNotNull(receivedMessage)
         val msg = receivedMessage ?: ""
         assertTrue(msg.contains("test_method"))
@@ -1609,12 +1609,12 @@ class HermesWsClientTest {
         assertTrue(requesters.awaitTermination(30, TimeUnit.SECONDS))
         keepRejecting.set(false)
         rejecter.join(5_000)
-        assertFalse("rejecter thread did not stop", rejecter.isAlive)
+        assertFalse(rejecter.isAlive, "rejecter thread did not stop")
 
         HermesWsClient.rejectAllPending()
 
         val orphanCount = deferreds.count { !it.isCompleted }
-        assertEquals("Every deferred must complete after the final drain", 0, orphanCount)
+        assertEquals(0, orphanCount, "Every deferred must complete after the final drain")
     }
 
     @Test
@@ -1718,7 +1718,7 @@ class HermesWsClientTest {
             val replacementConnect = Thread { HermesWsClient.connect() }
             replacementConnect.start()
             replacementConnect.join(5_000)
-            assertFalse("replacement connect did not finish", replacementConnect.isAlive)
+            assertFalse(replacementConnect.isAlive, "replacement connect did not finish")
             runBlocking {
                 withTimeout(5_000) {
                     HermesWsClient.connectionStatus.first {
@@ -1729,11 +1729,8 @@ class HermesWsClientTest {
 
             releaseOldSetup.countDown()
             oldConnect.join(5_000)
-            assertFalse("old connect did not finish", oldConnect.isAlive)
-            assertFalse(
-                "Superseded setup opened a socket",
-                oldSocketAttempted.await(1, TimeUnit.SECONDS),
-            )
+            assertFalse(oldConnect.isAlive, "old connect did not finish")
+            assertFalse(oldSocketAttempted.await(1, TimeUnit.SECONDS), "Superseded setup opened a socket")
         } finally {
             releaseOldSetup.countDown()
             ticketServer.shutdown()
@@ -1771,13 +1768,13 @@ class HermesWsClientTest {
 
         HermesWsClient.connect()
         runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
-        assertTrue("Server failed to accept connection", serverLatch.await(5, TimeUnit.SECONDS))
+        assertTrue(serverLatch.await(5, TimeUnit.SECONDS), "Server failed to accept connection")
 
         // Use the convenience method
         HermesWsClient.sendMessage("test_session_id", "Hello Hermes!")
 
         // Verify message received by server
-        assertTrue("Message not received", messageLatch.await(5, TimeUnit.SECONDS))
+        assertTrue(messageLatch.await(5, TimeUnit.SECONDS), "Message not received")
         assertNotNull(receivedMessage)
         val msg = receivedMessage ?: ""
         assertTrue(msg.contains(WsMethods.PROMPT_SUBMIT))
@@ -1826,7 +1823,7 @@ class HermesWsClientTest {
 
         HermesWsClient.connect()
 
-        assertTrue("Failed initial connection", connect1Latch.await(5, TimeUnit.SECONDS))
+        assertTrue(connect1Latch.await(5, TimeUnit.SECONDS), "Failed initial connection")
         runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
         assertEquals(ConnectionStatus.CONNECTED, HermesWsClient.connectionStatus.value)
 
@@ -1842,7 +1839,7 @@ class HermesWsClientTest {
 
         // The client should now attempt to reconnect after initial backoff (1000ms)
         // Wait for the second connection to hit the server
-        assertTrue("Failed to reconnect", connect2Latch.await(6, TimeUnit.SECONDS))
+        assertTrue(connect2Latch.await(6, TimeUnit.SECONDS), "Failed to reconnect")
     }
 
     // ── TEST-10: WS reconnect state recovery ────────────────────────────
@@ -1870,9 +1867,9 @@ class HermesWsClientTest {
 
         // After connect, backoff should be back to initial
         assertEquals(
-            "Backoff should reset to initial after successful connect",
             1000L,
             HermesWsClient.currentBackoffForTest,
+            "Backoff should reset to initial after successful connect",
         )
     }
 
@@ -2082,8 +2079,8 @@ class HermesWsClientTest {
         // the ticket endpoint was NEVER called. After the fix it is attempted,
         // so the connection reaches CONNECTED.
         assertTrue(
-            "Gated WS ticket fetch should be attempted even without a bare cookie",
             connectLatch.await(5, TimeUnit.SECONDS),
+            "Gated WS ticket fetch should be attempted even without a bare cookie",
         )
         // The server-side onOpen latch fires a hair before the client receives
         // the 101 handshake and WsListenerImpl sets CONNECTED — await the real
@@ -2271,8 +2268,8 @@ class HermesWsClientTest {
             HermesWsClient.connect()
 
             assertTrue(
-                "4401 should trigger one fresh-ticket WebSocket handshake",
                 secondOpen.await(5, TimeUnit.SECONDS),
+                "4401 should trigger one fresh-ticket WebSocket handshake",
             )
             assertEquals(2, ticketServer.requestCount)
         } finally {
@@ -2331,9 +2328,9 @@ class HermesWsClientTest {
         HermesWsClient.disconnect()
 
         assertEquals(
-            "A plain disconnect must keep the queue — offline sends are the reason it exists",
             1,
             outboundQueue().size,
+            "A plain disconnect must keep the queue — offline sends are the reason it exists",
         )
     }
 
@@ -2344,7 +2341,7 @@ class HermesWsClientTest {
 
         HermesWsClient.disconnect(clearPendingMessages = true)
 
-        assertTrue("Credential-clearing disconnect must empty the queue", outboundQueue().isEmpty())
+        assertTrue(outboundQueue().isEmpty(), "Credential-clearing disconnect must empty the queue")
     }
 
     @Test
@@ -2354,8 +2351,8 @@ class HermesWsClientTest {
         HermesWsClient.send("late_method", mapOf("param" to "value"))
 
         assertTrue(
-            "A send racing a credential-clearing disconnect must not repopulate the queue",
             outboundQueue().isEmpty(),
+            "A send racing a credential-clearing disconnect must not repopulate the queue",
         )
     }
 
@@ -2391,10 +2388,10 @@ class HermesWsClientTest {
 
         HermesWsClient.connect()
 
-        assertTrue("Server failed to accept connection", serverLatch.await(5, TimeUnit.SECONDS))
-        assertTrue("Queued message was not flushed on reconnect", messageLatch.await(5, TimeUnit.SECONDS))
+        assertTrue(serverLatch.await(5, TimeUnit.SECONDS), "Server failed to accept connection")
+        assertTrue(messageLatch.await(5, TimeUnit.SECONDS), "Queued message was not flushed on reconnect")
         assertTrue((receivedMessage ?: "").contains("queued_method"))
-        assertTrue("A flushed frame must leave the queue", awaitOutboundQueueEmpty())
+        assertTrue(awaitOutboundQueueEmpty(), "A flushed frame must leave the queue")
     }
 
     @Test
@@ -2430,16 +2427,18 @@ class HermesWsClientTest {
 
         // Sign in again — possibly against a different profile.
         HermesWsClient.connect()
-        assertTrue("Server failed to accept connection", serverLatch.await(5, TimeUnit.SECONDS))
+        assertTrue(serverLatch.await(5, TimeUnit.SECONDS), "Server failed to accept connection")
         HermesWsClient.send("new_profile_prompt", mapOf("text" to "value"))
-        assertTrue("New-session frame was not delivered", freshFrameLatch.await(5, TimeUnit.SECONDS))
+        assertTrue(freshFrameLatch.await(5, TimeUnit.SECONDS), "New-session frame was not delivered")
         // Give a leaked flush time to land before asserting its absence.
         Thread.sleep(300)
 
         val frames = synchronized(received) { received.toList() }
         assertFalse(
+            frames.any {
+                it.contains("previous_profile_prompt")
+            },
             "Frame queued under the previous credentials must never reach the new session",
-            frames.any { it.contains("previous_profile_prompt") },
         )
     }
 }

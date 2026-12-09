@@ -5,9 +5,9 @@ import com.m57.hermescontrol.data.model.UpdateReceiptFleetEntry
 import com.m57.hermescontrol.data.model.UpdateReceiptResponse
 import com.m57.hermescontrol.data.model.UpdateReceiptSummary
 import com.m57.hermescontrol.data.model.UpdateReceiptVersion
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
 
 class UpdateReceiptFormattingTest {
     @Test

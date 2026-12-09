@@ -1,33 +1,32 @@
 package com.m57.hermescontrol.ui.chat.components
 
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.compose.ui.test.runComposeUiTest
 import com.m57.hermescontrol.theme.HermesControlTheme
-import org.junit.Assert.assertEquals
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.junit.jupiter.RobolectricExtension
 
-@RunWith(AndroidJUnit4::class)
+@ExtendWith(RobolectricExtension::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi", application = android.app.Application::class)
+@OptIn(ExperimentalTestApi::class)
 class ChatTopBarActionsTest {
-    @get:Rule
-    val compose = createComposeRule()
-
-    private fun setActions(
+    private fun ComposeUiTest.setActions(
         isRefreshing: Boolean = false,
         onNewSession: () -> Unit = {},
         onSearch: () -> Unit = {},
         onRefresh: () -> Unit = {},
         onChatSettings: () -> Unit = {},
     ) {
-        compose.setContent {
+        setContent {
             HermesControlTheme {
                 ChatTopBarActions(
                     isRefreshing = isRefreshing,
@@ -41,56 +40,61 @@ class ChatTopBarActionsTest {
     }
 
     @Test
-    fun menuIsClosedUntilTheButtonIsTapped() {
-        setActions()
+    fun menuIsClosedUntilTheButtonIsTapped() =
+        runComposeUiTest {
+            setActions()
 
-        compose.onNodeWithTag("chat_actions_refresh").assertDoesNotExist()
-    }
-
-    @Test
-    fun theButtonOpensTheMenu() {
-        setActions()
-
-        compose.onNodeWithTag("chat_actions_button").performClick()
-        compose.waitForIdle()
-
-        compose.onNodeWithTag("chat_actions_new_session").assertExists()
-        compose.onNodeWithTag("chat_actions_search").assertExists()
-        compose.onNodeWithTag("chat_actions_settings").assertExists()
-        compose.onNodeWithTag("chat_actions_refresh").assertExists()
-    }
+            onNodeWithTag("chat_actions_refresh").assertDoesNotExist()
+        }
 
     @Test
-    fun searchFiresTheSearchCallback() {
-        var searches = 0
-        setActions(onSearch = { searches++ })
+    fun theButtonOpensTheMenu() =
+        runComposeUiTest {
+            setActions()
 
-        compose.onNodeWithTag("chat_actions_button").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithTag("chat_actions_search").performClick()
+            onNodeWithTag("chat_actions_button").performClick()
+            waitForIdle()
 
-        assertEquals(1, searches)
-    }
-
-    @Test
-    fun chatSettingsFiresTheCallback() {
-        var opened = 0
-        setActions(onChatSettings = { opened++ })
-
-        compose.onNodeWithTag("chat_actions_button").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithTag("chat_actions_settings").performClick()
-
-        assertEquals(1, opened)
-    }
+            onNodeWithTag("chat_actions_new_session").assertExists()
+            onNodeWithTag("chat_actions_search").assertExists()
+            onNodeWithTag("chat_actions_settings").assertExists()
+            onNodeWithTag("chat_actions_refresh").assertExists()
+        }
 
     @Test
-    fun refreshIsNotClickableWhileRefreshing() {
-        setActions(isRefreshing = true)
+    fun searchFiresTheSearchCallback() =
+        runComposeUiTest {
+            var searches = 0
+            setActions(onSearch = { searches++ })
 
-        compose.onNodeWithTag("chat_actions_button").performClick()
-        compose.waitForIdle()
+            onNodeWithTag("chat_actions_button").performClick()
+            waitForIdle()
+            onNodeWithTag("chat_actions_search").performClick()
 
-        compose.onNodeWithTag("chat_actions_refresh").assertIsNotEnabled()
-    }
+            assertEquals(1, searches)
+        }
+
+    @Test
+    fun chatSettingsFiresTheCallback() =
+        runComposeUiTest {
+            var opened = 0
+            setActions(onChatSettings = { opened++ })
+
+            onNodeWithTag("chat_actions_button").performClick()
+            waitForIdle()
+            onNodeWithTag("chat_actions_settings").performClick()
+
+            assertEquals(1, opened)
+        }
+
+    @Test
+    fun refreshIsNotClickableWhileRefreshing() =
+        runComposeUiTest {
+            setActions(isRefreshing = true)
+
+            onNodeWithTag("chat_actions_button").performClick()
+            waitForIdle()
+
+            onNodeWithTag("chat_actions_refresh").assertIsNotEnabled()
+        }
 }

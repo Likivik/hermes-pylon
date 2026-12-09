@@ -12,13 +12,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
@@ -288,7 +288,7 @@ class GatewayFileClientTest {
             val thrown =
                 runCatching { limited.writeBytes(key, "0123456789".toByteArray()) }
                     .exceptionOrNull()
-            assertTrue("expected CacheTooLargeException, got $thrown", thrown is CacheTooLargeException)
+            assertTrue(thrown is CacheTooLargeException, "expected CacheTooLargeException, got $thrown")
             assertEquals("old", target.readText())
             assertFalse(dir.listFiles().orEmpty().any { it.name.startsWith(".") })
         }

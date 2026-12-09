@@ -39,7 +39,7 @@ datastore = "1.3.0"
 latex = "1.5.5"
 reorderable = "3.1.0"
 roborazzi = "1.72.0"
-robolectric = "4.14.1"
+robolectric = "4.19-beta-1"
 # ktlint: the plugin version and the engine version are separate pins on
 # purpose. The plugin default engine changes between plugin releases, which
 # is how CI and local runs drift apart on a required check.
@@ -155,6 +155,9 @@ reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reo
 roborazzi-core = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 roborazzi-rule = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+# Experimental: the JUnit Platform engine and the Jupiter extension that run Android tests
+# in a Robolectric sandbox. Beta, so the API may move; pinned with the runtime on purpose.
+robolectric-junit-platform = { module = "org.robolectric:junit-platform", version.ref = "robolectric" }
 
 # Ktor: multiplatform HTTP primitives and client.
 # ktor-http is the common artifact that exposes `io.ktor.http.Url`, used by

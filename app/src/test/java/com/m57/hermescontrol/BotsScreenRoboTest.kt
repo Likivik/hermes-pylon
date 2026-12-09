@@ -1,21 +1,15 @@
 package com.m57.hermescontrol
 
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.compose.ui.test.ExperimentalTestApi
 import com.m57.hermescontrol.data.model.ProfileInfo
-import com.m57.hermescontrol.theme.HermesControlTheme
-import com.m57.hermescontrol.theme.ThemePreference
-import com.m57.hermescontrol.theme.ThemePreset
 import com.m57.hermescontrol.ui.bots.BotsScreen
 import com.m57.hermescontrol.ui.bots.BotsUiState
-import org.junit.Before
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.junit.jupiter.RobolectricExtension
 
 /**
  * Pixel captures of the Bots screen from state alone.
@@ -26,44 +20,33 @@ import org.robolectric.annotation.GraphicsMode
  * Record: ./gradlew recordRoborazziDebug --tests "*BotsScreenRoboTest*"
  * Verify: ./gradlew verifyRoborazziDebug
  */
-@RunWith(AndroidJUnit4::class)
+@ExtendWith(RobolectricExtension::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [34],
     qualifiers = "w460dp-h920dp-420dpi",
     application = android.app.Application::class,
 )
+@OptIn(ExperimentalTestApi::class)
 class BotsScreenRoboTest {
-    @get:Rule
-    val composeRule = createComposeRule()
-
-    @Before
+    @BeforeEach
     fun setUp() {
         FakeAndroidKeyStore.setup
     }
 
-    private fun capture(
+    fun capture(
         name: String,
         state: BotsUiState,
-    ) {
-        composeRule.setContent {
-            HermesControlTheme(
-                themePreference = ThemePreference.DARK,
-                useDynamicColors = false,
-                themePreset = ThemePreset.DEFAULT,
-            ) {
-                BotsScreen(
-                    state = state,
-                    selectedGatewayId = "profile-1",
-                    onRefresh = {},
-                    onRetry = {},
-                    onToggleShowHidden = {},
-                    onSearchQueryChange = {},
-                    onBotClick = {},
-                )
-            }
-        }
-        composeRule.onRoot().captureRoboImage("src/test/assets/roborazzi/$name.png")
+    ) = captureScreen(name) {
+        BotsScreen(
+            state = state,
+            selectedGatewayId = "profile-1",
+            onRefresh = {},
+            onRetry = {},
+            onToggleShowHidden = {},
+            onSearchQueryChange = {},
+            onBotClick = {},
+        )
     }
 
     @Test
