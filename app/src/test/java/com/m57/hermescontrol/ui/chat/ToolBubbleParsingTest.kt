@@ -2,12 +2,12 @@ package com.m57.hermescontrol.ui.chat
 
 import com.m57.hermescontrol.ui.chat.components.DiffLineType
 import com.m57.hermescontrol.ui.chat.components.parseDiffText
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 class ToolBubbleParsingTest {
     @Test
@@ -42,8 +42,8 @@ class ToolBubbleParsingTest {
         val rejected = listOf("null", "0", "-1", "1.5", "1e2", "\"12\"", "true", "9223372036854775808")
         rejected.forEach { value ->
             val parsed = parseToolOutput("""{"result":{"output":"ok","output_cut":$value}}""", "process", false)
-            assertNotNull(value, parsed)
-            assertNull(value, parsed!!.outputCut)
+            assertNotNull(parsed, value)
+            assertNull(parsed!!.outputCut, value)
             assertEquals("ok", parsed.mainOutput)
         }
         val maximum =
@@ -123,7 +123,7 @@ class ToolBubbleParsingTest {
             "result": {"output": "hi", "exit_code": 0.0, "error": null}
         }"""
         val parsed = parseToolOutput(json, "terminal", false)
-        assertNotNull("float exit_code must not null the parse", parsed)
+        assertNotNull(parsed, "float exit_code must not null the parse")
         assertTrue(parsed!!.isTerminal)
         assertEquals("hi", parsed.stdout)
         assertEquals(0, parsed.exitCode)

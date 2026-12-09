@@ -25,12 +25,12 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 /**
  * Characterisation net for the event router, before it is cut out of the ViewModel.
@@ -54,7 +54,7 @@ class ChatRouterCharacterizationTest {
     private lateinit var fakeSlashUsageStore: FakeSlashUsageStore
     private val createdViewModels = mutableListOf<ChatViewModel>()
 
-    @Before
+    @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
 
@@ -74,7 +74,7 @@ class ChatRouterCharacterizationTest {
         fakeTransport.status.value = ConnectionStatus.DISCONNECTED
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         createdViewModels.forEach { it.viewModelScope.cancel() }
         createdViewModels.clear()
@@ -132,7 +132,7 @@ class ChatRouterCharacterizationTest {
             val state = vm.uiState.value
             val assistant = state.messages.lastOrNull { it.role == MessageRole.ASSISTANT }
             assertEquals("hello world", assistant?.content)
-            assertFalse("the turn is over", state.isAgentTyping)
+            assertFalse(state.isAgentTyping, "the turn is over")
             assertTrue(state.hasConnectedOnce)
         }
 
@@ -148,8 +148,10 @@ class ChatRouterCharacterizationTest {
 
             val state = vm.uiState.value
             assertTrue(
+                state.messages.none {
+                    it.content.contains("leaked")
+                },
                 "nothing from another session may reach the transcript",
-                state.messages.none { it.content.contains("leaked") },
             )
         }
 

@@ -9,20 +9,20 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkConstructor
 import io.mockk.unmockkConstructor
-import org.junit.After
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 class SpeechInputHelperTest {
-    @Before
+    @BeforeEach
     fun setUp() {
         mockkConstructor(Intent::class)
         every { anyConstructed<Intent>().setAction(any()) } answers { self as Intent }
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         unmockkConstructor(Intent::class)
     }

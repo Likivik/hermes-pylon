@@ -1,6 +1,6 @@
 package com.m57.hermescontrol.ui.chat
 
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import kotlin.system.measureTimeMillis
 
 class MarkdownTextBenchmark {

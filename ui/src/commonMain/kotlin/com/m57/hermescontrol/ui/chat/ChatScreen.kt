@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -454,346 +455,355 @@ fun ChatScreen(
         var archiveOpen by rememberSaveable { mutableStateOf(false) }
         var editingSessionId by remember { mutableStateOf<String?>(null) }
         var reordering by rememberSaveable { mutableStateOf(false) }
-        Row(modifier = Modifier.fillMaxSize()) {
-            SessionRail(
-                state =
-                    RailUiModel(
-                        sessions = state.sessions,
-                        currentSessionId = state.currentSessionId,
-                        pinnedSessionIds = pinnedIds,
-                        railMeta = railMeta,
-                        order = homeOrder,
-                        archiveOpen = archiveOpen,
-                        reordering = reordering,
-                        status = state.railStatus,
-                    ),
-                onEvent = { event ->
-                    when (event) {
-                        is RailEvent.Switch -> viewModel.switchSession(event.sessionId)
-                        is RailEvent.TogglePin -> viewModel.togglePinSession(event.sessionId)
-                        is RailEvent.Delete ->
-                            // Guard: never delete the session we're looking at.
-                            if (event.sessionId != state.currentSessionId) {
-                                viewModel.deleteRailSession(event.sessionId)
-                            }
-                        is RailEvent.Edit -> editingSessionId = event.sessionId
-                        is RailEvent.Reorder -> viewModel.setRailOrder(event.order)
-                        is RailEvent.ToggleReorder -> reordering = !reordering
-                        is RailEvent.ArchiveToggle -> archiveOpen = event.open
-                        // The rail only emits these when it has no rows: retry the
-                        // listing, or go to sign-in when the session expired.
-                        is RailEvent.Retry -> viewModel.refreshSessions()
-                        is RailEvent.SignIn -> AuthSessionState.requireSignIn()
-                    }
-                },
-            )
-            Column(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                        .background(backgroundGradient)
-                        .imePadding(),
-            ) {
-                // Brand accent: thin Hermes-purple gradient hairline under the TopBar.
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(2.dp)
-                        .background(
-                            androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                listOf(
-                                    com.m57.hermescontrol.theme.HermesPurple,
-                                    com.m57.hermescontrol.theme.HermesPurpleLight,
-                                    com.m57.hermescontrol.theme.HermesPurple,
-                                ),
+        // The rail is a wide-window affordance: on a phone the session list is the Sessions screen,
+        // and a strip of 12 dp targets beside a narrower transcript is the worst of both.
+        // Width comes from layout (mediaQuery reported nothing on wasm in 1.13.0); the pointer is
+        // the one input only the platform knows.
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val layoutMode = chatLayoutMode(maxWidth.value.toInt(), rememberFinePointer())
+            Row(modifier = Modifier.fillMaxSize()) {
+                if (layoutMode == ChatLayoutMode.RAIL) {
+                    SessionRail(
+                        state =
+                            RailUiModel(
+                                sessions = state.sessions,
+                                currentSessionId = state.currentSessionId,
+                                pinnedSessionIds = pinnedIds,
+                                railMeta = railMeta,
+                                order = homeOrder,
+                                archiveOpen = archiveOpen,
+                                reordering = reordering,
+                                status = state.railStatus,
                             ),
-                        ),
-                )
-                ChatConnectionBanner(
-                    connectionStatus = state.connectionStatus,
-                    onReconnect = viewModel::reconnect,
-                    onReloginClick = { showReloginDialog = true },
-                )
-
-                visibleCredentialWarning?.let { warning ->
-                    CredentialWarningBanner(
-                        warning = warning,
-                        onFix = { NavigationController.navigateTo(com.m57.hermescontrol.ProvidersScreen) },
-                        onDismiss = { HermesWsClient.clearCredentialWarning() },
+                        onEvent = { event ->
+                            when (event) {
+                                is RailEvent.Switch -> viewModel.switchSession(event.sessionId)
+                                is RailEvent.TogglePin -> viewModel.togglePinSession(event.sessionId)
+                                is RailEvent.Delete ->
+                                    // Guard: never delete the session we're looking at.
+                                    if (event.sessionId != state.currentSessionId) {
+                                        viewModel.deleteRailSession(event.sessionId)
+                                    }
+                                is RailEvent.Edit -> editingSessionId = event.sessionId
+                                is RailEvent.Reorder -> viewModel.setRailOrder(event.order)
+                                is RailEvent.ToggleReorder -> reordering = !reordering
+                                is RailEvent.ArchiveToggle -> archiveOpen = event.open
+                                // The rail only emits these when it has no rows: retry the
+                                // listing, or go to sign-in when the session expired.
+                                is RailEvent.Retry -> viewModel.refreshSessions()
+                                is RailEvent.SignIn -> AuthSessionState.requireSignIn()
+                            }
+                        },
                     )
                 }
-
-                StickySubagentBar(
-                    indicators = state.subagentIndicators,
-                    todos = state.todos,
-                    onClick = {
-                        showSubagentInspectionSheet = true
-                        scrollController.resumeFollowing()
-                    },
-                )
-
-                Box(
+                Column(
                     modifier =
                         Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxSize()
+                            .background(backgroundGradient)
+                            .imePadding(),
                 ) {
-                    // Likivik patch: status pill as an overlay on the message list,
-                    // NOT in the column flow — so it floats over the messages and
-                    // never reflows/bumps the list when it appears or dismisses.
-                    androidx.compose.runtime.remember(state.statusPill) {
-                        state.statusPill
-                    }?.let { pill ->
-                        Box(
-                            modifier =
-                                Modifier
-                                    .align(Alignment.TopCenter)
-                                    .fillMaxWidth()
-                                    .padding(horizontal = Spacing.md, vertical = Spacing.xs),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Surface(
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
-                                tonalElevation = 1.dp,
-                            ) {
-                                Text(
-                                    text = pill,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = Spacing.xs),
-                                )
-                            }
-                        }
+                    // Brand accent: thin Hermes-purple gradient hairline under the TopBar.
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(2.dp)
+                            .background(
+                                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                    listOf(
+                                        com.m57.hermescontrol.theme.HermesPurple,
+                                        com.m57.hermescontrol.theme.HermesPurpleLight,
+                                        com.m57.hermescontrol.theme.HermesPurple,
+                                    ),
+                                ),
+                            ),
+                    )
+                    ChatConnectionBanner(
+                        connectionStatus = state.connectionStatus,
+                        onReconnect = viewModel::reconnect,
+                        onReloginClick = { showReloginDialog = true },
+                    )
+
+                    visibleCredentialWarning?.let { warning ->
+                        CredentialWarningBanner(
+                            warning = warning,
+                            onFix = { NavigationController.navigateTo(com.m57.hermescontrol.ProvidersScreen) },
+                            onDismiss = { HermesWsClient.clearCredentialWarning() },
+                        )
                     }
-                    // A failed refresh keeps the transcript and says so. Never blank, never silent.
-                    state.staleSince?.let {
-                        Surface(
-                            modifier = Modifier.align(Alignment.TopCenter).padding(top = Spacing.xs),
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f),
-                            tonalElevation = 1.dp,
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(start = 12.dp, end = 4.dp),
+
+                    StickySubagentBar(
+                        indicators = state.subagentIndicators,
+                        todos = state.todos,
+                        onClick = {
+                            showSubagentInspectionSheet = true
+                            scrollController.resumeFollowing()
+                        },
+                    )
+
+                    Box(
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                    ) {
+                        // Likivik patch: status pill as an overlay on the message list,
+                        // NOT in the column flow — so it floats over the messages and
+                        // never reflows/bumps the list when it appears or dismisses.
+                        androidx.compose.runtime.remember(state.statusPill) {
+                            state.statusPill
+                        }?.let { pill ->
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.TopCenter)
+                                        .fillMaxWidth()
+                                        .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Text(
-                                    text = "Out of date",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                TextButton(onClick = { viewModel.retryHistory() }) {
+                                Surface(
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
+                                    tonalElevation = 1.dp,
+                                ) {
                                     Text(
-                                        text = "Retry",
+                                        text = pill,
                                         style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = Spacing.xs),
                                     )
                                 }
                             }
                         }
-                    }
-                    ChatFontScale {
-                        ChatMessageList(
-                            messages = state.messages,
-                            streamingMessage = streamingState.streamingMessage,
-                            isThinking = streamingState.isThinking,
-                            thinkingText = streamingState.thinkingText,
-                            isSearchActive = state.isSearchActive,
-                            searchQuery = state.searchQuery,
-                            currentSearchMatchIndex = state.currentSearchMatchIndex,
-                            searchMatchIndices = state.searchMatchIndices,
-                            typingEffectEnabled = state.typingEffectEnabled,
-                            typingEffectDelayMs = state.typingEffectDelayMs,
-                            isLoading = state.isLoading,
-                            isLoadingOlder = state.isLoadingOlder,
-                            isDark = isDark,
-                            listState = listState,
-                            lastAnimatedMessageId = lastAnimatedMessageId,
-                            onLastAnimatedMessageIdChange = { lastAnimatedMessageId = it },
-                            onRespondApproval = viewModel::respondToApproval,
-                            onCancelApproval = viewModel::cancelApproval,
-                            onOpenAttachment = viewModel::openAttachment,
-                            openingAttachmentPath = state.openingAttachmentPath,
-                            chatPrefs = chatPrefs,
-                            clarifyRequest = state.clarifyRequest,
-                            onRespondClarify = viewModel::respondToClarifyBatch,
-                            onDismissClarify = viewModel::dismissClarify,
-                            onImageClick = { viewingImage = it },
-                        )
-                    }
-
-                    // The blocking overlay means "not connected yet". A history load on a live
-                    // socket is not a connection problem: it gets a hairline bar instead of a
-                    // full-screen card, so switching sessions no longer blanks the screen.
-                    ChatLoadingOverlay(isLoading = !state.isConnected && !state.hasConnectedOnce)
-                    if (state.isLoading && state.isConnected) {
-                        LinearProgressIndicator(
-                            modifier =
-                                Modifier
-                                    .align(Alignment.TopCenter)
-                                    .fillMaxWidth()
-                                    .height(2.dp),
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-
-                    // Scroll-to-bottom FAB (issue #682): shows while follow is
-                    // paused and renders the unseen-message badge.
-                    ChatScrollToBottomFab(
-                        show = showScrollToBottom,
-                        pendingCount = scrollController.pendingCount,
-                        onScrollToBottom = scrollController::resumeFollowing,
-                    )
-
-                    // Reaction heartsanimation (purely cosmetic — fades out
-                    // automatically after the ViewModel clears the state)
-                    key(state.reactionTriggerId) {
-                        ReactionHeartsOverlay(
-                            reactionKind = state.reactionKind,
-                        )
-                    }
-                }
-
-                val contextWindow = state.contextWindowTokens()
-                ContextUsageChip(
-                    usedTokens = state.contextUsage?.usedTokens,
-                    fullTokens = contextWindow,
-                    onClick = viewModel::openContextDetail,
-                )
-
-                ChatFontScale {
-                    ChatInputBar(
-                        inputFieldValue = inputFieldValue,
-                        onInputChange = { inputFieldValue = it },
-                        onSend = {
-                            if (viewModel.sendMessage(inputFieldValue.text)) {
-                                inputFieldValue = TextFieldValue("")
-                                // Jump to bottom after send (serialized through the controller).
-                                scrollController.jumpToBottom(animated = true)
+                        // A failed refresh keeps the transcript and says so. Never blank, never silent.
+                        state.staleSince?.let {
+                            Surface(
+                                modifier = Modifier.align(Alignment.TopCenter).padding(top = Spacing.xs),
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f),
+                                tonalElevation = 1.dp,
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(start = 12.dp, end = 4.dp),
+                                ) {
+                                    Text(
+                                        text = "Out of date",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    TextButton(onClick = { viewModel.retryHistory() }) {
+                                        Text(
+                                            text = "Retry",
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
+                                    }
+                                }
                             }
-                        },
-                        onMicTap = { chatInput.startSpeechInput() },
-                        isListening = isListening,
-                        isAgentTyping = state.isAgentTyping,
-                        isConnected = state.isConnected,
-                        isSessionReady = state.isSessionReady,
-                        commandCatalog = state.commandCatalog,
-                        slashUsageCounts = state.slashUsageCounts,
-                        pendingAttachments = state.pendingAttachments,
-                        onCameraTap = { chatInput.takePhoto() },
-                        onImageTap = { chatInput.pickFiles() },
-                        onFileTap = { chatInput.pickFiles() },
-                        onRemoveAttachment = viewModel::removeAttachment,
-                        onPreviewAttachment = { attachment ->
-                            viewingImage =
-                                ImageViewerModel(
-                                    model = attachment.uri,
-                                    name = attachment.name,
-                                    mimeType = attachment.mimeType,
-                                )
-                        },
-                        // Composer toolbar wiring (PR 1)
-                        currentSessionModel = state.currentSessionModel,
-                        reasoningLevel = state.reasoningLevel,
-                        canDisableReasoning =
-                            currentModelCapabilities?.can_disable_reasoning,
-                        supportsReasoning = currentModelCapabilities?.reasoning,
-                        onModelTap = { viewModel.openModelPicker() },
-                        onReasoningTap = { level -> viewModel.setReasoningLevel(level) },
+                        }
+                        ChatFontScale {
+                            ChatMessageList(
+                                messages = state.messages,
+                                streamingMessage = streamingState.streamingMessage,
+                                isThinking = streamingState.isThinking,
+                                thinkingText = streamingState.thinkingText,
+                                isSearchActive = state.isSearchActive,
+                                searchQuery = state.searchQuery,
+                                currentSearchMatchIndex = state.currentSearchMatchIndex,
+                                searchMatchIndices = state.searchMatchIndices,
+                                typingEffectEnabled = state.typingEffectEnabled,
+                                typingEffectDelayMs = state.typingEffectDelayMs,
+                                isLoading = state.isLoading,
+                                isLoadingOlder = state.isLoadingOlder,
+                                isDark = isDark,
+                                listState = listState,
+                                lastAnimatedMessageId = lastAnimatedMessageId,
+                                onLastAnimatedMessageIdChange = { lastAnimatedMessageId = it },
+                                onRespondApproval = viewModel::respondToApproval,
+                                onCancelApproval = viewModel::cancelApproval,
+                                onOpenAttachment = viewModel::openAttachment,
+                                openingAttachmentPath = state.openingAttachmentPath,
+                                chatPrefs = chatPrefs,
+                                clarifyRequest = state.clarifyRequest,
+                                onRespondClarify = viewModel::respondToClarifyBatch,
+                                onDismissClarify = viewModel::dismissClarify,
+                                onImageClick = { viewingImage = it },
+                            )
+                        }
+
+                        // The blocking overlay means "not connected yet". A history load on a live
+                        // socket is not a connection problem: it gets a hairline bar instead of a
+                        // full-screen card, so switching sessions no longer blanks the screen.
+                        ChatLoadingOverlay(isLoading = !state.isConnected && !state.hasConnectedOnce)
+                        if (state.isLoading && state.isConnected) {
+                            LinearProgressIndicator(
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.TopCenter)
+                                        .fillMaxWidth()
+                                        .height(2.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+
+                        // Scroll-to-bottom FAB (issue #682): shows while follow is
+                        // paused and renders the unseen-message badge.
+                        ChatScrollToBottomFab(
+                            show = showScrollToBottom,
+                            pendingCount = scrollController.pendingCount,
+                            onScrollToBottom = scrollController::resumeFollowing,
+                        )
+
+                        // Reaction heartsanimation (purely cosmetic — fades out
+                        // automatically after the ViewModel clears the state)
+                        key(state.reactionTriggerId) {
+                            ReactionHeartsOverlay(
+                                reactionKind = state.reactionKind,
+                            )
+                        }
+                    }
+
+                    val contextWindow = state.contextWindowTokens()
+                    ContextUsageChip(
+                        usedTokens = state.contextUsage?.usedTokens,
+                        fullTokens = contextWindow,
+                        onClick = viewModel::openContextDetail,
                     )
+
+                    ChatFontScale {
+                        ChatInputBar(
+                            inputFieldValue = inputFieldValue,
+                            onInputChange = { inputFieldValue = it },
+                            onSend = {
+                                if (viewModel.sendMessage(inputFieldValue.text)) {
+                                    inputFieldValue = TextFieldValue("")
+                                    // Jump to bottom after send (serialized through the controller).
+                                    scrollController.jumpToBottom(animated = true)
+                                }
+                            },
+                            onMicTap = { chatInput.startSpeechInput() },
+                            isListening = isListening,
+                            isAgentTyping = state.isAgentTyping,
+                            isConnected = state.isConnected,
+                            isSessionReady = state.isSessionReady,
+                            commandCatalog = state.commandCatalog,
+                            slashUsageCounts = state.slashUsageCounts,
+                            pendingAttachments = state.pendingAttachments,
+                            onCameraTap = { chatInput.takePhoto() },
+                            onImageTap = { chatInput.pickFiles() },
+                            onFileTap = { chatInput.pickFiles() },
+                            onRemoveAttachment = viewModel::removeAttachment,
+                            onPreviewAttachment = { attachment ->
+                                viewingImage =
+                                    ImageViewerModel(
+                                        model = attachment.uri,
+                                        name = attachment.name,
+                                        mimeType = attachment.mimeType,
+                                    )
+                            },
+                            // Composer toolbar wiring (PR 1)
+                            currentSessionModel = state.currentSessionModel,
+                            reasoningLevel = state.reasoningLevel,
+                            canDisableReasoning =
+                                currentModelCapabilities?.can_disable_reasoning,
+                            supportsReasoning = currentModelCapabilities?.reasoning,
+                            onModelTap = { viewModel.openModelPicker() },
+                            onReasoningTap = { level -> viewModel.setReasoningLevel(level) },
+                        )
+                    }
                 }
+            } // Likivik patch: close the rail Row
+
+            if (showReloginDialog) {
+                ReloginDialog(
+                    onDismiss = { showReloginDialog = false },
+                    onRelogin = { username, password, onResult ->
+                        viewModel.relogin(username, password, onResult)
+                    },
+                )
             }
-        } // Likivik patch: close the rail Row
 
-        if (showReloginDialog) {
-            ReloginDialog(
-                onDismiss = { showReloginDialog = false },
-                onRelogin = { username, password, onResult ->
-                    viewModel.relogin(username, password, onResult)
-                },
-            )
-        }
+            // In-session model picker — opens from the composer model chip or /model.
+            if (state.showModelPicker) {
+                ModelPickerDialog(
+                    providers = state.modelPickerProviders,
+                    title =
+                        state.currentSessionModel?.let {
+                            stringResource(Res.string.chat_model_picker_title_current, it)
+                        } ?: stringResource(Res.string.chat_model_picker_title),
+                    isLoading = state.modelPickerLoading && state.modelPickerProviders.isEmpty(),
+                    pinnedModels = state.modelPickerPinned,
+                    onPinToggle = { provider, model -> viewModel.togglePinModel(provider, model) },
+                    onSelect = { provider, model ->
+                        viewModel.sendSlashModel(provider, model)
+                    },
+                    onDismiss = { viewModel.closeModelPicker() },
+                )
+            }
 
-        // In-session model picker — opens from the composer model chip or /model.
-        if (state.showModelPicker) {
-            ModelPickerDialog(
-                providers = state.modelPickerProviders,
-                title =
-                    state.currentSessionModel?.let {
-                        stringResource(Res.string.chat_model_picker_title_current, it)
-                    } ?: stringResource(Res.string.chat_model_picker_title),
-                isLoading = state.modelPickerLoading && state.modelPickerProviders.isEmpty(),
-                pinnedModels = state.modelPickerPinned,
-                onPinToggle = { provider, model -> viewModel.togglePinModel(provider, model) },
-                onSelect = { provider, model ->
-                    viewModel.sendSlashModel(provider, model)
-                },
-                onDismiss = { viewModel.closeModelPicker() },
-            )
-        }
+            val contextWindow = state.contextWindowTokens()
+            if (state.showContextDetail && contextWindow != null && contextWindow > 0L) {
+                ContextUsageDialog(
+                    usage = state.contextUsage,
+                    fullTokens = contextWindow,
+                    model = state.currentSessionModel,
+                    onDismiss = viewModel::closeContextDetail,
+                )
+            }
 
-        val contextWindow = state.contextWindowTokens()
-        if (state.showContextDetail && contextWindow != null && contextWindow > 0L) {
-            ContextUsageDialog(
-                usage = state.contextUsage,
-                fullTokens = contextWindow,
-                model = state.currentSessionModel,
-                onDismiss = viewModel::closeContextDetail,
-            )
-        }
+            state.modelSwitchConfirmation?.let { confirmation ->
+                AlertDialog(
+                    onDismissRequest = viewModel::cancelModelSwitchConfirmation,
+                    title = { Text(stringResource(Res.string.chat_model_confirm_title)) },
+                    text = { Text(confirmation.message) },
+                    confirmButton = {
+                        TextButton(onClick = viewModel::confirmModelSwitch) {
+                            Text(stringResource(Res.string.chat_model_confirm_action))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = viewModel::cancelModelSwitchConfirmation) {
+                            Text(stringResource(Res.string.common_cancel))
+                        }
+                    },
+                )
+            }
 
-        state.modelSwitchConfirmation?.let { confirmation ->
-            AlertDialog(
-                onDismissRequest = viewModel::cancelModelSwitchConfirmation,
-                title = { Text(stringResource(Res.string.chat_model_confirm_title)) },
-                text = { Text(confirmation.message) },
-                confirmButton = {
-                    TextButton(onClick = viewModel::confirmModelSwitch) {
-                        Text(stringResource(Res.string.chat_model_confirm_action))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = viewModel::cancelModelSwitchConfirmation) {
-                        Text(stringResource(Res.string.common_cancel))
-                    }
-                },
-            )
-        }
+            if (showSubagentInspectionSheet) {
+                SubagentInspectionSheet(
+                    indicators = state.subagentIndicators,
+                    todos = state.todos,
+                    onDismiss = { showSubagentInspectionSheet = false },
+                )
+            }
 
-        if (showSubagentInspectionSheet) {
-            SubagentInspectionSheet(
-                indicators = state.subagentIndicators,
-                todos = state.todos,
-                onDismiss = { showSubagentInspectionSheet = false },
-            )
-        }
+            viewingImage?.let { image ->
+                ImageViewerDialog(
+                    image = image,
+                    onDismiss = { viewingImage = null },
+                )
+            }
 
-        viewingImage?.let { image ->
-            ImageViewerDialog(
-                image = image,
-                onDismiss = { viewingImage = null },
-            )
-        }
+            state.mediaPlayerRequest?.let { request ->
+                SecureGatewayMediaPlayer(
+                    request = request,
+                    onClose = viewModel::closeMediaPlayer,
+                )
+            }
 
-        state.mediaPlayerRequest?.let { request ->
-            SecureGatewayMediaPlayer(
-                request = request,
-                onClose = viewModel::closeMediaPlayer,
-            )
-        }
-
-        // Likivik patch: icon + name editor for a rail session (long-press → Edit).
-        editingSessionId?.let { sessionId ->
-            RailEditDialog(
-                currentName = state.sessions.find { it.id == sessionId }?.title ?: "",
-                currentIcon = railMeta[sessionId]?.icon,
-                onDismiss = { editingSessionId = null },
-                onSave = { icon, name ->
-                    editingSessionId = null
-                    viewModel.renameSession(sessionId, name, icon)
-                },
-            )
+            // Likivik patch: icon + name editor for a rail session (long-press → Edit).
+            editingSessionId?.let { sessionId ->
+                RailEditDialog(
+                    currentName = state.sessions.find { it.id == sessionId }?.title ?: "",
+                    currentIcon = railMeta[sessionId]?.icon,
+                    onDismiss = { editingSessionId = null },
+                    onSave = { icon, name ->
+                        editingSessionId = null
+                        viewModel.renameSession(sessionId, name, icon)
+                    },
+                )
+            }
         }
     }
 }

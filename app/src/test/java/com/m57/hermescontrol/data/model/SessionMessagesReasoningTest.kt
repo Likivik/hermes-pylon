@@ -1,8 +1,8 @@
 package com.m57.hermescontrol.data.model
 
 import kotlinx.serialization.json.Json
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
 class SessionMessagesReasoningTest {
     private val json = Json { ignoreUnknownKeys = true }

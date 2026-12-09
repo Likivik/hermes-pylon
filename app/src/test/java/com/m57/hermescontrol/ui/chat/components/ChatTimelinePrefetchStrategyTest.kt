@@ -6,7 +6,7 @@ import androidx.compose.foundation.lazy.LazyListPrefetchScope
 import androidx.compose.foundation.lazy.layout.NestedPrefetchScope
 import io.mockk.mockk
 import io.mockk.verify
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalFoundationApi::class)
 class ChatTimelinePrefetchStrategyTest {

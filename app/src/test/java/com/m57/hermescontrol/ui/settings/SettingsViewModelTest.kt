@@ -24,11 +24,11 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 /**
  * Tests for [SettingsViewModel] profile operations.
@@ -61,7 +61,7 @@ class SettingsViewModelTest {
         return vm
     }
 
-    @Before
+    @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
 
@@ -121,7 +121,7 @@ class SettingsViewModelTest {
         every { GatewayConnection.rebuild() } returns Unit
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
         unmockkAll()
@@ -471,7 +471,7 @@ class SettingsViewModelTest {
         val vm = createViewModel()
         vm.onResetChatPrefs()
 
-        assertEquals("reset must write every chat setting, not three", ChatPrefs(), storedChatPrefs)
+        assertEquals(ChatPrefs(), storedChatPrefs, "reset must write every chat setting, not three")
         assertEquals(ChatPrefs(), vm.uiState.value.chatPrefs)
     }
 }

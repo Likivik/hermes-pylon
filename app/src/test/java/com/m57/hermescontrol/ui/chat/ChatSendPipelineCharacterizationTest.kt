@@ -28,12 +28,12 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 /**
  * Characterisation net for the send pipeline, written before it is cut out of the ViewModel.
@@ -56,7 +56,7 @@ class ChatSendPipelineCharacterizationTest {
     private lateinit var fakeSlashUsageStore: FakeSlashUsageStore
     private val createdViewModels = mutableListOf<ChatViewModel>()
 
-    @Before
+    @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
 
@@ -76,7 +76,7 @@ class ChatSendPipelineCharacterizationTest {
         fakeTransport.status.value = ConnectionStatus.DISCONNECTED
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         createdViewModels.forEach { it.viewModelScope.cancel() }
         createdViewModels.clear()
@@ -121,7 +121,7 @@ class ChatSendPipelineCharacterizationTest {
             val vm = createViewModel()
             advanceUntilIdle()
 
-            assertFalse("no session, no send", vm.sendMessage("hello"))
+            assertFalse(vm.sendMessage("hello"), "no session, no send")
             advanceUntilIdle()
             assertTrue(fakeTransport.sentMessages.isEmpty())
         }
@@ -141,12 +141,12 @@ class ChatSendPipelineCharacterizationTest {
         runTest {
             val vm = viewModelWithSession()
 
-            assertTrue("a slash command is accepted", vm.sendMessage("/status"))
+            assertTrue(vm.sendMessage("/status"), "a slash command is accepted")
             advanceUntilIdle()
 
             assertTrue(
-                "the text must not reach prompt.submit",
                 fakeTransport.sentMessages.none { it.text.contains("/status") },
+                "the text must not reach prompt.submit",
             )
         }
 
@@ -158,7 +158,7 @@ class ChatSendPipelineCharacterizationTest {
             assertTrue(vm.sendMessage("/model"))
             advanceUntilIdle()
 
-            assertTrue("the picker is open", vm.uiState.value.showModelPicker)
+            assertTrue(vm.uiState.value.showModelPicker, "the picker is open")
             assertTrue(fakeTransport.sentMessages.isEmpty())
         }
 
@@ -173,7 +173,7 @@ class ChatSendPipelineCharacterizationTest {
             val state = vm.uiState.value
             assertEquals("hello", state.messages.last().content)
             assertEquals(MessageRole.USER, state.messages.last().role)
-            assertTrue("the turn is marked active", state.isAgentTyping)
+            assertTrue(state.isAgentTyping, "the turn is marked active")
             assertEquals("hello", fakeTransport.sentMessages.last().text)
             assertTrue(fakeTransport.redirects.isEmpty())
         }
@@ -192,9 +192,9 @@ class ChatSendPipelineCharacterizationTest {
             vm.sendMessage("follow-up")
             advanceUntilIdle()
 
-            assertEquals("one redirect", 1, fakeTransport.redirects.size)
+            assertEquals(1, fakeTransport.redirects.size, "one redirect")
             assertEquals("follow-up", fakeTransport.redirects.single().text)
-            assertEquals("nothing was submitted", 1, fakeTransport.sentMessages.size)
+            assertEquals(1, fakeTransport.sentMessages.size, "nothing was submitted")
         }
 
     @Test
@@ -215,7 +215,7 @@ class ChatSendPipelineCharacterizationTest {
 
             // Ordering is the point: a fire-and-forget attach raced prompt.submit and the image was
             // dropped (#526). Nothing may be submitted while the attach is still open.
-            assertTrue("the prompt waits for the attach", fakeTransport.sentMessages.isEmpty())
+            assertTrue(fakeTransport.sentMessages.isEmpty(), "the prompt waits for the attach")
 
             gate.complete(mapOf("attached" to true))
             advanceUntilIdle()
@@ -249,7 +249,7 @@ class ChatSendPipelineCharacterizationTest {
             vm.sendMessage("still here")
             advanceUntilIdle()
 
-            assertTrue("no attach call for an unreadable file", fakeTransport.requests.isEmpty())
+            assertTrue(fakeTransport.requests.isEmpty(), "no attach call for an unreadable file")
             assertEquals("still here", fakeTransport.sentMessages.single().text)
         }
 }

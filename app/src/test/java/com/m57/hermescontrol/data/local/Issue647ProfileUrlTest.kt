@@ -10,11 +10,11 @@ import com.m57.hermescontrol.data.security.SecretStore
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 class ReproContext(
     private val tempDir: java.io.File,
@@ -42,7 +42,7 @@ class Issue647ProfileUrlTest {
     private lateinit var testContext: Context
     private lateinit var testSecretStore: SecretStore
 
-    @Before
+    @BeforeEach
     fun setUp() {
         mockPrefs = mockk(relaxed = true)
         mockEditor = mockk(relaxed = true)
@@ -85,7 +85,7 @@ class Issue647ProfileUrlTest {
         AuthManager.serverStore.getLatestState()
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         val tempDir = java.io.File(System.getProperty("java.io.tmpdir") ?: "/tmp")
         val tempFile = java.io.File(tempDir, "server_store.json")

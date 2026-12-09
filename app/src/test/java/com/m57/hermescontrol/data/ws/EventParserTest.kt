@@ -2,12 +2,12 @@ package com.m57.hermescontrol.data.ws
 
 import io.mockk.unmockkAll
 import kotlinx.serialization.json.JsonObject
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 @Suppress("FunctionName")
 private fun createJsonRpcResponse(
@@ -28,11 +28,11 @@ private fun createJsonRpcResponse(
     )
 
 class EventParserTest {
-    @Before
+    @BeforeEach
     fun setUp() {
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         unmockkAll()
     }
@@ -124,7 +124,7 @@ class EventParserTest {
                     ),
                 )
 
-            assertTrue("Expected malformed cancellation to be unknown: $payload", event is WsEvent.Unknown)
+            assertTrue(event is WsEvent.Unknown, "Expected malformed cancellation to be unknown: $payload")
         }
     }
 
@@ -853,11 +853,11 @@ private fun privilegedEvent(
     )
 
 class EventParserPrivilegedTest {
-    @Before
+    @BeforeEach
     fun setUp() {
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         unmockkAll()
     }
@@ -897,9 +897,9 @@ class EventParserPrivilegedTest {
                 }
             listOf(null, "", "   ").forEach { sessionId ->
                 assertTrue(
-                    "$type with session_id=$sessionId must reject",
                     EventParser.parse(privilegedEvent(type, payload, sessionId)) is
                         WsEvent.PrivilegedRequestRejected,
+                    "$type with session_id=$sessionId must reject",
                 )
             }
         }
@@ -1000,7 +1000,7 @@ class EventParserPrivilegedTest {
                         mapOf("request_id" to "req-abc", "timeout_seconds" to timeout),
                     ),
                 )
-            assertTrue("timeout_seconds=$timeout must reject", event is WsEvent.PrivilegedRequestRejected)
+            assertTrue(event is WsEvent.PrivilegedRequestRejected, "timeout_seconds=$timeout must reject")
         }
     }
 

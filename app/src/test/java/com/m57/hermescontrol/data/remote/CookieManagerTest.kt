@@ -4,11 +4,11 @@ package com.m57.hermescontrol.data.remote
 
 import io.ktor.http.Url
 import kotlinx.coroutines.test.runTest
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 /** Unit tests for the encrypted, per-endpoint cookie coordinator. */
 class CookieManagerTest {
@@ -22,7 +22,7 @@ class CookieManagerTest {
     private val secureEndpoint =
         ServerEndpoint.parse("https://hermes.example.com:9119/prefix/")
 
-    @After
+    @AfterEach
     fun tearDown() {
         CookieManager.resetForTest()
     }
