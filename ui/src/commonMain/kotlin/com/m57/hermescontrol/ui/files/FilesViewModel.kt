@@ -9,6 +9,7 @@ import com.m57.hermescontrol.data.model.ManagedFileDelete
 import com.m57.hermescontrol.data.model.ManagedFileEntry
 import com.m57.hermescontrol.data.remote.GatewayConnection
 import com.m57.hermescontrol.data.remote.MediaResult
+import com.m57.hermescontrol.data.remote.MediaStore
 import com.m57.hermescontrol.data.remote.NetworkError
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.mediaStore
@@ -80,9 +81,20 @@ inline fun <T, R> NetworkResult<T>.map(transform: (T) -> R): NetworkResult<R> =
 class FilesViewModel(
     private val ioDispatcher: CoroutineDispatcher = AppEnvironment.current.io,
     private val source: FilesSource = FilesSourceOf(GatewayConnection.hermesApi),
+    media: MediaStore? = null,
 ) :
     ViewModel(),
         ToastHost {
+    /**
+     * Resolved on use, not on construction: the platform store is only needed by the download
+     * path, and reaching for it eagerly made every construction of this view model depend on
+     * platform initialisation it never asked for.
+     */
+    private val media: MediaStore
+        get() = mediaOverride ?: mediaStore
+
+    private val mediaOverride = media
+
     private val _uiState = MutableStateFlow(FilesUiState())
     val uiState: StateFlow<FilesUiState> = _uiState.asStateFlow()
 
@@ -263,7 +275,7 @@ class FilesViewModel(
         _uiState.update { it.copy(openingPath = entry.path) }
         viewModelScope.launch {
             val result =
-                when (val download = mediaStore.fetch(entry.path, cacheDir)) {
+                when (val download = media.fetch(entry.path, cacheDir)) {
                     is MediaResult.LocalFile ->
                         NetworkResult.Success(
                             DownloadedFile(
