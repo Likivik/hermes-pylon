@@ -1,6 +1,7 @@
 package com.m57.hermescontrol.data.remote
 
-import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.AuthCredentialBoundary
+import com.m57.hermescontrol.data.local.authStore
 import com.m57.hermescontrol.util.ioDispatcher
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -36,8 +37,10 @@ object DashboardSessionTokenRefresher {
 
     suspend fun refresh(
         cookieHeader: String? = null,
-        boundaryOf: () -> AuthManager.CredentialBoundary = AuthManager::credentialBoundary,
-        commit: (AuthManager.CredentialBoundary, String) -> Boolean = AuthManager::commitRefreshedToken,
+        boundaryOf: () -> AuthCredentialBoundary = { authStore.credentialBoundary() },
+        commit: (AuthCredentialBoundary, String) -> Boolean = { boundary, token ->
+            authStore.commitRefreshedToken(boundary, token)
+        },
     ): String? =
         refreshMutex.withLock {
             try {

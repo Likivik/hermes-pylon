@@ -1,6 +1,6 @@
 package com.m57.hermescontrol.data.remote
 
-import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.authStore
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.plugin
@@ -96,7 +96,7 @@ private fun HttpClient.withFixedBearer(token: String?): HttpClient =
 private fun HttpClient.withSessionBearer(): HttpClient =
     apply {
         plugin(HttpSend).intercept { request ->
-            gatewayBearerValue(AuthManager.isGatedMode(), AuthManager.getToken())?.let {
+            gatewayBearerValue(authStore.isGatedMode(), authStore.getToken())?.let {
                 request.headers[HttpHeaders.Authorization] = it
             }
             val call = execute(request)
