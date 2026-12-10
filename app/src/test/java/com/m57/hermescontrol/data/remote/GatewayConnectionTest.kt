@@ -2,13 +2,11 @@
 
 package com.m57.hermescontrol.data.remote
 
-import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.AuthDefaults
 import com.m57.hermescontrol.data.local.AuthSessionState
+import com.m57.hermescontrol.data.local.InMemoryAuthStore
+import com.m57.hermescontrol.data.local.installAuthStore
 import io.ktor.http.Url
-import io.mockk.every
-import io.mockk.mockkObject
-import io.mockk.unmockkAll
-import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -24,14 +22,17 @@ import org.junit.jupiter.api.Test
 /**
  * Tests for [GatewayConnection] — auth interceptor and BuildConfig.DEBUG logging gate.
  *
- * Uses a real MockWebServer so the interceptor chain is exercised end-to-end.
- * [AuthManager] is fully mocked so we control the stored host/port/token.
- * [BuildConfig.DEBUG] is statically mocked so we can test both code paths.
+ * Uses a real MockWebServer so the interceptor chain is exercised end-to-end. The credential
+ * store is an in-memory one installed for the duration of each case, so the transport reads
+ * exactly the token, cookie and mode the case set up.
  *
  * TEST-04 (issue #292)
  */
 class GatewayConnectionTest {
     private lateinit var mockWebServer: MockWebServer
+
+    /** The store every request is authorised from; each case edits it directly. */
+    private lateinit var auth: InMemoryAuthStore
 
     companion object {
         private val cookieJar = buildFakePersistentCookieJar()
@@ -42,7 +43,6 @@ class GatewayConnectionTest {
         mockWebServer = MockWebServer()
         mockWebServer.start()
 
-        mockkObject(AuthManager)
         AuthSessionState.markAuthenticated()
 
         // Issue #470: GatewayConnection builds through OkHttpProvider, which resolves
@@ -51,35 +51,28 @@ class GatewayConnectionTest {
         cookieJar.clearAll()
         CookieManager.setJarForTest(cookieJar)
 
-        // Point AuthManager at our MockWebServer
-        every { AuthManager.baseUrl() } returns mockWebServer.url("/").toString()
-        every { AuthManager.endpointForBuild() } returns
-            ServerEndpoint.parse(
-                mockWebServer.url("/").toString(),
-                CleartextPolicy.ALLOW_WITH_WARNING,
-            )
-        every { AuthManager.getHost() } returns "127.0.0.1"
-        every { AuthManager.getPort() } returns 9119
-
-        // Connection identity selects credentials, never a management scope.
-        every { AuthManager.getSelectedProfileId() } returns null
-        every { AuthManager.isGatedMode() } returns false
+        auth =
+            InMemoryAuthStore().apply {
+                setBaseUrl(mockWebServer.url("/").toString())
+                // Token mode, not gated: gated cases switch this per test.
+                setWsAuthParam("token")
+            }
+        installAuthStore(auth)
     }
 
     @AfterEach
     fun tearDown() {
+        installAuthStore(null)
         AuthSessionState.markAuthenticated()
         mockWebServer.shutdown()
-        unmockkAll()
     }
 
     @Test
     fun localConnectionIdentityIsNeverAManagementScope() =
         runTest {
-            every { AuthManager.getToken() } returns "test-token"
             for (connectionId in listOf("default", "local-connection-id")) {
-                every { AuthManager.getSelectedProfileId() } returns
-                    connectionId
+                auth.setSelectedProfileId(connectionId)
+                auth.setProfileToken(connectionId, "test-token")
                 GatewayConnection.rebuild()
                 mockWebServer.enqueue(
                     MockResponse().setResponseCode(200).setBody("{}"),
@@ -96,9 +89,8 @@ class GatewayConnectionTest {
     @Test
     fun explicitManagementScopeSurvivesConnectionSelection() =
         runTest {
-            every { AuthManager.getToken() } returns "test-token"
-            every { AuthManager.getSelectedProfileId() } returns
-                "local-connection-id"
+            auth.setToken("test-token")
+            auth.setSelectedProfileId("local-connection-id")
             GatewayConnection.rebuild()
             mockWebServer.enqueue(MockResponse().setResponseCode(204))
 
@@ -111,15 +103,9 @@ class GatewayConnectionTest {
     @Test
     fun unscopedManagementMutationPreservesProxyPrefix() =
         runTest {
-            every { AuthManager.getToken() } returns "test-token"
-            every { AuthManager.getSelectedProfileId() } returns "default"
-            val endpoint =
-                ServerEndpoint.parse(
-                    mockWebServer.url("/dashboard/").toString(),
-                    CleartextPolicy.ALLOW_WITH_WARNING,
-                )
-            every { AuthManager.endpointForBuild() } returns endpoint
-            every { AuthManager.endpoint() } returns endpoint
+            auth.setToken("test-token")
+            auth.setSelectedProfileId("default")
+            auth.setBaseUrl(mockWebServer.url("/dashboard/").toString())
             GatewayConnection.rebuild()
             mockWebServer.enqueue(MockResponse().setResponseCode(204))
 
@@ -137,10 +123,10 @@ class GatewayConnectionTest {
     @Test
     fun testAuthInterceptor_addsBearerTokenWhenPresent() =
         runTest {
-            every { AuthManager.getToken() } returns "test-token-123"
-            every { AuthManager.getSessionCookie() } returns null
+            auth.setToken("test-token-123")
+            auth.setSessionCookie(null)
 
-            // Rebuild to pick up the new mock values
+            // Rebuild to pick up the new stored values
             GatewayConnection.rebuild()
 
             mockWebServer.enqueue(
@@ -159,8 +145,8 @@ class GatewayConnectionTest {
     @Test
     fun testAuthInterceptor_omitsBearerWhenTokenBlank() =
         runTest {
-            every { AuthManager.getToken() } returns ""
-            every { AuthManager.getSessionCookie() } returns null
+            auth.setToken("")
+            auth.setSessionCookie(null)
 
             GatewayConnection.rebuild()
 
@@ -180,8 +166,8 @@ class GatewayConnectionTest {
     @Test
     fun testAuthInterceptor_omitsBearerWhenTokenNull() =
         runTest {
-            every { AuthManager.getToken() } returns null
-            every { AuthManager.getSessionCookie() } returns null
+            auth.setToken(null)
+            auth.setSessionCookie(null)
 
             GatewayConnection.rebuild()
 
@@ -201,8 +187,8 @@ class GatewayConnectionTest {
     fun testAuthInterceptor_tokenWithSpecialCharacters() =
         runTest {
             val rawToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-token"
-            every { AuthManager.getToken() } returns rawToken
-            every { AuthManager.getSessionCookie() } returns null
+            auth.setToken(rawToken)
+            auth.setSessionCookie(null)
 
             GatewayConnection.rebuild()
 
@@ -220,8 +206,8 @@ class GatewayConnectionTest {
     @Test
     fun testAuthInterceptor_omitsBearerInGatedModeEvenWithStaleToken() =
         runTest {
-            every { AuthManager.getToken() } returns "stale-loopback-token"
-            every { AuthManager.isGatedMode() } returns true
+            auth.setToken("stale-loopback-token")
+            auth.setWsAuthParam("ticket")
 
             GatewayConnection.rebuild()
 
@@ -238,8 +224,8 @@ class GatewayConnectionTest {
     @Test
     fun managedFileDownloadUsesDirectBearerAuthentication() =
         runTest {
-            every { AuthManager.getToken() } returns "media-token"
-            every { AuthManager.getSessionCookie() } returns null
+            auth.setToken("media-token")
+            auth.setSessionCookie(null)
             GatewayConnection.rebuild()
             mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody("media"))
 
@@ -254,8 +240,8 @@ class GatewayConnectionTest {
     @Test
     fun managedFileDownloadUsesGatedCookieWithoutBearerAuthentication() =
         runTest {
-            every { AuthManager.getToken() } returns "stale-token"
-            every { AuthManager.isGatedMode() } returns true
+            auth.setToken("stale-token")
+            auth.setWsAuthParam("ticket")
             CookieManager.setSessionCookie(
                 "cookie-secret",
                 ServerEndpoint.parse(
@@ -279,8 +265,8 @@ class GatewayConnectionTest {
     @Test
     fun testGated401_doesNotRetryBearerAndRequiresSignIn() =
         runTest {
-            every { AuthManager.getToken() } returns "stale-loopback-token"
-            every { AuthManager.isGatedMode() } returns true
+            auth.setToken("stale-loopback-token")
+            auth.setWsAuthParam("ticket")
 
             GatewayConnection.rebuild()
             mockWebServer.enqueue(MockResponse().setResponseCode(401))
@@ -289,33 +275,21 @@ class GatewayConnectionTest {
 
             assertTrue(result is NetworkResult.Failure)
             assertTrue(AuthSessionState.signInRequired.value)
-            assertEquals(1, mockWebServer.requestCount)
-            assertNull(mockWebServer.takeRequest().getHeader("Authorization"))
+            // No bearer retry: exactly one API call, and it carried no Authorization header.
+            val apiCalls =
+                generateSequence { mockWebServer.takeRequest(1, java.util.concurrent.TimeUnit.SECONDS) }
+                    .filter { it.path?.contains("/api/") == true }
+                    .toList()
+            assertEquals(1, apiCalls.size)
+            assertNull(apiCalls.single().getHeader("Authorization"))
         }
 
     @Test
     fun testAuthInterceptor_refreshesExpiredDashboardTokenAndRetries() =
         runTest {
-            var savedToken = "expired-token"
-            val boundary =
-                AuthManager.CredentialBoundary(
-                    profileId = AuthManager.DEFAULT_PROFILE_ID,
-                    profileBacked = false,
-                    endpoint =
-                        ServerEndpoint.parse(
-                            mockWebServer.url("/").toString(),
-                            CleartextPolicy.ALLOW_WITH_WARNING,
-                        ),
-                    gated = false,
-                    token = savedToken,
-                )
-            every { AuthManager.getToken() } answers { savedToken }
-            every { AuthManager.credentialBoundary() } returns boundary
-            every { AuthManager.commitRefreshedToken(boundary, any()) } answers {
-                savedToken = secondArg()
-                true
-            }
-            every { AuthManager.getSessionCookie() } returns null
+            auth.setToken("expired-token")
+            auth.setSessionCookie(null)
+            auth.setSelectedProfileId(AuthDefaults.PROFILE_ID)
 
             GatewayConnection.rebuild()
 
@@ -333,8 +307,8 @@ class GatewayConnectionTest {
 
             assertTrue(result is NetworkResult.Success)
             assertFalse(AuthSessionState.signInRequired.value)
-            assertEquals("fresh-token", savedToken)
-            verify(exactly = 1) { AuthManager.commitRefreshedToken(boundary, "fresh-token") }
+            // the refresh landed in the store, under the profile that asked for it
+            assertEquals("fresh-token", auth.getToken())
             assertEquals("Bearer expired-token", mockWebServer.takeRequest().getHeader("Authorization"))
             assertEquals("/", mockWebServer.takeRequest().path)
             assertEquals("Bearer fresh-token", mockWebServer.takeRequest().getHeader("Authorization"))

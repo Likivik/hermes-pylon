@@ -2,7 +2,7 @@
 
 package com.m57.hermescontrol.data.remote
 
-import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.authStore
 import io.ktor.client.HttpClient
 
 /**
@@ -13,7 +13,7 @@ import io.ktor.client.HttpClient
  * Ktor drives the same objects.
  */
 internal actual object GatewayPlatform {
-    actual fun endpoint(): ServerEndpoint = AuthManager.endpointForBuild()
+    actual fun endpoint(): ServerEndpoint = authStore.endpointForBuild()
 }
 
 /**

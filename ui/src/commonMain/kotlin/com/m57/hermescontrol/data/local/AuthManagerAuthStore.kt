@@ -71,6 +71,8 @@ internal object AuthManagerAuthStore : AuthStore {
 
     override fun endpoint(): ServerEndpoint = AuthManager.endpoint()
 
+    override fun endpointForBuild(): ServerEndpoint = AuthManager.endpointForBuild()
+
     override fun getSessionCookie(): String? = AuthManager.getSessionCookie()
 
     override fun setSessionCookie(cookie: String?) = AuthManager.setSessionCookie(cookie)
@@ -80,6 +82,26 @@ internal object AuthManagerAuthStore : AuthStore {
     override fun setWsAuthParam(param: String) = AuthManager.setWsAuthParam(param)
 
     override fun isGatedMode(): Boolean = AuthManager.isGatedMode()
+
+    override fun credentialBoundary(): AuthCredentialBoundary =
+        AuthManager.credentialBoundary().let {
+            AuthCredentialBoundary(it.profileId, it.profileBacked, it.endpoint, it.gated, it.token)
+        }
+
+    override fun commitRefreshedToken(
+        boundary: AuthCredentialBoundary,
+        token: String?,
+    ): Boolean =
+        AuthManager.commitRefreshedToken(
+            AuthManager.CredentialBoundary(
+                boundary.profileId,
+                boundary.profileBacked,
+                boundary.endpoint,
+                boundary.gated,
+                boundary.token,
+            ),
+            token,
+        )
 
     override fun isAutoReconnect(): Boolean = AuthManager.isAutoReconnect()
 

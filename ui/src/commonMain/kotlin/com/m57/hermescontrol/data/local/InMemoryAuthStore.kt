@@ -110,6 +110,8 @@ class InMemoryAuthStore : AuthStore {
 
     override fun endpoint(): ServerEndpoint = ServerEndpoint.parse(baseUrl, CleartextPolicy.ALLOW_WITH_WARNING)
 
+    override fun endpointForBuild(): ServerEndpoint = endpoint()
+
     override fun getSessionCookie(): String? = sessionCookie
 
     override fun setSessionCookie(cookie: String?) {
@@ -120,6 +122,27 @@ class InMemoryAuthStore : AuthStore {
 
     override fun setWsAuthParam(param: String) {
         wsAuthParam = param
+    }
+
+    override fun credentialBoundary(): AuthCredentialBoundary =
+        AuthCredentialBoundary(
+            profileId = getSelectedProfileId() ?: AuthDefaults.PROFILE_ID,
+            profileBacked = true,
+            endpoint = endpoint(),
+            gated = isGatedMode(),
+            token = getToken(),
+        )
+
+    override fun commitRefreshedToken(
+        boundary: AuthCredentialBoundary,
+        token: String?,
+    ): Boolean {
+        // Compare what a refresh must not overwrite: the profile that asked and the gateway it asked.
+        val profileId = getSelectedProfileId() ?: AuthDefaults.PROFILE_ID
+        if (boundary.profileId != profileId) return false
+        if (boundary.endpoint.baseUrl.toString() != endpoint().baseUrl.toString()) return false
+        setToken(token)
+        return true
     }
 
     override fun isGatedMode(): Boolean = wsAuthParam == "ticket"

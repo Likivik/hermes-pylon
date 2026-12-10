@@ -1,6 +1,6 @@
 package com.m57.hermescontrol.data.remote
 
-import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.AuthCredentialBoundary
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -106,7 +106,7 @@ class DashboardSessionTokenRefresherTest {
     fun refreshUpdatesAuthManagerOnSuccess() {
         val committed = mutableListOf<Pair<String, String>>()
         val boundary =
-            AuthManager.CredentialBoundary(
+            AuthCredentialBoundary(
                 profileId = "profile-a",
                 profileBacked = true,
                 endpoint = ServerEndpoint.parseForBuild(server.url("/").toString()),
@@ -114,7 +114,7 @@ class DashboardSessionTokenRefresherTest {
                 token = "old-token",
             )
         val boundaryOf = { boundary }
-        val commit: (AuthManager.CredentialBoundary, String) -> Boolean = { b, token ->
+        val commit: (AuthCredentialBoundary, String) -> Boolean = { b, token ->
             committed += b.profileId to token
             true
         }
@@ -133,7 +133,7 @@ class DashboardSessionTokenRefresherTest {
 
     @Test
     fun refreshReturnsNullOnException() {
-        val boundaryOf: () -> AuthManager.CredentialBoundary = { throw RuntimeException("Network Error") }
+        val boundaryOf: () -> AuthCredentialBoundary = { throw RuntimeException("Network Error") }
 
         val token = runBlocking { DashboardSessionTokenRefresher.refresh(boundaryOf = boundaryOf) }
 
@@ -144,7 +144,7 @@ class DashboardSessionTokenRefresherTest {
     fun refreshReturnsNullWhenFetchReturnsNull() {
         var commits = 0
         val boundaryOf = {
-            AuthManager.CredentialBoundary(
+            AuthCredentialBoundary(
                 profileId = "profile-a",
                 profileBacked = true,
                 endpoint = ServerEndpoint.parseForBuild(server.url("/").toString()),

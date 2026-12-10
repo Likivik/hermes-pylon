@@ -22,6 +22,20 @@ object AuthDefaults {
     const val PROFILE_NAME: String = "Default"
 }
 
+/**
+ * What a request was authorised with.
+ *
+ * Captured before a refresh starts; a refresh that finishes after the profile or the endpoint
+ * changed must not overwrite the new credential.
+ */
+data class AuthCredentialBoundary(
+    val profileId: String,
+    val profileBacked: Boolean,
+    val endpoint: ServerEndpoint,
+    val gated: Boolean,
+    val token: String?,
+)
+
 interface AuthStore {
     /** Selectable chat font scales, ascending. */
     val chatFontScaleStops: List<Float>
@@ -71,6 +85,9 @@ interface AuthStore {
 
     fun endpoint(): ServerEndpoint
 
+    /** [endpoint] as the connection builder wants it (cleartext policy applied). */
+    fun endpointForBuild(): ServerEndpoint
+
     fun getSessionCookie(): String?
 
     fun setSessionCookie(cookie: String?)
@@ -81,6 +98,17 @@ interface AuthStore {
     fun setWsAuthParam(param: String)
 
     fun isGatedMode(): Boolean
+
+    // ── Refresh boundary ────────────────────────────────────────────────
+
+    /** Snapshot of what a request was authorised with, so a slow refresh cannot write into a newer one. */
+    fun credentialBoundary(): AuthCredentialBoundary
+
+    /** Write a refreshed token only if the boundary still holds; false when the profile moved on. */
+    fun commitRefreshedToken(
+        boundary: AuthCredentialBoundary,
+        token: String?,
+    ): Boolean
 
     fun isAutoReconnect(): Boolean
 
@@ -145,5 +173,17 @@ interface AuthStore {
     fun setAppLanguage(code: String)
 }
 
-/** The active store for this target. */
-expect val authStore: AuthStore
+/**
+ * The store every screen reads.
+ *
+ * One binding, not one per target: the platform differences live behind
+ * [AuthManager], and this indirection exists so a test can own the state it
+ * exercises instead of patching the singleton.
+ */
+var authStore: AuthStore = AuthManagerAuthStore
+    private set
+
+/** Replace [authStore] for one test; null restores the real one. */
+fun installAuthStore(store: AuthStore?) {
+    authStore = store ?: AuthManagerAuthStore
+}
