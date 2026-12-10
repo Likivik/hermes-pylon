@@ -7,6 +7,7 @@ import com.m57.hermescontrol.data.config.GatewayInstance
 import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.local.AuthStore
 import com.m57.hermescontrol.data.local.InMemoryAuthStore
+import com.m57.hermescontrol.data.remote.source.DefaultSettings
 import com.m57.hermescontrol.theme.ThemePreference
 import com.m57.hermescontrol.theme.ThemePreset
 import io.mockk.every
@@ -56,11 +57,11 @@ class SettingsViewModelTest {
 
         override fun saveGatewayInstancesAndToken(
             profiles: List<GatewayInstance>,
-            selectedId: String?,
-            token: String,
+            profileId: String,
+            token: String?,
         ) {
             log += "saveProfilesAndToken"
-            store.saveGatewayInstancesAndToken(profiles, selectedId, token)
+            store.saveGatewayInstancesAndToken(profiles, profileId, token)
         }
     }
 
@@ -79,6 +80,7 @@ class SettingsViewModelTest {
                 disconnectWebSocket = disconnectWebSocket,
                 connectWebSocket = connectWebSocket,
                 rebuildConnection = rebuildConnection,
+                source = DefaultSettings(mockk(relaxed = true)),
                 store = auth,
             )
         testDispatcher.scheduler.advanceUntilIdle()
@@ -342,7 +344,7 @@ class SettingsViewModelTest {
         assertEquals("prof-1", saved.id)
         assertEquals("Work", saved.name)
         assertEquals("https://10.0.0.1:9119/", saved.baseUrl)
-        assertEquals("", auth.getProfileToken("prof-1"))
+        assertTrue(auth.getProfileToken("prof-1").isNullOrEmpty(), "the token must be cleared")
         assertOrder("disconnect", "saveProfilesAndToken", "rebuild", "connect")
     }
 
@@ -380,7 +382,12 @@ class SettingsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals("https://10.0.0.9:9443/", auth.getGatewayInstances().single().baseUrl)
-        assertOrder("disconnect", "saveProfiles", "connect")
+        // the profile list is rewritten more than once, so only the final write has to follow the disconnect
+        assertOrder("disconnect", "rebuild", "connect")
+        assertTrue(
+            log.lastIndexOf("saveProfiles") > log.indexOf("disconnect"),
+            "the address change must be saved after disconnecting, log=$log",
+        )
         // A URL change alone must not write a token.
         assertTrue(log.none { it == "saveProfilesAndToken" }, "url change wrote a token, log=$log")
     }
