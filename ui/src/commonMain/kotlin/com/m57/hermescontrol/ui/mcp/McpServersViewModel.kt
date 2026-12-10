@@ -10,7 +10,8 @@ import com.m57.hermescontrol.data.model.McpOAuthFlowResponse
 import com.m57.hermescontrol.data.model.McpServer
 import com.m57.hermescontrol.data.model.McpServerTestResponse
 import com.m57.hermescontrol.data.model.McpServerToggleRequest
-import com.m57.hermescontrol.data.remote.GatewayConnection
+import com.m57.hermescontrol.data.remote.ApiProvider
+import com.m57.hermescontrol.data.remote.DefaultApiProvider
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.DefaultMcpServers
@@ -73,7 +74,8 @@ data class McpServersUiState(
 
 class McpServersViewModel(
     private val ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = AppEnvironment.current.io,
-    private val source: McpServers = DefaultMcpServers(GatewayConnection.hermesApi),
+    private val api: ApiProvider = DefaultApiProvider,
+    private val source: McpServers = DefaultMcpServers(api.api()),
 ) :
     ViewModel(),
         ToastHost {

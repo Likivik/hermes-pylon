@@ -7,14 +7,12 @@ import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.data.model.ConfigSchemaResponse
 import com.m57.hermescontrol.data.model.RawConfigResponse
 import com.m57.hermescontrol.data.model.SchemaField
-import com.m57.hermescontrol.data.remote.GatewayConnection
+import com.m57.hermescontrol.data.remote.ApiProvider
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.HermesApi
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -56,8 +54,6 @@ class ConfigViewModelTest {
         viewModelJobs.clear()
         viewModelKey = 0
         Dispatchers.setMain(testDispatcher)
-        mockkObject(GatewayConnection)
-        every { GatewayConnection.hermesApi } returns mockApi
     }
 
     @AfterEach
@@ -508,7 +504,8 @@ class ConfigViewModelTest {
                 viewModelStore,
                 object : ViewModelProvider.Factory {
                     @Suppress("UNCHECKED_CAST")
-                    override fun <T : ViewModel> create(modelClass: Class<T>): T = ConfigViewModel() as T
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                        ConfigViewModel(api = ApiProvider { mockApi }) as T
                 },
             )["config-${viewModelKey++}", ConfigViewModel::class.java]
         viewModelJobs += viewModel.viewModelScope.coroutineContext[Job]!!

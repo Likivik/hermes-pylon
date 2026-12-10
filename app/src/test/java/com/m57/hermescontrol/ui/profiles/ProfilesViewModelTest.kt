@@ -4,14 +4,12 @@ import com.m57.hermescontrol.data.model.ActiveProfileResponse
 import com.m57.hermescontrol.data.model.CreateProfileRequest
 import com.m57.hermescontrol.data.model.ProfileInfo
 import com.m57.hermescontrol.data.model.ProfilesResponse
-import com.m57.hermescontrol.data.remote.GatewayConnection
+import com.m57.hermescontrol.data.remote.ApiProvider
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.HermesApi
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,9 +30,7 @@ class ProfilesViewModelTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        mockkObject(GatewayConnection)
         mockApi = mockk(relaxed = true)
-        every { GatewayConnection.hermesApi } returns mockApi
         coEvery { mockApi.getProfiles() } returns
             GatewayResponse.success(
                 ProfilesResponse(
@@ -54,7 +50,7 @@ class ProfilesViewModelTest {
     @Test
     fun `clone success uses create endpoint with source and reloads`() {
         coEvery { mockApi.createProfile(any()) } returns GatewayResponse.success(Unit)
-        val viewModel = ProfilesViewModel(ioDispatcher = testDispatcher)
+        val viewModel = ProfilesViewModel(ioDispatcher = testDispatcher, api = ApiProvider { mockApi })
 
         viewModel.cloneProfile("default", "dev-copy")
         testDispatcher.scheduler.advanceUntilIdle()
@@ -79,7 +75,7 @@ class ProfilesViewModelTest {
     fun `clone failure surfaces error and clears loading`() {
         coEvery { mockApi.createProfile(any()) } returns
             GatewayResponse.error(400, "{}")
-        val viewModel = ProfilesViewModel(ioDispatcher = testDispatcher)
+        val viewModel = ProfilesViewModel(ioDispatcher = testDispatcher, api = ApiProvider { mockApi })
 
         viewModel.cloneProfile("default", "dev-copy")
         testDispatcher.scheduler.advanceUntilIdle()

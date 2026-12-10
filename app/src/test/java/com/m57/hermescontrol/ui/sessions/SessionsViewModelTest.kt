@@ -3,7 +3,7 @@ package com.m57.hermescontrol.ui.sessions
 import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.model.SessionInfo
 import com.m57.hermescontrol.data.model.SessionListResponse
-import com.m57.hermescontrol.data.remote.GatewayConnection
+import com.m57.hermescontrol.data.remote.ApiProvider
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.HermesApi
 import com.m57.hermescontrol.ui.profiles.ProfileProvider
@@ -38,6 +38,7 @@ class SessionsViewModelTest {
         val vm =
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
+                api = ApiProvider { mockApi },
                 ioDispatcher = testDispatcher,
             )
         testDispatcher.scheduler.advanceUntilIdle()
@@ -48,10 +49,8 @@ class SessionsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         mockkObject(AuthManager)
-        mockkObject(GatewayConnection)
         every { AuthManager.getSelectedProfileId() } returns null
         every { AuthManager.getPinnedSessionIds(AuthManager.DEFAULT_PROFILE_ID) } returns emptyList()
-        every { GatewayConnection.hermesApi } returns mockApi
     }
 
     @AfterEach
@@ -113,6 +112,7 @@ class SessionsViewModelTest {
         val vm =
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
+                api = ApiProvider { mockApi },
                 pinStore = pinStore,
                 ioDispatcher = testDispatcher,
             )
@@ -154,6 +154,7 @@ class SessionsViewModelTest {
         val vm =
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
+                api = ApiProvider { mockApi },
                 pinStore = FakeSessionPinStore(emptyList()),
                 ioDispatcher = testDispatcher,
             )
@@ -190,6 +191,7 @@ class SessionsViewModelTest {
         val vm =
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
+                api = ApiProvider { mockApi },
                 pinStore = FakeSessionPinStore(emptyList()),
                 ioDispatcher = testDispatcher,
             )
@@ -245,6 +247,7 @@ class SessionsViewModelTest {
         val vm =
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
+                api = ApiProvider { mockApi },
                 pinStore = FakeSessionPinStore(listOf("lineage-pinned")),
                 ioDispatcher = testDispatcher,
             )
@@ -327,6 +330,7 @@ class SessionsViewModelTest {
         val vm =
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
+                api = ApiProvider { mockApi },
                 pinStore = FakeSessionPinStore(listOf("chat-pin", "cron-pin")),
                 ioDispatcher = testDispatcher,
             )
@@ -434,6 +438,7 @@ class SessionsViewModelTest {
         val vm =
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
+                api = ApiProvider { mockApi },
                 pinStore = pinStore,
                 ioDispatcher = testDispatcher,
             )
@@ -484,12 +489,14 @@ class SessionsViewModelTest {
         val vmA =
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
+                api = ApiProvider { mockApi },
                 pinStore = AuthManagerSessionPinStore("profile-a"),
                 ioDispatcher = testDispatcher,
             )
         val vmB =
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
+                api = ApiProvider { mockApi },
                 pinStore = AuthManagerSessionPinStore("profile-b"),
                 ioDispatcher = testDispatcher,
             )

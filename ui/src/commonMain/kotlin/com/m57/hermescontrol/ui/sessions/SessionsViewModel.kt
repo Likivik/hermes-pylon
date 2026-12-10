@@ -11,6 +11,8 @@ import com.m57.hermescontrol.data.model.SessionInfo
 import com.m57.hermescontrol.data.model.SessionLiveStatus
 import com.m57.hermescontrol.data.model.SessionRenameRequest
 import com.m57.hermescontrol.data.model.SessionSearchResult
+import com.m57.hermescontrol.data.remote.ApiProvider
+import com.m57.hermescontrol.data.remote.DefaultApiProvider
 import com.m57.hermescontrol.data.remote.GatewayConnection
 import com.m57.hermescontrol.data.remote.HermesApi
 import com.m57.hermescontrol.data.remote.MutationRefusal
@@ -95,7 +97,8 @@ class SessionsViewModel(
             selectedProfileIdsProvider = { authStore.selectedGatewayIdFlow },
             selectedProfileIdProvider = { authStore.getSelectedProfileId() },
         ),
-    private val source: Sessions = DefaultSessions(GatewayConnection.hermesApi),
+    private val api: ApiProvider = DefaultApiProvider,
+    private val source: Sessions = DefaultSessions(api.api()),
 ) : ViewModel(), ToastHost {
     private val _uiState =
         MutableStateFlow(
@@ -123,7 +126,7 @@ class SessionsViewModel(
         apiAtStart: HermesApi?,
         startedProfileId: String?,
     ): Boolean =
-        apiAtStart !== GatewayConnection.hermesApi ||
+        apiAtStart !== api.api() ||
             startedAt != GatewayConnection.generation ||
             startedProfileId != authStore.getSelectedProfileId()
 
@@ -391,7 +394,7 @@ class SessionsViewModel(
         // GatewayConnection.generation, and the answer that comes back belongs to the old client.
         val startedAt = GatewayConnection.generation
         val profileId = authStore.getSelectedProfileId()
-        val apiNow = GatewayConnection.hermesApi
+        val apiNow = api.api()
         val connectionChanged =
             searchApi !== apiNow ||
                 searchConnectionGeneration != startedAt ||
@@ -556,7 +559,7 @@ class SessionsViewModel(
             return
         }
         val startedAt = GatewayConnection.generation
-        val apiNow = GatewayConnection.hermesApi
+        val apiNow = api.api()
         val profileId = authStore.getSelectedProfileId()
         viewModelScope.launch {
             val row = _uiState.value.sessions.firstOrNull { it.id == sessionId }
@@ -633,7 +636,7 @@ class SessionsViewModel(
             )
         }
         val startedAt = GatewayConnection.generation
-        val apiNow = GatewayConnection.hermesApi
+        val apiNow = api.api()
         val profileId = authStore.getSelectedProfileId()
         viewModelScope.launch {
             val row = _uiState.value.sessions.firstOrNull { it.id == sessionId }
@@ -815,7 +818,7 @@ class SessionsViewModel(
 
         _uiState.update { it.copy(showBulkDeleteConfirm = false, isDeletingBulk = true) }
         val startedAt = GatewayConnection.generation
-        val apiNow = GatewayConnection.hermesApi
+        val apiNow = api.api()
         val profileId = authStore.getSelectedProfileId()
         viewModelScope.launch {
             val profile = requireProfile()

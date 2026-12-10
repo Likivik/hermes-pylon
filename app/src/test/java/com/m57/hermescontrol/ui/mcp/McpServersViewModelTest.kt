@@ -4,14 +4,12 @@ import com.m57.hermescontrol.data.model.McpServer
 import com.m57.hermescontrol.data.model.McpServerTestResponse
 import com.m57.hermescontrol.data.model.McpServerToolInfo
 import com.m57.hermescontrol.data.model.McpServersResponse
-import com.m57.hermescontrol.data.remote.GatewayConnection
+import com.m57.hermescontrol.data.remote.ApiProvider
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.HermesApi
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -36,9 +34,7 @@ class McpServersViewModelTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        mockkObject(GatewayConnection)
         api = mockk()
-        every { GatewayConnection.hermesApi } returns api
     }
 
     @AfterEach
@@ -69,7 +65,7 @@ class McpServersViewModelTest {
         coEvery { api.testMcpServer("broken") } returns
             GatewayResponse.error(503, "unavailable")
 
-        val viewModel = McpServersViewModel(ioDispatcher = dispatcher)
+        val viewModel = McpServersViewModel(ioDispatcher = dispatcher, api = ApiProvider { api })
         viewModel.loadServers()
         dispatcher.scheduler.advanceUntilIdle()
         viewModel.testAllServers()
@@ -101,7 +97,7 @@ class McpServersViewModelTest {
             GatewayResponse.success(McpServerTestResponse(ok = true))
         }
 
-        val viewModel = McpServersViewModel(ioDispatcher = dispatcher)
+        val viewModel = McpServersViewModel(ioDispatcher = dispatcher, api = ApiProvider { api })
         viewModel.loadServers()
         dispatcher.scheduler.advanceUntilIdle()
         viewModel.testAllServers()
@@ -131,7 +127,7 @@ class McpServersViewModelTest {
             GatewayResponse.success(McpServerTestResponse(ok = true))
         }
 
-        val viewModel = McpServersViewModel(ioDispatcher = dispatcher)
+        val viewModel = McpServersViewModel(ioDispatcher = dispatcher, api = ApiProvider { api })
         viewModel.loadServers()
         dispatcher.scheduler.advanceUntilIdle()
         viewModel.testServer("single-1")
@@ -165,7 +161,7 @@ class McpServersViewModelTest {
             GatewayResponse.success(McpServerTestResponse(ok = true))
         }
 
-        val viewModel = McpServersViewModel(ioDispatcher = dispatcher)
+        val viewModel = McpServersViewModel(ioDispatcher = dispatcher, api = ApiProvider { api })
         viewModel.loadServers()
         dispatcher.scheduler.advanceUntilIdle()
         viewModel.testServer("shared")

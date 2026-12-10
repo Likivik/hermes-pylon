@@ -6,6 +6,8 @@ import com.m57.hermescontrol.AppEnvironment
 import com.m57.hermescontrol.data.gateway.GatewayOutcome
 import com.m57.hermescontrol.data.gateway.GatewayVerb
 import com.m57.hermescontrol.data.model.StatusResponse
+import com.m57.hermescontrol.data.remote.ApiProvider
+import com.m57.hermescontrol.data.remote.DefaultApiProvider
 import com.m57.hermescontrol.data.remote.GatewayConnection
 import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.DefaultGateways
@@ -37,7 +39,8 @@ data class GatewayUiState(
 
 class GatewayViewModel(
     private val ioDispatcher: CoroutineDispatcher = AppEnvironment.current.io,
-    private val source: Gateways = DefaultGateways(GatewayConnection.hermesApi),
+    private val api: ApiProvider = DefaultApiProvider,
+    private val source: Gateways = DefaultGateways(api.api()),
 ) :
     ViewModel(),
         ToastHost {
@@ -93,7 +96,7 @@ class GatewayViewModel(
         )
     }
 
-    private val gatewayActions = GatewayActionController(viewModelScope)
+    private val gatewayActions = GatewayActionController(viewModelScope, apiFor = { api.api() })
 
     fun startGateway() = runGatewayVerb(GatewayVerb.Start)
 

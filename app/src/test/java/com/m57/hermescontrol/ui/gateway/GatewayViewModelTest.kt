@@ -3,13 +3,11 @@ package com.m57.hermescontrol.ui.gateway
 import com.m57.hermescontrol.data.model.ActionStatusResponse
 import com.m57.hermescontrol.data.model.MemoryPressureStatus
 import com.m57.hermescontrol.data.model.StatusResponse
-import com.m57.hermescontrol.data.remote.GatewayConnection
+import com.m57.hermescontrol.data.remote.ApiProvider
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.HermesApi
 import io.mockk.coEvery
-import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -38,8 +36,6 @@ class GatewayViewModelTest {
         Dispatchers.setMain(testDispatcher)
 
         mockApi = mockk()
-        mockkObject(GatewayConnection)
-        every { GatewayConnection.hermesApi } returns mockApi
     }
 
     @AfterEach
@@ -54,7 +50,7 @@ class GatewayViewModelTest {
             val mockResponse = StatusResponse(version = "test")
             coEvery { mockApi.getStatus() } returns GatewayResponse.success(mockResponse)
 
-            val viewModel = GatewayViewModel(ioDispatcher = testDispatcher)
+            val viewModel = GatewayViewModel(ioDispatcher = testDispatcher, api = ApiProvider { mockApi })
 
             // Before calling, status should be null
             assertNull(viewModel.uiState.value.status)
@@ -79,7 +75,7 @@ class GatewayViewModelTest {
         runTest {
             coEvery { mockApi.getStatus() } returns GatewayResponse.error(500, "Server Error")
 
-            val viewModel = GatewayViewModel(ioDispatcher = testDispatcher)
+            val viewModel = GatewayViewModel(ioDispatcher = testDispatcher, api = ApiProvider { mockApi })
 
             viewModel.loadStatus()
             assertTrue(viewModel.uiState.value.isLoading)
@@ -99,7 +95,7 @@ class GatewayViewModelTest {
         runTest {
             coEvery { mockApi.getStatus() } throws RuntimeException("Network timeout")
 
-            val viewModel = GatewayViewModel(ioDispatcher = testDispatcher)
+            val viewModel = GatewayViewModel(ioDispatcher = testDispatcher, api = ApiProvider { mockApi })
 
             viewModel.loadStatus()
 
@@ -119,7 +115,7 @@ class GatewayViewModelTest {
             coEvery { mockApi.getStatus() } returns
                 GatewayResponse.success(StatusResponse(memory = MemoryPressureStatus("critical"))) andThen
                 GatewayResponse.success(StatusResponse())
-            val viewModel = GatewayViewModel(ioDispatcher = testDispatcher)
+            val viewModel = GatewayViewModel(ioDispatcher = testDispatcher, api = ApiProvider { mockApi })
             viewModel.onProfileChanged("old")
             advanceUntilIdle()
             assertEquals("critical", viewModel.uiState.value.status?.memory?.pressure)
@@ -144,7 +140,7 @@ class GatewayViewModelTest {
                     GatewayResponse.success(StatusResponse())
                 }
             }
-            val viewModel = GatewayViewModel(ioDispatcher = testDispatcher)
+            val viewModel = GatewayViewModel(ioDispatcher = testDispatcher, api = ApiProvider { mockApi })
             viewModel.onProfileChanged("profile")
             runCurrent()
             firstStarted.await()
@@ -162,7 +158,7 @@ class GatewayViewModelTest {
             coEvery { mockApi.getStatus() } returns
                 GatewayResponse.success(StatusResponse(memory = MemoryPressureStatus("critical"))) andThen
                 GatewayResponse.success(StatusResponse(memory = MemoryPressureStatus("unknown")))
-            val viewModel = GatewayViewModel(ioDispatcher = testDispatcher)
+            val viewModel = GatewayViewModel(ioDispatcher = testDispatcher, api = ApiProvider { mockApi })
             viewModel.onProfileChanged("profile")
             advanceUntilIdle()
             viewModel.loadStatus()
@@ -178,8 +174,6 @@ class GatewayViewModelTest {
             val newApi = mockk<HermesApi>()
             val oldActionStarted = CompletableDeferred<Unit>()
             val oldActionResult = CompletableDeferred<GatewayResponse<Unit>>()
-            var currentApi = oldApi
-            every { GatewayConnection.hermesApi } answers { currentApi }
             coEvery { oldApi.getStatus() } returns GatewayResponse.success(StatusResponse())
             coEvery { oldApi.startGateway() } coAnswers {
                 oldActionStarted.complete(Unit)
@@ -194,13 +188,13 @@ class GatewayViewModelTest {
             coEvery { oldApi.getActionStatus(any(), any()) } returns
                 GatewayResponse.success(ActionStatusResponse(running = true, exit_code = null))
 
-            val viewModel = GatewayViewModel(ioDispatcher = testDispatcher)
+            val viewModel = GatewayViewModel(ioDispatcher = testDispatcher, api = ApiProvider { mockApi })
             viewModel.onProfileChanged("old")
             advanceUntilIdle()
             viewModel.startGateway()
             runCurrent()
             oldActionStarted.await()
-            currentApi = newApi
+            mockApi = newApi
             viewModel.onProfileChanged("new")
             runCurrent()
             viewModel.startGateway()

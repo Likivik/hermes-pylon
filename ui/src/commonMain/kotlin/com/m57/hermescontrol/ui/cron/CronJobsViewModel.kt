@@ -6,7 +6,8 @@ import com.m57.hermescontrol.AppEnvironment
 import com.m57.hermescontrol.data.model.CreateCronJobRequest
 import com.m57.hermescontrol.data.model.CronJob
 import com.m57.hermescontrol.data.model.UpdateCronJobRequest
-import com.m57.hermescontrol.data.remote.GatewayConnection
+import com.m57.hermescontrol.data.remote.ApiProvider
+import com.m57.hermescontrol.data.remote.DefaultApiProvider
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.CronJobs
@@ -36,7 +37,8 @@ data class CronJobsUiState(
 
 class CronJobsViewModel(
     private val ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = AppEnvironment.current.io,
-    private val source: CronJobs = DefaultCronJobs(GatewayConnection.hermesApi),
+    private val api: ApiProvider = DefaultApiProvider,
+    private val source: CronJobs = DefaultCronJobs(api.api()),
 ) :
     ViewModel(),
         ToastHost {

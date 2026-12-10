@@ -1,14 +1,11 @@
 package com.m57.hermescontrol.ui.keys
 
 import com.m57.hermescontrol.data.model.EnvVarConfig
-import com.m57.hermescontrol.data.remote.GatewayConnection
+import com.m57.hermescontrol.data.remote.ApiProvider
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.HermesApi
 import io.mockk.coEvery
-import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,7 +27,7 @@ class KeysViewModelTest {
     private val mockApi = mockk<HermesApi>()
 
     private fun createViewModel(): KeysViewModel {
-        val vm = KeysViewModel(ioDispatcher = testDispatcher)
+        val vm = KeysViewModel(ioDispatcher = testDispatcher, api = ApiProvider { mockApi })
         testDispatcher.scheduler.advanceUntilIdle()
         return vm
     }
@@ -39,14 +36,11 @@ class KeysViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
 
-        mockkObject(GatewayConnection)
-        every { GatewayConnection.hermesApi } returns mockApi
         coEvery { mockApi.getEnvVars() } returns GatewayResponse.success(emptyMap())
     }
 
     @AfterEach
     fun tearDown() {
-        unmockkAll()
         Dispatchers.resetMain()
     }
 
