@@ -11,6 +11,7 @@ import com.m57.hermescontrol.data.config.GatewayInstance
 import com.m57.hermescontrol.data.config.resolveBaseUrl
 import com.m57.hermescontrol.data.local.AuthDefaults
 import com.m57.hermescontrol.data.local.AuthSessionState
+import com.m57.hermescontrol.data.local.AuthStore
 import com.m57.hermescontrol.data.local.authStore
 import com.m57.hermescontrol.data.local.missingRequiredToken
 import com.m57.hermescontrol.data.remote.CleartextPolicy
@@ -78,6 +79,10 @@ class SettingsViewModel(
         HermesWsClient.connect()
     },
     private val source: Settings = DefaultSettings(GatewayConnection.hermesApi),
+    /** Reconnects after an endpoint change. Production rebuilds the shared connection; tests record the call. */
+    private val rebuildConnection: () -> Unit = { GatewayConnection.rebuild() },
+    /** Where prefs live. Production is the singleton; tests pass an in-memory store. */
+    private val store: AuthStore = authStore,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
@@ -89,19 +94,19 @@ class SettingsViewModel(
     }
 
     private suspend fun loadSettings() {
-        val selectedId = authStore.getSelectedProfileId()
-        val endpoint = authStore.endpoint()
+        val selectedId = store.getSelectedProfileId()
+        val endpoint = store.endpoint()
         val host = endpoint.baseUrl.host
         val port = endpoint.baseUrl.port.toString()
-        val token = authStore.getToken() ?: ""
-        val autoReconnect = authStore.isAutoReconnect()
-        val themePreference = authStore.getThemePreference()
-        val useDynamicColors = authStore.isUseDynamicColors()
-        val themePreset = authStore.getThemePreset()
-        val uiFont = authStore.getUiFont()
+        val token = store.getToken() ?: ""
+        val autoReconnect = store.isAutoReconnect()
+        val themePreference = store.getThemePreference()
+        val useDynamicColors = store.isUseDynamicColors()
+        val themePreset = store.getThemePreset()
+        val uiFont = store.getUiFont()
         val chatPrefs = currentChatPrefs()
-        val profiles = authStore.getGatewayInstances()
-        val appLanguage = authStore.getAppLanguage()
+        val profiles = store.getGatewayInstances()
+        val appLanguage = store.getAppLanguage()
         val renameProfileName =
             profiles.firstOrNull { p -> p.id == selectedId }?.name ?: ""
         _uiState.update {
@@ -126,37 +131,37 @@ class SettingsViewModel(
     }
 
     fun selectGateway(profileId: String?) {
-        val profileChanged = profileId != authStore.getSelectedProfileId()
+        val profileChanged = profileId != store.getSelectedProfileId()
         if (profileChanged) {
             disconnectWebSocket()
         }
-        authStore.setSelectedProfileId(profileId)
+        store.setSelectedProfileId(profileId)
         viewModelScope.launch(ioDispatcher) { loadSettings() }
-        GatewayConnection.rebuild()
+        rebuildConnection()
         if (profileChanged) {
             connectWebSocket()
         }
     }
 
     fun deleteProfile(profileId: String) {
-        val wasSelected = authStore.getSelectedProfileId() == profileId
+        val wasSelected = store.getSelectedProfileId() == profileId
         if (wasSelected) {
             disconnectWebSocket()
         }
-        val updatedProfiles = authStore.getGatewayInstances().filter { it.id != profileId }
-        authStore.saveGatewayInstances(updatedProfiles)
-        authStore.setProfileToken(profileId, null)
-        authStore.clearPinnedSessionIds(profileId)
+        val updatedProfiles = store.getGatewayInstances().filter { it.id != profileId }
+        store.saveGatewayInstances(updatedProfiles)
+        store.setProfileToken(profileId, null)
+        store.clearPinnedSessionIds(profileId)
         // Never leave selection null (issue #478): if the deleted profile was selected,
         // fall back to the default profile instead of clearing selection.
         if (wasSelected) {
             if (updatedProfiles.none { it.id == AuthDefaults.PROFILE_ID }) {
-                authStore.ensureDefaultProfile()
+                store.ensureDefaultProfile()
             }
-            authStore.setSelectedProfileId(AuthDefaults.PROFILE_ID)
+            store.setSelectedProfileId(AuthDefaults.PROFILE_ID)
         }
         viewModelScope.launch(ioDispatcher) { loadSettings() }
-        GatewayConnection.rebuild()
+        rebuildConnection()
         if (wasSelected) {
             connectWebSocket()
         }
@@ -179,17 +184,17 @@ class SettingsViewModel(
     }
 
     fun openEditProfile(profileId: String) {
-        val profile = authStore.getGatewayInstances().firstOrNull { it.id == profileId } ?: return
-        val token = authStore.getProfileToken(profileId) ?: ""
+        val profile = store.getGatewayInstances().firstOrNull { it.id == profileId } ?: return
+        val token = store.getProfileToken(profileId) ?: ""
         _uiState.update {
             it.copy(
                 showProfileDialog = true,
                 editingProfileId = profileId,
                 dialogProfileName = profile.name,
-                dialogProfileBaseUrl = profile.resolveBaseUrl(authStore.getBaseUrl()),
+                dialogProfileBaseUrl = profile.resolveBaseUrl(store.getBaseUrl()),
                 dialogProfileTransportWarning =
                     ServerEndpoint.parse(
-                        profile.resolveBaseUrl(authStore.getBaseUrl()),
+                        profile.resolveBaseUrl(store.getBaseUrl()),
                         CleartextPolicy.ALLOW_WITH_WARNING,
                     ).securityWarning,
                 dialogProfileError = null,
@@ -242,7 +247,7 @@ class SettingsViewModel(
 
         if (name.isBlank()) return
 
-        val profiles = authStore.getGatewayInstances().toMutableList()
+        val profiles = store.getGatewayInstances().toMutableList()
         val editingId = state.editingProfileId
         var reconnectWebSocket = false
 
@@ -250,8 +255,8 @@ class SettingsViewModel(
             // Update existing profile
             val index = profiles.indexOfFirst { it.id == editingId }
             if (index == -1) return
-            val oldToken = authStore.getProfileToken(editingId)
-            val oldBaseUrl = profiles[index].resolveBaseUrl(authStore.getBaseUrl())
+            val oldToken = store.getProfileToken(editingId)
+            val oldBaseUrl = profiles[index].resolveBaseUrl(store.getBaseUrl())
             val newBaseUrl = endpoint.baseUrl.toString()
             // Null and empty both mean "no token"; every other token change
             // requires rebuilding the active connection before credentials
@@ -260,7 +265,7 @@ class SettingsViewModel(
             // Tear down the active socket only when connection-relevant
             // fields change; a cosmetic rename must preserve queued prompts.
             val connectionChanged = tokenChanged || newBaseUrl != oldBaseUrl
-            if (editingId == authStore.getSelectedProfileId() && connectionChanged) {
+            if (editingId == store.getSelectedProfileId() && connectionChanged) {
                 disconnectWebSocket()
                 reconnectWebSocket = true
             }
@@ -272,9 +277,9 @@ class SettingsViewModel(
                     baseUrl = endpoint.baseUrl.toString(),
                 )
             if (tokenChanged) {
-                authStore.saveGatewayInstancesAndToken(profiles, editingId, token)
+                store.saveGatewayInstancesAndToken(profiles, editingId, token)
             } else {
-                authStore.saveGatewayInstances(profiles)
+                store.saveGatewayInstances(profiles)
             }
         } else {
             // Add new profile
@@ -284,16 +289,16 @@ class SettingsViewModel(
                     baseUrl = endpoint.baseUrl.toString(),
                 )
             profiles.add(newProfile)
-            authStore.saveGatewayInstances(profiles)
-            authStore.setProfileToken(newProfile.id, "")
+            store.saveGatewayInstances(profiles)
+            store.setProfileToken(newProfile.id, "")
             disconnectWebSocket()
-            authStore.setSelectedProfileId(newProfile.id)
+            store.setSelectedProfileId(newProfile.id)
             _uiState.update { it.copy(navigateToLogin = true) }
         }
 
         closeProfileDialog()
         viewModelScope.launch(ioDispatcher) { loadSettings() }
-        GatewayConnection.rebuild()
+        rebuildConnection()
         if (reconnectWebSocket) {
             connectWebSocket()
         }
@@ -302,7 +307,7 @@ class SettingsViewModel(
     // ── Delete confirmation ──────────────────────────────────────────────
 
     fun requestDeleteProfile(profileId: String) {
-        val profile = authStore.getGatewayInstances().firstOrNull { it.id == profileId }
+        val profile = store.getGatewayInstances().firstOrNull { it.id == profileId }
         _uiState.update {
             it.copy(
                 showDeleteConfirm = true,
@@ -376,66 +381,66 @@ class SettingsViewModel(
 
     fun onAutoReconnectChange(enabled: Boolean) {
         _uiState.update { it.copy(autoReconnect = enabled) }
-        authStore.setAutoReconnect(enabled)
+        store.setAutoReconnect(enabled)
     }
 
     fun onThemeChange(theme: ThemePreference) {
         _uiState.update { it.copy(themePreference = theme) }
-        authStore.setThemePreference(theme)
+        store.setThemePreference(theme)
     }
 
     fun onChatFontScaleChange(scale: Float) {
-        val normalized = authStore.normalizeChatFontScale(scale)
-        authStore.updateChatPrefs { it.copy(fontScale = normalized) }
+        val normalized = store.normalizeChatFontScale(scale)
+        store.updateChatPrefs { it.copy(fontScale = normalized) }
         _uiState.update { it.copy(chatPrefs = it.chatPrefs.copy(fontScale = normalized)) }
     }
 
     fun onResetChatPrefs() {
-        authStore.updateChatPrefs { ChatPrefs() }
+        store.updateChatPrefs { ChatPrefs() }
         _uiState.update { it.copy(chatPrefs = ChatPrefs()) }
     }
 
     /** Every chat setting as one value; normalisation lives in [ChatPrefs]. */
-    private fun currentChatPrefs(): ChatPrefs = authStore.getChatPrefs()
+    private fun currentChatPrefs(): ChatPrefs = store.getChatPrefs()
 
     fun onUseDynamicColorsChange(enabled: Boolean) {
         _uiState.update { it.copy(useDynamicColors = enabled) }
-        authStore.setUseDynamicColors(enabled)
+        store.setUseDynamicColors(enabled)
     }
 
     fun onUiFontChange(font: UiFont) {
-        authStore.setUiFont(font)
+        store.setUiFont(font)
         _uiState.update { it.copy(uiFont = font) }
     }
 
     fun onThemePresetChange(preset: ThemePreset) {
         _uiState.update { it.copy(themePreset = preset) }
-        authStore.setThemePreset(preset)
+        store.setThemePreset(preset)
     }
 
     fun onAppLanguageChange(code: String) {
         _uiState.update { it.copy(appLanguage = code) }
-        authStore.setAppLanguage(code)
+        store.setAppLanguage(code)
     }
 
     fun onTypingEffectEnabledChange(enabled: Boolean) {
-        authStore.updateChatPrefs { it.copy(typingEffectEnabled = enabled) }
+        store.updateChatPrefs { it.copy(typingEffectEnabled = enabled) }
         _uiState.update { it.copy(chatPrefs = it.chatPrefs.copy(typingEffectEnabled = enabled)) }
     }
 
     fun onReasoningVisibilityChange(visibility: ChatItemVisibility) {
-        authStore.updateChatPrefs { it.copy(reasoningVisibility = visibility) }
+        store.updateChatPrefs { it.copy(reasoningVisibility = visibility) }
         _uiState.update { it.copy(chatPrefs = it.chatPrefs.copy(reasoningVisibility = visibility)) }
     }
 
     fun onToolVisibilityChange(visibility: ChatItemVisibility) {
-        authStore.updateChatPrefs { it.copy(toolVisibility = visibility) }
+        store.updateChatPrefs { it.copy(toolVisibility = visibility) }
         _uiState.update { it.copy(chatPrefs = it.chatPrefs.copy(toolVisibility = visibility)) }
     }
 
     fun onTypingEffectDelayMsChange(delayMs: Int) {
         val normalized = ChatPrefs(typingDelayMs = delayMs).normalized().typingDelayMs
-        authStore.setTypingEffectDelayMs(normalized)
+        store.setTypingEffectDelayMs(normalized)
         _uiState.update { it.copy(chatPrefs = it.chatPrefs.copy(typingDelayMs = normalized)) }
     }
 
@@ -450,9 +455,9 @@ class SettingsViewModel(
         // used to see. The page ends the session and reloads into a clean state,
         // so there is nothing left here to clear.
         if (handleSignOut(SignOutReason.USER_INITIATED)) return
-        authStore.setToken(null)
-        authStore.setSessionCookie(null)
-        authStore.setWsAuthParam("token")
+        store.setToken(null)
+        store.setSessionCookie(null)
+        store.setWsAuthParam("token")
         AuthSessionState.requireSignIn()
         // Don't rebuild GatewayConnection here — let the navigation complete first
     }
@@ -467,16 +472,16 @@ class SettingsViewModel(
                 return
             }
 
-        authStore.setBaseUrl(endpoint.baseUrl.toString())
-        authStore.setToken(state.token)
-        authStore.setAutoReconnect(state.autoReconnect)
+        store.setBaseUrl(endpoint.baseUrl.toString())
+        store.setToken(state.token)
+        store.setAutoReconnect(state.autoReconnect)
         // B6 (Jun 18 2026, kanban t_86e9be9b): persist theme choice so it
         // survives a cold start (was previously dropped on save()).
-        authStore.setThemePreference(state.themePreference)
-        authStore.setUseDynamicColors(state.useDynamicColors)
-        authStore.setThemePreset(state.themePreset)
-        authStore.updateChatPrefs { state.chatPrefs }
-        GatewayConnection.rebuild()
+        store.setThemePreference(state.themePreference)
+        store.setUseDynamicColors(state.useDynamicColors)
+        store.setThemePreset(state.themePreset)
+        store.updateChatPrefs { state.chatPrefs }
+        rebuildConnection()
 
         viewModelScope.launch(ioDispatcher) {
             loadSettings()
@@ -489,7 +494,7 @@ class SettingsViewModel(
         // A cookie session has no token by design: the browser holds the session
         // and every request carries it. Demanding one here reported "Token is
         // required" on a connection that was working perfectly well.
-        if (missingRequiredToken(state.token, authStore.isGatedMode())) {
+        if (missingRequiredToken(state.token, store.isGatedMode())) {
             _uiState.update { it.copy(testResult = "❌ Token is required") }
             return
         }

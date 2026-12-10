@@ -2,12 +2,7 @@ package com.m57.hermescontrol.ui.process
 
 import com.m57.hermescontrol.data.model.ProcessInfo
 import com.m57.hermescontrol.data.session.ActiveSessionHolder
-import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.data.ws.WsMethods
-import io.mockk.every
-import io.mockk.mockkObject
-import io.mockk.slot
-import io.mockk.unmockkAll
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,13 +24,11 @@ class ProcessesViewModelTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        mockkObject(HermesWsClient)
         ActiveSessionHolder.set("sess-1")
     }
 
     @AfterEach
     fun tearDown() {
-        unmockkAll()
         ActiveSessionHolder.set(null)
         Dispatchers.resetMain()
     }
@@ -63,11 +56,11 @@ class ProcessesViewModelTest {
                     ),
             )
 
-        every {
-            HermesWsClient.request(WsMethods.PROCESS_LIST, any())
-        } returns CompletableDeferred(raw)
-
-        val vm = ProcessesViewModel()
+        val vm =
+            ProcessesViewModel { method, _ ->
+                assertEquals(WsMethods.PROCESS_LIST, method)
+                CompletableDeferred(raw)
+            }
         vm.load()
 
         val procs = vm.uiState.value.processes
@@ -90,26 +83,26 @@ class ProcessesViewModelTest {
     @Test
     fun `kill issues process kill with session-scoped params then refreshes`() {
         var listCalls = 0
-        val killParamsSlot = slot<Map<String, Any>>()
+        var killParams: Map<String, Any>? = null
 
-        every {
-            HermesWsClient.request(WsMethods.PROCESS_LIST, any())
-        } answers {
-            listCalls++
-            CompletableDeferred(mapOf("processes" to emptyList<Any>()))
-        }
-        every {
-            HermesWsClient.request(WsMethods.PROCESS_KILL, capture(killParamsSlot))
-        } answers {
-            CompletableDeferred(mapOf("killed" to true))
-        }
+        val vm =
+            ProcessesViewModel { method, params ->
+                when (method) {
+                    WsMethods.PROCESS_KILL -> {
+                        killParams = params
+                        CompletableDeferred(mapOf("killed" to true))
+                    }
 
-        val vm = ProcessesViewModel()
+                    else -> {
+                        listCalls++
+                        CompletableDeferred(mapOf("processes" to emptyList<Any>()))
+                    }
+                }
+            }
         vm.kill("p1")
 
-        val killParams = killParamsSlot.captured
-        assertEquals("p1", killParams["process_id"])
-        assertEquals("sess-1", killParams["session_id"])
+        assertEquals("p1", killParams?.get("process_id"))
+        assertEquals("sess-1", killParams?.get("session_id"))
         // list is called once on init (session emitted) + once after kill refresh
         assertTrue(listCalls >= 2)
         assertNull(vm.uiState.value.killingId)

@@ -9,11 +9,13 @@ import com.m57.hermescontrol.data.config.GatewayInstance
 import com.m57.hermescontrol.data.config.resolveBaseUrl
 import com.m57.hermescontrol.data.local.AuthDefaults
 import com.m57.hermescontrol.data.local.AuthSessionState
+import com.m57.hermescontrol.data.local.AuthStore
 import com.m57.hermescontrol.data.local.authStore
 import com.m57.hermescontrol.data.local.missingRequiredToken
 import com.m57.hermescontrol.data.model.StatusResponse
 import com.m57.hermescontrol.data.remote.CleartextPolicy
 import com.m57.hermescontrol.data.remote.GatewayConnection
+import com.m57.hermescontrol.data.remote.HermesApi
 import com.m57.hermescontrol.data.remote.NetworkError
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.ServerEndpoint
@@ -72,6 +74,14 @@ class ConnectViewModel(
     private val resolver: StringResolver,
     private val ioDispatcher: CoroutineDispatcher = AppEnvironment.current.io,
     private val source: GatewayStatus = DefaultGatewayStatus(GatewayConnection.hermesApi),
+    /** Reconnects after credentials change. Production rebuilds the shared connection; tests record it. */
+    private val rebuildConnection: () -> Unit = { GatewayConnection.rebuild() },
+    /** Builds the throwaway client used to test a typed-in endpoint before saving it. */
+    private val probeFactory: (String, String) -> HermesApi = { baseUrl, token ->
+        GatewayConnection.tempService(baseUrl, token)
+    },
+    /** Where credentials live. Production is the singleton; tests pass an in-memory store. */
+    private val store: AuthStore = authStore,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ConnectUiState())
     val uiState: StateFlow<ConnectUiState> = _uiState.asStateFlow()
@@ -82,10 +92,10 @@ class ConnectViewModel(
     }
 
     fun loadSavedValues() {
-        val savedToken = authStore.getToken() ?: ""
-        val savedBaseUrl = authStore.getBaseUrl()
-        val profiles = authStore.getGatewayInstances()
-        val selectedId = authStore.getSelectedProfileId()
+        val savedToken = store.getToken() ?: ""
+        val savedBaseUrl = store.getBaseUrl()
+        val profiles = store.getGatewayInstances()
+        val selectedId = store.getSelectedProfileId()
         val selectedProfile = profiles.firstOrNull { it.id == selectedId }
         val resolvedBaseUrl = selectedProfile?.resolveBaseUrl(savedBaseUrl) ?: savedBaseUrl
         val endpoint =
@@ -101,7 +111,7 @@ class ConnectViewModel(
                 profiles = profiles,
                 selectedProfile = selectedProfile,
                 profileName = selectedProfile?.name ?: "",
-                authMode = selectedProfile?.wsAuthParam?.takeIf(String::isNotBlank) ?: authStore.getWsAuthParam(),
+                authMode = selectedProfile?.wsAuthParam?.takeIf(String::isNotBlank) ?: store.getWsAuthParam(),
                 status = null,
             )
         }
@@ -117,11 +127,11 @@ class ConnectViewModel(
     }
 
     fun selectGateway(profile: GatewayInstance) {
-        authStore.setSelectedProfileId(profile.id)
-        val token = authStore.getProfileToken(profile.id) ?: ""
+        store.setSelectedProfileId(profile.id)
+        val token = store.getProfileToken(profile.id) ?: ""
         val endpoint =
             ServerEndpoint.parse(
-                profile.resolveBaseUrl(authStore.getBaseUrl()),
+                profile.resolveBaseUrl(store.getBaseUrl()),
                 CleartextPolicy.ALLOW_WITH_WARNING,
             )
         _uiState.update {
@@ -131,11 +141,11 @@ class ConnectViewModel(
                 baseUrl = endpoint.baseUrl.toString(),
                 transportWarning = endpoint.securityWarning,
                 token = token,
-                authMode = profile.wsAuthParam?.takeIf(String::isNotBlank) ?: authStore.getWsAuthParam(),
+                authMode = profile.wsAuthParam?.takeIf(String::isNotBlank) ?: store.getWsAuthParam(),
                 status = null,
             )
         }
-        GatewayConnection.rebuild()
+        rebuildConnection()
         loadStatus()
     }
 
@@ -160,10 +170,10 @@ class ConnectViewModel(
         val generation = ++statusGeneration
         val state = _uiState.value
         val profile = state.selectedProfile ?: return
-        val selectedId = authStore.getSelectedProfileId() ?: return
-        val expectedUrl = profile.resolveBaseUrl(authStore.getBaseUrl())
-        val expectedToken = authStore.getProfileToken(profile.id).orEmpty()
-        val expectedMode = profile.wsAuthParam?.takeIf(String::isNotBlank) ?: authStore.getWsAuthParam()
+        val selectedId = store.getSelectedProfileId() ?: return
+        val expectedUrl = profile.resolveBaseUrl(store.getBaseUrl())
+        val expectedToken = store.getProfileToken(profile.id).orEmpty()
+        val expectedMode = profile.wsAuthParam?.takeIf(String::isNotBlank) ?: store.getWsAuthParam()
         if (profile.id != selectedId || state.baseUrl != expectedUrl || state.authMode != expectedMode ||
             (expectedMode != "ticket" && state.token != expectedToken)
         ) {
@@ -201,7 +211,7 @@ class ConnectViewModel(
         // A gated (cookie) session has no token by design — the dashboard set a
         // session cookie and every request carries it. Requiring a token here
         // rejected a login that had already succeeded.
-        if (missingRequiredToken(state.token, authStore.isGatedMode())) {
+        if (missingRequiredToken(state.token, store.isGatedMode())) {
             // `resolver.get` is `suspend`; the early-return path is not
             // inside a coroutine, so we hoist into a one-shot launch
             // that captures the resolved text and then writes it into
@@ -236,7 +246,7 @@ class ConnectViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    val tempApi = GatewayConnection.tempService(endpoint.baseUrl.toString(), state.token)
+                    val tempApi = probeFactory(endpoint.baseUrl.toString(), state.token)
                     safeApiCall(reportAuthExpiry = false) { tempApi.getStatus() }
                 }
             val current = _uiState.value
@@ -251,18 +261,18 @@ class ConnectViewModel(
             when (result) {
                 is NetworkResult.Success -> {
                     // Persist credentials to the selected (Default) profile upon successful verification.
-                    authStore.setToken(state.token)
-                    authStore.setBaseUrl(state.baseUrl)
+                    store.setToken(state.token)
+                    store.setBaseUrl(state.baseUrl)
                     // Direct mode uses the bearer token for REST and WebSocket
                     // auth. Clear any gated-session state left by a previous
                     // endpoint before rebuilding the clients.
-                    authStore.setSessionCookie(null)
-                    authStore.setWsAuthParam("token")
-                    GatewayConnection.rebuild()
+                    store.setSessionCookie(null)
+                    store.setWsAuthParam("token")
+                    rebuildConnection()
                     AuthSessionState.markAuthenticated()
 
                     if (state.saveProfile) {
-                        val currentProfiles = authStore.getGatewayInstances()
+                        val currentProfiles = store.getGatewayInstances()
                         val existingIndex =
                             currentProfiles.indexOfFirst {
                                 it.name.equals(
@@ -289,18 +299,18 @@ class ConnectViewModel(
                             } else {
                                 currentProfiles + targetProfile
                             }
-                        authStore.saveGatewayInstancesAndSelect(
+                        store.saveGatewayInstancesAndSelect(
                             updatedProfiles,
                             targetProfile.id,
                             state.token,
                         )
                     } else {
                         // No explicit profile name — store the connection on the default profile.
-                        authStore.ensureDefaultSelected()
-                        authStore.setSelectedProfileId(AuthDefaults.PROFILE_ID)
-                        authStore.setProfileToken(AuthDefaults.PROFILE_ID, state.token)
+                        store.ensureDefaultSelected()
+                        store.setSelectedProfileId(AuthDefaults.PROFILE_ID)
+                        store.setProfileToken(AuthDefaults.PROFILE_ID, state.token)
                     }
-                    GatewayConnection.rebuild()
+                    rebuildConnection()
                     _uiState.update {
                         it.copy(
                             isConnecting = false,
@@ -321,9 +331,9 @@ class ConnectViewModel(
                             is NetworkError.Http -> {
                                 when (err.code) {
                                     401 -> {
-                                        authStore.setToken(null)
-                                        if (authStore.getSelectedProfileId() != null) {
-                                            authStore.setProfileToken(authStore.getSelectedProfileId()!!, null)
+                                        store.setToken(null)
+                                        if (store.getSelectedProfileId() != null) {
+                                            store.setProfileToken(store.getSelectedProfileId()!!, null)
                                         }
                                         resolver.get(Res.string.connect_error_401)
                                     }
@@ -339,9 +349,9 @@ class ConnectViewModel(
                             }
 
                             is NetworkError.AuthExpired -> {
-                                authStore.setToken(null)
-                                if (authStore.getSelectedProfileId() != null) {
-                                    authStore.setProfileToken(authStore.getSelectedProfileId()!!, null)
+                                store.setToken(null)
+                                if (store.getSelectedProfileId() != null) {
+                                    store.setProfileToken(store.getSelectedProfileId()!!, null)
                                 }
                                 resolver.get(Res.string.connect_error_401)
                             }

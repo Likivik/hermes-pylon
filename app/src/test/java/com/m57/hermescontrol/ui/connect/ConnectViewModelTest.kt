@@ -1,13 +1,10 @@
 package com.m57.hermescontrol.ui.connect
 
 import com.m57.hermescontrol.data.config.GatewayInstance
-import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.InMemoryAuthStore
 import com.m57.hermescontrol.data.model.StatusResponse
-import com.m57.hermescontrol.data.remote.CleartextPolicy
-import com.m57.hermescontrol.data.remote.GatewayConnection
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.HermesApi
-import com.m57.hermescontrol.data.remote.ServerEndpoint
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.connect_error_401
 import com.m57.hermescontrol.generated.resources.connect_error_403
@@ -31,6 +28,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -40,6 +38,8 @@ import org.junit.jupiter.api.Test
 class ConnectViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var mockApiService: HermesApi
+    private lateinit var rebuildConnection: () -> Unit
+    private lateinit var auth: InMemoryAuthStore
     private lateinit var resolver: FakeStringResolver
 
     @BeforeEach
@@ -50,8 +50,6 @@ class ConnectViewModelTest {
         every { Dispatchers.IO } returns testDispatcher
         every { Dispatchers.Main } returns testMainDispatcher
 
-        mockkObject(AuthManager)
-        mockkObject(GatewayConnection)
         mockkStatic(android.util.Base64::class)
         mockkStatic(android.net.Uri::class)
 
@@ -60,29 +58,14 @@ class ConnectViewModelTest {
         every { android.net.Uri.parse(any()) } returns mockUri
 
         mockApiService = mockk()
-        every { GatewayConnection.hermesApi } returns mockApiService
-        every { GatewayConnection.tempService(any(), any()) } returns mockApiService
-        every { GatewayConnection.rebuild() } returns Unit
-
-        // Default AuthManager stubs
-        every { AuthManager.getToken() } returns ""
-        every { AuthManager.getBaseUrl() } returns "https://127.0.0.1:9119/"
-        every { AuthManager.setToken(any()) } returns Unit
-        every { AuthManager.setBaseUrl(any()) } returns Unit
-        every { AuthManager.setSessionCookie(any()) } returns Unit
-        every { AuthManager.setWsAuthParam(any()) } returns Unit
-        every {
-            AuthManager.endpoint()
-        } answers { ServerEndpoint.parse("https://127.0.0.1:9119/", CleartextPolicy.ALLOW_WITH_WARNING) }
-        every { AuthManager.getGatewayInstances() } returns emptyList()
-        every { AuthManager.saveGatewayInstances(any()) } returns Unit
-        every { AuthManager.saveGatewayInstancesAndSelect(any(), any(), any()) } returns Unit
-        every { AuthManager.getProfileToken(any()) } returns null
-        every { AuthManager.setProfileToken(any(), any()) } returns Unit
-        every { AuthManager.getSelectedProfileId() } returns null
-        every { AuthManager.setSelectedProfileId(any()) } returns Unit
-        every { AuthManager.getWsAuthParam() } returns "token"
-        every { AuthManager.ensureDefaultSelected() } returns Unit
+        rebuildConnection = mockk(relaxed = true)
+        auth =
+            InMemoryAuthStore().apply {
+                setBaseUrl("https://127.0.0.1:9119/")
+                setToken("")
+                // token auth, not ticket auth: a blank token is then an error rather than a pair attempt
+                setWsAuthParam("token")
+            }
 
         // The ViewModel no longer talks to `mockApp.getString(R.string.x)` —
         // it asks the injected `StringResolver` for each key. The strings
@@ -110,6 +93,16 @@ class ConnectViewModelTest {
             }
     }
 
+    private fun createViewModel(): ConnectViewModel =
+        ConnectViewModel(
+            resolver = resolver,
+            ioDispatcher = testDispatcher,
+            source = com.m57.hermescontrol.data.remote.source.DefaultGatewayStatus(mockApiService),
+            rebuildConnection = rebuildConnection,
+            probeFactory = { _, _ -> mockApiService },
+            store = auth,
+        )
+
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
@@ -118,10 +111,10 @@ class ConnectViewModelTest {
 
     @Test
     fun testInitialLoadingFromAuthManager() {
-        every { AuthManager.getToken() } returns "saved-token"
-        every { AuthManager.getBaseUrl() } returns "http://hermes.local:8888/"
+        auth.setToken("saved-token")
+        auth.setBaseUrl("http://hermes.local:8888/")
 
-        val viewModel = ConnectViewModel(resolver)
+        val viewModel = createViewModel()
         val state = viewModel.uiState.value
 
         assertEquals("saved-token", state.token)
@@ -133,7 +126,7 @@ class ConnectViewModelTest {
 
     @Test
     fun testOnTokenChange() {
-        val viewModel = ConnectViewModel(resolver)
+        val viewModel = createViewModel()
         viewModel.onTokenChange("  new-token  ")
         assertEquals("new-token", viewModel.uiState.value.token)
         assertNull(viewModel.uiState.value.errorMessage)
@@ -142,7 +135,7 @@ class ConnectViewModelTest {
     @Test
     fun `credential edit clears pressure returned by successful connect`() =
         runTest {
-            val viewModel = ConnectViewModel(resolver, testDispatcher)
+            val viewModel = createViewModel()
             viewModel.onTokenChange("valid-token")
             coEvery { mockApiService.getStatus() } returns
                 GatewayResponse.success(
@@ -170,10 +163,10 @@ class ConnectViewModelTest {
             val firstStarted = CompletableDeferred<Unit>()
             val firstResult = CompletableDeferred<GatewayResponse<StatusResponse>>()
             var callCount = 0
-            every { AuthManager.getGatewayInstances() } returns listOf(profile)
-            every { AuthManager.getSelectedProfileId() } returns "profile"
-            every { AuthManager.getProfileToken("profile") } returns "profile-token"
-            every { AuthManager.getToken() } returns "profile-token"
+            auth.saveGatewayInstances(listOf(profile))
+            auth.setSelectedProfileId("profile")
+            auth.setProfileToken("profile", "profile-token")
+            auth.setToken("profile-token")
             coEvery { mockApiService.getStatus() } coAnswers {
                 callCount += 1
                 if (callCount == 1) {
@@ -184,7 +177,7 @@ class ConnectViewModelTest {
                 }
             }
 
-            val viewModel = ConnectViewModel(resolver, testDispatcher)
+            val viewModel = createViewModel()
             runCurrent()
             firstStarted.await()
             viewModel.loadStatus()
@@ -206,7 +199,7 @@ class ConnectViewModelTest {
         runTest {
             val response = CompletableDeferred<GatewayResponse<StatusResponse>>()
             coEvery { mockApiService.getStatus() } coAnswers { response.await() }
-            val viewModel = ConnectViewModel(resolver, testDispatcher)
+            val viewModel = createViewModel()
             viewModel.onTokenChange("old-token")
             viewModel.connect()
             runCurrent()
@@ -223,13 +216,14 @@ class ConnectViewModelTest {
             assertEquals("new-token", viewModel.uiState.value.token)
             assertFalse(viewModel.uiState.value.connectionSuccess)
             assertNull(viewModel.uiState.value.status)
-            verify(exactly = 0) { AuthManager.setToken("old-token") }
+            // the stale probe must not have written its token
+            assertNotEquals("old-token", auth.getToken())
         }
 
     @Test
     fun testConnect_blankToken_showsError() =
         runTest {
-            val viewModel = ConnectViewModel(resolver)
+            val viewModel = createViewModel()
             viewModel.onTokenChange("")
             viewModel.connect()
             advanceUntilIdle()
@@ -239,7 +233,7 @@ class ConnectViewModelTest {
     @Test
     fun testConnect_invalidUrl_showsError() =
         runTest {
-            val viewModel = ConnectViewModel(resolver)
+            val viewModel = createViewModel()
             viewModel.onTokenChange("valid-token")
 
             viewModel.onBaseUrlChange("https://127.0.0.1:65536/")
@@ -256,7 +250,7 @@ class ConnectViewModelTest {
     @Test
     fun testConnect_success() =
         runTest {
-            val viewModel = ConnectViewModel(resolver)
+            val viewModel = createViewModel()
             viewModel.onTokenChange("valid-token")
             viewModel.onBaseUrlChange("https://127.0.0.1:9119/")
 
@@ -278,11 +272,11 @@ class ConnectViewModelTest {
 
             advanceUntilIdle()
 
-            verify { AuthManager.setToken("valid-token") }
-            verify { AuthManager.setBaseUrl("https://127.0.0.1:9119/") }
-            verify { AuthManager.setSessionCookie(null) }
-            verify { AuthManager.setWsAuthParam("token") }
-            verify { GatewayConnection.rebuild() }
+            assertEquals("valid-token", auth.getToken())
+            assertEquals("https://127.0.0.1:9119/", auth.getBaseUrl())
+            assertNull(auth.getSessionCookie())
+            assertEquals("token", auth.getWsAuthParam())
+            verify { rebuildConnection() }
 
             val state = viewModel.uiState.value
             assertFalse(state.isConnecting)
@@ -293,7 +287,7 @@ class ConnectViewModelTest {
     @Test
     fun testConnect_failure_unauthorized() =
         runTest {
-            val viewModel = ConnectViewModel(resolver)
+            val viewModel = createViewModel()
             viewModel.onTokenChange("invalid-token")
             viewModel.onBaseUrlChange("https://127.0.0.1:9119/")
 
@@ -305,7 +299,7 @@ class ConnectViewModelTest {
             viewModel.connect()
             advanceUntilIdle()
 
-            verify { AuthManager.setToken(null) }
+            assertNull(auth.getToken())
 
             val state = viewModel.uiState.value
             assertFalse(state.isConnecting)
@@ -316,9 +310,9 @@ class ConnectViewModelTest {
     @Test
     fun testConnect_failure_unauthorized_clearsProfileToken() =
         runTest {
-            every { AuthManager.getSelectedProfileId() } returns "prof-1"
+            auth.setSelectedProfileId("prof-1")
 
-            val viewModel = ConnectViewModel(resolver)
+            val viewModel = createViewModel()
             viewModel.onTokenChange("invalid-token")
             viewModel.onBaseUrlChange("https://127.0.0.1:9119/")
 
@@ -330,8 +324,8 @@ class ConnectViewModelTest {
             viewModel.connect()
             advanceUntilIdle()
 
-            verify { AuthManager.setToken(null) }
-            verify { AuthManager.setProfileToken("prof-1", null) }
+            assertNull(auth.getToken())
+            assertNull(auth.getProfileToken("prof-1"))
 
             val state = viewModel.uiState.value
             assertFalse(state.isConnecting)
@@ -342,7 +336,7 @@ class ConnectViewModelTest {
     @Test
     fun testConnect_failure_forbidden() =
         runTest {
-            val viewModel = ConnectViewModel(resolver)
+            val viewModel = createViewModel()
             viewModel.onTokenChange("invalid-token")
             viewModel.onBaseUrlChange("https://127.0.0.1:9119/")
 
@@ -363,7 +357,7 @@ class ConnectViewModelTest {
     @Test
     fun testConnect_failure_otherHttpCode() =
         runTest {
-            val viewModel = ConnectViewModel(resolver)
+            val viewModel = createViewModel()
             viewModel.onTokenChange("token")
             viewModel.onBaseUrlChange("https://127.0.0.1:9119/")
 
@@ -384,7 +378,7 @@ class ConnectViewModelTest {
     @Test
     fun testConnect_exception_connectionRefused() =
         runTest {
-            val viewModel = ConnectViewModel(resolver)
+            val viewModel = createViewModel()
             viewModel.onTokenChange("token")
             viewModel.onBaseUrlChange("https://127.0.0.1:9119/")
 
@@ -402,7 +396,7 @@ class ConnectViewModelTest {
     @Test
     fun testConnect_exception_timeout() =
         runTest {
-            val viewModel = ConnectViewModel(resolver)
+            val viewModel = createViewModel()
             viewModel.onTokenChange("token")
             viewModel.onBaseUrlChange("https://127.0.0.1:9119/")
 
@@ -420,7 +414,7 @@ class ConnectViewModelTest {
     @Test
     fun testConnect_exception_unknown() =
         runTest {
-            val viewModel = ConnectViewModel(resolver)
+            val viewModel = createViewModel()
             viewModel.onTokenChange("token")
             viewModel.onBaseUrlChange("https://127.0.0.1:9119/")
 
@@ -443,9 +437,9 @@ class ConnectViewModelTest {
                 name = "Test Profile",
                 baseUrl = "https://192.168.1.100:8080/",
             )
-        every { AuthManager.getProfileToken("test-id") } returns "profile-token"
+        auth.setProfileToken("test-id", "profile-token")
 
-        val viewModel = ConnectViewModel(resolver)
+        val viewModel = createViewModel()
         viewModel.selectGateway(profile)
 
         val state = viewModel.uiState.value
@@ -454,13 +448,13 @@ class ConnectViewModelTest {
         assertEquals("profile-token", state.token)
         assertEquals(profile, state.selectedProfile)
 
-        verify { AuthManager.setSelectedProfileId("test-id") }
+        assertEquals("test-id", auth.getSelectedProfileId())
     }
 
     @Test
     fun testConnect_saveProfile_savesAndSelects() =
         runTest {
-            val viewModel = ConnectViewModel(resolver)
+            val viewModel = createViewModel()
             viewModel.onTokenChange("valid-token")
             viewModel.onBaseUrlChange("https://127.0.0.1:9119/")
             viewModel.onProfileNameChange("New Profile")
@@ -481,21 +475,12 @@ class ConnectViewModelTest {
             viewModel.connect()
             advanceUntilIdle()
 
-            val savedProfiles = slot<List<GatewayInstance>>()
-            val selectedGatewayId = slot<String>()
-            verify(exactly = 1) {
-                AuthManager.saveGatewayInstancesAndSelect(
-                    capture(savedProfiles),
-                    capture(selectedGatewayId),
-                    "valid-token",
-                )
-            }
-            val savedProfile = savedProfiles.captured.single()
+            val savedProfile = auth.getGatewayInstances().single()
             assertEquals("New Profile", savedProfile.name)
             assertEquals("https://127.0.0.1:9119/", savedProfile.baseUrl)
             assertEquals("token", savedProfile.wsAuthParam)
-            assertEquals(savedProfile.id, selectedGatewayId.captured)
-            verify { GatewayConnection.rebuild() }
+            assertEquals(savedProfile.id, auth.getSelectedProfileId())
+            verify { rebuildConnection() }
 
             val state = viewModel.uiState.value
             assertTrue(state.connectionSuccess)
@@ -511,12 +496,12 @@ class ConnectViewModelTest {
                 name = "Work",
                 baseUrl = "https://10.0.0.1:9119/",
             )
-        every { AuthManager.getToken() } returns ""
-        every { AuthManager.getBaseUrl() } returns "https://127.0.0.1:9119/"
-        every { AuthManager.getGatewayInstances() } returns listOf(profile)
-        every { AuthManager.getSelectedProfileId() } returns "prof-1"
+        auth.setToken("")
+        auth.setBaseUrl("https://127.0.0.1:9119/")
+        auth.saveGatewayInstances(listOf(profile))
+        auth.setSelectedProfileId("prof-1")
 
-        val viewModel = ConnectViewModel(resolver)
+        val viewModel = createViewModel()
         val state = viewModel.uiState.value
 
         assertEquals("Work", state.profileName)
@@ -533,11 +518,11 @@ class ConnectViewModelTest {
                 name = "Work",
                 baseUrl = "https://10.0.0.1:9119/",
             )
-        every { AuthManager.getGatewayInstances() } returns listOf(profile)
-        every { AuthManager.getSelectedProfileId() } returns "nonexistent-id"
-        every { AuthManager.getBaseUrl() } returns "https://127.0.0.1:9119/"
+        auth.saveGatewayInstances(listOf(profile))
+        auth.setSelectedProfileId("nonexistent-id")
+        auth.setBaseUrl("https://127.0.0.1:9119/")
 
-        val viewModel = ConnectViewModel(resolver)
+        val viewModel = createViewModel()
         val state = viewModel.uiState.value
 
         assertNull(state.selectedProfile)
@@ -547,7 +532,7 @@ class ConnectViewModelTest {
 
     @Test
     fun testSelectProfile_withoutToken_usesEmptyString() {
-        every { AuthManager.getProfileToken(any()) } returns null
+        auth.setProfileToken("prof-2", null)
 
         val profile =
             GatewayInstance(
@@ -555,7 +540,7 @@ class ConnectViewModelTest {
                 name = "NoToken",
                 baseUrl = "http://10.0.0.2:9220/",
             )
-        val viewModel = ConnectViewModel(resolver)
+        val viewModel = createViewModel()
         viewModel.selectGateway(profile)
 
         assertEquals("", viewModel.uiState.value.token)
@@ -565,7 +550,7 @@ class ConnectViewModelTest {
     @Test
     fun testConnect_withoutSaveProfile_persistsToDefaultProfile() =
         runTest {
-            val viewModel = ConnectViewModel(resolver)
+            val viewModel = createViewModel()
             viewModel.onTokenChange("standalone-token")
             viewModel.onBaseUrlChange("http://10.0.0.1:9119/")
             viewModel.onSaveProfileChange(false)
@@ -585,21 +570,22 @@ class ConnectViewModelTest {
             viewModel.connect()
             advanceUntilIdle()
 
-            verify { AuthManager.setToken("standalone-token") }
-            verify { AuthManager.setBaseUrl("http://10.0.0.1:9119/") }
-            verify(exactly = 0) { AuthManager.saveGatewayInstances(any()) }
+            assertEquals("standalone-token", auth.getToken())
+            assertEquals("http://10.0.0.1:9119/", auth.getBaseUrl())
+            // saving was off, so no named profile must appear
+            assertTrue(auth.getGatewayInstances().isEmpty())
         }
 
     @Test
     fun testOnProfileNameChange_updatesState() {
-        val viewModel = ConnectViewModel(resolver)
+        val viewModel = createViewModel()
         viewModel.onProfileNameChange("My Profile")
         assertEquals("My Profile", viewModel.uiState.value.profileName)
     }
 
     @Test
     fun testOnSaveProfileChange_togglesFlag() {
-        val viewModel = ConnectViewModel(resolver)
+        val viewModel = createViewModel()
         assertFalse(viewModel.uiState.value.saveProfile)
         viewModel.onSaveProfileChange(true)
         assertTrue(viewModel.uiState.value.saveProfile)
@@ -614,10 +600,10 @@ class ConnectViewModelTest {
                 GatewayInstance("a", "Alpha", baseUrl = "http://10.0.0.1:9119/"),
                 GatewayInstance("b", "Beta", baseUrl = "http://10.0.0.2:9220/"),
             )
-        every { AuthManager.getGatewayInstances() } returns profiles
-        every { AuthManager.getSelectedProfileId() } returns null
+        auth.saveGatewayInstances(profiles)
+        auth.setSelectedProfileId(null)
 
-        val viewModel = ConnectViewModel(resolver)
+        val viewModel = createViewModel()
         assertEquals(2, viewModel.uiState.value.profiles.size)
         assertEquals(
             "Alpha",
