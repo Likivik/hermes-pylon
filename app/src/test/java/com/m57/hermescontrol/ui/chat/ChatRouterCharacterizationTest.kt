@@ -2,7 +2,7 @@ package com.m57.hermescontrol.ui.chat
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
-import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.InMemoryAuthStore
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.WsEvent
 import com.m57.hermescontrol.ui.chat.fakes.FakeChatGateway
@@ -11,13 +11,11 @@ import com.m57.hermescontrol.ui.chat.fakes.FakeChatTransport
 import com.m57.hermescontrol.ui.chat.fakes.FakeSlashUsageStore
 import com.m57.hermescontrol.ui.chat.fakes.testChatEnvironment
 import com.m57.hermescontrol.ui.common.FakeStringResolver
-import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -49,6 +47,7 @@ class ChatRouterCharacterizationTest {
     private val fakeApi = FakeChatGateway()
     private lateinit var app: Application
     private lateinit var resolver: FakeStringResolver
+    private lateinit var testAuth: InMemoryAuthStore
     private lateinit var fakeRepo: FakeChatPersistenceRepository
     private lateinit var fakeSlashUsageStore: FakeSlashUsageStore
     private val createdViewModels = mutableListOf<ChatViewModel>()
@@ -57,13 +56,14 @@ class ChatRouterCharacterizationTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
 
-        mockkObject(AuthManager)
-        every { AuthManager.getToken() } returns "test-token"
-        every { AuthManager.getSelectedProfileId() } returns "profile-test"
-        every { AuthManager.isTypingEffectEnabled() } returns false
-        every { AuthManager.getTypingEffectDelayMs() } returns 0
-        every { AuthManager.isAutoReconnect() } returns false
-        every { AuthManager.getPinnedModels() } returns emptyList()
+        testAuth =
+            InMemoryAuthStore().apply {
+                setToken("test-token")
+                setSelectedProfileId("profile-test")
+                setTypingEffectEnabled(false)
+                setTypingEffectDelayMs(0)
+                setAutoReconnect(false)
+            }
 
         app = mockk(relaxed = true)
         resolver = FakeStringResolver()
@@ -77,7 +77,6 @@ class ChatRouterCharacterizationTest {
         createdViewModels.forEach { it.viewModelScope.cancel() }
         createdViewModels.clear()
         Dispatchers.resetMain()
-        unmockkAll()
     }
 
     private fun createViewModel(): ChatViewModel =
@@ -91,6 +90,9 @@ class ChatRouterCharacterizationTest {
             io = testDispatcher,
             wsClient = fakeTransport,
             api = fakeApi,
+            selectedGatewayId = { "profile-test" },
+            selectedProfileIds = MutableStateFlow("profile-test"),
+            store = testAuth,
         ).also { createdViewModels += it }
 
     /** Gateway up, one session created through the real request path. */
