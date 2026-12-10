@@ -3,6 +3,7 @@ package com.m57.hermescontrol.ui.model
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.AppEnvironment
+import com.m57.hermescontrol.data.local.AuthStore
 import com.m57.hermescontrol.data.local.authStore
 import com.m57.hermescontrol.data.model.AuxiliaryTaskAssignment
 import com.m57.hermescontrol.data.model.MoaConfigResponse
@@ -73,6 +74,7 @@ data class ModelUiState(
 class ModelViewModel(
     private val ioDispatcher: CoroutineDispatcher = AppEnvironment.current.io,
     private val source: Models = DefaultModels(GatewayConnection.hermesApi),
+    private val store: AuthStore = authStore,
 ) :
     ViewModel(),
         ToastHost {
@@ -80,7 +82,7 @@ class ModelViewModel(
     val uiState: StateFlow<ModelUiState> = _uiState.asStateFlow()
 
     init {
-        _uiState.update { it.copy(pinnedModels = authStore.getPinnedModels()) }
+        _uiState.update { it.copy(pinnedModels = store.getPinnedModels()) }
     }
 
     fun loadAll(refresh: Boolean = false) {
@@ -151,7 +153,7 @@ class ModelViewModel(
             _uiState.update {
                 it.copy(
                     activeProfile = activeProfile ?: it.activeProfile,
-                    pinnedModels = authStore.getPinnedModels(),
+                    pinnedModels = store.getPinnedModels(),
                     mainModelProvider = mainModel.first,
                     mainModelModel = mainModel.second,
                     auxTasks = auxTasks,
@@ -594,7 +596,7 @@ class ModelViewModel(
             return
         }
         currentPinned.add(newPin)
-        authStore.savePinnedModels(currentPinned)
+        store.savePinnedModels(currentPinned)
         _uiState.update { it.copy(pinnedModels = currentPinned) }
     }
 
@@ -605,7 +607,7 @@ class ModelViewModel(
         val currentPinned = _uiState.value.pinnedModels.toMutableList()
         val pinToRemove = PinnedModel(providerSlug, modelName)
         if (currentPinned.remove(pinToRemove)) {
-            authStore.savePinnedModels(currentPinned)
+            store.savePinnedModels(currentPinned)
             _uiState.update { it.copy(pinnedModels = currentPinned) }
         }
     }

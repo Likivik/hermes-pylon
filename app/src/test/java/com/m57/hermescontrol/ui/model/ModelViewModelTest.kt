@@ -1,11 +1,9 @@
 package com.m57.hermescontrol.ui.model
 
-import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.InMemoryAuthStore
 import com.m57.hermescontrol.data.model.PinnedModel
-import io.mockk.every
-import io.mockk.mockkObject
-import io.mockk.unmockkAll
-import io.mockk.verify
+import com.m57.hermescontrol.data.remote.source.Models
+import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -23,10 +21,11 @@ import org.junit.jupiter.api.Test
 class ModelViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
 
-    private var storedPinnedModels: MutableList<PinnedModel> = mutableListOf()
+    private lateinit var store: InMemoryAuthStore
+    private lateinit var source: Models
 
     private fun createViewModel(): ModelViewModel {
-        val vm = ModelViewModel()
+        val vm = ModelViewModel(source = source, store = store)
         testDispatcher.scheduler.advanceUntilIdle()
         return vm
     }
@@ -35,26 +34,19 @@ class ModelViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
 
-        mockkObject(AuthManager)
-
-        storedPinnedModels = mutableListOf()
-
-        every { AuthManager.getPinnedModels() } answers { storedPinnedModels.toList() }
-        every { AuthManager.savePinnedModels(any()) } answers {
-            storedPinnedModels = firstArg<List<PinnedModel>>().toMutableList()
-        }
+        store = InMemoryAuthStore()
+        source = mockk(relaxed = true)
     }
 
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
-        unmockkAll()
     }
 
     @Test
-    fun `init loads pinned models from AuthManager`() {
-        storedPinnedModels.add(PinnedModel("openai", "gpt-4"))
-        storedPinnedModels.add(PinnedModel("anthropic", "claude-3"))
+    fun `init loads pinned models from the store`() {
+        store.savePinnedModels(store.getPinnedModels() + PinnedModel("openai", "gpt-4"))
+        store.savePinnedModels(store.getPinnedModels() + PinnedModel("anthropic", "claude-3"))
 
         val viewModel = createViewModel()
         val state = viewModel.uiState.value
@@ -99,12 +91,12 @@ class ModelViewModelTest {
     }
 
     @Test
-    fun `pinModel persists to AuthManager`() {
+    fun `pinModel persists to the store`() {
         val viewModel = createViewModel()
         viewModel.pinModel("openai", "gpt-4")
         testDispatcher.scheduler.advanceUntilIdle()
 
-        verify { AuthManager.savePinnedModels(listOf(PinnedModel("openai", "gpt-4"))) }
+        assertEquals(listOf(PinnedModel("openai", "gpt-4")), store.getPinnedModels())
     }
 
     @Test
@@ -136,7 +128,7 @@ class ModelViewModelTest {
     }
 
     @Test
-    fun `unpinModel persists removal to AuthManager`() {
+    fun `unpinModel persists removal to the store`() {
         val viewModel = createViewModel()
         viewModel.pinModel("openai", "gpt-4")
         viewModel.pinModel("anthropic", "claude-3")
@@ -145,7 +137,7 @@ class ModelViewModelTest {
         viewModel.unpinModel("openai", "gpt-4")
         testDispatcher.scheduler.advanceUntilIdle()
 
-        verify { AuthManager.savePinnedModels(listOf(PinnedModel("anthropic", "claude-3"))) }
+        assertEquals(listOf(PinnedModel("anthropic", "claude-3")), store.getPinnedModels())
     }
 
     @Test

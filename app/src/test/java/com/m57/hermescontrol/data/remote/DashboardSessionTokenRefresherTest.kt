@@ -159,7 +159,10 @@ class DashboardSessionTokenRefresherTest {
             runBlocking {
                 DashboardSessionTokenRefresher.refresh(
                     boundaryOf = boundaryOf,
-                    commit = { _, _ -> commits++; true },
+                    commit = { _, _ ->
+                        commits++
+                        true
+                    },
                 )
             }
 
