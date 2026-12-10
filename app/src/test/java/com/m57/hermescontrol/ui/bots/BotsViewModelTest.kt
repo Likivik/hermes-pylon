@@ -5,15 +5,12 @@ import com.m57.hermescontrol.data.model.CanonicalSessionInfo
 import com.m57.hermescontrol.data.model.ProfileInfo
 import com.m57.hermescontrol.data.model.ProfileWorkerSummary
 import com.m57.hermescontrol.data.model.ProfilesResponse
-import com.m57.hermescontrol.data.remote.GatewayConnection
+import com.m57.hermescontrol.data.remote.ApiProvider
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.HermesApi
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -33,32 +30,33 @@ import org.junit.jupiter.api.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class BotsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private lateinit var api: HermesApi
+    private lateinit var mockApi: HermesApi
 
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        mockkObject(GatewayConnection)
-        api = mockk(relaxed = true)
-        every { GatewayConnection.hermesApi } returns api
+        mockApi = mockk(relaxed = true)
     }
 
     @AfterEach
     fun tearDown() {
-        unmockkObject(GatewayConnection)
         Dispatchers.resetMain()
     }
 
     @Test
     fun `load and refresh use only getProfiles`() =
         runTest(dispatcher) {
-            coEvery { api.getProfiles() } returns GatewayResponse.success(ProfilesResponse(listOf(ProfileInfo("bot"))))
+            coEvery { mockApi.getProfiles() } returns
+                GatewayResponse.success(
+                    ProfilesResponse(listOf(ProfileInfo("bot"))),
+                )
             val viewModel =
                 BotsViewModel(
                     ioDispatcher = dispatcher,
                     autoLoad = false,
                     clockSeconds = { 1_000L },
                     selectedConnectionProfileId = { "connection-a" },
+                    api = ApiProvider { mockApi },
                 )
 
             viewModel.loadBots()
@@ -70,10 +68,10 @@ class BotsViewModelTest {
             assertFalse(viewModel.uiState.value.isLoading)
             assertFalse(viewModel.uiState.value.isRefreshing)
             assertEquals("connection-a", viewModel.uiState.value.sourceConnectionProfileId)
-            coVerify(exactly = 2) { api.getProfiles() }
-            coVerify(exactly = 0) { api.getActiveProfile() }
-            coVerify(exactly = 0) { api.setActiveProfile(any()) }
-            coVerify(exactly = 0) { api.createProfile(any()) }
+            coVerify(exactly = 2) { mockApi.getProfiles() }
+            coVerify(exactly = 0) { mockApi.getActiveProfile() }
+            coVerify(exactly = 0) { mockApi.setActiveProfile(any()) }
+            coVerify(exactly = 0) { mockApi.createProfile(any()) }
         }
 
     @Test

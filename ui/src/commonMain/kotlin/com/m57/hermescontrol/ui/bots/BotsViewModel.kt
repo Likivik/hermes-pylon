@@ -5,7 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.AppEnvironment
 import com.m57.hermescontrol.data.local.authStore
 import com.m57.hermescontrol.data.model.ProfileInfo
-import com.m57.hermescontrol.data.remote.GatewayConnection
+import com.m57.hermescontrol.data.remote.ApiProvider
+import com.m57.hermescontrol.data.remote.DefaultApiProvider
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.Bots
@@ -71,7 +72,8 @@ class BotsViewModel(
     autoLoad: Boolean = true,
     private val clockSeconds: () -> Long = { AppEnvironment.current.clock.nowMillis() / 1_000L },
     private val selectedConnectionProfileId: () -> String? = { authStore.getSelectedProfileId() },
-    private val source: Bots = DefaultBots(GatewayConnection.hermesApi),
+    private val api: ApiProvider = DefaultApiProvider,
+    private val source: Bots = DefaultBots(api.api()),
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(BotsUiState())
     val uiState: StateFlow<BotsUiState> = _uiState.asStateFlow()

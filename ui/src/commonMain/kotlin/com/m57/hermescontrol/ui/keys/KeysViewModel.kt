@@ -9,7 +9,8 @@ import com.m57.hermescontrol.data.model.EnvVarConfig
 import com.m57.hermescontrol.data.model.EnvVarDeleteRequest
 import com.m57.hermescontrol.data.model.EnvVarRevealRequest
 import com.m57.hermescontrol.data.model.EnvVarUpdate
-import com.m57.hermescontrol.data.remote.GatewayConnection
+import com.m57.hermescontrol.data.remote.ApiProvider
+import com.m57.hermescontrol.data.remote.DefaultApiProvider
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.DefaultKeys
@@ -59,7 +60,8 @@ private val CATEGORY_ORDER =
 
 class KeysViewModel(
     private val ioDispatcher: CoroutineDispatcher = AppEnvironment.current.io,
-    private val source: Keys = DefaultKeys(GatewayConnection.hermesApi),
+    private val api: ApiProvider = DefaultApiProvider,
+    private val source: Keys = DefaultKeys(api.api()),
 ) :
     ViewModel(),
         ToastHost {

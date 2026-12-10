@@ -7,7 +7,8 @@ import com.m57.hermescontrol.data.model.ConfigUpdateRequest
 import com.m57.hermescontrol.data.model.RawConfigResponse
 import com.m57.hermescontrol.data.model.SchemaField
 import com.m57.hermescontrol.data.model.UpdateRawConfigRequest
-import com.m57.hermescontrol.data.remote.GatewayConnection
+import com.m57.hermescontrol.data.remote.ApiProvider
+import com.m57.hermescontrol.data.remote.DefaultApiProvider
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.Config
@@ -192,7 +193,8 @@ fun structuredRefreshAfterYamlSave(
     }
 
 class ConfigViewModel(
-    private val source: Config = DefaultConfig(GatewayConnection.hermesApi),
+    private val api: ApiProvider = DefaultApiProvider,
+    private val source: Config = DefaultConfig(api.api()),
 ) :
     ViewModel(),
         ToastHost {
