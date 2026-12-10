@@ -57,12 +57,13 @@ object ImageBytesResolver {
         model: String,
         fallbackMime: String,
         gatewayPath: String? = null,
+        fetch: suspend (String, java.io.File) -> GatewayFileResult = GatewayFileClient::fetch,
     ): Result =
         withContext(ioDispatcher) {
             // inventory: intentional-ignore — decoding is best effort: the caller renders the error state
             runCatching {
                 when {
-                    gatewayPath != null -> fetchGatewayPath(context, gatewayPath, fallbackMime)
+                    gatewayPath != null -> fetchGatewayPath(context, gatewayPath, fallbackMime, fetch)
                     model.startsWith("data:") -> decodeDataUrl(model, fallbackMime)
                     model.startsWith("content://") -> readContentUri(context, model, fallbackMime)
                     model.startsWith("https://") || model.startsWith("http://") -> fetchHttp(model, fallbackMime)
@@ -78,8 +79,9 @@ object ImageBytesResolver {
         context: Context,
         path: String,
         fallbackMime: String,
+        fetch: suspend (String, java.io.File) -> GatewayFileResult,
     ): Result =
-        when (val result = GatewayFileClient.fetch(path, java.io.File(context.cacheDir, "gateway_media"))) {
+        when (val result = fetch(path, java.io.File(context.cacheDir, "gateway_media"))) {
             is GatewayFileResult.Success -> {
                 val mime = result.file.mimeType.ifBlank { fallbackMime }
                 val bytes =

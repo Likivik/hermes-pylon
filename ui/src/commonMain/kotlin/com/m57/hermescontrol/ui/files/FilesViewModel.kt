@@ -9,6 +9,7 @@ import com.m57.hermescontrol.data.model.ManagedFileDelete
 import com.m57.hermescontrol.data.model.ManagedFileEntry
 import com.m57.hermescontrol.data.remote.GatewayConnection
 import com.m57.hermescontrol.data.remote.MediaResult
+import com.m57.hermescontrol.data.remote.MediaStore
 import com.m57.hermescontrol.data.remote.NetworkError
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.mediaStore
@@ -80,6 +81,7 @@ inline fun <T, R> NetworkResult<T>.map(transform: (T) -> R): NetworkResult<R> =
 class FilesViewModel(
     private val ioDispatcher: CoroutineDispatcher = AppEnvironment.current.io,
     private val source: FilesSource = FilesSourceOf(GatewayConnection.hermesApi),
+    private val media: MediaStore? = null,
 ) :
     ViewModel(),
         ToastHost {
@@ -263,7 +265,7 @@ class FilesViewModel(
         _uiState.update { it.copy(openingPath = entry.path) }
         viewModelScope.launch {
             val result =
-                when (val download = mediaStore.fetch(entry.path, cacheDir)) {
+                when (val download = (media ?: mediaStore).fetch(entry.path, cacheDir)) {
                     is MediaResult.LocalFile ->
                         NetworkResult.Success(
                             DownloadedFile(

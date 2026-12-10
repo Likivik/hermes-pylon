@@ -1,16 +1,14 @@
 package com.m57.hermescontrol.ui.files
 
 import com.m57.hermescontrol.data.model.ManagedFileEntry
-import com.m57.hermescontrol.data.remote.GatewayFile
-import com.m57.hermescontrol.data.remote.GatewayFileClient
-import com.m57.hermescontrol.data.remote.GatewayFileResult
+import com.m57.hermescontrol.data.remote.MediaResult
 import com.m57.hermescontrol.data.remote.NetworkError
 import com.m57.hermescontrol.data.remote.NetworkResult
+import com.m57.hermescontrol.data.remote.source.FilesSource
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.files_error_folder_name_required
-import io.mockk.coEvery
-import io.mockk.mockkObject
-import io.mockk.unmockkObject
+import com.m57.hermescontrol.testing.FakeMediaStore
+import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -28,22 +26,24 @@ import org.junit.jupiter.api.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class FilesViewModelTest {
     private val dispatcher = StandardTestDispatcher()
+    private lateinit var media: FakeMediaStore
+    private lateinit var source: FilesSource
 
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        mockkObject(GatewayFileClient)
+        media = FakeMediaStore()
+        source = mockk(relaxed = true)
     }
 
     @AfterEach
     fun tearDown() {
-        unmockkObject(GatewayFileClient)
         Dispatchers.resetMain()
     }
 
     @Test
     fun `createDir validation emits localized message resource`() {
-        val viewModel = FilesViewModel(ioDispatcher = dispatcher)
+        val viewModel = FilesViewModel(ioDispatcher = dispatcher, source = source)
 
         viewModel.openCreateDir()
         viewModel.createDir()
@@ -68,15 +68,13 @@ class FilesViewModelTest {
                     System.getProperty("java.io.tmpdir"),
                     "files-${System.nanoTime()}",
                 ).apply { mkdirs() }
-            coEvery { GatewayFileClient.fetch("/tmp/image.png", any()) } returns
-                GatewayFileResult.Success(
-                    GatewayFile(
-                        name = "image.png",
-                        mimeType = "image/png",
-                        cacheFile = java.io.File(cacheDir, "image.png").apply { writeBytes(bytes) },
-                    ),
+            media.next =
+                MediaResult.LocalFile(
+                    name = "image.png",
+                    mimeType = "image/png",
+                    path = java.io.File(cacheDir, "image.png").apply { writeBytes(bytes) }.absolutePath,
                 )
-            val viewModel = FilesViewModel(ioDispatcher = dispatcher)
+            val viewModel = FilesViewModel(ioDispatcher = dispatcher, source = source, media = media)
             var result: NetworkResult<DownloadedFile>? = null
 
             viewModel.downloadFile(
@@ -100,8 +98,8 @@ class FilesViewModelTest {
                     System.getProperty("java.io.tmpdir"),
                     "files-${System.nanoTime()}",
                 ).apply { mkdirs() }
-            coEvery { GatewayFileClient.fetch("/tmp/large.bin", any()) } returns GatewayFileResult.TooLarge
-            val viewModel = FilesViewModel(ioDispatcher = dispatcher)
+            media.next = MediaResult.TooLarge
+            val viewModel = FilesViewModel(ioDispatcher = dispatcher, source = source, media = media)
             var result: NetworkResult<DownloadedFile>? = null
 
             viewModel.downloadFile(

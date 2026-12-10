@@ -28,6 +28,8 @@ class AndroidAttachmentOpener(
     context: Context,
     private val resolver: StringResolver,
     private val cacheDir: String,
+    /** How gateway bytes are fetched; tests substitute a script instead of the real client. */
+    private val fetch: suspend (String, File) -> GatewayFileResult = GatewayFileClient::fetch,
 ) : AttachmentOpener {
     private val appContext = context.applicationContext
 
@@ -49,7 +51,7 @@ class AndroidAttachmentOpener(
             )
         onProgress(path)
         return try {
-            when (val result = GatewayFileClient.fetch(path, File(cacheDir, "gateway_media"))) {
+            when (val result = fetch(path, File(cacheDir, "gateway_media"))) {
                 is GatewayFileResult.Success -> {
                     openBytes(result.file)
                     AttachmentOpenOutcome.Handled
