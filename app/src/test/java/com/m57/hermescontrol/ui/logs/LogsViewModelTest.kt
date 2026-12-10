@@ -1,14 +1,12 @@
 package com.m57.hermescontrol.ui.logs
 
 import com.m57.hermescontrol.data.model.LogResponse
-import com.m57.hermescontrol.data.remote.GatewayConnection
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.HermesApi
+import com.m57.hermescontrol.data.remote.source.LogsSourceOf
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -33,8 +31,6 @@ class LogsViewModelTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        mockkObject(GatewayConnection)
-        every { GatewayConnection.hermesApi } returns mockApi
     }
 
     @AfterEach
@@ -55,7 +51,7 @@ class LogsViewModelTest {
                 )
             } returns GatewayResponse.success(LogResponse(lines = listOf("default")))
 
-            val viewModel = LogsViewModel(ioDispatcher = testDispatcher)
+            val viewModel = LogsViewModel(ioDispatcher = testDispatcher, source = LogsSourceOf(mockApi))
             viewModel.loadLogs()
             withTimeout(5_000) {
                 viewModel.uiState.first { it.logs == listOf("default") }
@@ -96,7 +92,7 @@ class LogsViewModelTest {
                 )
             } returns GatewayResponse.success(LogResponse(lines = listOf("filtered")))
 
-            val viewModel = LogsViewModel(ioDispatcher = testDispatcher)
+            val viewModel = LogsViewModel(ioDispatcher = testDispatcher, source = LogsSourceOf(mockApi))
             viewModel.loadLogs()
             withTimeout(5_000) { firstRequestStarted.await() }
 
@@ -124,7 +120,7 @@ class LogsViewModelTest {
             coEvery { mockApi.getLogs(any(), any(), any(), any()) } returns
                 GatewayResponse.success(LogResponse(logs = listOf("legacy")))
 
-            val viewModel = LogsViewModel(ioDispatcher = testDispatcher)
+            val viewModel = LogsViewModel(ioDispatcher = testDispatcher, source = LogsSourceOf(mockApi))
             viewModel.loadLogs()
             withTimeout(5_000) {
                 viewModel.uiState.first { it.logs == listOf("legacy") }

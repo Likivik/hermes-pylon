@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.AppEnvironment
 import com.m57.hermescontrol.data.local.AuthDefaults
 import com.m57.hermescontrol.data.local.AuthSessionState
+import com.m57.hermescontrol.data.local.AuthStore
 import com.m57.hermescontrol.data.local.PreferencesStore
 import com.m57.hermescontrol.data.local.SlashUsageStore
 import com.m57.hermescontrol.data.local.authStore
@@ -188,6 +189,8 @@ class ChatViewModel(
     private val wsClient: ChatTransport = DefaultChatTransport,
     /** The HTTP seam, same rule. */
     private val api: ChatGateway = DefaultChatGateway,
+    /** Where auth state lives: token, profile prefs, pins. Production is the singleton; tests pass a fake. */
+    private val store: AuthStore = authStore,
 ) : ViewModel() {
     /** The selection, synchronously, for per-profile storage keys. Reads the injected seam, not the singleton. */
     private val selectedProfileNow: () -> String? = selectedProfileNowOverride ?: { api.selectedProfileId }
@@ -445,16 +448,16 @@ class ChatViewModel(
         // and must NOT block the connect (issue #640: chat showed "reconnect"
         // immediately after basic-auth login because this guard returned early).
         val isGated =
-            runCatching { authStore.isGatedMode() }
+            runCatching { store.isGatedMode() }
                 .onFailure {
                     // Falling back to token auth here makes the connect return early for a
                     // cookie-only dashboard — the same failure shape as issue #640, where
                     // chat showed "reconnect" straight after login. Never silent.
-                    HermesLog.w(TAG, "authStore.isGatedMode() failed; assuming token auth: ${it.message}")
+                    HermesLog.w(TAG, "store.isGatedMode() failed; assuming token auth: ${it.message}")
                 }
                 .getOrNull() ?: false
         if (!isGated) {
-            val token = authStore.getToken() ?: return
+            val token = store.getToken() ?: return
             if (token.isBlank()) return
         }
 
@@ -2053,7 +2056,7 @@ class ChatViewModel(
     }
 
     fun refreshSettings() {
-        dispatch(ChatIntent.TypingSettingsLoaded(authStore.isTypingEffectEnabled(), authStore.getTypingEffectDelayMs()))
+        dispatch(ChatIntent.TypingSettingsLoaded(store.isTypingEffectEnabled(), store.getTypingEffectDelayMs()))
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -2081,7 +2084,7 @@ class ChatViewModel(
             when (result) {
                 is NetworkResult.Success -> {
                     cachedModelOptions = result.data.providers.orEmpty()
-                    val pinnedModels = authStore.getPinnedModels()
+                    val pinnedModels = store.getPinnedModels()
                     uiStateMutable.update {
                         it.copy(
                             overlays =
@@ -2113,7 +2116,7 @@ class ChatViewModel(
      */
     fun openModelPicker() {
         val hasCached = cachedModelOptions.isNotEmpty()
-        val pinnedModels = authStore.getPinnedModels()
+        val pinnedModels = store.getPinnedModels()
         uiStateMutable.update {
             it.copy(
                 overlays =
@@ -2184,14 +2187,14 @@ class ChatViewModel(
         providerSlug: String,
         modelName: String,
     ) {
-        val currentPinned = authStore.getPinnedModels().toMutableList()
+        val currentPinned = store.getPinnedModels().toMutableList()
         val target = PinnedModel(providerSlug, modelName)
         if (currentPinned.contains(target)) {
             currentPinned.remove(target)
         } else {
             currentPinned.add(target)
         }
-        authStore.savePinnedModels(currentPinned)
+        store.savePinnedModels(currentPinned)
         uiStateMutable.update {
             it.copy(
                 overlays = it.overlays.afterPinnedModelsChanged(currentPinned),
@@ -3485,7 +3488,7 @@ class ChatViewModel(
         viewModelScope.launch(io) {
             val endpoint =
                 try {
-                    authStore.endpoint()
+                    store.endpoint()
                 } catch (e: IllegalArgumentException) {
                     withContext(Dispatchers.Main) {
                         onResult(false, e.message)
@@ -3512,8 +3515,8 @@ class ChatViewModel(
                 // The login response updated the shared CookieJar. Keep the
                 // one-use WebSocket ticket out of persistent token state;
                 // reconnect() lets HermesWsClient mint it for the handshake.
-                authStore.setToken(null)
-                authStore.setWsAuthParam("ticket")
+                store.setToken(null)
+                store.setWsAuthParam("ticket")
                 AuthSessionState.markAuthenticated()
 
                 withContext(Dispatchers.Main) {
