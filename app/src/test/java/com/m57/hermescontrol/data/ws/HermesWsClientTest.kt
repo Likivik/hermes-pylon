@@ -2,7 +2,8 @@
 
 package com.m57.hermescontrol.data.ws
 
-import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.InMemoryAuthStore
+import com.m57.hermescontrol.data.local.installAuthStore
 import com.m57.hermescontrol.data.remote.CleartextPolicy
 import com.m57.hermescontrol.data.remote.CookieManager
 import com.m57.hermescontrol.data.remote.GatewayClientKind
@@ -13,8 +14,6 @@ import com.m57.hermescontrol.data.remote.createGatewayTransportClient
 import com.m57.hermescontrol.data.session.ActiveSessionHolder
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -55,6 +54,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 class HermesWsClientTest {
+    /** The socket's view of auth: a plain object each case edits directly. */
+    private val auth = FakeWsAuth()
+
+    /** Credentials the loopback refresher writes into; reset per test. */
+    private val store = InMemoryAuthStore()
+
     private lateinit var mockWebServer: MockWebServer
 
     companion object {
@@ -92,19 +97,21 @@ class HermesWsClientTest {
         // otherwise be handed to this one's connection.
         mockWebServer.dispatcher = QueueDispatcher()
 
-        mockkObject(AuthManager)
-        every { AuthManager.wsUrl() } returns mockWebServer.url("/").toString().replace("http://", "ws://")
-        every { AuthManager.wsUrlWithCredential(any(), any()) } returns
-            mockWebServer.url("/").toString().replace("http://", "ws://")
-        every { AuthManager.isAutoReconnect() } returns false
-        every { AuthManager.getSessionCookie() } returns null
+        auth.wsUrl = mockWebServer.url("/").toString().replace("http://", "ws://")
+        auth.wsUrlBuilder = { credential ->
+            mockWebServer.url("/?ticket=$credential").toString().replace("http://", "ws://")
+        }
+        auth.autoReconnect = false
         // Non-gated by default (token mode) so the gated ticket path is exercised
         // only by the explicit gated-mode test below.
-        every { AuthManager.serverStore } returns
-            mockk<com.m57.hermescontrol.data.config.ServerStore>().also {
-                every { it.getLatestState() } returns
-                    com.m57.hermescontrol.data.config.ServerStoreState()
-            }
+        auth.gated = false
+        auth.profileId = null
+        auth.endpoint =
+            ServerEndpoint.parse(
+                mockWebServer.url("/").toString(),
+                CleartextPolicy.ALLOW_WITH_WARNING,
+            )
+        installAuthStore(store)
 
         // Issue #470: clients are built through OkHttpProvider, which resolves
         // the shared CookieManager.cookieJar. This MUST run before the transport
@@ -116,8 +123,8 @@ class HermesWsClientTest {
         CookieManager.setJarForTest(buildFakePersistentCookieJar())
 
         // The client reads its auth config through the :shared seam, so the
-        // mocked AuthManager has to be installed rather than picked up by name.
-        HermesWsClient.installAuth(AuthManager)
+        // This fake has to be installed rather than picked up by name.
+        HermesWsClient.installAuth(auth)
         // Same transport the client used to default to, installed explicitly now
         // that the seam has no platform default.
         // The same OkHttp-backed Ktor client the app installs: the socket handshake
@@ -273,7 +280,7 @@ class HermesWsClientTest {
     fun testBackgroundPendingPromptStaysConnectedUntilCompletionWithProvenance() {
         lateinit var serverSocket: WebSocket
         val connectedLatch = CountDownLatch(1)
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         mockWebServer.enqueue(
             MockResponse().withWebSocketUpgrade(
                 object : WebSocketListener() {
@@ -367,7 +374,7 @@ class HermesWsClientTest {
 
     @Test
     fun serverRequestResponsePreservesExactIdAndHasNoMethod() {
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         val socket = mockk<WsSocket>(relaxed = true)
         every { socket.send(any<String>()) } returns true
         installActiveListener(socket)
@@ -393,7 +400,7 @@ class HermesWsClientTest {
 
     @Test
     fun serverRequestResponseRejectsStaleBindingsAndDisconnect() {
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         val socket = mockk<WsSocket>(relaxed = true)
         every { socket.send(any<String>()) } returns true
         installActiveListener(socket)
@@ -405,9 +412,9 @@ class HermesWsClientTest {
                 buildJsonObject {},
             ),
         )
-        every { AuthManager.getSelectedProfileId() } returns "profile-b"
+        auth.profileId = "profile-b"
         assertFalse(HermesWsClient.respondToServerRequest(current, buildJsonObject {}))
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         ActiveSessionHolder.set("session-b")
         assertFalse(HermesWsClient.respondToServerRequest(current, buildJsonObject {}))
         HermesWsClient.disconnect()
@@ -420,7 +427,7 @@ class HermesWsClientTest {
     @Test
     fun replayedOpenRequestCarriesLiveConnectionProvenance() =
         runBlocking {
-            every { AuthManager.getSelectedProfileId() } returns "profile-a"
+            auth.profileId = "profile-a"
             val socket = mockk<WsSocket>(relaxed = true)
             every { socket.send(any<String>()) } returns true
             val listener = installActiveListener(socket)
@@ -454,7 +461,7 @@ class HermesWsClientTest {
     @Test
     fun replayedOpenRequestsRejectUnknownUnrelatedDuplicateStaleAndMalformedResults() =
         runBlocking {
-            every { AuthManager.getSelectedProfileId() } returns "profile-a"
+            auth.profileId = "profile-a"
             val socket = mockk<WsSocket>(relaxed = true)
             every { socket.send(any<String>()) } returns true
             val listener = installActiveListener(socket)
@@ -506,7 +513,7 @@ class HermesWsClientTest {
     @Test
     fun replayAdmissionExistsBeforeSocketSendCanSynchronouslyRespond() =
         runBlocking {
-            every { AuthManager.getSelectedProfileId() } returns "profile-a"
+            auth.profileId = "profile-a"
             val socket = mockk<WsSocket>(relaxed = true)
             val listener = installActiveListener(socket)
             ActiveSessionHolder.set("session-a")
@@ -535,7 +542,7 @@ class HermesWsClientTest {
 
     @Test
     fun disconnectAlwaysRetiresReplayAdmissionsButPreservesOutboundQueue() {
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         val socket = mockk<WsSocket>(relaxed = true)
         every { socket.send(any<String>()) } returns true
         installActiveListener(socket)
@@ -559,7 +566,7 @@ class HermesWsClientTest {
     @Test
     fun heterogeneousOpenRequestsSkipMalformedEntriesAndReplayValidSibling() =
         runBlocking {
-            every { AuthManager.getSelectedProfileId() } returns "profile-a"
+            auth.profileId = "profile-a"
             val socket = mockk<WsSocket>(relaxed = true)
             every { socket.send(any<String>()) } returns true
             val listener = installActiveListener(socket)
@@ -689,7 +696,7 @@ class HermesWsClientTest {
 
     @Test
     fun privilegedRequestSendsTheBoundRequestOnTheDispatchingSocket() {
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         val frames = connectCapturingFrames()
 
         HermesWsClient.privilegedRequest(
@@ -708,7 +715,7 @@ class HermesWsClientTest {
     /** Caller params can never displace the binding the gateway will match on. */
     @Test
     fun privilegedRequestParamsCannotOverrideTheBinding() {
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         val frames = connectCapturingFrames()
 
         HermesWsClient.privilegedRequest(
@@ -726,7 +733,7 @@ class HermesWsClientTest {
 
     @Test
     fun privilegedRequestRefusesAStaleSocketGeneration() {
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         val frames = connectCapturingFrames()
 
         val deferred =
@@ -744,9 +751,9 @@ class HermesWsClientTest {
 
     @Test
     fun privilegedRequestRefusesAnotherProfile() {
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         val frames = connectCapturingFrames()
-        every { AuthManager.getSelectedProfileId() } returns "profile-b"
+        auth.profileId = "profile-b"
 
         val deferred =
             HermesWsClient.privilegedRequest(
@@ -762,7 +769,7 @@ class HermesWsClientTest {
 
     @Test
     fun privilegedRequestsRefuseAReplacedRuntimeSessionWithoutWritingOrQueueing() {
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         val socket = mockk<WsSocket>(relaxed = true)
         every { socket.send(any<String>()) } returns true
         installActiveListener(socket)
@@ -794,7 +801,7 @@ class HermesWsClientTest {
     /** Secrets are a foreground-only surface. */
     @Test
     fun privilegedRequestRefusesWhileBackgrounded() {
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         val frames = connectCapturingFrames()
         HermesWsClient.setAppForeground(false)
 
@@ -813,7 +820,7 @@ class HermesWsClientTest {
 
     @Test
     fun privilegedRequestIsNeverQueuedWhileDisconnected() {
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         HermesWsClient.disconnect()
 
         val deferred =
@@ -829,7 +836,7 @@ class HermesWsClientTest {
     /** The deferred resolves on the gateway's own ack, not on a successful write. */
     @Test
     fun privilegedRequestCompletesOnlyOnTheGatewayAck() {
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         var serverSocket: WebSocket? = null
         val openLatch = CountDownLatch(1)
         val frames: java.util.Queue<String> = java.util.concurrent.ConcurrentLinkedQueue()
@@ -878,7 +885,7 @@ class HermesWsClientTest {
     /** Provenance comes from the delivering connection — requests *and* expiries. */
     @Test
     fun privilegedFramesAreStampedWithTheDispatchingProfileAndGeneration() {
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         val socket = mockk<WsSocket>(relaxed = true)
         val listener = installActiveListener(socket)
         val generation = activeConnectionGeneration()
@@ -931,7 +938,7 @@ class HermesWsClientTest {
 
     @Test
     fun privilegedRequestFromAReplacedSocketIsRefusedWithinTheSameReconnectGeneration() {
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         val originalSocket = mockk<WsSocket>(relaxed = true)
         val originalListener = installActiveListener(originalSocket)
         val received =
@@ -987,7 +994,7 @@ class HermesWsClientTest {
                 sentPayload = firstArg()
                 true
             }
-            every { AuthManager.getSelectedProfileId() } returns "profile-a"
+            auth.profileId = "profile-a"
             ActiveSessionHolder.set("runtime-session")
             val listener = installActiveListener(socket)
             val binding = requireNotNull(HermesWsClient.connectionBinding("profile-a"))
@@ -1016,7 +1023,7 @@ class HermesWsClientTest {
                 sentPayload = firstArg()
                 true
             }
-            every { AuthManager.getSelectedProfileId() } returns "profile-a"
+            auth.profileId = "profile-a"
             ActiveSessionHolder.clear()
             val listener = installActiveListener(socket)
             val binding = requireNotNull(HermesWsClient.connectionBinding("profile-a"))
@@ -1039,7 +1046,7 @@ class HermesWsClientTest {
         runBlocking {
             val socket = mockk<WsSocket>(relaxed = true)
             every { socket.send(any<String>()) } returns true
-            every { AuthManager.getSelectedProfileId() } returns "profile-a"
+            auth.profileId = "profile-a"
             installActiveListener(socket)
             val binding = requireNotNull(HermesWsClient.connectionBinding("profile-a"))
 
@@ -1090,7 +1097,7 @@ class HermesWsClientTest {
     fun testConnectionBoundRequestRejectsInBackgroundWithoutSocketWrite() {
         val socket = mockk<WsSocket>(relaxed = true)
         every { socket.send(any<String>()) } returns true
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         ActiveSessionHolder.set("runtime-session")
         installActiveListener(socket)
         val binding = requireNotNull(HermesWsClient.connectionBinding("profile-a"))
@@ -1113,7 +1120,7 @@ class HermesWsClientTest {
     fun testConnectionBoundRequestSendFailureNeverQueuesOrReplays() {
         val failedSocket = mockk<WsSocket>(relaxed = true)
         every { failedSocket.send(any<String>()) } returns false
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         ActiveSessionHolder.set("runtime-session")
         installActiveListener(failedSocket)
         val binding = requireNotNull(HermesWsClient.connectionBinding("profile-a"))
@@ -1139,7 +1146,7 @@ class HermesWsClientTest {
     fun testConnectionBoundRequestRejectsStaleRuntimeSession() {
         val socket = mockk<WsSocket>(relaxed = true)
         every { socket.send(any<String>()) } returns true
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         ActiveSessionHolder.set("replacement-session")
         installActiveListener(socket)
         val binding = requireNotNull(HermesWsClient.connectionBinding("profile-a"))
@@ -1188,7 +1195,7 @@ class HermesWsClientTest {
     fun testClarifyResponseIsRefusedAfterBackgrounding() {
         val socket = mockk<WsSocket>(relaxed = true)
         every { socket.send(any<String>()) } returns true
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         installActiveListener(socket)
         HermesWsClient.setAppForeground(false)
 
@@ -1209,7 +1216,7 @@ class HermesWsClientTest {
     fun clarifyResponseRefusesAReplacedRuntimeSessionWithoutWritingOrQueueing() {
         val socket = mockk<WsSocket>(relaxed = true)
         every { socket.send(any<String>()) } returns true
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         installActiveListener(socket)
         listOf("runtime-session" to "replacement-session", "" to "").forEach { (boundSession, activeSession) ->
             ActiveSessionHolder.set(activeSession)
@@ -1232,7 +1239,7 @@ class HermesWsClientTest {
     fun clarifyResponseRejectsBlankRequestIdentityWithoutWritingOrQueueing() {
         val socket = mockk<WsSocket>(relaxed = true)
         every { socket.send(any<String>()) } returns true
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         installActiveListener(socket)
         ActiveSessionHolder.set("runtime-session")
 
@@ -1271,7 +1278,7 @@ class HermesWsClientTest {
 
     @Test
     fun clarifyResponseFromAReplacedSocketIsRefusedWithinTheSameReconnectGeneration() {
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         val originalSocket = mockk<WsSocket>(relaxed = true)
         val originalListener = installActiveListener(originalSocket)
         val logicalGeneration = connectionGeneration()
@@ -1310,14 +1317,14 @@ class HermesWsClientTest {
 
     @Test
     fun boundPromptRefusesProfileSwitchImmediatelyBeforeWriteWithoutQueueing() {
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         val socket = mockk<WsSocket>(relaxed = true)
         every { socket.send(any<String>()) } returns true
         installActiveListener(socket)
         ActiveSessionHolder.set("runtime-session")
         val binding = requireNotNull(HermesWsClient.connectionBinding("profile-a"))
 
-        every { AuthManager.getSelectedProfileId() } returns "profile-b"
+        auth.profileId = "profile-b"
 
         assertFalse(HermesWsClient.sendMessageForConnection(binding, "runtime-session", "stale"))
         verify(exactly = 0) { socket.send(any<String>()) }
@@ -1326,7 +1333,7 @@ class HermesWsClientTest {
 
     @Test
     fun boundPromptRefusesSocketReplacementImmediatelyBeforeWriteWithoutQueueing() {
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         val original = mockk<WsSocket>(relaxed = true)
         installActiveListener(original)
         ActiveSessionHolder.set("runtime-session")
@@ -1349,7 +1356,7 @@ class HermesWsClientTest {
             sentPayload = firstArg()
             true
         }
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
         installActiveListener(socket)
         val generation = activeConnectionGeneration()
         ActiveSessionHolder.set("runtime-session")
@@ -1396,11 +1403,11 @@ class HermesWsClientTest {
     fun tearDown() {
         HermesWsClient.disconnect()
         ActiveSessionHolder.clear()
+        installAuthStore(null)
         // No mockWebServer.shutdown() here: the server is shared for the class
         // (see the companion object) because shutdown() blocks ~5s while a
         // WebSocket is still open. The client side is closed by disconnect()
         // and the response queue is reset in @BeforeEach via a fresh dispatcher.
-        unmockkAll()
     }
 
     @Test
@@ -1454,7 +1461,7 @@ class HermesWsClientTest {
     fun testReceiveMessage() {
         var serverWebSocket: WebSocket? = null
         val serverLatch = CountDownLatch(1)
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        auth.profileId = "profile-a"
 
         mockWebServer.enqueue(
             MockResponse().withWebSocketUpgrade(
@@ -1473,7 +1480,7 @@ class HermesWsClientTest {
         HermesWsClient.connect()
         runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
         assertTrue(serverLatch.await(5, TimeUnit.SECONDS))
-        every { AuthManager.getSelectedProfileId() } returns "profile-b"
+        auth.profileId = "profile-b"
 
         // Server sends a message to client
         val jsonResponse =
@@ -1663,21 +1670,14 @@ class HermesWsClientTest {
         val ticketCount = AtomicInteger(0)
 
         try {
-            every { AuthManager.serverStore } returns
-                mockk<com.m57.hermescontrol.data.config.ServerStore>().also {
-                    every { it.getLatestState() } returns
-                        com.m57.hermescontrol.data.config.ServerStoreState(
-                            wsAuthParam = "ticket",
-                        )
-                }
-            every { AuthManager.endpointForBuild() } returns
+            auth.gated = true
+            auth.endpoint =
                 ServerEndpoint.parse(
                     ticketServer.url("/").toString(),
                     CleartextPolicy.ALLOW_WITH_WARNING,
                 )
-            every { AuthManager.getSelectedProfileId() } returns "profile-a"
-            every { AuthManager.wsUrlWithCredential(any(), any()) } answers {
-                val ticket = firstArg<String>()
+            auth.profileId = "profile-a"
+            auth.wsUrlBuilder = { ticket ->
                 if (ticket == "old-ticket") {
                     oldSetupReachedUrlBuild.countDown()
                     releaseOldSetup.await(5, TimeUnit.SECONDS)
@@ -1785,7 +1785,7 @@ class HermesWsClientTest {
 
     @Test
     fun testAutoReconnect() {
-        every { AuthManager.isAutoReconnect() } returns true
+        auth.autoReconnect = true
 
         var serverSocket1: WebSocket? = null
         var serverSocket2: WebSocket? = null
@@ -1846,7 +1846,7 @@ class HermesWsClientTest {
 
     @Test
     fun testBackoffResetsOnSuccessfulConnect() {
-        every { AuthManager.isAutoReconnect() } returns true
+        auth.autoReconnect = true
 
         val serverLatch = CountDownLatch(1)
         mockWebServer.enqueue(
@@ -1875,7 +1875,7 @@ class HermesWsClientTest {
 
     @Test
     fun testIntentionalClosePreventsReconnect() {
-        every { AuthManager.isAutoReconnect() } returns true
+        auth.autoReconnect = true
 
         val serverLatch = CountDownLatch(1)
         mockWebServer.enqueue(
@@ -1964,7 +1964,7 @@ class HermesWsClientTest {
 
     @Test
     fun testDisconnectWhileReconnecting_transitionsToDisconnected() {
-        every { AuthManager.isAutoReconnect() } returns true
+        auth.autoReconnect = true
 
         val connectLatch = CountDownLatch(1)
         mockWebServer.enqueue(
@@ -2036,19 +2036,14 @@ class HermesWsClientTest {
     @Test
     fun testGatedMode_attemptsTicketFetchWithoutBareCookie() {
         // Force gated mode (ws auth via ticket, not loopback token).
-        every { AuthManager.serverStore } returns
-            mockk<com.m57.hermescontrol.data.config.ServerStore>().also {
-                every { it.getLatestState() } returns
-                    com.m57.hermescontrol.data.config.ServerStoreState(wsAuthParam = "ticket")
-            }
+        auth.gated = true
         // No bare-name session cookie present (the prefixed one is server-side).
-        every { AuthManager.getSessionCookie() } returns null
 
         // Separate server for the ticket endpoint so its queue can't interleave
         // with the WebSocket upgrade on the main mockWebServer.
         val ticketServer = MockWebServer()
         ticketServer.start()
-        every { AuthManager.endpointForBuild() } returns
+        auth.endpoint =
             ServerEndpoint.parse(
                 ticketServer.url("/").toString(),
                 CleartextPolicy.ALLOW_WITH_WARNING,
@@ -2098,17 +2093,13 @@ class HermesWsClientTest {
 
     @Test
     fun testGatedMode_transientTicketFailureReconnectsWithoutRelogin() {
-        every { AuthManager.serverStore } returns
-            mockk<com.m57.hermescontrol.data.config.ServerStore>().also {
-                every { it.getLatestState() } returns
-                    com.m57.hermescontrol.data.config.ServerStoreState(wsAuthParam = "ticket")
-            }
-        every { AuthManager.isAutoReconnect() } returns true
+        auth.gated = true
+        auth.autoReconnect = true
 
         val ticketServer = MockWebServer()
         ticketServer.start()
         try {
-            every { AuthManager.endpointForBuild() } returns
+            auth.endpoint =
                 ServerEndpoint.parse(
                     ticketServer.url("/").toString(),
                     CleartextPolicy.ALLOW_WITH_WARNING,
@@ -2141,17 +2132,13 @@ class HermesWsClientTest {
 
     @Test
     fun testGatedMode_unauthorizedTicketRequiresRelogin() {
-        every { AuthManager.serverStore } returns
-            mockk<com.m57.hermescontrol.data.config.ServerStore>().also {
-                every { it.getLatestState() } returns
-                    com.m57.hermescontrol.data.config.ServerStoreState(wsAuthParam = "ticket")
-            }
-        every { AuthManager.isAutoReconnect() } returns true
+        auth.gated = true
+        auth.autoReconnect = true
 
         val ticketServer = MockWebServer()
         ticketServer.start()
         try {
-            every { AuthManager.endpointForBuild() } returns
+            auth.endpoint =
                 ServerEndpoint.parse(
                     ticketServer.url("/").toString(),
                     CleartextPolicy.ALLOW_WITH_WARNING,
@@ -2174,16 +2161,12 @@ class HermesWsClientTest {
 
     @Test
     fun testGatedMode_rejectedWebSocketTicketRetriesOnceWithFreshTicket() {
-        every { AuthManager.serverStore } returns
-            mockk<com.m57.hermescontrol.data.config.ServerStore>().also {
-                every { it.getLatestState() } returns
-                    com.m57.hermescontrol.data.config.ServerStoreState(wsAuthParam = "ticket")
-            }
+        auth.gated = true
 
         val ticketServer = MockWebServer()
         ticketServer.start()
         try {
-            every { AuthManager.endpointForBuild() } returns
+            auth.endpoint =
                 ServerEndpoint.parse(
                     ticketServer.url("/").toString(),
                     CleartextPolicy.ALLOW_WITH_WARNING,
@@ -2209,7 +2192,8 @@ class HermesWsClientTest {
                 }
             }
             assertEquals(2, ticketServer.requestCount)
-            verify(exactly = 0) { AuthManager.setToken(any()) }
+            // gated mode must never fall back to writing a loopback token
+            assertNull(store.getToken())
         } finally {
             ticketServer.shutdown()
         }
@@ -2217,16 +2201,12 @@ class HermesWsClientTest {
 
     @Test
     fun testGatedMode_webSocketClose4401RetriesOnceWithFreshTicket() {
-        every { AuthManager.serverStore } returns
-            mockk<com.m57.hermescontrol.data.config.ServerStore>().also {
-                every { it.getLatestState() } returns
-                    com.m57.hermescontrol.data.config.ServerStoreState(wsAuthParam = "ticket")
-            }
+        auth.gated = true
 
         val ticketServer = MockWebServer()
         ticketServer.start()
         try {
-            every { AuthManager.endpointForBuild() } returns
+            auth.endpoint =
                 ServerEndpoint.parse(
                     ticketServer.url("/").toString(),
                     CleartextPolicy.ALLOW_WITH_WARNING,
@@ -2279,16 +2259,12 @@ class HermesWsClientTest {
 
     @Test
     fun testGatedMode_secondRejectedWebSocketTicketRequiresRelogin() {
-        every { AuthManager.serverStore } returns
-            mockk<com.m57.hermescontrol.data.config.ServerStore>().also {
-                every { it.getLatestState() } returns
-                    com.m57.hermescontrol.data.config.ServerStoreState(wsAuthParam = "ticket")
-            }
+        auth.gated = true
 
         val ticketServer = MockWebServer()
         ticketServer.start()
         try {
-            every { AuthManager.endpointForBuild() } returns
+            auth.endpoint =
                 ServerEndpoint.parse(
                     ticketServer.url("/").toString(),
                     CleartextPolicy.ALLOW_WITH_WARNING,
@@ -2440,5 +2416,37 @@ class HermesWsClientTest {
             },
             "Frame queued under the previous credentials must never reach the new session",
         )
+    }
+
+    /** [WsAuthConfig] with no singleton behind it. */
+    private class FakeWsAuth : WsAuthConfig {
+        var profileId: String? = null
+
+        var gated: Boolean = false
+
+        var autoReconnect: Boolean = false
+
+        var wsUrl: String = ""
+
+        var endpoint: ServerEndpoint =
+            ServerEndpoint.parse("http://127.0.0.1:9119/", CleartextPolicy.ALLOW_WITH_WARNING)
+
+        /** How a ticket is glued onto the socket URL; cases that care replace this. */
+        var wsUrlBuilder: (String) -> String = { credential -> "$wsUrl?ticket=$credential" }
+
+        override fun getSelectedProfileId(): String? = profileId
+
+        override fun isGatedMode(): Boolean = gated
+
+        override fun isAutoReconnect(): Boolean = autoReconnect
+
+        override fun wsUrl(): String = wsUrl
+
+        override fun wsUrlWithCredential(
+            credential: String,
+            authParameter: String,
+        ): String = wsUrlBuilder(credential)
+
+        override fun endpointForBuild(): ServerEndpoint = endpoint
     }
 }
