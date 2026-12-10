@@ -7,6 +7,7 @@ import com.m57.hermescontrol.data.session.ActiveSessionHolder
 import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.data.ws.WsMethods
 import com.m57.hermescontrol.ui.common.ToastHost
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,7 +25,13 @@ data class ProcessesUiState(
     val sessionId: String? = null,
 )
 
-class ProcessesViewModel : ViewModel(), ToastHost {
+class ProcessesViewModel(
+    /** Sends one RPC. Production goes over the shared socket; tests hand in a deferred. */
+    private val request: (String, Map<String, Any>) -> CompletableDeferred<Any?> = { method, params ->
+        HermesWsClient.request(method, params)
+    },
+) : ViewModel(),
+    ToastHost {
     private val _uiState = MutableStateFlow(ProcessesUiState())
     val uiState: StateFlow<ProcessesUiState> = _uiState.asStateFlow()
 
@@ -66,11 +73,10 @@ class ProcessesViewModel : ViewModel(), ToastHost {
         viewModelScope.launch {
             try {
                 val result =
-                    HermesWsClient
-                        .request(
-                            WsMethods.PROCESS_LIST,
-                            mapOf("session_id" to sessionId),
-                        ).await()
+                    request(
+                        WsMethods.PROCESS_LIST,
+                        mapOf("session_id" to sessionId),
+                    ).await()
                 val processes = parseProcessList(result)
                 _uiState.update {
                     it.copy(
@@ -103,14 +109,13 @@ class ProcessesViewModel : ViewModel(), ToastHost {
         _uiState.update { it.copy(killingId = processId) }
         viewModelScope.launch {
             try {
-                HermesWsClient
-                    .request(
-                        WsMethods.PROCESS_KILL,
-                        mapOf(
-                            "process_id" to processId,
-                            "session_id" to sessionId,
-                        ),
-                    ).await()
+                request(
+                    WsMethods.PROCESS_KILL,
+                    mapOf(
+                        "process_id" to processId,
+                        "session_id" to sessionId,
+                    ),
+                ).await()
                 _uiState.update { it.copy(killingId = null, toastMessage = "Process killed") }
                 load()
             } catch (e: Exception) {

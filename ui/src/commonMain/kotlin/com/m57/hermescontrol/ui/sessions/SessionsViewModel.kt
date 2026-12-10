@@ -89,13 +89,17 @@ private fun com.m57.hermescontrol.data.model.SessionListResponse.nextOffset(requ
 
 class SessionsViewModel(
     private val pinStore: SessionPinStore = AuthManagerSessionPinStore(),
+    /** Bumped whenever the shared connection is rebuilt; a search started under an older value is stale. */
+    private val connectionGeneration: () -> Long = { GatewayConnection.generation },
+    /** Which profile a call is running under; a change mid-flight makes the answer stale. */
+    private val selectedProfileId: () -> String? = { authStore.getSelectedProfileId() },
     /** Resolves the profile mutations must name; a constant in tests. */
     private val profileProvider: ProfileProvider = ProfileProvider { null },
     private val ioDispatcher: CoroutineDispatcher = AppEnvironment.current.io,
     private val liveStatusSource: SessionLiveStatusSource =
         HermesSessionLiveStatusSource(
             selectedProfileIdsProvider = { authStore.selectedGatewayIdFlow },
-            selectedProfileIdProvider = { authStore.getSelectedProfileId() },
+            selectedProfileIdProvider = { selectedProfileId() },
         ),
     private val api: ApiProvider = DefaultApiProvider,
     private val source: Sessions = DefaultSessions(api.api()),
@@ -127,8 +131,8 @@ class SessionsViewModel(
         startedProfileId: String?,
     ): Boolean =
         apiAtStart !== api.api() ||
-            startedAt != GatewayConnection.generation ||
-            startedProfileId != authStore.getSelectedProfileId()
+            startedAt != connectionGeneration() ||
+            startedProfileId != selectedProfileId()
 
     /** Fence pre-mutation pages and pin hydration, including cancellation-resistant calls. */
 
@@ -364,7 +368,7 @@ class SessionsViewModel(
     private var searchGeneration = 0L
 
     /**
-     * The connection a search was issued against, as [GatewayConnection.generation].
+     * The connection a search was issued against, as [connectionGeneration()].
      *
      * Kept apart from [searchGeneration] on purpose: that one counts searches and fences the A -> B -> A
      * race, this one names the client and the account. Mixing them destroyed both fences at once.
@@ -374,7 +378,7 @@ class SessionsViewModel(
     /**
      * The gateway instance the last search travelled on.
      *
-     * Two signals for one question. A rebuild bumps [GatewayConnection.generation]; a replaced gateway instance is
+     * Two signals for one question. A rebuild bumps [connectionGeneration()]; a replaced gateway instance is
      * also a new connection. In production they always move together, but either one alone is enough to
      * discard an answer, and the object comparison is what callers and tests exercise.
      */
@@ -391,9 +395,9 @@ class SessionsViewModel(
         val generation = ++searchGeneration
         val section = _uiState.value.section
         // A generation number, not object identity: a rebuild while this request is in flight bumps
-        // GatewayConnection.generation, and the answer that comes back belongs to the old client.
-        val startedAt = GatewayConnection.generation
-        val profileId = authStore.getSelectedProfileId()
+        // connectionGeneration(), and the answer that comes back belongs to the old client.
+        val startedAt = connectionGeneration()
+        val profileId = selectedProfileId()
         val apiNow = api.api()
         val connectionChanged =
             searchApi !== apiNow ||
@@ -558,9 +562,9 @@ class SessionsViewModel(
             _uiState.update { it.copy(renamingSessionId = null, toastMessage = "Title cannot be empty") }
             return
         }
-        val startedAt = GatewayConnection.generation
+        val startedAt = connectionGeneration()
         val apiNow = api.api()
-        val profileId = authStore.getSelectedProfileId()
+        val profileId = selectedProfileId()
         viewModelScope.launch {
             val row = _uiState.value.sessions.firstOrNull { it.id == sessionId }
             val fence = resolveFence(sessionId, row, "Rename")
@@ -635,9 +639,9 @@ class SessionsViewModel(
                 deletingSessionIds = it.deletingSessionIds + sessionId,
             )
         }
-        val startedAt = GatewayConnection.generation
+        val startedAt = connectionGeneration()
         val apiNow = api.api()
-        val profileId = authStore.getSelectedProfileId()
+        val profileId = selectedProfileId()
         viewModelScope.launch {
             val row = _uiState.value.sessions.firstOrNull { it.id == sessionId }
             val profile = requireProfile() ?: return@launch
@@ -817,9 +821,9 @@ class SessionsViewModel(
         bulkDeleteOperation = operation
 
         _uiState.update { it.copy(showBulkDeleteConfirm = false, isDeletingBulk = true) }
-        val startedAt = GatewayConnection.generation
+        val startedAt = connectionGeneration()
         val apiNow = api.api()
-        val profileId = authStore.getSelectedProfileId()
+        val profileId = selectedProfileId()
         viewModelScope.launch {
             val profile = requireProfile()
             if (profile == null) {

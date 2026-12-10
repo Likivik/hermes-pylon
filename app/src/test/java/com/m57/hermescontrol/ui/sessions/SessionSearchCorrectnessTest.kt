@@ -1,21 +1,18 @@
 package com.m57.hermescontrol.ui.sessions
 
-import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.model.BulkDeleteResponse
 import com.m57.hermescontrol.data.model.SessionInfo
 import com.m57.hermescontrol.data.model.SessionLatestDescendantResponse
 import com.m57.hermescontrol.data.model.SessionListResponse
 import com.m57.hermescontrol.data.model.SessionSearchResponse
 import com.m57.hermescontrol.data.model.SessionSearchResult
-import com.m57.hermescontrol.data.remote.GatewayConnection
 import com.m57.hermescontrol.data.remote.GatewayResponse
+import com.m57.hermescontrol.data.remote.ApiProvider
 import com.m57.hermescontrol.data.remote.HermesApi
 import com.m57.hermescontrol.ui.profiles.ProfileProvider
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -36,13 +33,15 @@ import kotlin.coroutines.suspendCoroutine
 class SessionSearchCorrectnessTest {
     private val dispatcher = StandardTestDispatcher()
     private val api = mockk<HermesApi>(relaxed = true)
+    private var currentProfileId: String? = "profile-a"
+
+    /** The API a fresh call gets; swapping it stands in for a rebuilt connection. */
+    private var servedApi: HermesApi = api
+    private var generation = 0L
 
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        mockkObject(AuthManager, GatewayConnection)
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
-        every { GatewayConnection.hermesApi } returns api
         coEvery { api.getSessions(any(), any(), any(), any(), any()) } returns
             GatewayResponse.success(SessionListResponse(emptyList()))
         coEvery { api.getSessionStats() } returns
@@ -56,7 +55,6 @@ class SessionSearchCorrectnessTest {
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
-        unmockkAll()
     }
 
     private fun viewModel() =
@@ -64,6 +62,9 @@ class SessionSearchCorrectnessTest {
             profileProvider = ProfileProvider { "default" },
             pinStore = SearchReviewPinStore(),
             ioDispatcher = dispatcher,
+            api = ApiProvider { servedApi },
+            selectedProfileId = { currentProfileId },
+            connectionGeneration = { generation },
         )
 
     private class SearchReviewPinStore(private var pins: List<String> = emptyList()) : SessionPinStore {
@@ -98,6 +99,9 @@ class SessionSearchCorrectnessTest {
                     profileProvider = ProfileProvider { "default" },
                     pinStore = pins,
                     ioDispatcher = dispatcher,
+                    api = ApiProvider { servedApi },
+                    selectedProfileId = { currentProfileId },
+                    connectionGeneration = { generation },
                 )
             vm.setSearchQuery("a")
             dispatcher.scheduler.advanceUntilIdle()
@@ -125,14 +129,14 @@ class SessionSearchCorrectnessTest {
         vm.requestDeleteSession("a")
         vm.confirmDeleteSession()
         dispatcher.scheduler.advanceUntilIdle()
-        every { AuthManager.getSelectedProfileId() } returns "profile-b"
+        currentProfileId = "profile-b"
         vm.requestDeleteSession("a")
         vm.confirmDeleteSession()
         dispatcher.scheduler.advanceUntilIdle()
         first.resume(GatewayResponse.success(Unit))
         dispatcher.scheduler.advanceUntilIdle()
         assertEquals(setOf("a"), vm.uiState.value.deletingSessionIds)
-        every { AuthManager.getSelectedProfileId() } returns "profile-c"
+        currentProfileId = "profile-c"
         second.resume(GatewayResponse.success(Unit))
         dispatcher.scheduler.advanceUntilIdle()
         assertTrue(vm.uiState.value.deletingSessionIds.isEmpty())
@@ -151,22 +155,24 @@ class SessionSearchCorrectnessTest {
         vm.selectAll(setOf("a"))
         vm.confirmBulkDelete()
         dispatcher.scheduler.advanceUntilIdle()
-        every { GatewayConnection.hermesApi } returns mockk(relaxed = true)
-        every { AuthManager.getSelectedProfileId() } returns "profile-b"
-        every { GatewayConnection.hermesApi } returns api
+        // a replaced connection, then back to the same one, so the second delete starts on a known client
+        servedApi = mockk(relaxed = true)
+        currentProfileId = "profile-b"
+        servedApi = api
         vm.confirmBulkDelete()
         dispatcher.scheduler.advanceUntilIdle()
         first.resume(GatewayResponse.success(BulkDeleteResponse(ok = true, deleted = 1)))
         dispatcher.scheduler.advanceUntilIdle()
         assertTrue(vm.uiState.value.isDeletingBulk)
-        every { GatewayConnection.hermesApi } returns mockk(relaxed = true)
+        // the connection is replaced again before the second answer lands
+        servedApi = mockk(relaxed = true)
         second.resume(GatewayResponse.success(BulkDeleteResponse(ok = true, deleted = 1)))
         dispatcher.scheduler.advanceUntilIdle()
         assertFalse(vm.uiState.value.isDeletingBulk)
         assertEquals(setOf("a"), vm.uiState.value.selectedIds)
         assertNull(vm.uiState.value.toastMessage)
-        every { GatewayConnection.hermesApi } returns api
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
+        servedApi = api
+        currentProfileId = "profile-a"
     }
 
     @Test
@@ -246,6 +252,9 @@ class SessionSearchCorrectnessTest {
                     profileProvider = ProfileProvider { "default" },
                     pinStore = SearchReviewPinStore(if (hydrate) listOf("a") else emptyList()),
                     ioDispatcher = dispatcher,
+                    api = ApiProvider { servedApi },
+                    selectedProfileId = { currentProfileId },
+                    connectionGeneration = { generation },
                 )
             vm.loadSessions()
             dispatcher.scheduler.advanceUntilIdle()
@@ -336,8 +345,7 @@ class SessionSearchCorrectnessTest {
     @Test
     fun `response from changed service or profile is discarded`() {
         for (changeService in listOf(false, true)) {
-            every { GatewayConnection.hermesApi } returns api
-            every { AuthManager.getSelectedProfileId() } returns "profile-a"
+                currentProfileId = "profile-a"
             lateinit var stale: Continuation<GatewayResponse<SessionSearchResponse>>
             coEvery { api.searchSessions(any(), any(), any(), any()) } coAnswers {
                 suspendCoroutine { stale = it }
@@ -346,9 +354,10 @@ class SessionSearchCorrectnessTest {
             vm.setSearchQuery("a")
             dispatcher.scheduler.advanceUntilIdle()
             if (changeService) {
-                every { GatewayConnection.hermesApi } returns mockk(relaxed = true)
+                servedApi = mockk(relaxed = true)
+                generation += 1
             } else {
-                every { AuthManager.getSelectedProfileId() } returns "profile-b"
+                currentProfileId = "profile-b"
             }
             stale.resume(hits("wrong-profile"))
             dispatcher.scheduler.advanceUntilIdle()

@@ -1,6 +1,6 @@
 package com.m57.hermescontrol.ui.sessions
 
-import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.InMemoryAuthStore
 import com.m57.hermescontrol.data.model.SessionInfo
 import com.m57.hermescontrol.data.model.SessionListResponse
 import com.m57.hermescontrol.data.remote.ApiProvider
@@ -11,8 +11,6 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +37,9 @@ class SessionsViewModelTest {
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
                 api = ApiProvider { mockApi },
+                pinStore = TestPinStore(),
+                selectedProfileId = { null },
+                connectionGeneration = { 0L },
                 ioDispatcher = testDispatcher,
             )
         testDispatcher.scheduler.advanceUntilIdle()
@@ -48,15 +49,11 @@ class SessionsViewModelTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        mockkObject(AuthManager)
-        every { AuthManager.getSelectedProfileId() } returns null
-        every { AuthManager.getPinnedSessionIds(AuthManager.DEFAULT_PROFILE_ID) } returns emptyList()
     }
 
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
-        unmockkAll()
     }
 
     @Test
@@ -115,6 +112,8 @@ class SessionsViewModelTest {
                 api = ApiProvider { mockApi },
                 pinStore = pinStore,
                 ioDispatcher = testDispatcher,
+                selectedProfileId = { null },
+                connectionGeneration = { 0L },
             )
         coEvery { mockApi.getSessions(50, 0, "recent", null, "cron") } returns
             GatewayResponse.success(
@@ -157,6 +156,8 @@ class SessionsViewModelTest {
                 api = ApiProvider { mockApi },
                 pinStore = FakeSessionPinStore(emptyList()),
                 ioDispatcher = testDispatcher,
+                selectedProfileId = { null },
+                connectionGeneration = { 0L },
             )
         coEvery { mockApi.getSessions(50, 0, "recent", null, "cron") } returns
             GatewayResponse.success(
@@ -194,6 +195,8 @@ class SessionsViewModelTest {
                 api = ApiProvider { mockApi },
                 pinStore = FakeSessionPinStore(emptyList()),
                 ioDispatcher = testDispatcher,
+                selectedProfileId = { null },
+                connectionGeneration = { 0L },
             )
         val stalePage = CompletableDeferred<GatewayResponse<SessionListResponse>>()
         coEvery { mockApi.getSessions(50, 0, "recent", null, "cron") } returnsMany
@@ -250,6 +253,8 @@ class SessionsViewModelTest {
                 api = ApiProvider { mockApi },
                 pinStore = FakeSessionPinStore(listOf("lineage-pinned")),
                 ioDispatcher = testDispatcher,
+                selectedProfileId = { null },
+                connectionGeneration = { 0L },
             )
         val firstPage =
             listOf(
@@ -333,6 +338,8 @@ class SessionsViewModelTest {
                 api = ApiProvider { mockApi },
                 pinStore = FakeSessionPinStore(listOf("chat-pin", "cron-pin")),
                 ioDispatcher = testDispatcher,
+                selectedProfileId = { null },
+                connectionGeneration = { 0L },
             )
         coEvery { mockApi.getSessions(50, 0, "recent", null, "cron") } returns
             GatewayResponse.success(SessionListResponse(sessions = listOf(SessionInfo("chat-1")), total = 1))
@@ -441,6 +448,8 @@ class SessionsViewModelTest {
                 api = ApiProvider { mockApi },
                 pinStore = pinStore,
                 ioDispatcher = testDispatcher,
+                selectedProfileId = { null },
+                connectionGeneration = { 0L },
             )
         coEvery { mockApi.getSessions(50, 0, "recent", "cron", null) } returns
             GatewayResponse.success(
@@ -482,23 +491,26 @@ class SessionsViewModelTest {
 
     @Test
     fun `pins are scoped to the profile that owns the view model`() {
-        every { AuthManager.getPinnedSessionIds("profile-a") } returns listOf("pin-a")
-        every { AuthManager.getPinnedSessionIds("profile-b") } returns listOf("pin-b")
-        every { AuthManager.savePinnedSessionIds(any(), any()) } returns Unit
+        val storeA = InMemoryAuthStore().apply { savePinnedSessionIds(listOf("pin-a"), "profile-a") }
+        val storeB = InMemoryAuthStore().apply { savePinnedSessionIds(listOf("pin-b"), "profile-b") }
 
         val vmA =
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
                 api = ApiProvider { mockApi },
-                pinStore = AuthManagerSessionPinStore("profile-a"),
+                pinStore = AuthManagerSessionPinStore("profile-a", store = storeA),
                 ioDispatcher = testDispatcher,
+                selectedProfileId = { null },
+                connectionGeneration = { 0L },
             )
         val vmB =
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
                 api = ApiProvider { mockApi },
-                pinStore = AuthManagerSessionPinStore("profile-b"),
+                pinStore = AuthManagerSessionPinStore("profile-b", store = storeB),
                 ioDispatcher = testDispatcher,
+                selectedProfileId = { null },
+                connectionGeneration = { 0L },
             )
 
         assertEquals(listOf("pin-a"), vmA.uiState.value.pinnedSessionIds)
@@ -506,13 +518,23 @@ class SessionsViewModelTest {
 
         vmB.toggleSessionPin(SessionInfo("cron_job_20260905_100000", source = "cron"))
 
-        verify {
-            AuthManager.savePinnedSessionIds(
-                listOf("pin-b", "cron_job_20260905_100000"),
-                "profile-b",
-            )
+        // the write landed on the profile that owns B, and A's list is untouched
+        assertEquals(
+            listOf("pin-b", "cron_job_20260905_100000"),
+            storeB.getPinnedSessionIds("profile-b"),
+        )
+        assertEquals(listOf("pin-a"), storeA.getPinnedSessionIds("profile-a"))
+    }
+
+    /** A pin store with no global behind it. */
+    private class TestPinStore(
+        var saved: List<String> = emptyList(),
+    ) : com.m57.hermescontrol.ui.sessions.SessionPinStore {
+        override fun load(): List<String> = saved
+
+        override fun save(pinIds: List<String>) {
+            saved = pinIds
         }
-        verify(exactly = 0) { AuthManager.savePinnedSessionIds(any(), "profile-a") }
     }
 
     private fun awaitState(predicate: () -> Boolean) {
