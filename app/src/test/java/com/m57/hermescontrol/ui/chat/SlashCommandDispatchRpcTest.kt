@@ -4,7 +4,7 @@ package com.m57.hermescontrol.ui.chat
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
-import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.InMemoryAuthStore
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.data.ws.WsEvent
@@ -17,13 +17,13 @@ import com.m57.hermescontrol.ui.chat.fakes.testChatEnvironment
 import com.m57.hermescontrol.ui.common.FakeStringResolver
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -52,6 +52,7 @@ class SlashCommandDispatchRpcTest {
     private val testDispatcher = StandardTestDispatcher()
     private val fakeTransport = FakeChatTransport()
     private val fakeApi = FakeChatGateway()
+    private lateinit var testAuth: InMemoryAuthStore
     private lateinit var app: Application
     private lateinit var resolver: FakeStringResolver
     private lateinit var fakeRepo: FakeChatPersistenceRepository
@@ -74,7 +75,14 @@ class SlashCommandDispatchRpcTest {
         every { Dispatchers.IO } returns testDispatcher
         every { Dispatchers.Main } returns testMainDispatcher
 
-        mockkObject(AuthManager)
+        testAuth =
+            InMemoryAuthStore().apply {
+                setToken("test-token")
+                setSelectedProfileId("profile-test")
+                setTypingEffectEnabled(true)
+                setTypingEffectDelayMs(30)
+                setAutoReconnect(false)
+            }
 
         app = mockk(relaxed = true)
         resolver = FakeStringResolver()
@@ -83,11 +91,6 @@ class SlashCommandDispatchRpcTest {
 
         fakeTransport.status.value = ConnectionStatus.DISCONNECTED
 
-        every { AuthManager.getToken() } returns "test-token"
-        every { AuthManager.getSelectedProfileId() } returns "profile-test"
-        every { AuthManager.isTypingEffectEnabled() } returns true
-        every { AuthManager.getTypingEffectDelayMs() } returns 30
-        every { AuthManager.isAutoReconnect() } returns false
         fakeTransport.status.value = ConnectionStatus.DISCONNECTED
         fakeTransport.bindingIsCurrent = true
     }
@@ -113,6 +116,9 @@ class SlashCommandDispatchRpcTest {
                 testDispatcher,
                 wsClient = fakeTransport,
                 api = fakeApi,
+                selectedGatewayId = { "profile-test" },
+                selectedProfileIds = MutableStateFlow("profile-test"),
+                store = testAuth,
             )
         createdViewModels += vm
         advanceUntilIdle()

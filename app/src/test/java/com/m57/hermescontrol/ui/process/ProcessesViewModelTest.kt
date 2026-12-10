@@ -56,10 +56,11 @@ class ProcessesViewModelTest {
                     ),
             )
 
-        val vm = ProcessesViewModel { method, _ ->
-            assertEquals(WsMethods.PROCESS_LIST, method)
-            CompletableDeferred(raw)
-        }
+        val vm =
+            ProcessesViewModel { method, _ ->
+                assertEquals(WsMethods.PROCESS_LIST, method)
+                CompletableDeferred(raw)
+            }
         vm.load()
 
         val procs = vm.uiState.value.processes

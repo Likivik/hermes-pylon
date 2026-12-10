@@ -6,12 +6,11 @@ import com.m57.hermescontrol.data.model.SessionLatestDescendantResponse
 import com.m57.hermescontrol.data.model.SessionListResponse
 import com.m57.hermescontrol.data.model.SessionSearchResponse
 import com.m57.hermescontrol.data.model.SessionSearchResult
-import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.ApiProvider
+import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.HermesApi
 import com.m57.hermescontrol.ui.profiles.ProfileProvider
 import io.mockk.coEvery
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -345,7 +344,7 @@ class SessionSearchCorrectnessTest {
     @Test
     fun `response from changed service or profile is discarded`() {
         for (changeService in listOf(false, true)) {
-                currentProfileId = "profile-a"
+            currentProfileId = "profile-a"
             lateinit var stale: Continuation<GatewayResponse<SessionSearchResponse>>
             coEvery { api.searchSessions(any(), any(), any(), any()) } coAnswers {
                 suspendCoroutine { stale = it }

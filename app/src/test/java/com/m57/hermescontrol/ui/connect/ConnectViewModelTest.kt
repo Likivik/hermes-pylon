@@ -3,10 +3,8 @@ package com.m57.hermescontrol.ui.connect
 import com.m57.hermescontrol.data.config.GatewayInstance
 import com.m57.hermescontrol.data.local.InMemoryAuthStore
 import com.m57.hermescontrol.data.model.StatusResponse
-import com.m57.hermescontrol.data.remote.CleartextPolicy
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.HermesApi
-import com.m57.hermescontrol.data.remote.ServerEndpoint
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.connect_error_401
 import com.m57.hermescontrol.generated.resources.connect_error_403
