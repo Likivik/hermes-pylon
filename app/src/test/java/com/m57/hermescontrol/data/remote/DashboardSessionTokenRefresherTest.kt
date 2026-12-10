@@ -1,10 +1,7 @@
 package com.m57.hermescontrol.data.remote
 
 import com.m57.hermescontrol.data.local.AuthManager
-import io.mockk.every
-import io.mockk.mockkObject
 import io.mockk.unmockkAll
-import io.mockk.verify
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.runBlocking
@@ -107,7 +104,7 @@ class DashboardSessionTokenRefresherTest {
 
     @Test
     fun refreshUpdatesAuthManagerOnSuccess() {
-        mockkObject(AuthManager)
+        val committed = mutableListOf<Pair<String, String>>()
         val boundary =
             AuthManager.CredentialBoundary(
                 profileId = "profile-a",
@@ -116,8 +113,11 @@ class DashboardSessionTokenRefresherTest {
                 gated = false,
                 token = "old-token",
             )
-        every { AuthManager.credentialBoundary() } returns boundary
-        every { AuthManager.commitRefreshedToken(boundary, any()) } returns true
+        val boundaryOf = { boundary }
+        val commit: (AuthManager.CredentialBoundary, String) -> Boolean = { b, token ->
+            committed += b.profileId to token
+            true
+        }
 
         server.enqueue(
             MockResponse()
@@ -125,26 +125,25 @@ class DashboardSessionTokenRefresherTest {
                 .setBody("""<script>window.__HERMES_SESSION_TOKEN__ = "mocked-token";</script>"""),
         )
 
-        val token = runBlocking { DashboardSessionTokenRefresher.refresh() }
+        val token = runBlocking { DashboardSessionTokenRefresher.refresh(boundaryOf = boundaryOf, commit = commit) }
 
         assertEquals("mocked-token", token)
-        verify { AuthManager.commitRefreshedToken(boundary, "mocked-token") }
+        assertEquals(listOf("profile-a" to "mocked-token"), committed)
     }
 
     @Test
     fun refreshReturnsNullOnException() {
-        mockkObject(AuthManager)
-        every { AuthManager.credentialBoundary() } throws RuntimeException("Network Error")
+        val boundaryOf: () -> AuthManager.CredentialBoundary = { throw RuntimeException("Network Error") }
 
-        val token = runBlocking { DashboardSessionTokenRefresher.refresh() }
+        val token = runBlocking { DashboardSessionTokenRefresher.refresh(boundaryOf = boundaryOf) }
 
         assertNull(token)
     }
 
     @Test
     fun refreshReturnsNullWhenFetchReturnsNull() {
-        mockkObject(AuthManager)
-        every { AuthManager.credentialBoundary() } returns
+        var commits = 0
+        val boundaryOf = {
             AuthManager.CredentialBoundary(
                 profileId = "profile-a",
                 profileBacked = true,
@@ -152,12 +151,19 @@ class DashboardSessionTokenRefresherTest {
                 gated = false,
                 token = "old-token",
             )
+        }
         // No token returned from fetch
         server.enqueue(MockResponse().setResponseCode(200).setBody("<html></html>"))
 
-        val token = runBlocking { DashboardSessionTokenRefresher.refresh() }
+        val token =
+            runBlocking {
+                DashboardSessionTokenRefresher.refresh(
+                    boundaryOf = boundaryOf,
+                    commit = { _, _ -> commits++; true },
+                )
+            }
 
         assertNull(token)
-        verify(exactly = 0) { AuthManager.commitRefreshedToken(any(), any()) }
+        assertEquals(0, commits)
     }
 }

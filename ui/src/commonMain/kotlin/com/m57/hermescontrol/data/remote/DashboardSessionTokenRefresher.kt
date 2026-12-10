@@ -34,16 +34,20 @@ object DashboardSessionTokenRefresher {
     // redundant GET at the dashboard SPA (thundering-herd guard).
     private val refreshMutex = Mutex()
 
-    suspend fun refresh(cookieHeader: String? = null): String? =
+    suspend fun refresh(
+        cookieHeader: String? = null,
+        boundaryOf: () -> AuthManager.CredentialBoundary = AuthManager::credentialBoundary,
+        commit: (AuthManager.CredentialBoundary, String) -> Boolean = AuthManager::commitRefreshedToken,
+    ): String? =
         refreshMutex.withLock {
             try {
-                val boundary = AuthManager.credentialBoundary()
+                val boundary = boundaryOf()
                 val token =
                     fetch(
                         boundary.endpoint.baseUrl.toString(),
                         cookieHeader = cookieHeader,
                     ) ?: return@withLock null
-                token.takeIf { AuthManager.commitRefreshedToken(boundary, it) }
+                token.takeIf { commit(boundary, it) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
