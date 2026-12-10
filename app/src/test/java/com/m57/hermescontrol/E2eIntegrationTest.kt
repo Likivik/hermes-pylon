@@ -3,7 +3,8 @@ package com.m57.hermescontrol
 import android.app.Application
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.InMemoryAuthStore
+import com.m57.hermescontrol.data.local.installAuthStore
 import com.m57.hermescontrol.data.model.ActionResponse
 import com.m57.hermescontrol.data.model.ActiveProfileResponse
 import com.m57.hermescontrol.data.model.AuxiliaryModelsResponse
@@ -43,11 +44,9 @@ import com.m57.hermescontrol.data.model.StatusResponse
 import com.m57.hermescontrol.data.model.SystemStatsResponse
 import com.m57.hermescontrol.data.model.ToggleSkillRequest
 import com.m57.hermescontrol.data.model.UpdateCheckResponse
-import com.m57.hermescontrol.data.remote.CleartextPolicy
 import com.m57.hermescontrol.data.remote.GatewayConnection
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.HermesApi
-import com.m57.hermescontrol.data.remote.ServerEndpoint
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.connect_error_401
 import com.m57.hermescontrol.ui.channels.ChannelsViewModel
@@ -81,47 +80,24 @@ class E2eIntegrationTest {
     private val mockApp = mockk<Application>(relaxed = true)
     private lateinit var connectResolver: FakeStringResolver
 
+    /** Credentials the screens read; each case asserts on this instead of on a mock. */
+    private lateinit var store: InMemoryAuthStore
+
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
 
-        mockkObject(AuthManager)
-        mockkObject(GatewayConnection)
-
         mockApiService = mockk()
-        every { GatewayConnection.hermesApi } returns mockApiService
-        every { GatewayConnection.tempService(any(), any()) } returns mockApiService
-        every { GatewayConnection.rebuild() } returns Unit
+        GatewayConnection.installApi(mockApiService)
 
-        // Default AuthManager stubs
-        every { AuthManager.getToken() } returns "mock-token"
-        every { AuthManager.getHost() } returns "127.0.0.1"
-        every { AuthManager.getPort() } returns 9119
-        every { AuthManager.getBaseUrl() } returns "https://127.0.0.1:9119/"
-        every { AuthManager.setToken(any()) } returns Unit
-        every { AuthManager.setBaseUrl(any()) } returns Unit
-        every { AuthManager.setSessionCookie(any()) } returns Unit
-        every { AuthManager.setWsAuthParam(any()) } returns Unit
-        every { AuthManager.getWsAuthParam() } returns "token"
-        every {
-            AuthManager.endpoint()
-        } answers { ServerEndpoint.parse("https://127.0.0.1:9119/", CleartextPolicy.ALLOW_WITH_WARNING) }
-        every { AuthManager.getGatewayInstances() } returns emptyList()
-        every { AuthManager.getSelectedProfileId() } returns null
-
-        // Mock Application string resources (no real resources in unit tests)
-        // SkillsViewModel uses hardcoded strings (not getApplication().getString()),
-        // so only resources used by ConnectViewModel + enum labels need stubs.
-        every { mockApp.getString(any<Int>()) } returns ""
-        every { AuthManager.setSelectedProfileId(any()) } returns Unit
-        every { AuthManager.ensureDefaultSelected() } returns Unit
-        every { AuthManager.getProfileToken(any()) } returns null
-        every { AuthManager.setProfileToken(any(), any()) } returns Unit
-        every { AuthManager.saveGatewayInstances(any()) } returns Unit
-        every { AuthManager.getPinnedModels() } returns emptyList()
-        every { AuthManager.savePinnedModels(any()) } returns Unit
-        every { AuthManager.getPinnedSessionIds(AuthManager.DEFAULT_PROFILE_ID) } returns emptyList()
-        every { AuthManager.savePinnedSessionIds(any()) } returns Unit
+        store =
+            InMemoryAuthStore().apply {
+                setBaseUrl("https://127.0.0.1:9119/")
+                setToken("mock-token")
+                setWsAuthParam("token")
+                setSelectedProfileId(null)
+            }
+        installAuthStore(store)
 
         // The StringResolver seam replaces the old `mockApp.getString(R.string.x)`
         // stubs for `ConnectViewModel`. We register the messages that
@@ -137,7 +113,8 @@ class E2eIntegrationTest {
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
-        unmockkAll()
+        installAuthStore(null)
+        GatewayConnection.installApi(null)
         NavigationController.backStack = null
     }
 
@@ -980,7 +957,13 @@ class E2eIntegrationTest {
             val mockResponse = createErrorResponse<StatusResponse>(401)
             coEvery { mockApiService.getStatus() } returns mockResponse
 
-            val viewModel = ConnectViewModel(resolver = connectResolver, ioDispatcher = testDispatcher)
+            val viewModel =
+                ConnectViewModel(
+                    resolver = connectResolver,
+                    ioDispatcher = testDispatcher,
+                    rebuildConnection = {},
+                    probeFactory = { _, _ -> mockApiService },
+                )
             viewModel.onTokenChange("expired-token")
             viewModel.connect()
             advanceUntilIdle()
@@ -988,7 +971,8 @@ class E2eIntegrationTest {
             // Verify state is updated with error message
             assertEquals("Invalid token (401 Unauthorized)", viewModel.uiState.value.errorMessage)
             assertFalse(viewModel.uiState.value.connectionSuccess)
-            // Verify AuthManager.setToken(null) was called
+            // a rejected token must not be left in the store
+            assertNull(store.getToken())
         }
 
     // ── Tier 4: Real-World Scenarios ─────────────────────────────────────
@@ -1000,13 +984,19 @@ class E2eIntegrationTest {
             val statusResponse = StatusResponse()
             coEvery { mockApiService.getStatus() } returns GatewayResponse.success(statusResponse)
 
-            val connectViewModel = ConnectViewModel(resolver = connectResolver, ioDispatcher = testDispatcher)
+            val connectViewModel =
+                ConnectViewModel(
+                    resolver = connectResolver,
+                    ioDispatcher = testDispatcher,
+                    rebuildConnection = {},
+                    probeFactory = { _, _ -> mockApiService },
+                )
             connectViewModel.onTokenChange("valid-token")
             connectViewModel.connect()
             advanceUntilIdle()
 
             assertTrue(connectViewModel.uiState.value.connectionSuccess)
-            verify { AuthManager.setToken("valid-token") }
+            assertEquals("valid-token", store.getToken())
 
             // Step 2: User navigates to SkillsScreen
             val backStack = NavBackStack<NavKey>(ChatScreen)

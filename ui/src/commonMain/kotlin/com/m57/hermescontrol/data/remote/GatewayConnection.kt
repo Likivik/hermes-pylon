@@ -15,6 +15,19 @@ import kotlinx.coroutines.flow.StateFlow
  * build a plain Ktor client.
  */
 object GatewayConnection {
+    /**
+     * An API installed for a test.
+     *
+     * When set, [hermesApi] and [tempService] hand it out and [rebuild] does nothing: the real client
+     * stack is not exercised, so building it (and the platform initialisation it needs) is pointless.
+     */
+    private var installedApi: HermesApi? = null
+
+    /** Point every consumer at [api] for the duration of a test; null restores the real connection. */
+    fun installApi(api: HermesApi?) {
+        installedApi = api
+    }
+
     /** A built client together with the gateway that drives it. */
     private class Gateway(
         val client: HttpClient,
@@ -90,7 +103,7 @@ object GatewayConnection {
 
     /** The current [HermesApi] instance. Lazily created on first access. */
     val hermesApi: HermesApi
-        get() = current.value.api
+        get() = installedApi ?: current.value.api
 
     /**
      * Force-rebuild the gateway client (e.g. after a settings or profile change).
@@ -103,6 +116,10 @@ object GatewayConnection {
      * WebSocket client.
      */
     fun rebuild() {
+        if (installedApi != null) {
+            generation++
+            return
+        }
         current = lazy { buildGateway() }
     }
 
@@ -114,6 +131,7 @@ object GatewayConnection {
         baseUrl: String,
         token: String,
     ): HermesApi {
+        installedApi?.let { return it }
         val endpoint = ServerEndpoint.parseForBuild(baseUrl)
         return HermesApi(
             createGatewayHttpClient(GatewayClientAuth.FixedBearer(token)),
