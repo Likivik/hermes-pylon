@@ -4,7 +4,7 @@ package com.m57.hermescontrol.ui.chat
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
-import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.InMemoryAuthStore
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.session.ActiveSessionHolder
 import com.m57.hermescontrol.data.ws.ConnectionStatus
@@ -23,13 +23,13 @@ import com.m57.hermescontrol.ui.common.FakeStringResolver
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -82,22 +82,14 @@ class SessionRenameTest {
         every { Dispatchers.IO } returns testDispatcher
         every { Dispatchers.Main } returns testMainDispatcher
 
-        mockkObject(AuthManager)
-        every { AuthManager.getPinnedModels() } returns emptyList()
-
         app = mockk(relaxed = true)
         resolver = FakeStringResolver()
         resolver.stub(Res.string.chat_model_switch_failed, "Failed to switch model: %1\$s")
         fakeRepo = FakeChatPersistenceRepository()
         fakeSlashUsageStore = FakeSlashUsageStore()
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
 
         fakeTransport.status.value = ConnectionStatus.DISCONNECTED
 
-        every { AuthManager.getToken() } returns "test-token"
-        every { AuthManager.isTypingEffectEnabled() } returns true
-        every { AuthManager.getTypingEffectDelayMs() } returns 30
-        every { AuthManager.isAutoReconnect() } returns false
         fakeTransport.status.value = ConnectionStatus.DISCONNECTED
         fakeTransport.onRequest = { method, _, _ ->
             if (method == WsMethods.CONFIG_SET) {
@@ -159,6 +151,16 @@ class SessionRenameTest {
             io = testDispatcher,
             wsClient = fakeTransport,
             api = fakeApi,
+            selectedGatewayId = { "profile-a" },
+            selectedProfileIds = MutableStateFlow("profile-a"),
+            store =
+                InMemoryAuthStore().apply {
+                    setToken("test-token")
+                    setSelectedProfileId("profile-a")
+                    setTypingEffectEnabled(true)
+                    setTypingEffectDelayMs(30)
+                    setAutoReconnect(false)
+                },
         ).also { createdViewModels += it }
 
     /**
