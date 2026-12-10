@@ -13,7 +13,6 @@ import com.m57.hermescontrol.data.local.ChatMessageEntity
 import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.model.AttachmentSource
 import com.m57.hermescontrol.data.remote.AndroidAttachmentReader
-import com.m57.hermescontrol.data.remote.GatewayConnection
 import com.m57.hermescontrol.data.remote.GatewayFile
 import com.m57.hermescontrol.data.remote.GatewayFileResult
 import com.m57.hermescontrol.data.remote.GatewayResponse
@@ -30,6 +29,7 @@ import com.m57.hermescontrol.generated.resources.attachment_error_not_found
 import com.m57.hermescontrol.generated.resources.chat_model_switch_failed
 import com.m57.hermescontrol.generated.resources.chat_new_session_failed
 import com.m57.hermescontrol.generated.resources.chat_privileged_not_acknowledged
+import com.m57.hermescontrol.ui.chat.fakes.FakeChatGateway
 import com.m57.hermescontrol.ui.chat.fakes.FakeChatMessageDao
 import com.m57.hermescontrol.ui.chat.fakes.FakeChatPersistenceRepository
 import com.m57.hermescontrol.ui.chat.fakes.FakeChatTransport
@@ -93,6 +93,7 @@ class ChatViewModelTest {
     private lateinit var fakeRepo: FakeChatPersistenceRepository
     private lateinit var fakeSlashUsageStore: FakeSlashUsageStore
     private lateinit var mockApi: com.m57.hermescontrol.data.remote.HermesApi
+    private lateinit var fakeGateway: FakeChatGateway
 
     /** Counter used to generate unique WS request IDs. */
     private var reqCount = 0
@@ -156,7 +157,6 @@ class ChatViewModelTest {
 
         mockkObject(AuthManager)
         every { AuthManager.getPinnedModels() } returns emptyList()
-        mockkObject(GatewayConnection)
 
         app = mockk(relaxed = true)
         installAttachmentReader(AndroidAttachmentReader(app))
@@ -181,7 +181,7 @@ class ChatViewModelTest {
 
         // Stub model-options so preloadModelOptions() (fired at GatewayReady) is safe.
         mockApi = mockk(relaxed = true)
-        every { GatewayConnection.hermesApi } returns mockApi
+        fakeGateway = FakeChatGateway(hermesApi = mockApi).apply { selectedProfileId = "profile-a" }
         coEvery { mockApi.getModelInfo() } returns
             GatewayResponse.success(
                 com.m57.hermescontrol.data.model.ModelInfoResponse(
@@ -278,6 +278,7 @@ class ChatViewModelTest {
                 testDispatcher,
                 io = testDispatcher,
                 wsClient = transport,
+                api = fakeGateway,
             ),
         )
 
@@ -785,6 +786,7 @@ class ChatViewModelTest {
                         testDispatcher,
                         io = testDispatcher,
                         wsClient = transport,
+                        api = fakeGateway,
                         selectedGatewayId = { selectedProfile.value },
                         selectedProfileIds = selectedProfile,
                     ),
@@ -2809,7 +2811,7 @@ class ChatViewModelTest {
             val (viewModel, _) = createViewModelWithSession()
             val resumeRequestId = "resume-history"
             coEvery {
-                GatewayConnection.hermesApi.getSessionMessages(
+                mockApi.getSessionMessages(
                     any(),
                     any(),
                     any(),
@@ -2933,7 +2935,7 @@ class ChatViewModelTest {
     fun testResumeHydrate_armsPagingWhenTheServerCountExceedsThePayload() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val api = GatewayConnection.hermesApi
+            val api = mockApi
             coEvery { api.getSessions(any(), any(), any(), any(), any(), null) } returns
                 GatewayResponse.success(
                     com.m57.hermescontrol.data.model.SessionListResponse(
@@ -2979,7 +2981,7 @@ class ChatViewModelTest {
     fun testResumeHydrate_doesNotArmPagingWithoutACountOrAFullWindow() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val api = GatewayConnection.hermesApi
+            val api = mockApi
             // No rail entry for the session, so no count is known.
             coEvery { api.getSessions(any(), any(), any(), any(), any(), null) } returns
                 GatewayResponse.success(com.m57.hermescontrol.data.model.SessionListResponse(sessions = emptyList()))
@@ -3013,7 +3015,7 @@ class ChatViewModelTest {
     fun testResumeHydrate_aCountArrivingLaterRepairsTheFlag() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val api = GatewayConnection.hermesApi
+            val api = mockApi
             coEvery { api.getSessions(any(), any(), any(), any(), any(), null) } returns
                 GatewayResponse.success(com.m57.hermescontrol.data.model.SessionListResponse(sessions = emptyList()))
             coEvery { api.getSessionMessages(any(), any(), any(), any(), any()) } returns
@@ -3182,7 +3184,7 @@ class ChatViewModelTest {
     fun testResumePayload_doesNotBreakRestPagination() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val api = GatewayConnection.hermesApi
+            val api = mockApi
             coEvery { api.getSessions(any(), any(), any(), any(), any(), null) } returns
                 GatewayResponse.success(
                     com.m57.hermescontrol.data.model.SessionListResponse(
@@ -3602,6 +3604,7 @@ class ChatViewModelTest {
                         testDispatcher,
                         io = testDispatcher,
                         wsClient = transport,
+                        api = fakeGateway,
                     ),
                 )
 
@@ -3646,6 +3649,7 @@ class ChatViewModelTest {
                         testDispatcher,
                         io = testDispatcher,
                         wsClient = transport,
+                        api = fakeGateway,
                         selectedGatewayId = { selectedProfile.value },
                         selectedProfileIds = selectedProfile,
                     ),
@@ -3725,7 +3729,7 @@ class ChatViewModelTest {
     fun testCompactedHistory_usesLatestOrderAndPagesBackward() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val api = GatewayConnection.hermesApi
+            val api = mockApi
             coEvery { api.getSessions(any(), any(), any(), any(), any(), null) } returns
                 GatewayResponse.success(
                     com.m57.hermescontrol.data.model.SessionListResponse(
@@ -3836,7 +3840,7 @@ class ChatViewModelTest {
     fun testEmptyInitialRestPage_disablesOlderPagination() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val api = GatewayConnection.hermesApi
+            val api = mockApi
             var countRequested = false
             // The server count comes from the one row, not from a 500-row listing: the
             // listing route caps `limit` at 100, so that call never succeeded.
@@ -5503,6 +5507,7 @@ class ChatViewModelTest {
                         testDispatcher,
                         io = testDispatcher,
                         wsClient = transport,
+                        api = fakeGateway,
                     ),
                 )
             val attachment =
@@ -5556,6 +5561,7 @@ class ChatViewModelTest {
                         testDispatcher,
                         io = testDispatcher,
                         wsClient = transport,
+                        api = fakeGateway,
                     ),
                 )
             val attachment =
@@ -5601,6 +5607,7 @@ class ChatViewModelTest {
                 createRetryDelayMs,
                 io = testDispatcher,
                 wsClient = transport,
+                api = fakeGateway,
             ),
         )
 
@@ -5718,7 +5725,7 @@ class ChatViewModelTest {
     fun railFailureKeepsLastGoodRowsAndSaysWhy() =
         runTest {
             val (viewModel, sessionId) = createViewModelWithSession()
-            coEvery { GatewayConnection.hermesApi.getSessions(any(), any(), any(), any(), any(), null) } returns
+            coEvery { mockApi.getSessions(any(), any(), any(), any(), any(), null) } returns
                 GatewayResponse.success(
                     com.m57.hermescontrol.data.model.SessionListResponse(
                         sessions =
@@ -5733,7 +5740,7 @@ class ChatViewModelTest {
             assertEquals(1, viewModel.uiState.value.sessions.size)
 
             coEvery {
-                GatewayConnection.hermesApi.getSessions(any(), any(), any(), any(), any(), any())
+                mockApi.getSessions(any(), any(), any(), any(), any(), any())
             } returns GatewayResponse.error(500, "boom")
             viewModel.refreshSessions()
             advanceUntilIdle()
@@ -5751,7 +5758,7 @@ class ChatViewModelTest {
         runTest {
             val (viewModel, _) = createViewModelWithSession()
             coEvery {
-                GatewayConnection.hermesApi.getSessions(any(), any(), any(), any(), any(), any())
+                mockApi.getSessions(any(), any(), any(), any(), any(), any())
             } returns GatewayResponse.error(401, "no_cookie")
 
             viewModel.refreshSessions()
@@ -5766,7 +5773,7 @@ class ChatViewModelTest {
     fun railEmptySuccessIsEmptyNotAFailure() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            coEvery { GatewayConnection.hermesApi.getSessions(any(), any(), any(), any(), any(), null) } returns
+            coEvery { mockApi.getSessions(any(), any(), any(), any(), any(), null) } returns
                 GatewayResponse.success(
                     com.m57.hermescontrol.data.model.SessionListResponse(sessions = emptyList()),
                 )
