@@ -15,7 +15,6 @@ import com.m57.hermescontrol.data.model.AttachmentSource
 import com.m57.hermescontrol.data.remote.AndroidAttachmentReader
 import com.m57.hermescontrol.data.remote.GatewayConnection
 import com.m57.hermescontrol.data.remote.GatewayFile
-import com.m57.hermescontrol.data.remote.GatewayFileClient
 import com.m57.hermescontrol.data.remote.GatewayFileResult
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.installAttachmentReader
@@ -39,7 +38,6 @@ import com.m57.hermescontrol.ui.chat.fakes.testChatEnvironment
 import com.m57.hermescontrol.ui.chat.rail.RailLoadStatus
 import com.m57.hermescontrol.ui.common.FakeStringResolver
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkConstructor
@@ -5465,11 +5463,10 @@ class ChatViewModelTest {
             cacheDir.mkdirs()
             every { app.cacheDir } returns cacheDir
 
-            mockkObject(GatewayFileClient)
             val bytes = "hello".toByteArray()
-            coEvery {
-                GatewayFileClient.fetch(any(), any())
-            } returns
+            val fetchedPaths = mutableListOf<String>()
+            val fetchGateway: suspend (String, java.io.File) -> GatewayFileResult = { path, _ ->
+                fetchedPaths += path
                 GatewayFileResult.Success(
                     GatewayFile(
                         "note.txt",
@@ -5477,6 +5474,7 @@ class ChatViewModelTest {
                         java.io.File(cacheDir, "note.txt").apply { writeBytes(bytes) },
                     ),
                 )
+            }
 
             val intentSlot = slot<Intent>()
             mockkConstructor(Intent::class)
@@ -5496,7 +5494,7 @@ class ChatViewModelTest {
                         testChatEnvironment(
                             slashUsageStore = fakeSlashUsageStore,
                             attachmentOpener =
-                                AndroidAttachmentOpener(app, resolver, cacheDir.absolutePath),
+                                AndroidAttachmentOpener(app, resolver, cacheDir.absolutePath, fetchGateway),
                         ),
                         resolver,
                         false,
@@ -5519,7 +5517,7 @@ class ChatViewModelTest {
             viewModel.openAttachment(attachment)
             advanceUntilIdle()
 
-            coVerify { GatewayFileClient.fetch(any(), any()) }
+            assertEquals(listOf("/tmp/note.txt"), fetchedPaths)
             verify { app.startActivity(any()) }
             verify { intentSlot.captured.setDataAndType(any(), eq("text/plain")) }
             verify { intentSlot.captured.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -5538,10 +5536,9 @@ class ChatViewModelTest {
             every { app.cacheDir } returns cacheDir
             every { app.getApplicationContext() } returns app
             every { app.applicationContext } returns app
-            mockkObject(GatewayFileClient)
-            coEvery {
-                GatewayFileClient.fetch(any(), any())
-            } returns GatewayFileResult.NotFound
+            val fetchGateway: suspend (String, java.io.File) -> GatewayFileResult = { _, _ ->
+                GatewayFileResult.NotFound
+            }
             resolver.stub(Res.string.attachment_error_not_found, "File not found on gateway: missing.pdf")
 
             val viewModel =
@@ -5550,7 +5547,7 @@ class ChatViewModelTest {
                         testChatEnvironment(
                             slashUsageStore = fakeSlashUsageStore,
                             attachmentOpener =
-                                AndroidAttachmentOpener(app, resolver, cacheDir.absolutePath),
+                                AndroidAttachmentOpener(app, resolver, cacheDir.absolutePath, fetchGateway),
                         ),
                         resolver,
                         false,

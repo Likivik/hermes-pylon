@@ -2,13 +2,9 @@ package com.m57.hermescontrol.ui.chat
 
 import android.content.Context
 import com.m57.hermescontrol.data.remote.GatewayFile
-import com.m57.hermescontrol.data.remote.GatewayFileClient
 import com.m57.hermescontrol.data.remote.GatewayFileResult
-import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -42,9 +38,6 @@ class ImageBytesResolverTest {
 
     @AfterEach
     fun tearDown() {
-        // Both overrides are process-global; leaking them corrupts later classes
-        // that share this JVM, notably FilesViewModelTest's GatewayFileClient.
-        unmockkObject(GatewayFileClient)
         Dispatchers.resetMain()
         cacheDir.deleteRecursively()
     }
@@ -177,23 +170,13 @@ class ImageBytesResolverTest {
     @Test
     fun `gateway path resolves through authenticated client`() =
         runTest {
-            mockkObject(GatewayFileClient)
             val bytes = "gateway-image".toByteArray()
             val cacheFile =
                 java.io.File(
                     System.getProperty("java.io.tmpdir"),
                     "gateway-image-${System.nanoTime()}.png",
                 ).apply { writeBytes(bytes) }
-            coEvery {
-                GatewayFileClient.fetch("/tmp/image.png", any())
-            } returns
-                GatewayFileResult.Success(
-                    GatewayFile(
-                        "image.png",
-                        "image/png",
-                        cacheFile,
-                    ),
-                )
+            val fetchedPaths = mutableListOf<String>()
 
             val result =
                 ImageBytesResolver.resolve(
@@ -201,6 +184,10 @@ class ImageBytesResolverTest {
                     model = "/tmp/image.png",
                     fallbackMime = "image/*",
                     gatewayPath = "/tmp/image.png",
+                    fetch = { path, _ ->
+                        fetchedPaths += path
+                        GatewayFileResult.Success(GatewayFile("image.png", "image/png", cacheFile))
+                    },
                 )
 
             assertTrue(result is ImageBytesResolver.Result.Bytes)
