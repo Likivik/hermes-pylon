@@ -2,15 +2,12 @@ package com.m57.hermescontrol.ui.sessions
 
 import com.m57.hermescontrol.data.model.SessionInfo
 import com.m57.hermescontrol.data.model.SessionLatestDescendantResponse
-import com.m57.hermescontrol.data.remote.GatewayConnection
+import com.m57.hermescontrol.data.remote.ApiProvider
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.HermesApi
 import com.m57.hermescontrol.data.remote.source.DefaultSessions
 import io.mockk.coEvery
-import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -33,8 +30,6 @@ class SessionPinningTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        mockkObject(GatewayConnection)
-        every { GatewayConnection.hermesApi } returns api
         coEvery { api.getSessionLatestDescendant(any()) } throws
             IOException("Endpoint unavailable")
     }
@@ -42,7 +37,6 @@ class SessionPinningTest {
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
-        unmockkAll()
     }
 
     @Test
@@ -57,7 +51,7 @@ class SessionPinningTest {
     @Test
     fun `toggle pin persists the durable lineage identity`() {
         val store = FakeSessionPinStore()
-        val viewModel = SessionsViewModel(store)
+        val viewModel = SessionsViewModel(store, api = ApiProvider { api })
         val session = SessionInfo(id = "tip", _lineage_root_id = "root")
 
         viewModel.toggleSessionPin(session)
