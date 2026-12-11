@@ -318,6 +318,16 @@ jobs:
             adb shell pm list instrumentation;
             exit $RC'
 
+      # AGP records a crashed instrumentation as one test named `testRunFailed` and still prints BUILD
+      # SUCCESSFUL, so the step above cannot prove that anything ran. The floor is 50 against the 100
+      # non-e2e device tests, so a filter that silently excludes everything fails here too.
+      - name: Check the device run actually ran
+        if: always()
+        run: |
+          python3 scripts/check_android_test_results.py \
+            --dir app/build/outputs/androidTest-results/connected \
+            --pattern '*.xml' --min-tests 50
+
       - name: Upload instrumented test reports
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
