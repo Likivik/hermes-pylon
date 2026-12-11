@@ -307,14 +307,25 @@ jobs:
           # Without it they throw "e2ePassword not set", which is the correct loud
           # failure for "E2E executed without a gateway".
           script: |
-            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notPackage=com.m57.hermescontrol.e2e
+            # A crashed instrumentation must still leave evidence behind: capture the device's own
+            # log before the step exits, otherwise the only trace is "Process crashed" in the HTML.
+            RC=0
+            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notPackage=com.m57.hermescontrol.e2e || RC=$?
+            adb exec-out logcat -d > logcat.txt || true
+            adb exec-out logcat -b crash -d > crash.txt || true
+            adb shell pm list instrumentation || true
+            exit $RC
 
       - name: Upload instrumented test reports
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: androidTest-reports
-          path: app/build/reports/androidTests/
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+            logcat.txt
+            crash.txt
           if-no-files-found: ignore
           retention-days: 7
 
