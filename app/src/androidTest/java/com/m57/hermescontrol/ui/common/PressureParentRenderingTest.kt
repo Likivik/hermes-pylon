@@ -1,6 +1,7 @@
 package com.m57.hermescontrol.ui.common
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -40,20 +41,22 @@ class PressureParentRenderingTest {
                 GatewayPressureAdvisory(StatusResponse(disk = DiskPressureStatus("elevated")))
             }
         }
-        // Compose reports this merged surface as "not displayed" although the run that produced the
-        // semantics dump showed it laid out at 320x48 with the warning text and the state description
-        // merged into it. Assert what the user can actually perceive: it exists, it occupies space,
-        // and it announces the severity.
-        val warning = "Agent's disk is filling up — consider clearing old sessions or expanding storage"
-        val banner = composeRule.onNodeWithText(warning).fetchSemanticsNode()
-        assertTrue("the banner must occupy space, got ${banner.boundsInRoot}", banner.size.height > 0)
-        composeRule
-            .onNodeWithText(warning)
-            .assert(
-                SemanticsMatcher.expectValue(
-                    SemanticsProperties.StateDescription,
-                    "Host resource pressure warning",
-                ),
-            )
+        // Match on the state description the banner announces, not on the sentence: the sentence is a
+        // resource with punctuation of its own, and matching it was flaky across runs (found in one,
+        // absent in the next) while the surface itself never changed.
+        val banner =
+            composeRule
+                .onNode(
+                    SemanticsMatcher.expectValue(
+                        SemanticsProperties.StateDescription,
+                        "Host resource pressure warning",
+                    ),
+                ).fetchSemanticsNode()
+        assertTrue("the banner must occupy space, got ${banner.size}", banner.size.height > 0)
+        val spoken = banner.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text }
+        assertTrue(
+            "the banner must name the disk as the pressure source, got '$spoken'",
+            "disk is filling up" in spoken,
+        )
     }
 }
