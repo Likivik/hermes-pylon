@@ -127,7 +127,7 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 emoji-kt = { module = "org.kodein.emoji:emoji-kt", version = "2.5.0" }
 emoji-compose = { module = "org.kodein.emoji:emoji-compose-m3", version = "2.5.0" }
 crashwatcher = { module = "com.github.kseongbin:CrashWatcher", version = "1.0.0" }
-screenshot-validation-api = { group = "com.android.tools.screenshot", name = "screenshot-validation-api", version = "0.0.1-alpha15" }
+screenshot-validation-api = { group = "com.android.tools.screenshot", name = "screenshot-validation-api", version = "0.0.1-alpha17" }
 
 # Security
 androidx-security-crypto = { module = "androidx.security:security-crypto", version.ref = "securityCrypto" }
