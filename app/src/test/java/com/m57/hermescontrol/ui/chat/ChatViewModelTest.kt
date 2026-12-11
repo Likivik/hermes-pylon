@@ -9,9 +9,9 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.data.local.AuthStore
+import com.m57.hermescontrol.data.local.ChatMessageEntity
 import com.m57.hermescontrol.data.local.InMemoryAuthStore
 import com.m57.hermescontrol.data.local.installAuthStore
-import com.m57.hermescontrol.data.local.ChatMessageEntity
 import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.model.AttachmentSource
 import com.m57.hermescontrol.data.remote.AndroidAttachmentReader
@@ -43,7 +43,6 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkConstructor
-import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkAll

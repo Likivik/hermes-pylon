@@ -30,9 +30,11 @@ android {
                 // landed in a cold JVM and built the gateway client at
                 // construction. The suite is not CPU-bound — it waits on mock
                 // servers — so extra forks buy nothing and double the peak heap.
-                // Warm re-runs narrow that: 2 forks 2m44s against 3m13s for one,
-                // but CI runs cold, which is the case that regressed. Raise this
-                // only with a cold-cache measurement that beats one fork.
+                // Re-measured after the chat tests stopped patching a singleton
+                // (suite test time 194s -> 137s): one fork 2m41s, two forks
+                // 3m10s warm. The faster the suite gets, the more a second JVM
+                // costs relative to the work it can steal. One fork it is; raise
+                // this only with a cold-cache measurement that beats it.
                 it.maxParallelForks = 1
                 it.jvmArgs("-Xmx2g")
             }
