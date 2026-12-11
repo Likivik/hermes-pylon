@@ -88,6 +88,15 @@ class HermesWsClientTest {
         }
 
         private lateinit var sharedServer: MockWebServer
+
+        /**
+         * How long a case waits for a real WebSocket handshake to land.
+         *
+         * A deadlock breaker, not a performance claim: nothing asserts that a connection completes
+         * within a given time, and a busy machine should take longer rather than fail. 5s was a round
+         * number that a second JVM on the same box could outrun.
+         */
+        private const val CONNECT_CEILING_MS = 15_000L
     }
 
     @BeforeEach
@@ -159,7 +168,11 @@ class HermesWsClientTest {
             MockResponse().withWebSocketUpgrade(object : WebSocketListener() {}),
         )
         HermesWsClient.connect()
-        runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
+        runBlocking {
+            withTimeout(
+                CONNECT_CEILING_MS,
+            ) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } }
+        }
 
         HermesWsClient.setAppForeground(false)
 
@@ -179,7 +192,11 @@ class HermesWsClientTest {
             MockResponse().withWebSocketUpgrade(object : WebSocketListener() {}),
         )
         HermesWsClient.connect()
-        runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
+        runBlocking {
+            withTimeout(
+                CONNECT_CEILING_MS,
+            ) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } }
+        }
 
         HermesWsClient.setAppForeground(false)
         assertTrue(HermesWsClient.hasScheduledBackgroundIdleCloseForTest())
@@ -199,7 +216,7 @@ class HermesWsClientTest {
         )
         HermesWsClient.connect()
         runBlocking {
-            withTimeout(5000) {
+            withTimeout(CONNECT_CEILING_MS) {
                 HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED }
             }
         }
@@ -219,11 +236,15 @@ class HermesWsClientTest {
             MockResponse().withWebSocketUpgrade(object : WebSocketListener() {}),
         )
         HermesWsClient.connect()
-        runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
+        runBlocking {
+            withTimeout(
+                CONNECT_CEILING_MS,
+            ) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } }
+        }
         HermesWsClient.setAppForeground(false)
         HermesWsClient.expireBackgroundIdleGraceForTest()
         runBlocking {
-            withTimeout(5000) {
+            withTimeout(CONNECT_CEILING_MS) {
                 HermesWsClient.connectionStatus.first { it == ConnectionStatus.DISCONNECTED }
             }
         }
@@ -254,14 +275,14 @@ class HermesWsClientTest {
         )
         HermesWsClient.connect()
         runBlocking {
-            withTimeout(5000) {
+            withTimeout(CONNECT_CEILING_MS) {
                 HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED }
             }
         }
         HermesWsClient.setAppForeground(false)
         HermesWsClient.expireBackgroundIdleGraceForTest()
         runBlocking {
-            withTimeout(5000) {
+            withTimeout(CONNECT_CEILING_MS) {
                 HermesWsClient.connectionStatus.first { it == ConnectionStatus.DISCONNECTED }
             }
         }
@@ -297,7 +318,7 @@ class HermesWsClientTest {
         HermesWsClient.connect()
         assertTrue(connectedLatch.await(5, TimeUnit.SECONDS))
         runBlocking {
-            withTimeout(5000) {
+            withTimeout(CONNECT_CEILING_MS) {
                 HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED }
             }
         }
@@ -330,7 +351,7 @@ class HermesWsClientTest {
         HermesWsClient.expireBackgroundIdleGraceForTest()
 
         runBlocking {
-            withTimeout(5000) {
+            withTimeout(CONNECT_CEILING_MS) {
                 HermesWsClient.connectionStatus.first { it == ConnectionStatus.DISCONNECTED }
             }
         }
@@ -667,7 +688,11 @@ class HermesWsClientTest {
             ),
         )
         HermesWsClient.connect()
-        runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
+        runBlocking {
+            withTimeout(
+                CONNECT_CEILING_MS,
+            ) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } }
+        }
         assertTrue(openLatch.await(5, TimeUnit.SECONDS))
         return frames
     }
@@ -861,7 +886,11 @@ class HermesWsClientTest {
             ),
         )
         HermesWsClient.connect()
-        runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
+        runBlocking {
+            withTimeout(
+                CONNECT_CEILING_MS,
+            ) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } }
+        }
         assertTrue(openLatch.await(5, TimeUnit.SECONDS))
 
         val deferred =
@@ -1440,7 +1469,11 @@ class HermesWsClientTest {
         )
 
         HermesWsClient.connect()
-        runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
+        runBlocking {
+            withTimeout(
+                CONNECT_CEILING_MS,
+            ) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } }
+        }
         assertTrue(serverLatch.await(5, TimeUnit.SECONDS), "Server failed to accept connection")
         assertTrue(HermesWsClient.isConnected)
         assertEquals(ConnectionStatus.CONNECTED, HermesWsClient.connectionStatus.value)
@@ -1478,7 +1511,11 @@ class HermesWsClientTest {
         )
 
         HermesWsClient.connect()
-        runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
+        runBlocking {
+            withTimeout(
+                CONNECT_CEILING_MS,
+            ) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } }
+        }
         assertTrue(serverLatch.await(5, TimeUnit.SECONDS))
         auth.profileId = "profile-b"
 
@@ -1534,7 +1571,11 @@ class HermesWsClientTest {
         )
 
         HermesWsClient.connect()
-        runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
+        runBlocking {
+            withTimeout(
+                CONNECT_CEILING_MS,
+            ) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } }
+        }
         assertTrue(serverLatch.await(5, TimeUnit.SECONDS))
 
         HermesWsClient.disconnect()
@@ -1563,7 +1604,11 @@ class HermesWsClientTest {
         )
 
         HermesWsClient.connect()
-        runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
+        runBlocking {
+            withTimeout(
+                CONNECT_CEILING_MS,
+            ) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } }
+        }
         assertTrue(serverLatch.await(5, TimeUnit.SECONDS))
 
         val deferred = HermesWsClient.request("test.method")
@@ -1720,7 +1765,7 @@ class HermesWsClientTest {
             replacementConnect.join(5_000)
             assertFalse(replacementConnect.isAlive, "replacement connect did not finish")
             runBlocking {
-                withTimeout(5_000) {
+                withTimeout(CONNECT_CEILING_MS) {
                     HermesWsClient.connectionStatus.first {
                         it == ConnectionStatus.CONNECTED
                     }
@@ -1767,7 +1812,11 @@ class HermesWsClientTest {
         )
 
         HermesWsClient.connect()
-        runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
+        runBlocking {
+            withTimeout(
+                CONNECT_CEILING_MS,
+            ) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } }
+        }
         assertTrue(serverLatch.await(5, TimeUnit.SECONDS), "Server failed to accept connection")
 
         // Use the convenience method
@@ -1824,7 +1873,11 @@ class HermesWsClientTest {
         HermesWsClient.connect()
 
         assertTrue(connect1Latch.await(5, TimeUnit.SECONDS), "Failed initial connection")
-        runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
+        runBlocking {
+            withTimeout(
+                CONNECT_CEILING_MS,
+            ) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } }
+        }
         assertEquals(ConnectionStatus.CONNECTED, HermesWsClient.connectionStatus.value)
 
         // Force server to close socket 1 to trigger reconnect
@@ -1863,7 +1916,11 @@ class HermesWsClientTest {
         )
 
         HermesWsClient.connect()
-        runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
+        runBlocking {
+            withTimeout(
+                CONNECT_CEILING_MS,
+            ) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } }
+        }
 
         // After connect, backoff should be back to initial
         assertEquals(
@@ -1892,7 +1949,11 @@ class HermesWsClientTest {
         )
 
         HermesWsClient.connect()
-        runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
+        runBlocking {
+            withTimeout(
+                CONNECT_CEILING_MS,
+            ) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } }
+        }
 
         // Disconnect — this sets intentionalClose = true and cancels reconnect
         HermesWsClient.disconnect()
@@ -1918,7 +1979,11 @@ class HermesWsClientTest {
         )
 
         HermesWsClient.connect()
-        runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
+        runBlocking {
+            withTimeout(
+                CONNECT_CEILING_MS,
+            ) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } }
+        }
         assertTrue(HermesWsClient.isConnected)
 
         // Second connect call should be a no-op
@@ -1958,7 +2023,11 @@ class HermesWsClientTest {
         assertEquals(ConnectionStatus.CONNECTING, status)
 
         // Wait for actual connection
-        runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
+        runBlocking {
+            withTimeout(
+                CONNECT_CEILING_MS,
+            ) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } }
+        }
         assertEquals(ConnectionStatus.CONNECTED, HermesWsClient.connectionStatus.value)
     }
 
@@ -1996,7 +2065,11 @@ class HermesWsClientTest {
 
         HermesWsClient.connect()
         assertTrue(connectLatch.await(5, TimeUnit.SECONDS))
-        runBlocking { withTimeout(5000) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } } }
+        runBlocking {
+            withTimeout(
+                CONNECT_CEILING_MS,
+            ) { HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED } }
+        }
 
         // Disconnect (sets intentionalClose) — after this, reconnect should be prevented
         HermesWsClient.disconnect()
@@ -2082,7 +2155,7 @@ class HermesWsClientTest {
         // status transition (as every other connect test does) instead of a
         // racy read that can observe CONNECTING.
         runBlocking {
-            withTimeout(5000) {
+            withTimeout(CONNECT_CEILING_MS) {
                 HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED }
             }
         }
@@ -2148,7 +2221,7 @@ class HermesWsClientTest {
             HermesWsClient.connect()
 
             runBlocking {
-                withTimeout(5_000) {
+                withTimeout(CONNECT_CEILING_MS) {
                     HermesWsClient.connectionStatus.first { it == ConnectionStatus.AUTH_EXPIRED }
                 }
             }
@@ -2187,7 +2260,7 @@ class HermesWsClientTest {
             HermesWsClient.connect()
 
             runBlocking {
-                withTimeout(5_000) {
+                withTimeout(CONNECT_CEILING_MS) {
                     HermesWsClient.connectionStatus.first { it == ConnectionStatus.CONNECTED }
                 }
             }
@@ -2281,7 +2354,7 @@ class HermesWsClientTest {
             HermesWsClient.connect()
 
             runBlocking {
-                withTimeout(5_000) {
+                withTimeout(CONNECT_CEILING_MS) {
                     HermesWsClient.connectionStatus.first { it == ConnectionStatus.AUTH_EXPIRED }
                 }
             }
