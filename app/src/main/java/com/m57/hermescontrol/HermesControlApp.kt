@@ -2,6 +2,9 @@ package com.m57.hermescontrol
 
 import android.app.Application
 import android.content.pm.ApplicationInfo
+import androidx.compose.ui.ComposeUiFlags
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ExperimentalMediaQueryApi
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -34,8 +37,14 @@ private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 class HermesControlApp :
     Application(),
     SingletonImageLoader.Factory {
+    @OptIn(ExperimentalMediaQueryApi::class, ExperimentalComposeUiApi::class)
     override fun onCreate() {
         super.onCreate()
+        // `mediaQuery` reads `LocalUiMediaScope`, which Compose only provides once this flag is on.
+        // It was never on, so every `rememberFinePointer()` call threw "LocalUiMediaScope not
+        // present" - the device suite caught it in ChatScreenTest, which means the shipped chat
+        // screen had the same crash waiting for it.
+        ComposeUiFlags.isMediaQueryIntegrationEnabled = true
         // Likivik patch: capture crashes + ANRs to an app-scoped dir so they can
         // be uploaded for diagnosis (no logcat/ADB available on-device).
         CrashLogger.initialize(

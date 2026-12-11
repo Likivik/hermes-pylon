@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
+import com.m57.hermescontrol.theme.HermesControlTheme
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -35,10 +36,12 @@ class LogsScreenTest {
         }
 
         composeTestRule.setContent {
-            LogsScreen(
-                onOpenDrawer = {},
-                viewModel = viewModel,
-            )
+            HermesControlTheme {
+                LogsScreen(
+                    onOpenDrawer = {},
+                    viewModel = viewModel,
+                )
+            }
         }
 
         composeTestRule.onNodeWithText("Errors").performClick()
