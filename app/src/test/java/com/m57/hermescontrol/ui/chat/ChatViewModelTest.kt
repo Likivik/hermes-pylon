@@ -147,17 +147,12 @@ class ChatViewModelTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        val testMainDispatcher = Dispatchers.Main
         reqCount = 0
         sentRequestIds.clear()
 
         // 383ms per test (measured), but the alternative - letting android.jar
         // stubs return defaults via isReturnDefaultValues - changes Uri/TextUtils
         // semantics globally and destabilised 31 ViewModel tests. Costly, correct.
-
-        mockkStatic(Dispatchers::class)
-        every { Dispatchers.IO } returns testDispatcher
-        every { Dispatchers.Main } returns testMainDispatcher
 
         app = mockk(relaxed = true)
         installAttachmentReader(AndroidAttachmentReader(app))
@@ -284,6 +279,7 @@ class ChatViewModelTest {
                 fakeSlashUsageStore,
                 testDispatcher,
                 io = testDispatcher,
+                mainDispatcher = testDispatcher,
                 wsClient = transport,
                 api = fakeGateway,
             ),
@@ -796,6 +792,7 @@ class ChatViewModelTest {
                         fakeSlashUsageStore,
                         testDispatcher,
                         io = testDispatcher,
+                        mainDispatcher = testDispatcher,
                         wsClient = transport,
                         api = fakeGateway,
                         selectedGatewayId = { selectedProfile.value },
@@ -3614,6 +3611,7 @@ class ChatViewModelTest {
                         fakeSlashUsageStore,
                         testDispatcher,
                         io = testDispatcher,
+                        mainDispatcher = testDispatcher,
                         wsClient = transport,
                         api = fakeGateway,
                     ),
@@ -3659,6 +3657,7 @@ class ChatViewModelTest {
                         fakeSlashUsageStore,
                         testDispatcher,
                         io = testDispatcher,
+                        mainDispatcher = testDispatcher,
                         wsClient = transport,
                         api = fakeGateway,
                         selectedGatewayId = { selectedProfile.value },
@@ -5517,6 +5516,7 @@ class ChatViewModelTest {
                         fakeSlashUsageStore,
                         testDispatcher,
                         io = testDispatcher,
+                        mainDispatcher = testDispatcher,
                         wsClient = transport,
                         api = fakeGateway,
                     ),
@@ -5571,6 +5571,7 @@ class ChatViewModelTest {
                         fakeSlashUsageStore,
                         testDispatcher,
                         io = testDispatcher,
+                        mainDispatcher = testDispatcher,
                         wsClient = transport,
                         api = fakeGateway,
                     ),
@@ -5617,6 +5618,7 @@ class ChatViewModelTest {
                 testDispatcher,
                 createRetryDelayMs,
                 io = testDispatcher,
+                mainDispatcher = testDispatcher,
                 wsClient = transport,
                 api = fakeGateway,
             ),

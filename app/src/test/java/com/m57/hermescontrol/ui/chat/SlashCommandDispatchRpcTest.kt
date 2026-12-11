@@ -15,9 +15,7 @@ import com.m57.hermescontrol.ui.chat.fakes.FakeChatTransport
 import com.m57.hermescontrol.ui.chat.fakes.FakeSlashUsageStore
 import com.m57.hermescontrol.ui.chat.fakes.testChatEnvironment
 import com.m57.hermescontrol.ui.common.FakeStringResolver
-import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -69,11 +67,6 @@ class SlashCommandDispatchRpcTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        val testMainDispatcher = Dispatchers.Main
-
-        mockkStatic(Dispatchers::class)
-        every { Dispatchers.IO } returns testDispatcher
-        every { Dispatchers.Main } returns testMainDispatcher
 
         testAuth =
             InMemoryAuthStore().apply {
@@ -114,6 +107,8 @@ class SlashCommandDispatchRpcTest {
                 fakeRepo,
                 fakeSlashUsageStore,
                 testDispatcher,
+                io = testDispatcher,
+                mainDispatcher = testDispatcher,
                 wsClient = fakeTransport,
                 api = fakeApi,
                 selectedGatewayId = { "profile-test" },

@@ -185,6 +185,14 @@ class ChatViewModel(
     private val attachmentOpener: AttachmentOpener = environment.attachmentOpener,
     /** IO dispatcher for background work; injectable so tests can drive it deterministically. */
     internal val io: kotlinx.coroutines.CoroutineDispatcher = com.m57.hermescontrol.util.ioDispatcher,
+    /**
+     * Where "after this queue turn" work is posted.
+     *
+     * Deliberately [kotlinx.coroutines.Dispatchers.Main] and not `Main.immediate`: several bodies must run one
+     * message-loop turn later than their caller, which is what keeps property initialisation finished before the
+     * gateway-ready path runs. Injectable so tests drive it instead of patching the global.
+     */
+    internal val mainDispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.Main,
     /** The websocket seam. Production is the singleton; tests pass a fake. */
     private val wsClient: ChatTransport = DefaultChatTransport,
     /** The HTTP seam, same rule. */
@@ -432,7 +440,7 @@ class ChatViewModel(
             // really is deferred one queue turn. Using the dispatcher instead of
             // a Looper Handler keeps the ViewModel free of an android.os.Looper
             // dependency, which a plain JVM unit test can then drive.
-            viewModelScope.launch(Dispatchers.Main) {
+            viewModelScope.launch(mainDispatcher) {
                 handleGatewayReady()
             }
         }
@@ -3490,7 +3498,7 @@ class ChatViewModel(
                 try {
                     store.endpoint()
                 } catch (e: IllegalArgumentException) {
-                    withContext(Dispatchers.Main) {
+                    withContext(mainDispatcher) {
                         onResult(false, e.message)
                     }
                     return@launch
@@ -3506,7 +3514,7 @@ class ChatViewModel(
                             403 -> "Forbidden (403)"
                             else -> "HTTP error code: $status"
                         }
-                    withContext(Dispatchers.Main) {
+                    withContext(mainDispatcher) {
                         onResult(false, msg)
                     }
                     return@launch
@@ -3519,13 +3527,13 @@ class ChatViewModel(
                 store.setWsAuthParam("ticket")
                 AuthSessionState.markAuthenticated()
 
-                withContext(Dispatchers.Main) {
+                withContext(mainDispatcher) {
                     onResult(true, null)
                     reconnect()
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                withContext(Dispatchers.Main) {
+                withContext(mainDispatcher) {
                     onResult(false, "Connection failed: ${e.message}")
                 }
             }
