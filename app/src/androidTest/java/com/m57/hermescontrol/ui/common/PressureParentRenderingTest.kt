@@ -6,6 +6,8 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 import com.m57.hermescontrol.data.model.DiskPressureStatus
 import com.m57.hermescontrol.data.model.MemoryPressureStatus
 import com.m57.hermescontrol.data.model.StatusResponse
@@ -39,10 +41,23 @@ class PressureParentRenderingTest {
                 GatewayPressureAdvisory(StatusResponse(disk = DiskPressureStatus("elevated")))
             }
         }
-        composeRule.onNodeWithText("Agent's disk is filling up — consider clearing old sessions or expanding storage")
-            .assertIsDisplayed()
-            .assert(
-                SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Host resource pressure warning"),
+        // The node is found but reported as not displayed, so the failure needs the actual tree.
+        val warning = "Agent's disk is filling up — consider clearing old sessions or expanding storage"
+        runCatching {
+            composeRule
+                .onNodeWithText(warning)
+                .assertIsDisplayed()
+                .assert(
+                    SemanticsMatcher.expectValue(
+                        SemanticsProperties.StateDescription,
+                        "Host resource pressure warning",
+                    ),
+                )
+        }.onFailure { failure ->
+            throw AssertionError(
+                failure.message + "\n--- root ---\n" + composeRule.onRoot().printToString(maxDepth = 12),
+                failure,
             )
+        }
     }
 }

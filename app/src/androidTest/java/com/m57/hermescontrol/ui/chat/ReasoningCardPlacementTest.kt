@@ -26,6 +26,9 @@ class ReasoningCardPlacementTest {
                             reasoningText = "Reasoning",
                         ),
                     isDarkTheme = true,
+                    // The default presentation is Fold.NONE, i.e. reasoning hidden: the card only
+                    // exists for a message whose visibility policy shows it.
+                    presentation = MessagePresentation(bubble = true, reasoning = Fold.FOLDED),
                 )
             }
         }
