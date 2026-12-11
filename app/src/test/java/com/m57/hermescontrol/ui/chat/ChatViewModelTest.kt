@@ -8,7 +8,9 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewModelScope
-import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.AuthStore
+import com.m57.hermescontrol.data.local.InMemoryAuthStore
+import com.m57.hermescontrol.data.local.installAuthStore
 import com.m57.hermescontrol.data.local.ChatMessageEntity
 import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.model.AttachmentSource
@@ -83,6 +85,9 @@ private const val PRIVILEGED_FAILURE_TEXT = "Hermes did not acknowledge that. Th
 class ChatViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
 
+    /** Credentials the view model reads; each case asserts on this instead of on a mock. */
+    private lateinit var authStore: InMemoryAuthStore
+
     /** The transport this test drives. Nothing below reaches the socket singleton. */
     private val transport = FakeChatTransport()
 
@@ -155,9 +160,6 @@ class ChatViewModelTest {
         every { Dispatchers.IO } returns testDispatcher
         every { Dispatchers.Main } returns testMainDispatcher
 
-        mockkObject(AuthManager)
-        every { AuthManager.getPinnedModels() } returns emptyList()
-
         app = mockk(relaxed = true)
         installAttachmentReader(AndroidAttachmentReader(app))
         resolver = FakeStringResolver()
@@ -165,14 +167,19 @@ class ChatViewModelTest {
         resolver.stub(Res.string.chat_privileged_not_acknowledged, PRIVILEGED_FAILURE_TEXT)
         fakeRepo = FakeChatPersistenceRepository()
         fakeSlashUsageStore = FakeSlashUsageStore()
-        every { AuthManager.getSelectedProfileId() } returns "profile-a"
 
         mockConnectionStatus.value = ConnectionStatus.DISCONNECTED
 
-        every { AuthManager.getToken() } returns "test-token"
-        every { AuthManager.isTypingEffectEnabled() } returns true
-        every { AuthManager.getTypingEffectDelayMs() } returns 30
-        every { AuthManager.isAutoReconnect() } returns false
+        authStore =
+            InMemoryAuthStore().apply {
+                // tokens are stored per profile, so the profile is selected first
+                setSelectedProfileId("profile-a")
+                setToken("test-token")
+                setTypingEffectEnabled(true)
+                setTypingEffectDelayMs(30)
+                setAutoReconnect(false)
+            }
+        installAuthStore(authStore)
 
         // Default answers. The fake allocates ids and invokes onSent itself, so only the
         // reply shape needs stating here; tests that care re-answer through these lambdas.
@@ -217,6 +224,7 @@ class ChatViewModelTest {
         createdViewModels.forEach { it.viewModelScope.cancel() }
         createdViewModels.clear()
         Dispatchers.resetMain()
+        installAuthStore(null)
         installAttachmentReader(null)
         unmockkAll()
         // Clears reconnect/timeout jobs the production client left behind.
@@ -498,7 +506,7 @@ class ChatViewModelTest {
 
             viewModel.sendMessage("/undo")
             runCurrent()
-            every { AuthManager.getSelectedProfileId() } returns "profile-b"
+            authStore.setSelectedProfileId("profile-b")
             undoResult.complete(mapOf("type" to "prefill", "message" to "stale", "notice" to "stale"))
             advanceUntilIdle()
 
@@ -774,7 +782,11 @@ class ChatViewModelTest {
     fun slashUsage_followsProfileSwitchWhileViewModelLives() =
         runTest {
             val selectedProfile = MutableStateFlow("profile-a")
-            every { AuthManager.getSelectedProfileId() } answers { selectedProfile.value }
+            installAuthStore(
+                object : AuthStore by authStore {
+                    override fun getSelectedProfileId(): String? = selectedProfile.value
+                },
+            )
             val viewModel =
                 track(
                     ChatViewModel(
@@ -5112,9 +5124,9 @@ class ChatViewModelTest {
 
             // When settings change after construction and refreshSettings() is re-invoked,
             // the UI state must reflect the NEW values — this proves refreshSettings()
-            // re-reads AuthManager live (the real regression scenario).
-            every { AuthManager.isTypingEffectEnabled() } returns false
-            every { AuthManager.getTypingEffectDelayMs() } returns 50
+            // re-reads the store live (the real regression scenario).
+            authStore.setTypingEffectEnabled(false)
+            authStore.setTypingEffectDelayMs(50)
             viewModel.refreshSettings()
             advanceUntilIdle()
 
