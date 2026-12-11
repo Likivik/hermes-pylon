@@ -24,11 +24,13 @@ android {
             // SessionRailRoboTest are the only two classes that use it).
             isIncludeAndroidResources = true
             all {
-                // One fork. Two forks measured 7m18s vs 7m12s for the full
-                // suite: the 1248 tests are not CPU-bound, so parallelism buys
-                // nothing while doubling the peak heap. If a run ever does get
-                // CPU-bound, raise this — HermesWsClientTest is order-independent
-                // since it installs its own ticket-mint client in @Before.
+                // One fork. Measured twice, after the tests stopped patching
+                // process-wide singletons: 2 forks gave 7m57s against 6m24s for
+                // one, and it exposed four order-coupled failures because a class
+                // landed in a cold JVM and built the gateway client at
+                // construction. The suite is not CPU-bound — it waits on mock
+                // servers — so extra forks buy nothing and double the peak heap.
+                // Raise this only with a measurement that beats one fork.
                 it.maxParallelForks = 1
                 it.jvmArgs("-Xmx2g")
             }

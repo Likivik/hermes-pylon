@@ -94,13 +94,21 @@ data class SystemUiState(
 
 class SystemViewModel(
     private val ioDispatcher: CoroutineDispatcher = AppEnvironment.current.io,
-    private val source: Host = DefaultHost(GatewayConnection.hermesApi),
+    host: Host? = null,
 ) :
     ViewModel(),
         ToastHost {
     companion object {
         private const val TAG = "SystemViewModel"
     }
+
+    /**
+     * Resolved on first call, not at construction.
+     *
+     * Building the gateway client needs platform initialisation, and a screen opened for its dialogs
+     * never touches the network — so constructing it must not depend on a started connection.
+     */
+    private val source: Host by lazy { host ?: DefaultHost(GatewayConnection.hermesApi) }
 
     private val _uiState = MutableStateFlow(SystemUiState())
     val uiState: StateFlow<SystemUiState> = _uiState.asStateFlow()
