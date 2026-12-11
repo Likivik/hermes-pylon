@@ -36,6 +36,15 @@ class TestContext(
 }
 
 class AuthManagerTest {
+    /**
+     * How long a case waits for another thread to reach a checkpoint.
+     *
+     * A deadlock breaker, not a timing claim: the tests drive real threads through credential
+     * transitions, and a loaded runner should take longer rather than fail. 5s was a round number
+     * that CI has already outrun once.
+     */
+    private val latchCeilingSeconds: Long = 15L
+
     @Test
     fun `chat font scale normalization snaps to nearest stop and handles invalid values`() {
         assertEquals(0.85f, AuthManager.normalizeChatFontScale(0.8f))
@@ -511,7 +520,7 @@ class AuthManagerTest {
         every { mockPrefs.getString("token_prof-b", null) } answers {
             if (blockTokenB.get()) {
                 tokenReadStarted.countDown()
-                check(releaseTokenRead.await(5, TimeUnit.SECONDS))
+                check(releaseTokenRead.await(latchCeilingSeconds, TimeUnit.SECONDS))
             }
             "token-b"
         }
@@ -525,7 +534,7 @@ class AuthManagerTest {
         blockTokenB.set(true)
         val transition = Thread { AuthManager.setSelectedProfileId("prof-b") }.apply { start() }
         try {
-            assertTrue(tokenReadStarted.await(5, TimeUnit.SECONDS))
+            assertTrue(tokenReadStarted.await(latchCeilingSeconds, TimeUnit.SECONDS))
             var captured: com.m57.hermescontrol.data.remote.MediaCacheScope? = null
             val snapshotFinished = CountDownLatch(1)
             val snapshotThread =
@@ -548,7 +557,7 @@ class AuthManagerTest {
             releaseTokenRead.countDown()
             transition.join(5_000)
             snapshotThread.join(5_000)
-            assertTrue(snapshotFinished.await(5, TimeUnit.SECONDS))
+            assertTrue(snapshotFinished.await(latchCeilingSeconds, TimeUnit.SECONDS))
 
             assertTrue(captured == expectedOld || captured == expectedNew)
             assertEquals(expectedNew, captured)
@@ -711,7 +720,7 @@ class AuthManagerTest {
         val releasePublication = CountDownLatch(1)
         AuthManager.beforeTokenFlowPublicationForTest = {
             publicationReached.countDown()
-            check(releasePublication.await(5, TimeUnit.SECONDS))
+            check(releasePublication.await(latchCeilingSeconds, TimeUnit.SECONDS))
         }
 
         var accepted: Boolean? = null
@@ -730,7 +739,10 @@ class AuthManagerTest {
                 switched.countDown()
             }
         try {
-            assertTrue(publicationReached.await(5, TimeUnit.SECONDS), "publication not reached; accepted=$accepted")
+            assertTrue(
+                publicationReached.await(latchCeilingSeconds, TimeUnit.SECONDS),
+                "publication not reached; accepted=$accepted",
+            )
             switch.start()
             assertTrue(!switched.await(100, TimeUnit.MILLISECONDS))
             releasePublication.countDown()
@@ -775,7 +787,7 @@ class AuthManagerTest {
         val releaseWrite = CountDownLatch(1)
         every { mockEditor.putString("token_prof-a", "token-a-new") } answers {
             writeStarted.countDown()
-            check(releaseWrite.await(5, TimeUnit.SECONDS))
+            check(releaseWrite.await(latchCeilingSeconds, TimeUnit.SECONDS))
             stored["token_prof-a"] = "token-a-new"
             mockEditor
         }
@@ -790,7 +802,7 @@ class AuthManagerTest {
         var captured: com.m57.hermescontrol.data.remote.MediaCacheScope? = null
         val snapshotFinished = CountDownLatch(1)
         try {
-            assertTrue(writeStarted.await(5, TimeUnit.SECONDS))
+            assertTrue(writeStarted.await(latchCeilingSeconds, TimeUnit.SECONDS))
             switch.start()
             Thread {
                 captured = GatewayFileClient.currentContext().scope
@@ -801,7 +813,7 @@ class AuthManagerTest {
             mutation.join(5_000)
             switch.join(5_000)
             assertTrue(!mutation.isAlive && !switch.isAlive)
-            assertTrue(snapshotFinished.await(5, TimeUnit.SECONDS))
+            assertTrue(snapshotFinished.await(latchCeilingSeconds, TimeUnit.SECONDS))
 
             val snapshot = checkNotNull(captured)
             assertTrue(snapshot.profileId == "prof-b" || snapshot.profileId == "prof-a")
