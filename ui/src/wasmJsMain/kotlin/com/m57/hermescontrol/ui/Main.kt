@@ -164,6 +164,11 @@ fun main() {
                 // after the overlay leaves. The full 10.7 MB font is deliberately
                 // NOT awaited — it is fetched on demand for out-of-subset glyphs.
                 val iconSubsetFamily = materialSymbolsSubsetFamily(filled = true)
+                // The families the type scale actually paints with. Preloading `FontFamily.Default`
+                // was preloading the fallback: every role resolves to the theme family, so the one
+                // that must already be resident is the theme's, plus the machine font for code.
+                val themeFamily = com.m57.hermescontrol.theme.onestFamily()
+                val machineFamily = com.m57.hermescontrol.theme.jetBrainsMonoFamily()
                 LaunchedEffect(Unit) {
                     withFrameNanos { }
                     withFrameNanos { }
@@ -188,6 +193,10 @@ fun main() {
                     runCatching { fontResolver.preload(FontFamily.Default) }
                     // inventory: intentional-ignore — the fallback is the documented default for this setting
                     runCatching { fontResolver.preload(iconSubsetFamily) }
+                    // inventory: intentional-ignore — the fallback is the documented default for this setting
+                    runCatching { fontResolver.preload(themeFamily) }
+                    // inventory: intentional-ignore — the fallback is the documented default for this setting
+                    runCatching { fontResolver.preload(machineFamily) }
                     withFrameNanos { }
                     notifyBrowserShellReady()
                 }

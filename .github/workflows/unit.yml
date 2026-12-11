@@ -155,6 +155,13 @@ jobs:
           python3 scripts/check_raw_font_sizes.py
           cd scripts && python3 -m unittest test_check_raw_font_sizes
 
+      # A family the type scale paints with but the web entry never preloads shows up as a fallback face
+      # for a frame — indistinguishable from a slow network, so nobody files it.
+      - name: Check the web entry preloads the first-paint families
+        run: |
+          python3 scripts/check_font_preload.py
+          cd scripts && python3 -m unittest test_check_font_preload
+
       # A seed that dies in `profiles` never writes `sessions`, and the only symptom is an
       # empty session rail in the app. The resilience and profile-presence rules are pinned here.
       - name: Check the fixture seed
