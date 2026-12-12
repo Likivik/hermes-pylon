@@ -375,6 +375,21 @@ to agent work exactly as they apply to human work.
 - When a screen-level and a widget-level implementation disagree (e.g. a density override applied
   twice), the answer is one application point, not a guard in both.
 
+### Failure is a design decision
+
+- A `catch` is a decision, not an eraser. If you swallow, say what the failure costs and why that
+  cost is acceptable — in the code, next to the site.
+- Never blanket-catch suspending work. `runCatching` catches `CancellationException`, so a
+  cancelled scope keeps running; in startup code that becomes a shell that either signals
+  readiness after being cancelled or never signals at all. Catch `Exception` and rethrow
+  cancellation.
+- Structure beats catching. Put risky work where its failure cannot reach the code that
+  signals readiness — a child coroutine, a `Result`-returning API — and let the parent signal
+  unconditionally. Reach for a catch only to *report*, not to protect control flow.
+- CI enforces the shape it can see: a new `runCatching` inside a `suspend fun` fails the
+  swallowed-exception gate unless the function rethrows cancellation or carries
+  `inventory: rethrows-cancellation`. The rest is judgement, which is why this section exists.
+
 ## Code Style
 
 - **ktlint 1.2.1** is enforced in CI. Use the Gradle plugin, never a standalone binary:

@@ -1,8 +1,10 @@
 package com.m57.hermescontrol.theme
 
 import androidx.compose.ui.text.font.FontFamily
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /**
  * What the browser entry does before it shows the shell: pick a family per the stored preference, warm a
@@ -91,5 +93,22 @@ class FontPreloadTest {
         )
 
         assertEquals(listOf("ready"), signalled)
+    }
+
+    @Test
+    fun cancellation_stops_the_warm_up_instead_of_counting_as_a_failed_font() {
+        // A cancelled scope is not a font that would not load. Swallowing it here would keep warming and then
+        // signal readiness to a shell nobody is waiting for any more.
+        val signalled = mutableListOf<String>()
+
+        assertFailsWith<CancellationException> {
+            warmInOrder(
+                listOf("text", "mono"),
+                warm = { throw CancellationException("cancelled") },
+                signal = { signalled += "ready" },
+            )
+        }
+
+        assertEquals(emptyList<String>(), signalled.toList())
     }
 }
