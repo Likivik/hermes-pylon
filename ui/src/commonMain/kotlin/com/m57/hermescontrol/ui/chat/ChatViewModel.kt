@@ -93,6 +93,9 @@ private const val MESSAGE_PAGE_SIZE = 150
  */
 private const val SESSION_CREATE_TIMEOUT_MS = 10_000L
 
+/** How long a `session.delete` may go unanswered before the rail gives the row back. */
+private const val SESSION_DELETE_TIMEOUT_MS = 10_000L
+
 /** Total `session.create` attempts, including the first, before giving up. */
 private const val SESSION_CREATE_MAX_ATTEMPTS = 3
 
@@ -1748,18 +1751,39 @@ class ChatViewModel(
         storedId: String,
         retried: Boolean = false,
     ) {
-        wsClient.send(
-            WsMethods.SESSION_DELETE,
-            mapOf("session_id" to storedId),
-            onSent = { id ->
-                pendingRequests[id] =
-                    PendingRpcRequest(
-                        method = WsMethods.SESSION_DELETE,
-                        deleteSessionId = storedId,
-                        deleteRetried = retried,
+        val requestId =
+            wsClient.send(
+                WsMethods.SESSION_DELETE,
+                mapOf("session_id" to storedId),
+                onSent = { id ->
+                    pendingRequests[id] =
+                        PendingRpcRequest(
+                            method = WsMethods.SESSION_DELETE,
+                            deleteSessionId = storedId,
+                            deleteRetried = retried,
+                        )
+                },
+            )
+        // A frame that was refused and not queued produces no error event at all, so the request
+        // would sit pending forever while the rail showed the row as gone. Give it a deadline; an
+        // answer (success or the 4023 path) removes the request and cancels this by absence.
+        viewModelScope.launch {
+            delay(SESSION_DELETE_TIMEOUT_MS)
+            if (pendingRequests.remove(requestId) != null) {
+                HermesLog.w(TAG, "session.delete timed out (target=$storedId)")
+                uiStateMutable.update {
+                    it.copy(
+                        transcript =
+                            it.transcript.copy(
+                                isLoading = false,
+                                errorMessage = "Delete failed: no answer from the gateway",
+                            ),
                     )
-            },
-        )
+                }
+                // Re-read the rail: the row may still exist server-side, and only the list knows.
+                refreshSessions()
+            }
+        }
     }
 
     fun togglePinSession(sessionId: String) {

@@ -11,6 +11,7 @@ import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.session.ActiveSessionHolder
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.HermesWsClient
+import com.m57.hermescontrol.data.ws.WsEvent
 import com.m57.hermescontrol.data.ws.WsMethods
 import com.m57.hermescontrol.ui.chat.fakes.FakeChatGateway
 import com.m57.hermescontrol.ui.chat.fakes.FakeChatPersistenceRepository
@@ -160,6 +161,10 @@ class RailDeleteTest {
             fakeTransport.status.value = ConnectionStatus.CONNECTED
 
             viewModel.deleteRailSession(backgroundId)
+            // Answer the frame before virtual time reaches the delete deadline.
+            fakeTransport.eventFlow.emit(
+                WsEvent.RpcResult(fakeTransport.sendIds.last(), mapOf("ok" to true)),
+            )
             advanceUntilIdle()
 
             assertEquals(
@@ -170,5 +175,29 @@ class RailDeleteTest {
                 "exactly one delete frame, addressed by the stored id",
             )
             assertFalse(viewModel.uiState.value.sessions.any { it.id == backgroundId })
+        }
+
+    @Test
+    fun deleteTheGatewayNeverAnswersComesBackWithAMessage() =
+        runTest {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+            seedRail(viewModel)
+            fakeTransport.status.value = ConnectionStatus.CONNECTED
+
+            viewModel.deleteRailSession(backgroundId)
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertTrue(
+                state.sessions.any { it.id == backgroundId },
+                "an unanswered delete must not delete the row locally",
+            )
+            val message = state.transcript.errorMessage
+            assertNotNull(message, "an unanswered delete has to say so")
+            assertTrue(
+                message!!.startsWith("Delete failed: no answer"),
+                "unexpected message: $message",
+            )
         }
 }
