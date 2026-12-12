@@ -385,6 +385,13 @@ object HermesWsClient {
                     // minting or the handshake.
                     synchronized(connectionLock) {
                         if (intentionalClose.get() || isConnected) return@synchronized
+                        if (transport == null) {
+                            // The monitor fires its first emission as soon as it is installed, which can
+                            // precede installTransport(). Reconnecting here would throw inside a
+                            // Dispatchers.IO coroutine and take the whole process down.
+                            HermesLog.d(TAG, "Network restored before a transport was installed; skipping")
+                            return@synchronized
+                        }
                         currentBackoff = INITIAL_BACKOFF_MS
                         reconnectJob?.cancel()
                         val generation = connectionGeneration.get()

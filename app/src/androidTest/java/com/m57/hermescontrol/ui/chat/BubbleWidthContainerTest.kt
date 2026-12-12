@@ -3,7 +3,6 @@ package com.m57.hermescontrol.ui.chat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -14,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
+import com.m57.hermescontrol.theme.HermesControlTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -71,7 +71,7 @@ class BubbleWidthContainerTest {
                 else -> ASSISTANT_BUBBLE_TAG
             }
         composeTestRule.setContent {
-            MaterialTheme {
+            HermesControlTheme {
                 // The window stand-in must be an explicit fillMaxSize parent.
                 // `onRoot()` reports the CONTENT bounds, so if the fractional
                 // container were the top-level composable the root would size

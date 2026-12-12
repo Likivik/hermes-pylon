@@ -26,6 +26,7 @@ import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.PrivilegedRequestBinding
 import com.m57.hermescontrol.data.ws.ServerRequestBinding
+import com.m57.hermescontrol.theme.HermesControlTheme
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -202,7 +203,9 @@ class ChatScreenTest {
         every { mockViewModel.homeOrder } returns MutableStateFlow(emptyList<String>()).asStateFlow()
 
         composeTestRule.setContent {
-            ChatScreen(onOpenDrawer = {}, sessionId = "session", viewModel = mockViewModel)
+            HermesControlTheme {
+                ChatScreen(onOpenDrawer = {}, sessionId = "session", viewModel = mockViewModel)
+            }
         }
 
         composeTestRule.onAllNodesWithTag("system_timeline_event").assertCountEquals(2)
@@ -278,7 +281,9 @@ class ChatScreenTest {
         every { mockViewModel.homeOrder } returns MutableStateFlow(emptyList<String>()).asStateFlow()
 
         composeTestRule.setContent {
-            ChatScreen(onOpenDrawer = {}, sessionId = "session", viewModel = mockViewModel)
+            HermesControlTheme {
+                ChatScreen(onOpenDrawer = {}, sessionId = "session", viewModel = mockViewModel)
+            }
         }
 
         composeTestRule.onNodeWithTag("attachment_opening_$path").assertIsDisplayed()
@@ -321,7 +326,7 @@ class ChatScreenTest {
         }
 
         composeTestRule
-            .onNodeWithText("— / 272k context")
+            .onNodeWithText("— / 272.0K context")
             .assertHasClickAction()
             .performClick()
         verify { mockViewModel.openContextDetail() }

@@ -2,6 +2,9 @@ package com.m57.hermescontrol
 
 import android.app.Application
 import android.content.pm.ApplicationInfo
+import androidx.compose.ui.ComposeUiFlags
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ExperimentalMediaQueryApi
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -34,8 +37,14 @@ private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 class HermesControlApp :
     Application(),
     SingletonImageLoader.Factory {
+    @OptIn(ExperimentalMediaQueryApi::class, ExperimentalComposeUiApi::class)
     override fun onCreate() {
         super.onCreate()
+        // `mediaQuery` reads `LocalUiMediaScope`, which Compose only provides once this flag is on.
+        // It was never on, so every `rememberFinePointer()` call threw "LocalUiMediaScope not
+        // present" - the device suite caught it in ChatScreenTest, which means the shipped chat
+        // screen had the same crash waiting for it.
+        ComposeUiFlags.isMediaQueryIntegrationEnabled = true
         // Likivik patch: capture crashes + ANRs to an app-scoped dir so they can
         // be uploaded for diagnosis (no logcat/ADB available on-device).
         CrashLogger.initialize(
@@ -59,9 +68,6 @@ class HermesControlApp :
         // Issue #478: guarantee a "Default" profile is always selected so there is no
         // separate standalone/default code path anywhere in the app.
         AuthManager.ensureDefaultProfile()
-        AndroidNetworkMonitor.init(this)
-        HermesWsClient.installNetworkMonitor(AndroidNetworkMonitor)
-        HermesWsClient.installAuth(AuthManager)
         // The socket stream runs on the shared Ktor transport (commonMain). It must
         // drive the SAME OkHttp client as the REST surface: the gated handshake is
         // authorised by the session cookie that client's jar carries, and a
@@ -77,6 +83,12 @@ class HermesControlApp :
         HermesWsClient.installHttpClient(
             createGatewayTransportClient(GatewayClientKind.Session, config = HermesHttpConfig.Probe),
         )
+        // Only now that a transport exists may the network monitor start: it emits the current
+        // connectivity immediately, and the ws client treats "network restored" as "reconnect",
+        // which calls openSocket() and throws when no transport is installed yet.
+        AndroidNetworkMonitor.init(this)
+        HermesWsClient.installNetworkMonitor(AndroidNetworkMonitor)
+        HermesWsClient.installAuth(AuthManager)
         // The refresher is suspend now (wasmJs has no `runBlocking`), and the
         // WS hook is fire-and-forget: hand it a scope instead of a blocking call.
         HermesWsClient.installLoopbackTokenRefresher {

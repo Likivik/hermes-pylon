@@ -306,15 +306,38 @@ jobs:
           # REAL Hermes gateway and get an ephemeral password from e2e.yml's setup.
           # Without it they throw "e2ePassword not set", which is the correct loud
           # failure for "E2E executed without a gateway".
-          script: |
-            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notPackage=com.m57.hermescontrol.e2e
+          # reactivecircus/android-emulator-runner runs each line of `script` in its OWN shell, so a
+          # `RC=$?` on one line is invisible to the next line and `exit $RC` always exits 0. That is how
+          # BUILD FAILED stayed green. Everything below must be one command.
+          script: >
+            bash -c '
+            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notPackage=com.m57.hermescontrol.e2e;
+            RC=$?;
+            adb exec-out logcat -d > logcat.txt;
+            adb exec-out logcat -b crash -d > crash.txt;
+            adb shell pm list instrumentation;
+            exit $RC'
+
+      # AGP records a crashed instrumentation as one test named `testRunFailed` and still prints BUILD
+      # SUCCESSFUL, so the step above cannot prove that anything ran. The floor is 50 against the 100
+      # non-e2e device tests, so a filter that silently excludes everything fails here too.
+      - name: Check the device run actually ran
+        if: always()
+        run: |
+          python3 scripts/check_android_test_results.py \
+            --dir app/build/outputs/androidTest-results/connected \
+            --pattern '*.xml' --min-tests 50
 
       - name: Upload instrumented test reports
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: androidTest-reports
-          path: app/build/reports/androidTests/
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+            logcat.txt
+            crash.txt
           if-no-files-found: ignore
           retention-days: 7
 

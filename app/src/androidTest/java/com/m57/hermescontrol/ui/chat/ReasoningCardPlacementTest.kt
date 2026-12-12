@@ -1,10 +1,10 @@
 package com.m57.hermescontrol.ui.chat
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.m57.hermescontrol.theme.HermesControlTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,7 +17,7 @@ class ReasoningCardPlacementTest {
     @Test
     fun reasoningCard_isInsideAssistantBubble() {
         composeTestRule.setContent {
-            MaterialTheme {
+            HermesControlTheme {
                 ChatBubble(
                     message =
                         ChatMessage(
@@ -26,6 +26,9 @@ class ReasoningCardPlacementTest {
                             reasoningText = "Reasoning",
                         ),
                     isDarkTheme = true,
+                    // The default presentation is Fold.NONE, i.e. reasoning hidden: the card only
+                    // exists for a message whose visibility policy shows it.
+                    presentation = MessagePresentation(bubble = true, reasoning = Fold.FOLDED),
                 )
             }
         }
