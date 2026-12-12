@@ -45,12 +45,20 @@ fun formatTwoDecimals(value: Double): String {
     return "$whole.${frac.toString().padStart(2, '0')}"
 }
 
+/** One decimal, but a whole number keeps none: `272K`, not `272.0K`. */
+private fun compact(
+    value: Long,
+    unit: Double,
+    suffix: String,
+): String = formatOneDecimal(value / unit).removeSuffix(".0") + suffix
+
 /**
- * A token count for humans: `1.2K`, `2.0B`.
+ * A token count for humans: `1.2K`, `2B`.
  *
  * Two copies existed and they disagreed — an analytics one with T/B/M/K and a chip one capped at M,
  * so 2 billion read `2000M` in the chip. One function, one answer; `compact = false` returns the
- * exact number for places that need it.
+ * exact number for places that need it. A whole value drops the decimal: `272K` reads as a round
+ * number, `272.0K` as claimed precision.
  */
 fun formatTokenCount(
     value: Long,
@@ -58,10 +66,10 @@ fun formatTokenCount(
 ): String {
     if (!compact) return value.toString()
     return when {
-        value >= 1_000_000_000_000L -> formatOneDecimal(value / 1_000_000_000_000.0) + "T"
-        value >= 1_000_000_000L -> formatOneDecimal(value / 1_000_000_000.0) + "B"
-        value >= 1_000_000L -> formatOneDecimal(value / 1_000_000.0) + "M"
-        value >= 1_000L -> formatOneDecimal(value / 1_000.0) + "K"
+        value >= 1_000_000_000_000L -> compact(value, 1_000_000_000_000.0, "T")
+        value >= 1_000_000_000L -> compact(value, 1_000_000_000.0, "B")
+        value >= 1_000_000L -> compact(value, 1_000_000.0, "M")
+        value >= 1_000L -> compact(value, 1_000.0, "K")
         else -> value.toString()
     }
 }

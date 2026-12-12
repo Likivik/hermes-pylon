@@ -326,7 +326,7 @@ class ChatScreenTest {
         }
 
         composeTestRule
-            .onNodeWithText("— / 272.0K context")
+            .onNodeWithText("— / 272K context")
             .assertHasClickAction()
             .performClick()
         verify { mockViewModel.openContextDetail() }

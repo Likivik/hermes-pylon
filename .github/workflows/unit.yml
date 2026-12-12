@@ -217,6 +217,15 @@ jobs:
       - name: Run wasmJs tests
         run: ./gradlew :shared:wasmJsBrowserTest :ui:wasmJsBrowserTest --continue -Dorg.gradle.workers.max=4
 
+      # Same reason as the JVM guard: a browser suite that collapses to zero tests still exits 0.
+      - name: Check the wasm suites ran
+        if: always()
+        run: |
+          python3 scripts/check_android_test_results.py \
+            --dir shared/build/test-results/wasmJsBrowserTest --pattern 'TEST-*.xml' --min-tests 1
+          python3 scripts/check_android_test_results.py \
+            --dir ui/build/test-results/wasmJsBrowserTest --pattern 'TEST-*.xml' --min-tests 1
+
       # The XML Gradle writes anyway is the only per-class timing we have. It used to be
       # uploaded on failure alone, so a green run told us a total and nothing else.
       - name: Rank test classes by duration
