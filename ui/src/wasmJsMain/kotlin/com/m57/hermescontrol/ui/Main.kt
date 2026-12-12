@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFontFamilyResolver
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
 import com.m57.hermescontrol.data.model.StatusResponse
@@ -164,6 +163,23 @@ fun main() {
                 // after the overlay leaves. The full 10.7 MB font is deliberately
                 // NOT awaited — it is fetched on demand for out-of-subset glyphs.
                 val iconSubsetFamily = materialSymbolsSubsetFamily(filled = true)
+                // The families first paint actually needs, chosen by the same mapping the theme uses, so
+                // the face that is warmed is by construction the face that will be drawn. The stored
+                // preference is read once, before the viewport exists, and falls back to the default the
+                // theme would take if it is unreadable.
+                val chosenUiFont = com.m57.hermescontrol.data.local.AuthManager.getUiFont()
+                val familiesToPreload =
+                    com.m57.hermescontrol.theme.familiesToWarm(
+                        themeFamily =
+                            com.m57.hermescontrol.theme.themeFamilyFor(
+                                chosenUiFont,
+                                onest = com.m57.hermescontrol.theme.onestFamily(),
+                                inter = com.m57.hermescontrol.theme.interFamily(),
+                                roboto = com.m57.hermescontrol.theme.robotoFamily(),
+                            ),
+                        machineFamily = com.m57.hermescontrol.theme.jetBrainsMonoFamily(),
+                        iconFamily = iconSubsetFamily,
+                    )
                 LaunchedEffect(Unit) {
                     withFrameNanos { }
                     withFrameNanos { }
@@ -184,10 +200,13 @@ fun main() {
                         getString(Res.string.landing_subtitle)
                         getString(Res.string.landing_action_auth_login)
                     }
-                    // inventory: intentional-ignore — the fallback is the documented default for this setting
-                    runCatching { fontResolver.preload(FontFamily.Default) }
-                    // inventory: intentional-ignore — the fallback is the documented default for this setting
-                    runCatching { fontResolver.preload(iconSubsetFamily) }
+                    // Best-effort and ordered: every family is warmed, failures are swallowed per family,
+                    // and the signal below still fires. Warming the platform default was dead weight — no
+                    // role paints in it, because every role takes the theme family.
+                    com.m57.hermescontrol.theme.warmBeforeReady(
+                        families = familiesToPreload,
+                        warmer = com.m57.hermescontrol.theme.FontWarmer { family -> fontResolver.preload(family) },
+                    ) { }
                     withFrameNanos { }
                     notifyBrowserShellReady()
                 }
