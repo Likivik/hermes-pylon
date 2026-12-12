@@ -32,6 +32,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
@@ -400,12 +401,14 @@ class SessionRenameTest {
             val viewModel = createViewModelWithSession()
             fakeTransport.onSend = { _, _ -> "del-1" }
 
+            // deleteRailSession refuses on a dead socket; these tests are about the retry path.
+            fakeTransport.status.value = ConnectionStatus.CONNECTED
             viewModel.deleteRailSession("stored-bg")
-            advanceUntilIdle()
+            runCurrent()
 
             verifySent(WsMethods.SESSION_DELETE, mapOf("session_id" to "stored-bg"))
             fakeTransport.eventFlow.emit(WsEvent.RpcResult("del-1", mapOf("deleted" to "stored-bg")))
-            advanceUntilIdle()
+            runCurrent()
             assertNull(viewModel.uiState.value.errorMessage)
         }
 
@@ -423,8 +426,10 @@ class SessionRenameTest {
                 }
             }
 
+            // deleteRailSession refuses on a dead socket; these tests are about the retry path.
+            fakeTransport.status.value = ConnectionStatus.CONNECTED
             viewModel.deleteRailSession("stored-bg")
-            advanceUntilIdle()
+            runCurrent()
 
             // The gateway refuses: the target's runtime is still live.
             fakeTransport.eventFlow.emit(
@@ -433,20 +438,20 @@ class SessionRenameTest {
                     JsonRpcError(code = 4023, message = "cannot delete an active session"),
                 ),
             )
-            advanceUntilIdle()
+            runCurrent()
 
             // 1. Resume the STORED id purely to learn its runtime sid.
             verifySent(WsMethods.SESSION_RESUME, mapOf("session_id" to "stored-bg", "omit_messages" to true))
             fakeTransport.eventFlow.emit(
                 WsEvent.RpcResult("res-1", mapOf("session_id" to "runtime-a1b2")),
             )
-            advanceUntilIdle()
+            runCurrent()
 
             // 2. Close that runtime — session.close resolves an exact live
             //    runtime sid (`_pop_session_by_id` pops the `_sessions` key).
             verifySent(WsMethods.SESSION_CLOSE, mapOf("session_id" to "runtime-a1b2"))
             fakeTransport.eventFlow.emit(WsEvent.RpcResult("cls-1", mapOf("closed" to true)))
-            advanceUntilIdle()
+            runCurrent()
 
             // 3. Retry the stored delete (two sends total, not a loop).
             assertEquals(
@@ -473,22 +478,24 @@ class SessionRenameTest {
                 }
             }
 
+            // deleteRailSession refuses on a dead socket; these tests are about the retry path.
+            fakeTransport.status.value = ConnectionStatus.CONNECTED
             viewModel.deleteRailSession("stored-bg")
-            advanceUntilIdle()
+            runCurrent()
             fakeTransport.eventFlow.emit(
                 WsEvent.RpcError("del-1", JsonRpcError(4023, "cannot delete an active session")),
             )
-            advanceUntilIdle()
+            runCurrent()
             fakeTransport.eventFlow.emit(WsEvent.RpcResult("res-1", mapOf("session_id" to "runtime-a1b2")))
-            advanceUntilIdle()
+            runCurrent()
             fakeTransport.eventFlow.emit(WsEvent.RpcResult("cls-1", mapOf("closed" to true)))
-            advanceUntilIdle()
+            runCurrent()
 
             // The retry is refused too — surface it and give up (no third send).
             fakeTransport.eventFlow.emit(
                 WsEvent.RpcError("del-2", JsonRpcError(4023, "cannot delete an active session")),
             )
-            advanceUntilIdle()
+            runCurrent()
 
             assertEquals(
                 2,

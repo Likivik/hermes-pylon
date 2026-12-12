@@ -466,23 +466,22 @@ private fun ReorderableCollectionItemScope.RailItem(
                 text = display.label,
                 style =
                     MaterialTheme.typography.labelSmall.copy(
-                        // Researched: TextStyle.lineBreak (Compose 1.4+) controls
-                        // word-boundary breaking. LineBreak.Phrase/Paragraph keeps
-                        // words intact — no mid-word splits across lines. With the
-                        // narrower rail, long single words ellipsize instead of
-                        // breaking inside.
-                        // Likivik: no ellipsis — smaller font + CLIP so whatever
-                        // doesn't fit is cut at the edge (no "…").
+                        // TextStyle.lineBreak (Compose 1.4+) controls word-boundary breaking.
+                        // LineBreak.Paragraph keeps words intact — no mid-word splits across lines.
                         lineBreak = LineBreak.Paragraph,
                         fontSize = MaterialTheme.typography.labelSmall.fontSize,
                     ),
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
+                // Two lines, then an ellipsis. One line at ItemWidth (56 dp) keeps roughly nine
+                // characters before CLIP cut a glyph in half; the extra labelSmall line is cheaper
+                // than a name nobody can read. Guarded by RailNameWrapTest.
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 modifier =
                     Modifier
                         .width(ItemWidth)
-                        .padding(horizontal = Spacing.xs),
+                        .padding(horizontal = Spacing.xs)
+                        .testTag("rail_name_$id"),
                 color =
                     if (display.active) {
                         com.m57.hermescontrol.theme.HermesPurple

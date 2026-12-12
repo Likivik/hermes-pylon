@@ -93,6 +93,9 @@ private const val MESSAGE_PAGE_SIZE = 150
  */
 private const val SESSION_CREATE_TIMEOUT_MS = 10_000L
 
+/** How long a `session.delete` may go unanswered before the rail gives the row back. */
+private const val SESSION_DELETE_TIMEOUT_MS = 10_000L
+
 /** Total `session.create` attempts, including the first, before giving up. */
 private const val SESSION_CREATE_MAX_ATTEMPTS = 3
 
@@ -1748,18 +1751,73 @@ class ChatViewModel(
         storedId: String,
         retried: Boolean = false,
     ) {
-        wsClient.send(
-            WsMethods.SESSION_DELETE,
-            mapOf("session_id" to storedId),
-            onSent = { id ->
-                pendingRequests[id] =
-                    PendingRpcRequest(
-                        method = WsMethods.SESSION_DELETE,
-                        deleteSessionId = storedId,
-                        deleteRetried = retried,
+        val requestId =
+            wsClient.send(
+                WsMethods.SESSION_DELETE,
+                mapOf("session_id" to storedId),
+                onSent = { id ->
+                    pendingRequests[id] =
+                        PendingRpcRequest(
+                            method = WsMethods.SESSION_DELETE,
+                            deleteSessionId = storedId,
+                            deleteRetried = retried,
+                        )
+                },
+            )
+        // A frame that was refused and not queued produces no error event at all, so the request
+        // would sit pending forever while the rail showed the row as gone. Give it a deadline; an
+        // answer (success or the 4023 path) removes the request and cancels this by absence.
+        viewModelScope.launch {
+            delay(SESSION_DELETE_TIMEOUT_MS)
+            if (pendingRequests.remove(requestId) != null) {
+                HermesLog.w(TAG, "session.delete timed out (target=$storedId)")
+                uiStateMutable.update {
+                    it.copy(
+                        transcript =
+                            it.transcript.copy(
+                                isLoading = false,
+                                errorMessage = "Delete failed: no answer from the gateway",
+                            ),
                     )
-            },
-        )
+                }
+                // Re-read the rail: the row may still exist server-side, and only the list knows.
+                refreshSessions()
+            }
+        }
+    }
+
+    /**
+     * The rail's delete for the row the user is reading.
+     *
+     * The gateway refuses `session.delete` while that id owns a live runtime (4023), and the screen
+     * used to skip the request entirely, so the menu item did nothing at all. Instead: switch to the
+     * next rail row, then delete the session just left — the switch closes the old runtime, so the
+     * delete that follows is the one the gateway accepts.
+     */
+    fun deleteActiveRailSession(sessionId: String) {
+        if (sessionId != uiStateMutable.value.currentSessionId) {
+            deleteRailSession(sessionId)
+            return
+        }
+        val next = uiStateMutable.value.sessions.firstOrNull { it.id != sessionId }
+        if (next == null) {
+            uiStateMutable.update {
+                it.copy(
+                    transcript =
+                        it.transcript.copy(
+                            isLoading = false,
+                            errorMessage = "Delete failed: this is the only session",
+                        ),
+                )
+            }
+            return
+        }
+        // Same coroutine, so the switch's resume is sent before the delete frame: `switchSession`
+        // dispatches its own work, and a delete queued ahead of it would reach a live runtime.
+        viewModelScope.launch(io) {
+            switchSession(next.id)
+            deleteRailSession(sessionId)
+        }
     }
 
     fun togglePinSession(sessionId: String) {
@@ -1780,6 +1838,18 @@ class ChatViewModel(
      * for the next session.list round-trip.
      */
     fun deleteRailSession(sessionId: String) {
+        // A delete is a frame; with no socket the frame is dropped and the row
+        // comes back on the next session.list with nobody the wiser. Refuse
+        // before touching the rail instead of after.
+        if (wsClient.connectionStatus.value != ConnectionStatus.CONNECTED) {
+            HermesLog.w(TAG, "session.delete skipped: not connected (target=$sessionId)")
+            uiStateMutable.update {
+                it.copy(
+                    transcript = it.transcript.copy(isLoading = false, errorMessage = "Delete failed: not connected"),
+                )
+            }
+            return
+        }
         // session.delete takes the STORED id (it deletes the DB row and refuses
         // only when that id belongs to a live runtime, 4023) — which is exactly
         // what the rail holds from session.list.

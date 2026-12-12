@@ -645,6 +645,16 @@ the UI and any test that reads only the UI both agree it worked.
 - **Pick the truth source per datum.** Titles/icons are NOT persisted client-side; pins and
   `home_order` ARE (in `hermes_rail` prefs). Server state → server re-list. Client pref →
   a recreate (or read the pref).
+
+### Rail contract
+
+- **Name: two lines, ellipsised.** `ItemWidth` is 56 dp; one clipped line kept ~9 characters and cut
+  glyphs mid-stroke. `maxLines = 2` + `TextOverflow.Ellipsis`, held by `RailNameWrapTest`.
+- **A delete always ends in an outcome**: row gone, or an error message saying why (no connection,
+  gateway never answered, only session left). Silence is the bug the rail had.
+- **Deleting the open session is legal**: the rail switches to the next row first, then deletes the
+  one it left. The gateway's 4023 (`session.delete` on a live runtime) is answered by the existing
+  close-then-delete path, so frame order does not matter — both must simply happen.
 - **A failed write must be visible.** A fire-and-forget `wsClient.send(...)` with no `onSent`
   is untracked, so `handleRpcError` bails out and the banner paints a raw `JsonRpcError(...)`
   dump. Track it (`trackRequest`) and surface a human message — otherwise silent failure is

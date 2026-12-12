@@ -479,11 +479,9 @@ fun ChatScreen(
                             when (event) {
                                 is RailEvent.Switch -> viewModel.switchSession(event.sessionId)
                                 is RailEvent.TogglePin -> viewModel.togglePinSession(event.sessionId)
-                                is RailEvent.Delete ->
-                                    // Guard: never delete the session we're looking at.
-                                    if (event.sessionId != state.currentSessionId) {
-                                        viewModel.deleteRailSession(event.sessionId)
-                                    }
+                                // Deleting the open session is legal: the view model switches
+                                // to the next row first, then deletes the one just left.
+                                is RailEvent.Delete -> viewModel.deleteActiveRailSession(event.sessionId)
                                 is RailEvent.Edit -> editingSessionId = event.sessionId
                                 is RailEvent.Reorder -> viewModel.setRailOrder(event.order)
                                 is RailEvent.ToggleReorder -> reordering = !reordering
