@@ -59,5 +59,49 @@ class SwallowRatchetTest(unittest.TestCase):
         self.assertEqual([], guard.unclassified_sites(root))
 
 
+class SuspendShapeTest(unittest.TestCase):
+    def test_a_catch_inside_a_suspend_fun_is_unswept(self) -> None:
+        root = build({PLATFORM: "suspend fun f() {\n    runCatching { work() }\n}\n"})
+
+        self.assertEqual(1, len(guard.unswept_in_suspend_sites(root)))
+
+    def test_rethrowing_cancellation_clears_the_site(self) -> None:
+        root = build(
+            {
+                PLATFORM: (
+                    "suspend fun f() {\n"
+                    "    try { work() } catch (e: CancellationException) { throw e } catch (e: Exception) { }\n"
+                    "}\n"
+                    "suspend fun g() {\n"
+                    "    // inventory: rethrows-cancellation\n"
+                    "    runCatching { work() }\n"
+                    "}\n"
+                )
+            }
+        )
+
+        self.assertEqual([], guard.unswept_in_suspend_sites(root))
+
+    def test_a_catch_outside_suspend_code_is_not_counted_here(self) -> None:
+        root = build({PLATFORM: "fun f() { runCatching { work() } }\n"})
+
+        self.assertEqual([], guard.unswept_in_suspend_sites(root))
+
+    def test_a_new_unswept_site_fails_the_gate(self) -> None:
+        root = build({PLATFORM: "suspend fun f() { runCatching { work() } }\n"})
+
+        problems, notes = guard.check(root, 0, suspend_budget=0)
+
+        self.assertTrue(problems, "suspending code with a blanket catch must fail")
+        self.assertTrue(notes)
+
+    def test_a_stale_suspend_budget_fails(self) -> None:
+        root = build({PLATFORM: "suspend fun f() { runCatching { work() }.onFailure { HermesLog.w(\"t\", \"x\") } }\n"})
+
+        problems, _ = guard.check(root, 0, suspend_budget=2)
+
+        self.assertTrue(problems, "a budget above the real count must fail so it cannot rot")
+
+
 if __name__ == "__main__":
     unittest.main()

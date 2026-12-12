@@ -1,6 +1,7 @@
 package com.m57.hermescontrol.theme
 
 import androidx.compose.ui.text.font.FontFamily
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Warms one family so the first frame that needs it does not paint a fallback face.
@@ -61,8 +62,15 @@ inline fun <T> warmInOrder(
     signal: () -> Unit,
 ) {
     items.forEach { item ->
-        // inventory: intentional-ignore — a failed warm costs one fallback face; escaping would kill the signal.
-        runCatching { warm(item) }
+        try {
+            warm(item)
+        } catch (cancelled: CancellationException) {
+            // A cancelled scope is not a failed font: rethrow so the caller stops instead of warming on.
+            throw cancelled
+        } catch (failed: Exception) {
+            // inventory: intentional-ignore — one font that will not load costs a fallback face for one
+            // frame, and the signal below must still fire. Reporting happens where the caller logs it.
+        }
     }
     signal()
 }
