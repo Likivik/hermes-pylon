@@ -212,7 +212,7 @@ Scope note: iterate on a PR with unit tests; run all three tiers before merging 
 | `build` | Assemble the debug APK after the fast checks |
 | `release-compile` | Compile the release variant to catch variant-only failures |
 | `instrumented-tests` | Run the debug variant on an Android emulator |
-| `ci-summary` | Aggregator (`if: always()`) — branch protection gates on THIS check |
+| `ci-summary` | Aggregator (`if: always()`) — not a required check; branch protection requires `ktlint — Code Style`, `Android Lint — Static Analysis` and `Unit tests (debug)` |
 
 Every Gradle job validates `gradle-wrapper.jar` and uses the remote build cache
 (`GRADLE_ENCRYPTED_KEY` secret). `concurrency.cancel-in-progress: true`.
@@ -289,6 +289,57 @@ replies — it hangs with no error.
 Drag with touchStart → 8× touchMove (30–45 ms apart) → touchEnd; capture with
 `Page.captureScreenshot` (390×844 @ 3 → 1170×2532 png). The general-purpose browser harness in
 this environment cannot dispatch touch. Use a Chromium you start yourself.
+
+## Design rules paid for in red runs
+
+Each rule below cost a crash, a false green or a flaky assertion to find. They are rules, not
+preferences: a change that breaks one is wrong even if the tests pass.
+
+### Compose
+
+- **`HermesControlTheme` is the only door.** The custom composition locals (`LocalPylonType`, …)
+  exist only inside it. Every test `setContent` wraps in `HermesControlTheme`; a bare
+  `MaterialTheme` renders with the wrong type and crashes.
+- **Framework features are enabled at startup, not in tests.** Compose Multiplatform 1.13 requires
+  `ComposeUiFlags.isMediaQueryIntegrationEnabled = true` before the first composition, or any media
+  query read throws `LocalUiMediaScope not present`. It is set in `HermesControlApp.onCreate`;
+  enabling it only in a test provider hides a production crash.
+- **Match semantics, not sentences.** Look nodes up by an announced property (`StateDescription`)
+  rather than rendered resource text: resources carry their own punctuation and sentence matches
+  proved flaky while the surface never changed. For merged surfaces the `isDisplayed` flag lies —
+  assert bounds (`size.height > 0`).
+- **Pass the presentation the screen renders.** `MessagePresentation` defaults to `Fold.NONE`
+  (reasoning hidden); a test that expects reasoning visible passes that explicitly, because the
+  default is product behaviour, not a test detail.
+- **A whole number keeps no decimal.** `formatTokenCount(272_000)` is `272K`; fractions keep one
+  (`1.5K`). One function owns token labels — extend its test class rather than adding a second home.
+
+### Startup
+
+- **Install dependencies before anything that emits eagerly.** The network monitor publishes the
+  current connectivity on install, and the ws client reads "network restored" as "reconnect", which
+  calls `openSocket()` and requires a transport. Order the transport first.
+- **"Not configured yet" is a state, never an exception.** An unhandled throw in a worker coroutine
+  on `Dispatchers.IO` kills the process — that was the zero-test device crash.
+
+### CI tells the truth through reports, not exit codes
+
+- **AGP records a crashed instrumentation as one *passing* test named `testRunFailed` and still
+  prints `BUILD SUCCESSFUL`; Gradle succeeds on an empty suite.** Every test job (JVM, wasm, device)
+  therefore runs `scripts/check_android_test_results.py`: a crash marker, a missing report or a
+  count under the floor fails the step.
+- **Emulator scripts run as one `bash -c`.** Per-line shells discard `$?`, so a failed Gradle run
+  reports success.
+- **Refuse `<!DOCTYPE`/`<!ENTITY` bytes before stdlib ElementTree parsing.** No `defusedxml`
+  dependency, no reachable expansion path.
+- **Prove a guard with a deliberate red, and break the expectation.** Mutating an input the code
+  clamps leaves the assertion true and proves nothing.
+- **Read counts from a fresh run.** Gradle result directories outlive their build; a stale report
+  can report failures that no longer exist or hide ones that do.
+- **Measure before merging parallel jobs.** Combining `lint` and `ktlint` was measured twice: 309–327 s
+  against 232 s with the two running in parallel. It saves runner minutes and costs PR latency, so
+  they stay separate. Keep `--continue` if tasks are ever combined, so one failure does not hide the
+  other's report.
 
 ## Engineering Principles
 
