@@ -1780,6 +1780,18 @@ class ChatViewModel(
      * for the next session.list round-trip.
      */
     fun deleteRailSession(sessionId: String) {
+        // A delete is a frame; with no socket the frame is dropped and the row
+        // comes back on the next session.list with nobody the wiser. Refuse
+        // before touching the rail instead of after.
+        if (wsClient.connectionStatus.value != ConnectionStatus.CONNECTED) {
+            HermesLog.w(TAG, "session.delete skipped: not connected (target=$sessionId)")
+            uiStateMutable.update {
+                it.copy(
+                    transcript = it.transcript.copy(isLoading = false, errorMessage = "Delete failed: not connected"),
+                )
+            }
+            return
+        }
         // session.delete takes the STORED id (it deletes the DB row and refuses
         // only when that id belongs to a live runtime, 4023) — which is exactly
         // what the rail holds from session.list.
