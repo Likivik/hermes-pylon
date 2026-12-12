@@ -151,6 +151,12 @@ jobs:
           nproc
           free -g | head -2
 
+      # Compilation and execution are separate steps so their times are visible: the job merged
+      # them until 2026-12-12 and nobody could say whether the 266s was the compiler or the tests.
+      # Splitting costs one extra Gradle invocation and changes nothing about what runs.
+      - name: Compile JVM test sources
+        run: ./gradlew :app:compileDebugUnitTestKotlin :shared:compileTestKotlinJvm :ui:compileTestKotlinJvm -Dorg.gradle.workers.max=4
+
       - name: Run JVM tests
         run: ./gradlew :shared:jvmTest :ui:jvmTest testDebugUnitTest --continue -Dorg.gradle.workers.max=4
 
