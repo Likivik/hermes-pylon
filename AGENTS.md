@@ -209,6 +209,7 @@ Scope note: iterate on a PR with unit tests; run all three tiers before merging 
 | `ktlint` | ktlint 1.2.1 style check |
 | `android-lint` | Android Lint |
 | `unit-tests` | JUnit (owned by unit.yml; this table is a single-source-of-truth index of CI jobs) |
+| `wasm-tests` | wasmJs browser suites through karma (owned by unit.yml) |
 | `build` | Assemble the debug APK after the fast checks |
 | `release-compile` | Compile the release variant to catch variant-only failures |
 | `instrumented-tests` | Run the debug variant on an Android emulator |

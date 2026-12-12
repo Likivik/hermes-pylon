@@ -44,6 +44,64 @@ permissions:
   contents: read
 
 jobs:
+  # The wasmJs target is the only non-JVM runtime :shared/commonMain is exercised on: it runs the
+  # same commonTest sources through karma in a browser. Compiling them is not enough, because a
+  # JVM-only assumption in commonMain (an unchecked array read that raises) only surfaces when the
+  # tests execute. It lived inside the unit job until 2026-12-12, where it added 137s serially to
+  # the job that was already the slowest on every PR. ubuntu-latest ships Chrome, so karma's default
+  # ChromeHeadless works here; dev boxes pass -PwasmTestBrowser=firefox via scripts/local-tests.sh.
+  wasm-tests:
+    name: Wasm tests (wasmJs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTED_KEY }}
+
+      - name: Install yarn for the wasm toolchain
+        run: |
+          npm install --global yarn
+          yarn --version
+
+      # :ui compiles for wasm but its tests were JVM-only, so nothing checked how the shared UI
+      # behaves in a browser. Two assertions cannot run here yet — compose resource loading and a
+      # semantics-tree difference — and they guard themselves with isWebTestTarget().
+      - name: Run wasmJs tests
+        run: ./gradlew :shared:wasmJsBrowserTest :ui:wasmJsBrowserTest --continue -Dorg.gradle.workers.max=4
+
+      # Same reason as the JVM guard: a browser suite that collapses to zero tests still exits 0.
+      # Floors are the counts measured on 2026-12-12 (shared 541, ui 188), with headroom for
+      # legitimate churn: a suite that loses a third of itself is a bug, not a refactor.
+      - name: Check the wasm suites ran
+        if: always()
+        run: |
+          python3 scripts/check_android_test_results.py \
+            --dir shared/build/test-results/wasmJsBrowserTest --pattern 'TEST-*.xml' --min-tests 400
+          python3 scripts/check_android_test_results.py \
+            --dir ui/build/test-results/wasmJsBrowserTest --pattern 'TEST-*.xml' --min-tests 140
+
+      - name: Rank wasm test classes by duration
+        if: always()
+        run: |
+          python3 scripts/report_slow_tests.py >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload wasm test reports
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: wasm-test-reports
+          path: shared/build/reports/tests/
+          retention-days: 14
+
   unit-tests:
     name: Unit tests (debug)
     runs-on: ubuntu-latest
@@ -92,6 +150,12 @@ jobs:
         run: |
           nproc
           free -g | head -2
+
+      # Compilation and execution are separate steps so their times are visible: the job merged
+      # them until 2026-12-12 and nobody could say whether the 266s was the compiler or the tests.
+      # Splitting costs one extra Gradle invocation and changes nothing about what runs.
+      - name: Compile JVM test sources
+        run: ./gradlew :app:compileDebugUnitTestKotlin :shared:compileTestKotlinJvm :ui:compileTestKotlinJvm -Dorg.gradle.workers.max=4
 
       - name: Run JVM tests
         run: ./gradlew :shared:jvmTest :ui:jvmTest testDebugUnitTest --continue -Dorg.gradle.workers.max=4
@@ -203,55 +267,3 @@ jobs:
           cd scripts && python3 -m unittest test_check_icon_sizes
 
 
-      # The wasmJs target is the only non-JVM runtime :shared/commonMain is
-      # exercised on, and it runs the same commonTest sources through karma in a
-      # browser. Compiling them is not enough: a JVM-only assumption in
-      # commonMain (e.g. relying on an unchecked array read to raise) only
-      # surfaces once the tests actually execute. ubuntu-latest ships Chrome, so
-      # karma's default ChromeHeadless works here — the dev boxes, which do not
-      # have Chrome, pass -PwasmTestBrowser=firefox via scripts/local-tests.sh
-      # `wasm`.
-      - name: Install yarn for the wasm toolchain
-        run: |
-          npm install --global yarn
-          yarn --version
-
-
-      # :ui compiles for wasm but its tests were JVM-only, so nothing checked how the
-      # shared UI behaves in a browser. Two assertions cannot run here yet — compose
-      # resource loading and a semantics-tree difference — and they guard themselves
-      # with isWebTestTarget() rather than being deleted: the rest of the suite runs.
-      - name: Run wasmJs tests
-        run: ./gradlew :shared:wasmJsBrowserTest :ui:wasmJsBrowserTest --continue -Dorg.gradle.workers.max=4
-
-      # Same reason as the JVM guard: a browser suite that collapses to zero tests still exits 0.
-      - name: Check the wasm suites ran
-        if: always()
-        run: |
-          python3 scripts/check_android_test_results.py \
-            --dir shared/build/test-results/wasmJsBrowserTest --pattern 'TEST-*.xml' --min-tests 1
-          python3 scripts/check_android_test_results.py \
-            --dir ui/build/test-results/wasmJsBrowserTest --pattern 'TEST-*.xml' --min-tests 1
-
-      # The XML Gradle writes anyway is the only per-class timing we have. It used to be
-      # uploaded on failure alone, so a green run told us a total and nothing else.
-      - name: Rank test classes by duration
-        if: always()
-        run: |
-          python3 scripts/report_slow_tests.py >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload unit test reports
-        if: always()
-        uses: actions/upload-artifact@v5
-        with:
-          name: unit-test-reports
-          path: app/build/reports/tests/
-          retention-days: 14
-
-      - name: Upload wasm test reports
-        if: failure()
-        uses: actions/upload-artifact@v5
-        with:
-          name: wasm-test-reports
-          path: shared/build/reports/tests/
-          retention-days: 14
