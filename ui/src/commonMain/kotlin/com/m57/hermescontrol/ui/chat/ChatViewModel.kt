@@ -1786,6 +1786,40 @@ class ChatViewModel(
         }
     }
 
+    /**
+     * The rail's delete for the row the user is reading.
+     *
+     * The gateway refuses `session.delete` while that id owns a live runtime (4023), and the screen
+     * used to skip the request entirely, so the menu item did nothing at all. Instead: switch to the
+     * next rail row, then delete the session just left — the switch closes the old runtime, so the
+     * delete that follows is the one the gateway accepts.
+     */
+    fun deleteActiveRailSession(sessionId: String) {
+        if (sessionId != uiStateMutable.value.currentSessionId) {
+            deleteRailSession(sessionId)
+            return
+        }
+        val next = uiStateMutable.value.sessions.firstOrNull { it.id != sessionId }
+        if (next == null) {
+            uiStateMutable.update {
+                it.copy(
+                    transcript =
+                        it.transcript.copy(
+                            isLoading = false,
+                            errorMessage = "Delete failed: this is the only session",
+                        ),
+                )
+            }
+            return
+        }
+        // Same coroutine, so the switch's resume is sent before the delete frame: `switchSession`
+        // dispatches its own work, and a delete queued ahead of it would reach a live runtime.
+        viewModelScope.launch(io) {
+            switchSession(next.id)
+            deleteRailSession(sessionId)
+        }
+    }
+
     fun togglePinSession(sessionId: String) {
         val next =
             if (sessionId in _pinnedSessionIds.value) {
