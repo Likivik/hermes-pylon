@@ -339,7 +339,7 @@ preferences: a change that breaks one is wrong even if the tests pass.
 - **Measure before merging parallel jobs.** Combining `lint` and `ktlint` was measured twice: 309–327 s
   against 232 s with the two running in parallel. It saves runner minutes and costs PR latency, so
   they stay separate. Keep `--continue` if tasks are ever combined, so one failure does not hide the
-  other's report.
+  other's report. The same applies to test parallelism: one fork was 2m41s against 3m10s for two, warm.
 
 ## Engineering Principles
 
@@ -695,6 +695,22 @@ existing seams are the pattern to copy:
 Enforced by `python3 scripts/check_kmp_boundary.py`, which checks **both**
 `:shared` and `:ui` and also fails if any `expect` lacks an `actual` in a
 declared target.
+
+### Dependency seams
+
+- **Collaborators are wired at the composition root and received as parameters elsewhere.** A
+  screen, view model or service does not fetch a singleton. A default may keep the current
+  production instance while migrating, but new code passes dependencies explicitly. Removing that
+  reach-through took the JVM suite from 194s to 137s.
+- **No new patching in tests.** No `mockkObject`, `mockkStatic` or `mockkConstructor` on a
+  singleton: pass the seam instead. 28 calls remain in 10 files — convert a file when you touch it,
+  never in a wholesale rewrite.
+- **A seam needs a second implementation that exists today** — platform, clock, storage, files,
+  network. `AuthPlatform`, `SecretStore`, `CookiePlatform`, `FilesPlatform`,
+  `ExternalUrlLauncher` and `AnalyticsCacheStore` each carry 3–6. Pure logic with one
+  implementation stays a plain function.
+- **Anything varying per test is a parameter:** dispatcher, clock, file sandbox, api or transport
+  provider. Keep the measured numbers beside the setting they justify, not only in this file.
 
 ## Building on a memory-constrained host
 
