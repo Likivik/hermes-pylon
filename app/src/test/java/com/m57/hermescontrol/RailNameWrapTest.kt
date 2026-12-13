@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.theme.HermesControlTheme
 import com.m57.hermescontrol.ui.chat.RailMeta
@@ -18,29 +19,28 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.junit.jupiter.RobolectricExtension
 
 /**
- * The rail label contract: at 56 dp a session name may occupy TWO lines and then ellipsise.
+ * The rail label contract: a session name takes the lines it needs, up to THREE, then ellipsises.
  *
- * The single-line version clipped mid-glyph at roughly nine characters, which is what a rail full of
- * "Plan SillyTavern…" titles looked like. Two lines is the fix; more than two is a rail eaten by
- * labels, so the bound is as important as the wrap.
+ * Chat-list behaviour, not a fixed three-line box: a short name is one line, a longer one grows, and
+ * a fourth line never happens. The single-line version clipped mid-glyph at roughly nine characters;
+ * a hard three-line reservation would waste two lines on every short name.
  */
 @ExtendWith(RobolectricExtension::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi", application = android.app.Application::class)
 @OptIn(ExperimentalTestApi::class)
 class RailNameWrapTest {
-    private val longTitle = "Plan the SillyTavern alternative with research"
     private val tag = "rail_name_s1"
 
-    @Test
-    fun longNameUsesTwoLinesAndStopsThere() =
+    private fun labelHeight(title: String): Dp {
+        var height = 0.dp
         runComposeUiTest {
             setContent {
                 HermesControlTheme {
                     SessionRail(
                         state =
                             RailUiModel(
-                                sessions = listOf(SessionUi(id = "s1", title = longTitle, messageCount = 3)),
+                                sessions = listOf(SessionUi(id = "s1", title = title, messageCount = 3)),
                                 currentSessionId = "s1",
                                 pinnedSessionIds = emptySet(),
                                 railMeta = mapOf("s1" to RailMeta("🎨")),
@@ -51,12 +51,40 @@ class RailNameWrapTest {
                     )
                 }
             }
-
             val bounds = onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
-            val height = bounds.bottom - bounds.top
-            // One labelSmall line is ~14 dp at this density; two lines plus the ellipsis line stays
-            // under 34 dp. Below 15 dp means it never wrapped — the bug this test exists for.
-            assertTrue(height >= 15.dp, "label stayed on one line: $height")
-            assertTrue(height <= 34.dp, "label grew past two lines: $height")
+            height = bounds.bottom - bounds.top
         }
+        return height
+    }
+
+    // One labelSmall line is ~14 dp at this density; three lines plus slack stays under 52 dp.
+    private val oneLineCeiling = 20.dp
+    private val threeLineCeiling = 52.dp
+
+    @Test
+    fun shortNameStaysOnOneLine() {
+        val height = labelHeight("Notes")
+        assertTrue(height <= oneLineCeiling, "short name reserved extra lines: $height")
+    }
+
+    @Test
+    fun aLongerNameGrowsPastOneLine() {
+        val short = labelHeight("Notes")
+        val longer = labelHeight("Plan the SillyTavern alternative with research")
+        assertTrue(longer > short, "label did not grow with its text: $short -> $longer")
+        assertTrue(longer <= threeLineCeiling, "label past three lines: $longer")
+    }
+
+    @Test
+    fun aVeryLongNameStopsAtThreeLines() {
+        val long = "Plan the SillyTavern alternative with research and a second pass over the notes"
+        val longer = labelHeight(long)
+        val muchLonger = labelHeight("$long $long")
+        assertTrue(longer >= oneLineCeiling, "long name stayed on one line: $longer")
+        assertTrue(longer <= threeLineCeiling, "long name past three lines: $longer")
+        assertTrue(
+            muchLonger <= threeLineCeiling,
+            "a much longer name broke the three-line cap: $muchLonger",
+        )
+    }
 }
