@@ -210,7 +210,7 @@ class PersistentCookieJarTest {
         assertEquals(emptyList<String>(), loads, "adoptScope must not touch the store")
     }
 
-@Test
+    @Test
     fun clearActiveCannotBeOvertakenByEarlierSave() =
         runTest {
             val saveStarted = CompletableDeferred<Unit>()
