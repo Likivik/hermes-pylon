@@ -648,8 +648,9 @@ the UI and any test that reads only the UI both agree it worked.
 
 ### Rail contract
 
-- **Name: two lines, ellipsised.** `ItemWidth` is 56 dp; one clipped line kept ~9 characters and cut
-  glyphs mid-stroke. `maxLines = 2` + `TextOverflow.Ellipsis`, held by `RailNameWrapTest`.
+- **Name: grows up to three lines, then ellipsises.** `ItemWidth` is 56 dp; one clipped line kept
+  ~9 characters and cut glyphs mid-stroke. `maxLines = 3` + `TextOverflow.Ellipsis` — a short title
+  stays one line, a long one takes the lines it needs, held by `RailNameWrapTest`.
 - **A delete always ends in an outcome**: row gone, or an error message saying why (no connection,
   gateway never answered, only session left). Silence is the bug the rail had.
 - **Deleting the open session is legal**: the rail switches to the next row first, then deletes the

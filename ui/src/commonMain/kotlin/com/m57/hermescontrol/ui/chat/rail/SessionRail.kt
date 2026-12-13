@@ -471,10 +471,12 @@ private fun ReorderableCollectionItemScope.RailItem(
                         lineBreak = LineBreak.Paragraph,
                         fontSize = MaterialTheme.typography.labelSmall.fontSize,
                     ),
-                // Two lines, then an ellipsis. One line at ItemWidth (56 dp) keeps roughly nine
-                // characters before CLIP cut a glyph in half; the extra labelSmall line is cheaper
-                // than a name nobody can read. Guarded by RailNameWrapTest.
-                maxLines = 2,
+                // Up to three lines, then an ellipsis — the way a chat list grows a title with the
+                // text instead of always reserving three lines. One line at ItemWidth (56 dp) kept
+                // roughly nine characters before CLIP cut a glyph in half; three lines is the most
+                // a rail row can spend on a name before the list stops being a list.
+                // Guarded by RailNameWrapTest.
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 modifier =
