@@ -1076,15 +1076,26 @@ object HermesWsClient {
 
     private val pendingReplayResponses: MutableMap<String, ReplayAdmission> = concurrentMutableMap()
 
+    /**
+     * Admission to mint for a replayed `session.resume`, or null when the frame is not a replay.
+     *
+     * Takes [connectionLock] itself rather than trusting the caller to hold it: the identity below
+     * is a *pair* (profile + generation), and reading the halves apart can pair a new profile with
+     * the previous generation — an admission that looks current but names another socket's run.
+     * Both call sites happen to hold the lock already; reentrancy makes this cost nothing and
+     * removes the convention from the correctness argument.
+     */
     private fun replayAdmission(
         method: String,
         params: Map<String, Any>,
     ): ReplayAdmission? {
         if (method != WsMethods.SESSION_RESUME) return null
         val sessionId = (params["session_id"] as? String)?.takeIf { it.isNotBlank() } ?: return null
-        val profileId = activeConnectionProfileId ?: return null
-        if (!connected.get() || activeConnectionGeneration < 0) return null
-        return ReplayAdmission(method, profileId, activeConnectionGeneration, sessionId)
+        return synchronized(connectionLock) {
+            val profileId = activeConnectionProfileId ?: return@synchronized null
+            if (!connected.get() || activeConnectionGeneration < 0) return@synchronized null
+            ReplayAdmission(method, profileId, activeConnectionGeneration, sessionId)
+        }
     }
 
     private fun ReplayAdmission.isCurrent(
