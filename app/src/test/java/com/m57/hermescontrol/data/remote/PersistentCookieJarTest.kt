@@ -178,6 +178,39 @@ class PersistentCookieJarTest {
         }
 
     @Test
+    fun adoptScopeFlipsTheVisibleScopeWithoutWaitingForTheLoad() {
+        val loads = mutableListOf<String>()
+        val store =
+            object : CookieStore {
+                override suspend fun save(
+                    serverId: String,
+                    cookies: List<CookieHolder>,
+                ) {} // nothing persisted in this test
+
+                override suspend fun load(serverId: String): List<CookieHolder> {
+                    loads += serverId
+                    return emptyList()
+                }
+
+                override suspend fun clear(serverId: String) {}
+
+                override suspend fun clearAll() {}
+            }
+        val jar =
+            PersistentCookieJar(
+                store = store,
+                storeScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default),
+            )
+
+        // The visible scope is what `currentServer()` answers, and callers read it immediately
+        // after switching profiles — it must not wait for the persistence load.
+        jar.adoptScope("scope-b")
+
+        assertEquals("scope-b", jar.currentServer())
+        assertEquals(emptyList<String>(), loads, "adoptScope must not touch the store")
+    }
+
+@Test
     fun clearActiveCannotBeOvertakenByEarlierSave() =
         runTest {
             val saveStarted = CompletableDeferred<Unit>()
