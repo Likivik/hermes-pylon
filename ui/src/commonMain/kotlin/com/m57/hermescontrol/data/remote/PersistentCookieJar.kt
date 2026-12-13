@@ -76,17 +76,29 @@ class PersistentCookieJar(
     /** Atomically switch the active server scope and ensure its cookies are loaded. */
     suspend fun useStore(serverId: String) {
         scopeMutex.withLock {
-            synchronizedOn(credentialLock) {
-                if (credentialBoundary.serverId != serverId) {
-                    credentialBoundary =
-                        CookieCredentialBoundary(
-                            serverId = serverId,
-                            generation = credentialBoundary.generation + 1,
-                            acceptsCookies = cookieWritesEnabled(serverId),
-                        )
-                }
-            }
+            adoptScope(serverId)
             ensureLoaded(serverId)
+        }
+    }
+
+    /**
+     * Switch the visible scope without waiting for the persisted cookies.
+     *
+     * `currentServer()` answers from the credential boundary, so the boundary is what callers
+     * observe right after a profile switch. Flipping it inside a coroutine made that observation
+     * racy: the caller could read the previous server for as long as the launch had not run. The
+     * flip is therefore synchronous here, and the load stays asynchronous.
+     */
+    fun adoptScope(serverId: String) {
+        synchronizedOn(credentialLock) {
+            if (credentialBoundary.serverId != serverId) {
+                credentialBoundary =
+                    CookieCredentialBoundary(
+                        serverId = serverId,
+                        generation = credentialBoundary.generation + 1,
+                        acceptsCookies = cookieWritesEnabled(serverId),
+                    )
+            }
         }
     }
 

@@ -95,6 +95,9 @@ object CookieManager {
      */
     fun useStore(serverId: String) {
         val current = jar ?: return
+        // Flip the visible scope on the caller's thread; only the load is deferred. Callers read
+        // `currentServerOrNull()` straight after switching profiles, and a launch may not have run.
+        current.adoptScope(serverId)
         scope.launch { current.useStore(serverId) }
     }
 
