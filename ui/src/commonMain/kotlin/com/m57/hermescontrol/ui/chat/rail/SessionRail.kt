@@ -51,6 +51,12 @@ import kotlin.math.roundToInt
 /** Rail pill width — single source of truth for cells + chip + surface. */
 val RailWidth = 64.dp
 
+/**
+ * Leading inset of the floating rail. Declared once: the body, the retry pill and the placeholder
+ * strips all sit at exactly this distance from the edge, and three copies of `6.dp` is drift.
+ */
+private val RailLeadingInset = 6.dp
+
 /** Item content width = pill minus the horizontal inset (4dp each side). */
 val ItemWidth = RailWidth - 8.dp
 val RailShape = RoundedCornerShape(26.dp)
@@ -68,15 +74,19 @@ fun SessionRail(
     onEvent: (RailEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // A failed refresh must not look like "you have no chats": when the rail has
-    // no rows because the request failed, render a retry affordance instead of
-    // returning nothing (the old behaviour made the whole rail disappear).
+    // An empty rail must say why it is empty. Every status owns a body: a failed request gets a
+    // retry pill, an account with no sessions says so, and the first load draws skeletons. The
+    // rail used to return before composing anything, which made all three look like a feature
+    // that had been removed.
     if (state.sessions.isEmpty()) {
-        state.status
-            .takeIf { it is RailLoadStatus.Unavailable }
-            ?.let { status ->
-                RailUnavailablePill(status as RailLoadStatus.Unavailable, onEvent, modifier)
-            }
+        when (val status = state.status) {
+            is RailLoadStatus.Unavailable -> RailUnavailablePill(status, onEvent, modifier)
+            RailLoadStatus.Empty -> RailEmptyStrip(modifier)
+            RailLoadStatus.Loading -> RailLoadingStrip(modifier)
+            // Ready with no rows cannot happen — railLoadStatusOf returns Empty for a zero-row
+            // success. If it ever does, an empty surface is the honest draw.
+            RailLoadStatus.Ready -> Unit
+        }
         return
     }
 
@@ -96,7 +106,7 @@ fun SessionRail(
                 // Left-edge gap lives HERE (component-owned placement margin) so
                 // every caller — ChatScreen, previews, tests — gets the identical
                 // floating-detached look with one source of truth.
-                .padding(start = 6.dp)
+                .padding(start = RailLeadingInset)
                 .width(RailWidth)
                 .fillMaxHeight()
                 // Single rounded clip = the ONLY containment boundary.
@@ -124,7 +134,7 @@ private fun RailUnavailablePill(
     Box(
         modifier =
             modifier
-                .padding(start = 6.dp)
+                .padding(start = RailLeadingInset)
                 .width(RailWidth)
                 .clip(RailShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
@@ -154,6 +164,80 @@ private fun RailUnavailablePill(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+/**
+ * The rail with nothing in it and nothing wrong: the server answered, the account has no sessions.
+ *
+ * Deliberately quiet — it is a state, not an error — and deliberately present, so "no sessions yet"
+ * never has to be inferred from an absence of pixels.
+ */
+@Composable
+private fun RailEmptyStrip(modifier: Modifier = Modifier) {
+    RailPlaceholderShell(modifier = modifier, tag = "rail_empty") {
+        Text(
+            text = "No sessions yet",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * The first load, before any listing has landed: two skeleton cells.
+ *
+ * Static, not animated on purpose — an indeterminate shimmer makes every compose test that renders
+ * the rail wait forever for idle.
+ */
+@Composable
+private fun RailLoadingStrip(modifier: Modifier = Modifier) {
+    RailPlaceholderShell(modifier = modifier, tag = "rail_loading") {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
+            repeat(2) { index ->
+                Box(
+                    modifier =
+                        Modifier
+                            .width(ItemWidth - Spacing.xs * 2)
+                            .height(ItemWidth - Spacing.xs * 2)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                    alpha = if (index == 0) 0.16f else 0.10f,
+                                ),
+                            ),
+                )
+            }
+        }
+    }
+}
+
+/** Shared chrome for a rail that has no rows: same width, shape and inset as the pill surface. */
+@Composable
+private fun RailPlaceholderShell(
+    modifier: Modifier,
+    tag: String,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier =
+            modifier
+                .padding(start = RailLeadingInset)
+                .width(RailWidth)
+                .fillMaxHeight()
+                .clip(RailShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f))
+                .padding(vertical = Spacing.md, horizontal = Spacing.xs)
+                .testTag(tag),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        content()
     }
 }
 

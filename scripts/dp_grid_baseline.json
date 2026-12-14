@@ -35,7 +35,7 @@
     "ui/common/PylonDialog.kt": 2,
     "ui/common/RestartBanner.kt": 6,
     "ui/common/SharedComponents.kt": 9,
-    "ui/common/StateViews.kt": 5,
+    "ui/common/StateViews.kt": 4,
     "ui/config/ConfigScreen.kt": 9,
     "ui/connect/ConnectScreen.kt": 1,
     "ui/cron/CronJobsScreen.kt": 3,
@@ -62,9 +62,9 @@
     "ui/skills/components/HubSkillsTab.kt": 7,
     "ui/skills/components/SkillEditorDialog.kt": 1,
     "ui/skills/components/SourceBadge.kt": 2,
-    "ui/system/SystemScreen.kt": 13,
+    "ui/system/SystemScreen.kt": 12,
     "ui/toolsets/ToolsetsScreen.kt": 1,
     "ui/webhooks/WebhooksScreen.kt": 10
   },
-  "offgrid_total": 289
+  "offgrid_total": 287
 }

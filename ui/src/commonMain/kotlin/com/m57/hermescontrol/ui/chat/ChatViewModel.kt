@@ -2033,6 +2033,12 @@ class ChatViewModel(
                     "rail refreshed: ${update.sessions.size} sessions in " +
                         "${update.pages} page(s), ${update.elapsedMs}ms",
                 )
+                if (update.sessions.isEmpty()) {
+                    // A zero-row success used to be indistinguishable from a request that never
+                    // landed: the rail drew nothing in both cases. It now draws an explicit empty
+                    // strip, and this line is what tells an operator which one happened.
+                    HermesLog.i("ChatVM", "rail is empty: the listing succeeded with 0 rows")
+                }
                 uiStateMutable.update { state ->
                     val newTitle = update.sessions.find { s -> s.id == state.currentSessionId }?.title
                     val refreshed =
