@@ -83,6 +83,7 @@ import com.m57.hermescontrol.generated.resources.profiles_builder_step_review
 import com.m57.hermescontrol.generated.resources.profiles_builder_step_skills
 import com.m57.hermescontrol.generated.resources.profiles_builder_title_model
 import com.m57.hermescontrol.generated.resources.profiles_builder_title_provider
+import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.LoadingState
 import com.m57.hermescontrol.ui.icons.HermesIcon
@@ -161,7 +162,7 @@ fun ProfileBuilderView(
                         Modifier
                             .weight(1f)
                             .height(4.dp)
-                            .clip(RoundedCornerShape(2.dp))
+                            .clip(RoundedCornerShape(Radius.extraSmall))
                             .background(
                                 if (i <= step) {
                                     MaterialTheme.colorScheme.primary

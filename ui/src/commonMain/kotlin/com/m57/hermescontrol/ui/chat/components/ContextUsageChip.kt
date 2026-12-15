@@ -26,6 +26,7 @@ import com.m57.hermescontrol.generated.resources.chat_context_meter_label
 import com.m57.hermescontrol.generated.resources.chat_context_meter_percent
 import com.m57.hermescontrol.generated.resources.chat_context_meter_unknown
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.formatPercent
 import com.m57.hermescontrol.ui.common.formatTokenCount
@@ -132,7 +133,7 @@ fun ContextUsageChip(
                 Modifier
                     .fillMaxWidth()
                     .height(3.dp)
-                    .background(color = trackColor, shape = RoundedCornerShape(2.dp)),
+                    .background(color = trackColor, shape = RoundedCornerShape(Radius.extraSmall)),
         ) {
             if (fraction > 0f) {
                 Box(
@@ -140,7 +141,7 @@ fun ContextUsageChip(
                         Modifier
                             .fillMaxWidth(fraction)
                             .height(3.dp)
-                            .background(color = barColor, shape = RoundedCornerShape(2.dp)),
+                            .background(color = barColor, shape = RoundedCornerShape(Radius.extraSmall)),
                 )
             }
         }

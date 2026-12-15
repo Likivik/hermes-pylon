@@ -53,6 +53,7 @@ import com.m57.hermescontrol.data.remote.mediaStore
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.PylonSpans
+import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.SearchHighlightColors
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.theme.WithoutChatFontScale
@@ -319,7 +320,7 @@ fun MarkdownText(
                                     Modifier
                                         .width(3.dp)
                                         .fillMaxHeight()
-                                        .clip(RoundedCornerShape(2.dp))
+                                        .clip(RoundedCornerShape(Radius.extraSmall))
                                         .background(textColor.copy(alpha = 0.35f)),
                             )
                             Spacer(modifier = Modifier.width(8.dp))

@@ -94,6 +94,7 @@ import com.m57.hermescontrol.generated.resources.keys_status_configured
 import com.m57.hermescontrol.generated.resources.keys_status_not_set
 import com.m57.hermescontrol.generated.resources.screen_keys
 import com.m57.hermescontrol.theme.LocalPylonType
+import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
@@ -747,7 +748,7 @@ private fun EnvVarRow(
                     }
                 } else {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(Radius.medium),
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                         modifier = Modifier.fillMaxWidth(),

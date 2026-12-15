@@ -7,7 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
+import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.ui.media.HermesRemoteImage
 
 /**
@@ -29,7 +29,7 @@ actual fun HermesChatImage(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(Radius.small))
                 .clickable(onClick = onClick),
     ) {
         HermesRemoteImage(

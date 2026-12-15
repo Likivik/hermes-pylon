@@ -61,6 +61,7 @@ import com.m57.hermescontrol.generated.resources.empty_action_explore
 import com.m57.hermescontrol.generated.resources.error_unknown
 import com.m57.hermescontrol.generated.resources.screen_analytics
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
@@ -415,7 +416,12 @@ private fun DailyCostChart(entries: List<AnalyticsDailyEntry>) {
                                     Modifier
                                         .fillMaxWidth()
                                         .height(barHeight * fraction.coerceAtLeast(0.02f))
-                                        .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                                        .clip(
+                                            RoundedCornerShape(
+                                                topStart = Radius.extraSmall,
+                                                topEnd = Radius.extraSmall,
+                                            ),
+                                        )
                                         .background(primary),
                             )
                         }

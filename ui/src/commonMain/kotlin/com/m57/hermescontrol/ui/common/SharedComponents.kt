@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -144,7 +145,7 @@ fun StatusBadge(
                 modifier =
                     Modifier
                         .size(6.dp)
-                        .background(fgColor, RoundedCornerShape(50)),
+                        .background(fgColor, CircleShape),
             )
             Text(
                 text = text,

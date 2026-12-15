@@ -67,6 +67,7 @@ import com.m57.hermescontrol.generated.resources.webhooks_search_placeholder
 import com.m57.hermescontrol.generated.resources.webhooks_sec_status
 import com.m57.hermescontrol.generated.resources.webhooks_sec_subscriptions
 import com.m57.hermescontrol.theme.LocalPylonType
+import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.DetailDialog
 import com.m57.hermescontrol.ui.common.EmptyState
@@ -452,7 +453,7 @@ private fun SubscriptionRow(
         modifier = Modifier.fillMaxWidth(),
         leading = {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(Radius.medium),
                 color =
                     if (isEnabled) {
                         MaterialTheme.colorScheme.primaryContainer

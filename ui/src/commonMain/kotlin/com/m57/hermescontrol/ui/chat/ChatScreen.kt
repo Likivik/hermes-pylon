@@ -77,6 +77,7 @@ import com.m57.hermescontrol.generated.resources.stt_not_available
 import com.m57.hermescontrol.generated.resources.stt_permission_denied
 import com.m57.hermescontrol.theme.ChatFontScale
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.chat.components.ChatConnectionBanner
 import com.m57.hermescontrol.ui.chat.components.ChatInputBar
@@ -391,7 +392,7 @@ fun ChatScreen(
                             )
                         Spacer(modifier = Modifier.width(8.dp))
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(Radius.small),
                             color = MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ) {
@@ -544,7 +545,7 @@ fun ChatScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             Surface(
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                                shape = CircleShape,
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
                                 tonalElevation = 1.dp,
                             ) {
@@ -561,7 +562,7 @@ fun ChatScreen(
                     state.staleSince?.let {
                         Surface(
                             modifier = Modifier.align(Alignment.TopCenter).padding(top = Spacing.xs),
-                            shape = RoundedCornerShape(50),
+                            shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f),
                             tonalElevation = 1.dp,
                         ) {

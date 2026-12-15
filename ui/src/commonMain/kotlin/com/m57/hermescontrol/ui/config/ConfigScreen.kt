@@ -77,6 +77,7 @@ import com.m57.hermescontrol.generated.resources.config_search_placeholder
 import com.m57.hermescontrol.generated.resources.config_search_results
 import com.m57.hermescontrol.generated.resources.config_yaml_editor_label
 import com.m57.hermescontrol.theme.LocalPylonType
+import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.ErrorState
 import com.m57.hermescontrol.ui.common.ExposedDropdownField
@@ -672,7 +673,7 @@ private fun ConfigFieldCard(
             ) {
                 if (showCategoryChip) {
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(Radius.small),
                         color = MaterialTheme.colorScheme.surfaceVariant,
                     ) {
                         Text(
