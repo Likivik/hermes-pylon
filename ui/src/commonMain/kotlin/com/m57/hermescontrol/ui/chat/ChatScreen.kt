@@ -445,7 +445,8 @@ fun ChatScreen(
         var editingSessionId by remember { mutableStateOf<String?>(null) }
         var reordering by rememberSaveable { mutableStateOf(false) }
         // The rail is not a wide-window affordance any more: it is composed at every width, phone
-        // included. At 64 dp it is an icon strip, so a 360 dp phone keeps 296 dp of transcript.
+        // included. The rail occupies 78 dp (64 dp surface plus a 7 dp transparent gutter), so a
+        // 360 dp phone keeps 282 dp of transcript.
         ChatSplitLayout(
             rail =
                 RailUiModel(
