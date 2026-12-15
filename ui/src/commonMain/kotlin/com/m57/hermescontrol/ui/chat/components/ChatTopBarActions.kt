@@ -16,9 +16,9 @@ import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.chat_action_more
 import com.m57.hermescontrol.generated.resources.chat_action_search
-import com.m57.hermescontrol.generated.resources.chat_settings_title
 import com.m57.hermescontrol.generated.resources.content_desc_new_chat
 import com.m57.hermescontrol.generated.resources.content_desc_refresh
+import com.m57.hermescontrol.generated.resources.screen_settings
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
 import org.jetbrains.compose.resources.stringResource
@@ -81,7 +81,7 @@ fun ChatTopBarActions(
                 modifier = Modifier.testTag("chat_actions_search"),
             )
             DropdownMenuItem(
-                text = { Text(stringResource(Res.string.chat_settings_title)) },
+                text = { Text(stringResource(Res.string.screen_settings)) },
                 leadingIcon = {
                     HermesSymbol(icon = HermesIcon.Tune, contentDescription = null, size = 20.dp)
                 },

@@ -25,11 +25,12 @@ fun SettingsPage(
     onOpenDrawer: (() -> Unit)? = null,
     onBack: () -> Unit = { NavigationController.goBack() },
     modifier: Modifier = Modifier,
-    showBackOverride: Boolean? = null,
     viewModel: SettingsViewModel = viewModel { SettingsViewModel() },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val showBack = showBackOverride ?: ((NavigationController.backStack?.size ?: 0) > 1)
+    // Depth, not a flag: the drawer resets the stack (depth 1 → menu), the chat gear pushes
+    // (depth 2 → back). Nothing about the door travels in the key.
+    val showBack = (NavigationController.backStack?.size ?: 0) > 1
 
     HermesScaffold(
         title = { Text(stringResource(Res.string.screen_settings)) },

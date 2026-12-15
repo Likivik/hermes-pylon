@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.settings_sec_about
@@ -31,12 +32,12 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 fun AboutPage(
-    onOpenDrawer: (() -> Unit)? = null,
+    onOpenDrawer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     HermesScaffold(
         title = { Text(stringResource(Res.string.settings_sec_about)) },
-        navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
+        navigationIcon = NavIcon.Menu(onOpenDrawer),
     ) {
         Column(
             modifier =
@@ -46,7 +47,7 @@ fun AboutPage(
                     .padding(horizontal = Spacing.md, vertical = Spacing.sm),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            AboutSection()
+            Box(modifier = Modifier.fillMaxWidth().testTag("about_build_info")) { AboutSection() }
 
             // No second "Diagnostics" heading: the section brings its own title row with the
             // copy-all action, and a heading above it would print the word twice.
@@ -54,7 +55,8 @@ fun AboutPage(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(max = DIAGNOSTICS_MAX_HEIGHT),
+                        .heightIn(max = DIAGNOSTICS_MAX_HEIGHT)
+                        .testTag("about_diagnostics"),
             ) {
                 DiagnosticsScreen()
             }

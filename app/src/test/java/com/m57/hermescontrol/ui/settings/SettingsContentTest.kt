@@ -4,7 +4,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
@@ -73,8 +72,15 @@ class SettingsContentTest {
             setSettings()
 
             // Chat, then Appearance, then Language, then Behavior — the order the plan fixed.
-            val headings = listOf("Chat", "Appearance", "Language", "Behavior")
-            headings.forEach { onNodeWithText(it).assertExists() }
+            // Tags, not strings: resource text carries its own punctuation and drifts.
+            val sections =
+                listOf(
+                    "settings_sec_chat",
+                    "settings_sec_appearance",
+                    "settings_sec_language",
+                    "settings_sec_behavior",
+                )
+            sections.forEach { onNodeWithTag(it).assertExists() }
         }
 
     @Test

@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.data.config.ChatItemVisibility
 import com.m57.hermescontrol.data.config.ChatPrefs
@@ -49,7 +50,10 @@ fun SettingsContent(
                 .padding(horizontal = Spacing.md, vertical = Spacing.sm),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SectionHeader(stringResource(Res.string.settings_sec_chat))
+        SectionHeader(
+            title = stringResource(Res.string.settings_sec_chat),
+            modifier = Modifier.testTag("settings_sec_chat"),
+        )
         ChatSection(
             chatFontScale = prefs.fontScale,
             onChatFontScaleChange = callbacks.onChatFontScaleChange,
@@ -65,7 +69,10 @@ fun SettingsContent(
             isDefault = prefs == ChatPrefs(),
         )
 
-        SectionHeader(stringResource(Res.string.settings_sec_appearance))
+        SectionHeader(
+            title = stringResource(Res.string.settings_sec_appearance),
+            modifier = Modifier.testTag("settings_sec_appearance"),
+        )
         AppearanceSection(
             themePreference = state.themePreference,
             onThemeChange = callbacks.onThemeChange,
@@ -77,13 +84,19 @@ fun SettingsContent(
             onUiFontChange = callbacks.onUiFontChange,
         )
 
-        SectionHeader(stringResource(Res.string.settings_sec_language))
+        SectionHeader(
+            title = stringResource(Res.string.settings_sec_language),
+            modifier = Modifier.testTag("settings_sec_language"),
+        )
         LanguageSection(
             appLanguage = state.appLanguage,
             onAppLanguageChange = callbacks.onAppLanguageChange,
         )
 
-        SectionHeader(stringResource(Res.string.settings_sec_behavior))
+        SectionHeader(
+            title = stringResource(Res.string.settings_sec_behavior),
+            modifier = Modifier.testTag("settings_sec_behavior"),
+        )
         BehaviorSection(
             autoReconnect = state.autoReconnect,
             onAutoReconnectChange = callbacks.onAutoReconnectChange,

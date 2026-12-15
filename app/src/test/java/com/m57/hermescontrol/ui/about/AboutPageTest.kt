@@ -2,7 +2,6 @@ package com.m57.hermescontrol.ui.about
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import com.m57.hermescontrol.theme.HermesControlTheme
 import org.junit.jupiter.api.Test
@@ -22,7 +21,8 @@ class AboutPageTest {
             setContent { HermesControlTheme { AboutPage(onOpenDrawer = {}) } }
 
             // Build info first, diagnostics inline underneath it — one page, not two destinations.
-            onNodeWithText("Diagnostics").assertExists()
+            onNodeWithTag("about_build_info").assertExists()
+            onNodeWithTag("about_diagnostics").assertExists()
             onNodeWithTag("menu_button", useUnmergedTree = true).assertExists()
         }
 }

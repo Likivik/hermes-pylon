@@ -14,7 +14,7 @@ class NavigationBackStackRestorationTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun languageSettingsBackStackSurvivesActivityStateRestoration() {
+    fun pushedSettingsBackStackSurvivesActivityStateRestoration() {
         val restorationTester = StateRestorationTester(composeTestRule)
         lateinit var backStack: NavBackStack<NavKey>
 
@@ -23,14 +23,13 @@ class NavigationBackStackRestorationTest {
         }
         composeTestRule.runOnIdle {
             backStack.add(SettingsScreen)
-            backStack.add(SettingsLanguage)
         }
 
         restorationTester.emulateSavedInstanceStateRestore()
 
         composeTestRule.runOnIdle {
             assertEquals(
-                listOf(ChatScreen, SettingsScreen, SettingsLanguage),
+                listOf(ChatScreen, SettingsScreen),
                 backStack.toList(),
             )
         }
