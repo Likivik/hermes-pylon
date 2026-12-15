@@ -208,7 +208,7 @@ private fun ChatItemVisibility.labelRes(): StringResource =
     }
 
 @Composable
-fun ChatSettingsControls(
+private fun ChatSettingsControls(
     chatFontScale: Float,
     onChatFontScaleChange: (Float) -> Unit,
     typingEffectEnabled: Boolean,
