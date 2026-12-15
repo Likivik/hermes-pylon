@@ -1,12 +1,9 @@
 package com.m57.hermescontrol.ui.settings.components
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -21,7 +18,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.data.local.AppLanguage
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.language_arabic
@@ -30,7 +26,6 @@ import com.m57.hermescontrol.generated.resources.language_english
 import com.m57.hermescontrol.generated.resources.language_japanese
 import com.m57.hermescontrol.generated.resources.language_korean
 import com.m57.hermescontrol.generated.resources.language_system
-import com.m57.hermescontrol.generated.resources.settings_item_language
 import com.m57.hermescontrol.ui.common.rememberAppLanguageRestarter
 import com.m57.hermescontrol.ui.settings.SectionCard
 import org.jetbrains.compose.resources.stringResource
@@ -68,12 +63,6 @@ fun LanguageSection(
     onRecreate: (() -> Unit)? = null,
 ) {
     SectionCard {
-        Text(
-            text = stringResource(Res.string.settings_item_language),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-
         val defaultRestarter = rememberAppLanguageRestarter()
         val recreateActivity = onRecreate ?: defaultRestarter
         var expanded by remember { mutableStateOf(false) }

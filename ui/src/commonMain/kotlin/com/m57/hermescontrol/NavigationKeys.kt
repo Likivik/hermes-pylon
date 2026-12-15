@@ -60,17 +60,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object FilesScreen : NavKey
 
-// ── Settings drill-down sub-pages ──────────────────────────────────────
+// ── About: the one Inspect destination that used to be two ─────────────
 
-@Serializable data object SettingsAppearance : NavKey
-
-@Serializable data object SettingsLanguage : NavKey
-
-@Serializable data object SettingsChat : NavKey
-
-@Serializable data object SettingsBehavior : NavKey
-
-@Serializable data object SettingsAbout : NavKey
-
-/** Diagnostics: connection facts, probe verdicts and the live log, on device. */
-@Serializable data object SettingsDiagnostics : NavKey
+/** Build info plus diagnostics, inline — Settings no longer carries either. */
+@Serializable data object AboutScreen : NavKey

@@ -38,7 +38,7 @@ fun ChatTopBarActions(
     onNewSession: () -> Unit,
     onSearch: () -> Unit,
     onRefresh: () -> Unit,
-    onChatSettings: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -87,7 +87,7 @@ fun ChatTopBarActions(
                 },
                 onClick = {
                     expanded = false
-                    onChatSettings()
+                    onOpenSettings()
                 },
                 modifier = Modifier.testTag("chat_actions_settings"),
             )
