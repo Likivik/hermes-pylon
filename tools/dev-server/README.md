@@ -31,7 +31,7 @@ Every setting is an environment variable. There are no command-line flags.
 | `PYLON_PROXY_TARGET` | `http://127.0.0.1:9119` | Upstream origin for `/api`, `/auth`, `/ws`, `/webhook` |
 | `PORT` | `8080` | Listen port |
 | `BIND` | `127.0.0.1` | Listen address |
-| `PROXY_LOG` | *(unset)* | Path for one JSON line per request |
+| `PROXY_LOG` | `$XDG_STATE_HOME/pylon/dev-server-requests.log` (`~/.local/state/pylon/…`) | One JSON line per request; truncated on start; `off` disables it |
 
 ## The boundary
 

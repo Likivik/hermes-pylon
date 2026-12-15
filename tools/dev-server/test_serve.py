@@ -354,5 +354,64 @@ class DevServerTest(unittest.TestCase):
         self.fail("the request was not written to PROXY_LOG")
 
 
+
+class ProxyLogDefaultTest(unittest.TestCase):
+    """A dev server logs requests with nothing configured; `off` really means off."""
+
+    def _serve(self, env_overrides: dict[str, str]):
+        dist = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, dist, True)
+        with open(os.path.join(dist, "index.html"), "w") as fh:
+            fh.write("<!doctype html><html><body>ok</body></html>")
+        gateway_port = free_port()
+        gateway = http.server.ThreadingHTTPServer(("127.0.0.1", gateway_port), FakeGateway)
+        threading.Thread(target=gateway.serve_forever, daemon=True).start()
+        self.addCleanup(gateway.shutdown)
+        port = free_port()
+        env = dict(os.environ)
+        env.pop("PROXY_LOG", None)
+        env.update(
+            DIST_ROOT=dist,
+            PYLON_PROXY_TARGET=f"http://127.0.0.1:{gateway_port}",
+            PORT=str(port),
+            BIND="127.0.0.1",
+        )
+        env.update(env_overrides)
+        proc = subprocess.Popen(
+            [sys.executable, PROXY], env=env,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        self.addCleanup(proc.wait, 10)
+        self.addCleanup(proc.terminate)
+        deadline = time.time() + 15
+        while time.time() < deadline:
+            try:
+                with socket.create_connection(("127.0.0.1", port), timeout=0.4):
+                    break
+            except OSError:
+                time.sleep(0.1)
+        else:
+            raise RuntimeError("dev server did not start")
+        return port
+
+    def test_log_is_on_by_default_under_xdg_state(self):
+        state = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, state, True)
+        port = self._serve({"XDG_STATE_HOME": state})
+        urllib.request.urlopen(f"http://127.0.0.1:{port}/api/ping", timeout=5).read()
+        log_path = os.path.join(state, "pylon", "dev-server-requests.log")
+        self.assertTrue(os.path.exists(log_path), "default request log was not created")
+        with open(log_path) as fh:
+            lines = [json.loads(line) for line in fh if line.strip()]
+        self.assertTrue(any("/api/ping" in json.dumps(entry) for entry in lines))
+
+    def test_off_means_no_log_file(self):
+        state = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, state, True)
+        port = self._serve({"XDG_STATE_HOME": state, "PROXY_LOG": "off"})
+        urllib.request.urlopen(f"http://127.0.0.1:{port}/api/ping", timeout=5).read()
+        self.assertFalse(os.path.exists(os.path.join(state, "pylon", "dev-server-requests.log")))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
