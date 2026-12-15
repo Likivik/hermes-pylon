@@ -291,6 +291,28 @@ Drag with touchStart → 8× touchMove (30–45 ms apart) → touchEnd; capture 
 `Page.captureScreenshot` (390×844 @ 3 → 1170×2532 png). The general-purpose browser harness in
 this environment cannot dispatch touch. Use a Chromium you start yourself.
 
+### Reviewing a UI change without a device (Roborazzi fast path)
+
+For any Compose UI change, the first preview is a Roborazzi capture of the **real screen**
+composable, not a device build, an emulator or a hand-built mock of the screen's body.
+
+```
+PYLON_DAEMON=0 ./tools/build.sh -- :app:recordRoborazziDebug --tests "com.m57.hermescontrol.<Screen>RoboTest"
+PYLON_DAEMON=0 ./tools/build.sh -- :app:verifyRoborazziDebug
+```
+
+- PNGs land in `app/src/test/assets/roborazzi/<name>.png`; read them (or send them to the user)
+  and check the actual pixels.
+- Drive the screen by stubbing its view model (`mockk<XViewModel>(relaxed = true)` + `every { flow }`)
+  or by passing fake state — never by rebuilding the screen's layout from pieces. A hand-built body
+  misses the scaffold and top bar, which is where colour and hairline bugs live.
+- Compose through `captureScreen(name, themePreference = …, themePreset = …)` so the real theme
+  wraps the screen; test class pattern is `app/src/test/java/com/m57/hermescontrol/ChatScreenRoboTest.kt`.
+- Limits: permissions, WebViews, animations and platform-only widgets are not faithful. Anything
+  that needs real RPC state still needs an instrumented test.
+- The Nix Android SDK is read-only. If Gradle asks for a platform it lacks, point a gitignored
+  `local.properties` `sdk.dir` at a writable SDK that has it.
+
 ## Design rules paid for in red runs
 
 Each rule below cost a crash, a false green or a flaky assertion to find. They are rules, not
