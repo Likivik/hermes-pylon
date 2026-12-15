@@ -28,7 +28,7 @@
     "ui/chat/components/StickySubagentBar.kt": 9,
     "ui/chat/components/SubagentInspectionSheet.kt": 6,
     "ui/chat/components/SystemTimelineMarker.kt": 1,
-    "ui/chat/rail/SessionRail.kt": 10,
+    "ui/chat/rail/SessionRail.kt": 9,
     "ui/common/BotAvatar.kt": 4,
     "ui/common/CredentialWarningBanner.kt": 2,
     "ui/common/DetailDialog.kt": 1,
@@ -66,5 +66,5 @@
     "ui/toolsets/ToolsetsScreen.kt": 1,
     "ui/webhooks/WebhooksScreen.kt": 10
   },
-  "offgrid_total": 287
+  "offgrid_total": 286
 }

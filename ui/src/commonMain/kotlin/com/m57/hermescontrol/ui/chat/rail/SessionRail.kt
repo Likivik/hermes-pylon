@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.ui.chat.rail
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -48,17 +50,27 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.math.roundToInt
 
-/** Rail pill width — single source of truth for cells + chip + surface. */
+/** The avatar square: Telegram measures 30 dp and so do we. */
+private val IconSize = 30.dp
+
+/** Vertical air inside a cell. One constant: the pad above the avatar and the gap under it. */
+private val CellPad = 2.dp
+
+/** Content column: the width a cell and its name actually get. */
 val RailWidth = 64.dp
 
 /**
- * Leading inset of the floating rail. Declared once: the body, the retry pill and the placeholder
- * strips all sit at exactly this distance from the edge, and three copies of `6.dp` is drift.
+ * The floating card's own padding. Declared once: the body, the retry pill and the placeholder
+ * strips all sit at exactly this distance from the card's edge, and three copies of 7 dp is
+ * drift. The card keeps 7 dp of vertical margin too, which is what makes it float.
  */
-private val RailLeadingInset = 6.dp
+private val RailInset = 7.dp
 
-/** Item content width = pill minus the horizontal inset (4dp each side). */
-val ItemWidth = RailWidth - 8.dp
+/** The visible card: content plus its padding on both sides. */
+val RailPanelWidth = RailWidth + RailInset * 2
+
+/** A cell takes the whole content column — the padding lives on the card, not inside the cell. */
+val ItemWidth = RailWidth
 val RailShape = RoundedCornerShape(26.dp)
 
 /**
@@ -100,14 +112,18 @@ fun SessionRail(
         shape = RailShape,
         color = railColor,
         tonalElevation = 1.dp,
-        shadowElevation = 1.dp,
+        shadowElevation = 4.dp,
+        // The transcript gradient behind would otherwise swallow the card's edge: a hairline at
+        // 12% is what makes a floating panel legible without a backdrop blur.
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)),
         modifier =
             modifier
-                // Left-edge gap lives HERE (component-owned placement margin) so
-                // every caller — ChatScreen, previews, tests — gets the identical
-                // floating-detached look with one source of truth.
-                .padding(start = RailLeadingInset)
-                .width(RailWidth)
+                // Vertical margin lives HERE (component-owned placement) so every caller —
+                // ChatScreen, previews, tests — gets the identical floating card with one source
+                // of truth. The card hugs the leading edge: an extra side gap costs the phone
+                // 14 dp of transcript for a shadow nobody asked for.
+                .padding(vertical = RailInset)
+                .width(RailPanelWidth)
                 .fillMaxHeight()
                 // Single rounded clip = the ONLY containment boundary.
                 .clip(RailShape),
@@ -134,8 +150,8 @@ private fun RailUnavailablePill(
     Box(
         modifier =
             modifier
-                .padding(start = RailLeadingInset)
-                .width(RailWidth)
+                .padding(vertical = RailInset)
+                .width(RailPanelWidth)
                 .clip(RailShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .combinedClickable(
@@ -228,8 +244,8 @@ private fun RailPlaceholderShell(
     Box(
         modifier =
             modifier
-                .padding(start = RailLeadingInset)
-                .width(RailWidth)
+                .padding(vertical = RailInset)
+                .width(RailPanelWidth)
                 .fillMaxHeight()
                 .clip(RailShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f))
@@ -283,9 +299,10 @@ private fun RailBody(
                 Modifier
                     .fillMaxSize()
                     // Even side gutters; a touch more breathing room up top.
-                    .padding(start = Spacing.xs, end = Spacing.xs, top = Spacing.sm, bottom = Spacing.xs),
+                    // The card's padding, not the cell's: a cell is the full 64 dp column, so a
+                    // name that wrapped at 48 dp now gets 56.
+                    .padding(start = RailInset, end = RailInset, top = Spacing.xs, bottom = Spacing.xs),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
             userScrollEnabled = true,
         ) {
             val visible =
@@ -394,15 +411,6 @@ private fun ReorderableCollectionItemScope.RailItem(
                 .width(ItemWidth)
                 // E2E hook: stable node selection regardless of label text.
                 .testTag("rail_item_$id")
-                // Active tint clipped to M3-medium rounded shape (matches cards).
-                .clip(MaterialTheme.shapes.medium)
-                .background(
-                    if (display.active) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                    } else {
-                        Color.Transparent
-                    },
-                )
                 .zIndex(if (dragging) 1f else 0f)
                 // combinedClickable first, then the drag handle OUTERMOST so it
                 // gets first shot at the long-press in reorder mode.
@@ -431,26 +439,18 @@ private fun ReorderableCollectionItemScope.RailItem(
                 )
                 .then(dragModifier),
     ) {
+        // One marker for the active session: a bar in the card's padding, so it reads as an edge
+        // accent and costs the name no width. The old fill-plus-glow is gone — three signals for
+        // one state, and the fill muddied whatever glyph sat on top of it.
         if (display.active) {
             Box(
                 Modifier
+                    .offset(x = -RailInset)
                     .width(4.dp)
                     .fillMaxHeight()
-                    .background(com.m57.hermescontrol.theme.HermesPurple),
-            )
-            // Soft outer glow ring around the active item's icon.
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .background(
-                        androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            listOf(
-                                com.m57.hermescontrol.theme.HermesPurple.copy(alpha = 0.14f),
-                                com.m57.hermescontrol.theme.HermesPurple.copy(alpha = 0.04f),
-                                Color.Transparent,
-                            ),
-                        ),
-                    ),
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(com.m57.hermescontrol.theme.HermesPurple)
+                    .testTag("rail_active_bar"),
             )
         }
         Column(
@@ -458,7 +458,7 @@ private fun ReorderableCollectionItemScope.RailItem(
             modifier =
                 Modifier
                     .width(ItemWidth)
-                    .padding(vertical = Spacing.xs),
+                    .padding(vertical = CellPad),
         ) {
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 if (!reordering) {
@@ -501,51 +501,70 @@ private fun ReorderableCollectionItemScope.RailItem(
                     // inventory: handled — no emoji found means the text placeholder is used
                     runCatching { emojiFromChar(iconText) }.getOrNull()
                 }
-            if (kodeinEmoji != null) {
-                NotoAnimatedEmoji(
-                    emoji = kodeinEmoji,
-                    iterations = 1,
-                    speed = 1f,
-                    // Static emoji Text placeholder: shows instantly on device
-                    // and remains in screenshot renders / offline (where the
-                    // animated APNG fetch fails) — no blank gaps.
-                    placeholder = {
-                        Text(
-                            text = iconText,
-                            style = MaterialTheme.typography.headlineSmall,
-                            maxLines = 1,
-                            textAlign = TextAlign.Center,
-                        )
-                    },
-                    modifier = Modifier.height(28.dp),
-                )
-            } else {
-                Text(
-                    text = iconText,
-                    style = MaterialTheme.typography.headlineSmall,
-                    maxLines = 1,
-                    modifier = Modifier.width(ItemWidth),
-                    textAlign = TextAlign.Center,
-                    color =
-                        if (display.avatarIsFallbackColor) {
-                            railColorFor(id).copy(alpha = alpha)
-                        } else {
-                            Color.Unspecified
+            Box(modifier = Modifier.size(IconSize), contentAlignment = Alignment.Center) {
+                if (kodeinEmoji != null) {
+                    NotoAnimatedEmoji(
+                        emoji = kodeinEmoji,
+                        iterations = 1,
+                        speed = 1f,
+                        // Static emoji Text placeholder: shows instantly on device
+                        // and remains in screenshot renders / offline (where the
+                        // animated APNG fetch fails) — no blank gaps.
+                        placeholder = {
+                            Text(
+                                text = iconText,
+                                style = MaterialTheme.typography.headlineSmall,
+                                maxLines = 1,
+                                textAlign = TextAlign.Center,
+                            )
                         },
-                )
+                        modifier = Modifier.size(IconSize),
+                    )
+                } else {
+                    // A letter needs a shape under it: bare text on a floating card reads as a
+                    // stray glyph, and the disc is what makes a column of initials look like a
+                    // column of targets.
+                    Box(
+                        modifier =
+                            Modifier
+                                .matchParentSize()
+                                .clip(CircleShape)
+                                .background(
+                                    if (display.avatarIsFallbackColor) {
+                                        railColorFor(id).copy(alpha = 0.18f * alpha)
+                                    } else {
+                                        Color.Transparent
+                                    },
+                                )
+                                .testTag("rail_disc_$id"),
+                    )
+                    Text(
+                        text = iconText,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        textAlign = TextAlign.Center,
+                        color =
+                            if (display.avatarIsFallbackColor) {
+                                railColorFor(id).copy(alpha = alpha)
+                            } else {
+                                Color.Unspecified
+                            },
+                    )
+                }
+                if (display.pinned) {
+                    Box(
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .size(4.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary)
+                            // Tagged so the pin contract (dot present ⇔ pinned) is
+                            // assertable — the E2E used to only check the popup label.
+                            .testTag("pinned_dot"),
+                    )
+                }
             }
-            if (display.pinned) {
-                Box(
-                    Modifier
-                        .size(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(MaterialTheme.colorScheme.primary)
-                        // Tagged so the pin contract (dot present ⇔ pinned) is
-                        // assertable — the E2E used to only check the popup label.
-                        .testTag("pinned_dot"),
-                )
-            }
-            Spacer(Modifier.height(1.dp))
+            Spacer(Modifier.height(CellPad))
             Text(
                 text = display.label,
                 style =
@@ -556,9 +575,8 @@ private fun ReorderableCollectionItemScope.RailItem(
                         fontSize = MaterialTheme.typography.labelSmall.fontSize,
                     ),
                 // Up to three lines, then an ellipsis — the way a chat list grows a title with the
-                // text instead of always reserving three lines. One line at ItemWidth (56 dp) kept
-                // roughly nine characters before CLIP cut a glyph in half; three lines is the most
-                // a rail row can spend on a name before the list stops being a list.
+                // text instead of always reserving three lines. The cell is the whole 64 dp column,
+                // so the name gets 56 dp: roughly thirteen characters a line instead of nine.
                 // Guarded by RailNameWrapTest.
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
