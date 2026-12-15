@@ -207,6 +207,9 @@ fun main() {
                         families = familiesToPreload,
                         warmer = com.m57.hermescontrol.theme.FontWarmer { family -> fontResolver.preload(family) },
                     ) { }
+                    // The icon tables are parsed here, not on the first icon: without this the
+                    // top bar composes icons with no glyph yet and fills in a moment later.
+                    runCatching { com.m57.hermescontrol.ui.icons.MaterialSymbols.warm() }
                     withFrameNanos { }
                     notifyBrowserShellReady()
                 }
