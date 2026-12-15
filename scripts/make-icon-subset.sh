@@ -2,8 +2,11 @@
 # Regenerate the Material Symbols subset font from the icon set the app uses.
 #
 # The shipped subset (`composeResources/font/material_symbols_subset.ttf`)
-# covers exactly the names in the `HermesIcon` enum — the closed set of icons
-# the codebase can draw. When a new icon is added to the enum, re-run this
+# covers the `HermesIcon` enum PLUS every string literal in `ui/src` that is a
+# Material Symbols name. Symbols also travel as strings (tool display configs,
+# status maps, runtime `name =` arguments); when any of those missed the subset
+# the web build fell back to the full 10.7 MB font and stalled on parse.
+# When an icon is added (enum entry or a new symbol-name literal), re-run this
 # script and commit both outputs:
 #
 #   composeResources/font/material_symbols_subset.ttf
@@ -23,10 +26,25 @@ ENUM="ui/src/commonMain/kotlin/com/m57/hermescontrol/ui/icons/HermesIcon.kt"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# Parse `EnumName("symbol_name"),` entries out of the enum.
-names="$(grep -oE '^\s+[A-Z][A-Za-z0-9]+\("[a-z_0-9]+"\)' "$ENUM" | grep -oE '"[a-z_0-9]+"' | tr -d '"' | sort -u)"
+# Enum names + every catalog-range string literal under ui/src.
+names="$(python3 - "$ENUM" "$CODEPOINTS_IN" <<'PY'
+import pathlib, re, sys
+enum_path, catalog_path = sys.argv[1], sys.argv[2]
+catalog = {
+    line.split()[0]
+    for line in pathlib.Path(catalog_path).read_text(encoding="utf-8").splitlines()
+    if line.strip()
+}
+names = set(re.findall(r'^\s*[A-Z][A-Za-z0-9]+\("([a-z_0-9]+)"\)', pathlib.Path(enum_path).read_text(encoding="utf-8"), re.M))
+for path in pathlib.Path("ui/src").rglob("*.kt"):
+    for literal in re.findall(r'"([a-z][a-z_0-9]*)"', path.read_text(encoding="utf-8", errors="replace")):
+        if literal in catalog:
+            names.add(literal)
+print("\n".join(sorted(names)))
+PY
+)"
 count="$(printf '%s\n' "$names" | wc -l)"
-echo "HermesIcon names: $count"
+echo "icon names (enum + string literals): $count"
 
 # Map names -> codepoints; fail on any unknown name (drift between the enum
 # and the bundled codepoints file).

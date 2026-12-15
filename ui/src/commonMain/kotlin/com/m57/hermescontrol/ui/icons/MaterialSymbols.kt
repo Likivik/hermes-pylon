@@ -50,10 +50,11 @@ object MaterialSymbols {
     private var cache: Map<String, String>? = null
 
     /**
-     * Names covered by the subset font (`material_symbols_subset.ttf`, built
-     * from the [HermesIcon] enum). A glyph in this set renders from the ~200 KB
-     * subset; anything else falls through to the full 10.7 MB font, which the
-     * browser then fetches on demand — once per session, cached after.
+     * Names covered by the subset font (`material_symbols_subset.ttf`, built by
+     * `scripts/make-icon-subset.sh` from the [HermesIcon] enum plus every
+     * catalog-name string literal in `ui/src`). A glyph in this set renders from
+     * the ~300 KB subset; anything else falls through to the full 10.7 MB font,
+     * which the browser then fetches on demand — once per session, cached after.
      */
     private var subsetNames: Set<String>? = null
 
