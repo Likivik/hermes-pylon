@@ -18,28 +18,6 @@ private val CRON_RUN_ID = Regex("^cron_.+_[0-9]{8}_[0-9]{6}$")
 val SessionUi.isAutomation: Boolean
     get() = source == AUTOMATION_SOURCE || CRON_RUN_ID.matches(id)
 
-/** Maps one `session.list` entry. Returns null for entries with no usable id. */
-fun railSessionOf(raw: Map<String, Any?>): SessionUi? {
-    val id = raw["id"] as? String ?: return null
-    if (id.isEmpty()) return null
-    return SessionUi(
-        id = id,
-        title = raw["title"] as? String ?: "Untitled",
-        messageCount = (raw["message_count"] as? Double)?.toInt() ?: 0,
-        lastActive = (raw["last_active"] as? Double ?: raw["started_at"] as? Double)?.toLong() ?: 0L,
-        source = raw["source"] as? String,
-    )
-}
-
-/**
- * The rail's view of a `session.list` reply: every conversation, no cron runs.
- *
- * Dropping them here rather than in the UI keeps one rule in one place: the rail, the
- * keyboard switcher and anything else reading `sessions` all see the same list.
- */
-fun railSessions(raw: List<Map<String, Any?>>): List<SessionUi> =
-    raw.mapNotNull(::railSessionOf).filterNot { it.isAutomation }
-
 /**
  * Maps one `GET /api/sessions` row — the rail's real source.
  *
@@ -58,6 +36,6 @@ fun railSessionOf(info: SessionInfo): SessionUi? {
     )
 }
 
-/** [railSessions] over decoded REST rows: same cron rule, same order as the server sent. */
+/** The rail's rows: every conversation, no cron runs, in the order the server sent. */
 fun railSessionsOf(rows: List<SessionInfo>): List<SessionUi> =
     rows.mapNotNull(::railSessionOf).filterNot { it.isAutomation }
