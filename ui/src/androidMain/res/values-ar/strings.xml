@@ -62,10 +62,6 @@
     <string name="screen_system">النظام</string>
     <string name="screen_settings">الإعدادات</string>
     <string name="screen_profiles">الملفات الشخصية</string>
-    <string name="screen_bots">البوتات</string>
-    <string name="bots_empty_title">لم يتم العثور على بوتات</string>
-    <string name="bots_empty_description">ستظهر ملفات البوتات هنا.</string>
-    <string name="bots_search_placeholder">البحث في البوتات…</string>
     <string name="screen_webhooks">خطافات الويب (Webhooks)</string>
     <string name="screen_gateway">البوابة</string>
     <string name="screen_toolsets">مجموعات الأدوات</string>
@@ -427,6 +423,9 @@
     <string name="config_action_save_yaml">حفظ YAML</string>
     <string name="profiles_empty_title">لا توجد ملفات تعريف متاحة</string>
     <string name="profiles_empty_desc">ستظهر ملفات تعريف الاتصال من Hermes هنا.</string>
+    <string name="profiles_all_hidden_title">جميع الملفات الشخصية مخفية</string>
+    <string name="profiles_all_hidden_desc">استخدم زر العين لإظهار الملفات الشخصية المخفية.</string>
+    <string name="profiles_toggle_hidden">إظهار أو إخفاء الملفات الشخصية المخفية</string>
     <string name="profiles_label_model">النموذج: %1$s</string>
     <string name="profiles_label_provider">المزود: %1$s</string>
     <string name="profiles_label_skills">%1$d مهارات</string>

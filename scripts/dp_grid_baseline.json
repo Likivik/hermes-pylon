@@ -9,7 +9,6 @@
     "ui/achievements/AchievementsScreen.kt": 5,
     "ui/analytics/AnalyticsScreen.kt": 2,
     "ui/authlogin/AuthLoginScreen.kt": 2,
-    "ui/bots/BotsScreen.kt": 1,
     "ui/channels/ChannelDetailScreen.kt": 4,
     "ui/channels/ChannelsScreen.kt": 3,
     "ui/channels/components/TelegramOnboardingDialog.kt": 1,
@@ -29,7 +28,6 @@
     "ui/chat/components/SubagentInspectionSheet.kt": 6,
     "ui/chat/components/SystemTimelineMarker.kt": 1,
     "ui/chat/rail/SessionRail.kt": 7,
-    "ui/common/BotAvatar.kt": 4,
     "ui/common/CredentialWarningBanner.kt": 2,
     "ui/common/DetailDialog.kt": 1,
     "ui/common/PylonDialog.kt": 2,
@@ -65,5 +63,5 @@
     "ui/toolsets/ToolsetsScreen.kt": 1,
     "ui/webhooks/WebhooksScreen.kt": 9
   },
-  "offgrid_total": 267
+  "offgrid_total": 262
 }
