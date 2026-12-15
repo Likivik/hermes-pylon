@@ -5,7 +5,6 @@ import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.screen_achievements
 import com.m57.hermescontrol.generated.resources.screen_analytics
 import com.m57.hermescontrol.generated.resources.screen_billing
-import com.m57.hermescontrol.generated.resources.screen_bots
 import com.m57.hermescontrol.generated.resources.screen_channels
 import com.m57.hermescontrol.generated.resources.screen_chat
 import com.m57.hermescontrol.generated.resources.screen_config
@@ -34,7 +33,6 @@ import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.achievements.AchievementsScreen as AchievementsScreenContent
 import com.m57.hermescontrol.ui.analytics.AnalyticsScreen as AnalyticsScreenContent
 import com.m57.hermescontrol.ui.billing.BillingScreen as BillingScreenContent
-import com.m57.hermescontrol.ui.bots.BotsRoute as BotsRouteContent
 import com.m57.hermescontrol.ui.channels.ChannelsRoute as ChannelsRouteContent
 import com.m57.hermescontrol.ui.config.ConfigScreen as ConfigScreenContent
 import com.m57.hermescontrol.ui.cron.CronJobsRoute as CronJobsRouteContent
@@ -76,12 +74,6 @@ private fun commonScreens(): List<ScreenDefinition> =
             HermesIcon.Chat,
             DrawerSection.CONVERSE,
         ) { sessionId, openDrawer -> ChatScreenEntry(onOpenDrawer = openDrawer, sessionId = sessionId) },
-        ScreenDefinition(
-            BotsScreen,
-            Res.string.screen_bots,
-            HermesIcon.SmartToy,
-            DrawerSection.CONVERSE,
-        ) { sessionId, openDrawer -> BotsRouteContent(onOpenDrawer = openDrawer) },
         ScreenDefinition(
             HistoryScreen,
             Res.string.screen_history,
@@ -241,7 +233,6 @@ private fun commonScreens(): List<ScreenDefinition> =
 private val primaryScreens: Set<NavKey> =
     setOf(
         ChatScreen,
-        BotsScreen,
         SkillsScreen,
         CronJobsScreen,
         SystemScreen,

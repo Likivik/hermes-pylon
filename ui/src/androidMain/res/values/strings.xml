@@ -1,11 +1,6 @@
 <!-- Modified from Hy4ri/hermes-mobile for this fork; see NOTICE. -->
 
 <resources>
-    <string name="screen_bots">Bots</string>
-    <string name="bots_search_placeholder">Search bots</string>
-    <string name="bots_toggle_hidden">Show or hide hidden bots</string>
-    <string name="bots_empty_title">No bots found</string>
-    <string name="bots_empty_description">Bot profiles will appear here.</string>
     <string name="media_player_play">Play</string>
     <string name="media_player_pause">Pause</string>
     <string name="media_player_close">Close player</string>
@@ -623,6 +618,9 @@
     <!-- Profiles Screen -->
     <string name="profiles_empty_title">No profiles available</string>
     <string name="profiles_empty_desc">Connection profiles from Hermes will appear here.</string>
+    <string name="profiles_all_hidden_title">All profiles are hidden</string>
+    <string name="profiles_all_hidden_desc">Use the eye button to show the hidden profiles.</string>
+    <string name="profiles_toggle_hidden">Show or hide hidden profiles</string>
     <string name="profiles_label_model">Model: %1$s</string>
     <string name="profiles_label_provider">Provider: %1$s</string>
     <string name="profiles_label_skills">%1$d skills</string>

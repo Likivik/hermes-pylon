@@ -52,6 +52,8 @@ import com.m57.hermescontrol.generated.resources.profiles_action_clone
 import com.m57.hermescontrol.generated.resources.profiles_action_edit_description
 import com.m57.hermescontrol.generated.resources.profiles_action_edit_soul
 import com.m57.hermescontrol.generated.resources.profiles_action_set_model
+import com.m57.hermescontrol.generated.resources.profiles_all_hidden_desc
+import com.m57.hermescontrol.generated.resources.profiles_all_hidden_title
 import com.m57.hermescontrol.generated.resources.profiles_badge_auto_generated
 import com.m57.hermescontrol.generated.resources.profiles_content_desc_active
 import com.m57.hermescontrol.generated.resources.profiles_description_placeholder
@@ -70,6 +72,7 @@ import com.m57.hermescontrol.generated.resources.profiles_title_clone
 import com.m57.hermescontrol.generated.resources.profiles_title_edit_description
 import com.m57.hermescontrol.generated.resources.profiles_title_edit_soul
 import com.m57.hermescontrol.generated.resources.profiles_title_set_model
+import com.m57.hermescontrol.generated.resources.profiles_toggle_hidden
 import com.m57.hermescontrol.generated.resources.screen_profiles
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.EmptyState
@@ -80,6 +83,8 @@ import com.m57.hermescontrol.ui.common.SkeletonListState
 import com.m57.hermescontrol.ui.common.ToastEffect
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
+import com.m57.hermescontrol.ui.icons.MaterialSymbol
+import com.m57.hermescontrol.ui.profiles.components.BotAvatar
 import com.m57.hermescontrol.ui.profiles.components.ProfileBuilderView
 import com.m57.hermescontrol.ui.profiles.components.validateProfileName
 import org.jetbrains.compose.resources.stringResource
@@ -137,6 +142,14 @@ fun ProfilesScreen(
             },
         actions = {
             if (!isBuildingProfile) {
+                if (state.hasHiddenProfiles) {
+                    IconButton(onClick = viewModel::toggleShowHidden) {
+                        MaterialSymbol(
+                            name = if (state.showHidden) "visibility_off" else "visibility",
+                            contentDescription = stringResource(Res.string.profiles_toggle_hidden),
+                        )
+                    }
+                }
                 IconButton(onClick = {
                     isBuildingProfile = true
                     viewModel.loadBuilderData()
@@ -179,6 +192,18 @@ fun ProfilesScreen(
                     )
                 }
 
+                state.visibleProfiles.isEmpty() -> {
+                    // Every profile is hidden and the eye is off: say so, and let the button be
+                    // the way back — an empty list here would read as a broken screen.
+                    EmptyState(
+                        title = stringResource(Res.string.profiles_all_hidden_title),
+                        subtitle = stringResource(Res.string.profiles_all_hidden_desc),
+                        onAction = viewModel::toggleShowHidden,
+                        actionLabel = stringResource(Res.string.profiles_toggle_hidden),
+                        modifier = Modifier.padding(paddingValues),
+                    )
+                }
+
                 else -> {
                     Box(Modifier.fillMaxSize()) {
                         if (state.isLoading && state.profiles.isEmpty()) {
@@ -213,7 +238,7 @@ fun ProfilesScreen(
                                         )
                                     }
                                 }
-                                items(state.profiles, key = { it.name }) { profile ->
+                                items(state.visibleProfiles, key = { it.name }) { profile ->
                                     val isActive = profile.name == state.activeProfileName
                                     Card(
                                         modifier = Modifier.fillMaxWidth(),
@@ -226,11 +251,9 @@ fun ProfilesScreen(
                                                         MaterialTheme.colorScheme.surfaceVariant
                                                     },
                                             ),
-                                        onClick = {
-                                            if (!isActive) {
-                                                viewModel.selectActiveProfile(profile.name)
-                                            }
-                                        },
+                                        // No onClick: the Activate button below is the only way
+                                        // to switch. A card that silently does the same thing as
+                                        // one of its own buttons is a trap, not a convenience.
                                     ) {
                                         Column(
                                             modifier =
@@ -243,6 +266,13 @@ fun ProfilesScreen(
                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                                 verticalAlignment = Alignment.CenterVertically,
                                             ) {
+                                                BotAvatar(
+                                                    name = profile.name,
+                                                    avatar = profile.botMeta()?.avatar,
+                                                    photo = state.avatars[profile.name],
+                                                    size = 44.dp,
+                                                    modifier = Modifier.padding(end = Spacing.compact),
+                                                )
                                                 Column(modifier = Modifier.weight(1f)) {
                                                     Text(
                                                         text = profile.name.replaceFirstChar { it.uppercase() },

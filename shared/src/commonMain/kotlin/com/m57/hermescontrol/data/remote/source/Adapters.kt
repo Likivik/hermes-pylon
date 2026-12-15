@@ -129,10 +129,6 @@ class DefaultAnalytics(private val api: HermesApi) : Analytics {
     ): GatewayResponse<ModelsAnalyticsResponse> = api.getModelsAnalytics(days, profile)
 }
 
-class DefaultBots(private val api: HermesApi) : Bots {
-    override suspend fun getProfiles(): GatewayResponse<ProfilesResponse> = api.getProfiles()
-}
-
 class DefaultChannels(private val api: HermesApi) : Channels {
     override suspend fun applyTelegramOnboarding(
         pairingId: String,

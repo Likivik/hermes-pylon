@@ -12,6 +12,7 @@ import com.m57.hermescontrol.data.model.Skill
 import com.m57.hermescontrol.data.model.UpdateProfileDescriptionRequest
 import com.m57.hermescontrol.data.model.UpdateProfileModelRequest
 import com.m57.hermescontrol.data.model.UpdateProfileSoulRequest
+import com.m57.hermescontrol.data.model.parseProfileAsset
 import com.m57.hermescontrol.data.remote.ApiProvider
 import com.m57.hermescontrol.data.remote.DefaultApiProvider
 import com.m57.hermescontrol.data.remote.GatewayConnection
@@ -19,7 +20,10 @@ import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.DefaultProfiles
 import com.m57.hermescontrol.data.remote.source.Profiles
+import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.util.HermesLog
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -49,12 +53,32 @@ data class ProfilesUiState(
     val availableSkills: List<Skill> = emptyList(),
     val hubSearchResults: List<HubSkill> = emptyList(),
     val isSearchingHub: Boolean = false,
-)
+    /** `profiles.get_asset` answers by profile name: a data URL, or null when there is no photo. */
+    val avatars: Map<String, String?> = emptyMap(),
+    /** Bot Mode's roster-display flag: hidden profiles sit behind the eye button. */
+    val showHidden: Boolean = false,
+) {
+    /**
+     * What the list actually shows. A hidden profile disappears unless the eye is on, with one
+     * exception: the active profile always stays — it is serving traffic right now, and a config
+     * screen that hides what is running is lying. Hermes' own roster hides it; this does not.
+     */
+    val visibleProfiles: List<ProfileInfo>
+        get() =
+            profiles.filter { showHidden || !it.isHidden || it.name == activeProfileName }
+
+    val hasHiddenProfiles: Boolean
+        get() = profiles.any { it.isHidden }
+}
 
 class ProfilesViewModel(
     private val ioDispatcher: CoroutineDispatcher = AppEnvironment.current.io,
     private val api: ApiProvider = DefaultApiProvider,
     private val source: Profiles = DefaultProfiles(api.api()),
+    /** Sends one RPC over the shared socket; tests hand in a deferred. */
+    private val rpc: (String, Map<String, Any>) -> CompletableDeferred<Any?> = { method, params ->
+        HermesWsClient.request(method, params)
+    },
 ) :
     ViewModel(),
         ToastHost {
@@ -89,6 +113,7 @@ class ProfilesViewModel(
                                 activeResult.data.current ?: activeResult.data.active,
                             )
                         }
+                        loadAvatars(profilesResult.data.profiles.orEmpty().map { it.name })
                     } else {
                         val profilesError = (profilesResult as? NetworkResult.Failure)?.error?.message ?: "Success"
                         val activeError = (activeResult as? NetworkResult.Failure)?.error?.message ?: "Success"
@@ -107,6 +132,32 @@ class ProfilesViewModel(
                     it.copy(isLoading = false, errorMessage = "Failed to load profiles: ${e.message}")
                 }
             }
+        }
+    }
+
+    /** Flip the eye that reveals hidden profiles. A view preference: nothing is persisted. */
+    fun toggleShowHidden() = _uiState.update { it.copy(showHidden = !it.showHidden) }
+
+    /**
+     * One `profiles.get_asset` call per profile that has not been asked yet, then cached for the
+     * view model's life. A failure or `found:false` is cached as null — an absent photo is an
+     * answer, not a reason to ask again on every recomposition.
+     */
+    private fun loadAvatars(names: List<String>) {
+        val pending = names.filter { it !in _uiState.value.avatars }
+        if (pending.isEmpty()) return
+        viewModelScope.launch(ioDispatcher) {
+            val fetched =
+                pending.associateWith { name ->
+                    runCatching {
+                        parseProfileAsset(
+                            rpc("profiles.get_asset", mapOf("name" to name, "asset" to "avatar")).await(),
+                        )
+                    }.onFailure {
+                        HermesLog.d("ProfilesViewModel", "avatar for $name unavailable: ${it::class.simpleName}")
+                    }.getOrNull()
+                }
+            _uiState.update { it.copy(avatars = it.avatars + fetched) }
         }
     }
 
