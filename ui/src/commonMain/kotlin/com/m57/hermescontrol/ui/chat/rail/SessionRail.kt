@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.icons.MaterialSymbol
 import org.kodein.emoji.*
@@ -49,6 +50,9 @@ import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.math.roundToInt
+
+/** The rail's corner radius is the `medium` token: 12 dp. */
+val RailShape = RoundedCornerShape(Radius.medium)
 
 /** The avatar square: Telegram measures 30 dp and so do we. */
 private val IconSize = 30.dp
@@ -75,7 +79,6 @@ val RailPanelWidth = RailWidth
 
 /** A cell takes the whole content column — the padding lives on the card, not inside the cell. */
 val ItemWidth = RailWidth
-val RailShape = RoundedCornerShape(26.dp)
 
 /**
  * C7 floating rail — best-practices rewrite.
@@ -227,7 +230,7 @@ private fun RailLoadingStrip(modifier: Modifier = Modifier) {
                         Modifier
                             .width(ItemWidth - Spacing.xs * 2)
                             .height(ItemWidth - Spacing.xs * 2)
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(Radius.large))
                             .background(
                                 MaterialTheme.colorScheme.onSurfaceVariant.copy(
                                     alpha = if (index == 0) 0.16f else 0.10f,
@@ -389,7 +392,7 @@ private fun RailBody(
                                 ((viewport - viewport * thumbFraction) * progress).roundToInt(),
                             )
                         }
-                        .clip(RoundedCornerShape(2.dp))
+                        .clip(RoundedCornerShape(Radius.extraSmall))
                         .background(com.m57.hermescontrol.theme.HermesPurple.copy(alpha = 0.45f)),
                 )
             }
@@ -452,7 +455,7 @@ private fun ReorderableCollectionItemScope.RailItem(
                     .offset(x = -RailInset)
                     .width(4.dp)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(percent = 50))
+                    .clip(CircleShape)
                     .background(com.m57.hermescontrol.theme.HermesPurple)
                     .testTag("rail_active_bar"),
             )

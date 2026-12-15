@@ -31,6 +31,7 @@ import com.m57.hermescontrol.generated.resources.task_progress_agent_running
 import com.m57.hermescontrol.generated.resources.task_progress_agents
 import com.m57.hermescontrol.generated.resources.task_progress_count
 import com.m57.hermescontrol.generated.resources.task_progress_open_details
+import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.chat.SubagentIndicator
 import com.m57.hermescontrol.ui.chat.TodoItem
@@ -97,7 +98,7 @@ fun StickySubagentBar(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Spacing.sm, vertical = 2.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(Radius.medium))
                     .clickable(onClick = onClick)
                     .testTag("sticky_subagent_bar"),
             color = MaterialTheme.colorScheme.surfaceContainerHighest,

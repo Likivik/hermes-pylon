@@ -102,6 +102,7 @@ import com.m57.hermescontrol.generated.resources.mcp_servers_status_testing
 import com.m57.hermescontrol.generated.resources.screen_mcp_servers
 import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.LocalSpacing
+import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.DetailDialog
 import com.m57.hermescontrol.ui.common.EmptyState
@@ -617,7 +618,7 @@ private fun McpServerTile(enabled: Boolean) {
         modifier =
             Modifier
                 .size(40.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(Radius.medium))
                 .background(
                     if (enabled) {
                         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)

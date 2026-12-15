@@ -55,6 +55,7 @@ import com.m57.hermescontrol.generated.resources.empty_action_connect_telegram
 import com.m57.hermescontrol.generated.resources.screen_channels
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.LocalPylonType
+import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.channels.components.TelegramOnboardingDialog
 import com.m57.hermescontrol.ui.common.EmptyState
@@ -405,7 +406,7 @@ internal fun BrandTile(
         modifier =
             modifier
                 .size(HermesListDefaults.BrandTileSize)
-                .clip(RoundedCornerShape(10.dp)),
+                .clip(RoundedCornerShape(Radius.medium)),
     ) {
         if (mark != null) {
             Box(

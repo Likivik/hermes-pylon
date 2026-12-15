@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ButtonDefaults
@@ -77,6 +78,7 @@ import com.m57.hermescontrol.generated.resources.content_desc_copy
 import com.m57.hermescontrol.theme.HermesStatusColors
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.LocalPylonType
+import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.theme.onColorFor
 import com.m57.hermescontrol.ui.chat.components.ChatMetrics
@@ -329,7 +331,7 @@ private fun UserBubble(
                         .offset(x = 8.dp, y = (-8).dp),
             ) {
                 Surface(
-                    shape = RoundedCornerShape(50),
+                    shape = CircleShape,
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
                     shadowElevation = 6.dp,
                 ) {
@@ -488,7 +490,7 @@ private fun AssistantBubble(
                         .offset(x = (-8).dp, y = (-8).dp),
             ) {
                 Surface(
-                    shape = RoundedCornerShape(50),
+                    shape = CircleShape,
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
                     shadowElevation = 6.dp,
                 ) {
@@ -546,7 +548,7 @@ private fun SelfImprovementReviewCard(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = Spacing.xs)
                 .testTag("self_improvement_review_card"),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(Radius.medium),
         colors =
             CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -599,7 +601,7 @@ private fun SystemBubble(
         // Likivik patch: system status lines render as Telegram-style center
         // pills (compact, single-line, muted) instead of full-width text rows.
         Surface(
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+            shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
             tonalElevation = 0.dp,
         ) {
@@ -2555,7 +2557,7 @@ private fun CopyButton(
         modifier = modifier,
     ) {
         Surface(
-            shape = RoundedCornerShape(50),
+            shape = CircleShape,
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
             shadowElevation = 6.dp,
         ) {

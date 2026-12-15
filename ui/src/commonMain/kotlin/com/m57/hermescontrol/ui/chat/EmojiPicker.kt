@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -84,7 +83,7 @@ fun EmojiPickerSection(
             items(allGroups) { g ->
                 val active = group == g
                 Surface(
-                    shape = RoundedCornerShape(50),
+                    shape = CircleShape,
                     color =
                         if (active) {
                             MaterialTheme.colorScheme.primary

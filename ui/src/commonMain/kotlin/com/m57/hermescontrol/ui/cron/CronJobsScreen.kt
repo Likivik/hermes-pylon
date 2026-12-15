@@ -96,6 +96,7 @@ import com.m57.hermescontrol.generated.resources.empty_action_create_job
 import com.m57.hermescontrol.generated.resources.screen_cron
 import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.LocalSpacing
+import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
@@ -351,7 +352,7 @@ private fun CronJobRow(
                         .size(40.dp)
                         .background(
                             color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(Radius.medium),
                         ),
                 contentAlignment = Alignment.Center,
             ) {
