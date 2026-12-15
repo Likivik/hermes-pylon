@@ -66,8 +66,12 @@ val RailWidth = 64.dp
  */
 private val RailInset = 7.dp
 
-/** The visible card: content plus its padding on both sides. */
-val RailPanelWidth = RailWidth + RailInset * 2
+/**
+ * The surface is exactly the content column. The 7 dp around it is an outer margin, so the gutter
+ * is transparent: `Surface` paints its fill after the caller's modifier chain, and padding applied
+ * there stays unpainted.
+ */
+val RailPanelWidth = RailWidth
 
 /** A cell takes the whole content column — the padding lives on the card, not inside the cell. */
 val ItemWidth = RailWidth
@@ -122,11 +126,12 @@ fun SessionRail(
                 // ChatScreen, previews, tests — gets the identical floating card with one source
                 // of truth. The card hugs the leading edge: an extra side gap costs the phone
                 // 14 dp of transcript for a shadow nobody asked for.
-                .padding(vertical = RailInset)
+                .padding(RailInset)
                 .width(RailPanelWidth)
                 .fillMaxHeight()
                 // Single rounded clip = the ONLY containment boundary.
-                .clip(RailShape),
+                .clip(RailShape)
+                .testTag("rail_surface"),
     ) {
         RailBody(groups = groups, state = state, onEvent = onEvent)
     }
@@ -150,7 +155,7 @@ private fun RailUnavailablePill(
     Box(
         modifier =
             modifier
-                .padding(vertical = RailInset)
+                .padding(RailInset)
                 .width(RailPanelWidth)
                 .clip(RailShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
@@ -244,7 +249,7 @@ private fun RailPlaceholderShell(
     Box(
         modifier =
             modifier
-                .padding(vertical = RailInset)
+                .padding(RailInset)
                 .width(RailPanelWidth)
                 .fillMaxHeight()
                 .clip(RailShape)
@@ -298,10 +303,9 @@ private fun RailBody(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    // Even side gutters; a touch more breathing room up top.
-                    // The card's padding, not the cell's: a cell is the full 64 dp column, so a
-                    // name that wrapped at 48 dp now gets 56.
-                    .padding(start = RailInset, end = RailInset, top = Spacing.xs, bottom = Spacing.xs),
+                    // No horizontal padding: the cell IS the column. The 7 dp lives outside the
+                    // surface as a transparent margin, so cells sit flush against the card's edge.
+                    .padding(top = Spacing.xs, bottom = Spacing.xs),
             horizontalAlignment = Alignment.CenterHorizontally,
             userScrollEnabled = true,
         ) {

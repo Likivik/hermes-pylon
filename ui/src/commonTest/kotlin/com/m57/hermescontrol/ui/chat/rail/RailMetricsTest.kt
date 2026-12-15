@@ -38,6 +38,24 @@ class RailMetricsTest {
         }
 
     @Test
+    fun the_surface_is_exactly_the_content_column() =
+        railTest {
+            val surface = onNodeWithTag("rail_surface").getUnclippedBoundsInRoot()
+            assertEquals(64f, (surface.right - surface.left).value, 0.5f, "surface width")
+        }
+
+    @Test
+    fun the_7dp_gutter_is_outside_the_surface() =
+        railTest {
+            // The rail sits in a 96 dp box: the surface starts at the 7 dp margin and the cell
+            // starts where the surface starts — no internal horizontal padding left anywhere.
+            val surface = onNodeWithTag("rail_surface").getUnclippedBoundsInRoot()
+            val cell = onNodeWithTag("rail_item_s1").getUnclippedBoundsInRoot()
+            assertEquals(7f, surface.left.value, 0.5f, "gutter")
+            assertEquals(surface.left.value, cell.left.value, 0.5f, "cell flush with surface")
+        }
+
+    @Test
     fun the_name_gets_the_cell_minus_its_own_padding() =
         railTest {
             val name = onNodeWithTag("rail_name_s1", useUnmergedTree = true).getUnclippedBoundsInRoot()

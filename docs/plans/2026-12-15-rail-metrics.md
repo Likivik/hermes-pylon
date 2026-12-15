@@ -32,11 +32,11 @@ events, same tags, same empty/loading/unavailable states.
   Chrome is trimmed instead: pads 4→2, spacer removed, pin dot moved onto the icon.
 - **D3 — One selection marker.** No row fill, no glow. A 4 dp rounded bar in the card's leading padding
   (outside the cell, so it costs no label width) plus the name in purple semibold.
-- **D4 — Floating card.** A 78 dp card — 7 dp of padding each side around the 64 dp content column — with
-  7 dp of vertical margin and 26 dp radius, tonal surface, 4 dp shadow and a 1 dp outline at 12%. The card
-  hugs the leading edge rather than in-setting horizontally: an extra side gap costs a phone 14 dp of
-  transcript to buy a shadow nobody asked for. No backdrop blur: it needs a captured backdrop and costs a
-  frame on wasm; the outline is what makes the edge legible over the transcript gradient.
+- **D4 — Floating surface.** A 64 dp surface with a 7 dp transparent margin on all four sides, 26 dp
+  radius, tonal fill, 4 dp shadow and a 1 dp outline at 12%. The margin is applied outside the surface, so
+  the gutter never paints and the transcript shows through; the rail's footprint is 78 dp, all of it the
+  surface plus that margin. No backdrop blur: it needs a captured backdrop and costs a frame on wasm; the
+  outline is what makes the edge legible over the transcript gradient.
 - **D5 — Discs.** Icon 30 dp. Letter fallbacks sit on a disc tinted with the session's own palette colour at
   low alpha; emoji render at 30 dp with no disc.
 - **D6 — Zero inter-cell spacing**, matching Telegram. Separation comes from the 2 dp internal padding and
@@ -48,7 +48,7 @@ events, same tags, same empty/loading/unavailable states.
 
 | | today | after |
 |---|---|---|
-| panel width | 64 (full height, 6 dp left gap) | **78** (64 content + 7 dp padding), 7 dp vertical margin |
+| panel width | 64 (full height, 6 dp left gap) | **64** surface + 7 dp transparent margin all sides (78 dp footprint) |
 | cell width | 56 | **64** |
 | label width | 48 | **56** |
 | label | 11 sp `labelSmall`, 3 lines | unchanged |

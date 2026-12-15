@@ -54,7 +54,6 @@
     "ui/profiles/components/ProfileBuilderView.kt": 2,
     "ui/providers/ProvidersScreen.kt": 5,
     "ui/sessions/SessionsScreen.kt": 13,
-    "ui/settings/SettingsScreen.kt": 1,
     "ui/settings/StackedInfoRow.kt": 1,
     "ui/settings/components/GatewayInstancesSection.kt": 8,
     "ui/settings/components/SectionCard.kt": 1,
@@ -66,5 +65,5 @@
     "ui/toolsets/ToolsetsScreen.kt": 1,
     "ui/webhooks/WebhooksScreen.kt": 10
   },
-  "offgrid_total": 286
+  "offgrid_total": 285
 }

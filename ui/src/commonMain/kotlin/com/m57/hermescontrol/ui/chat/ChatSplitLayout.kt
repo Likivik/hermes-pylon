@@ -14,7 +14,7 @@ import com.m57.hermescontrol.ui.chat.rail.SessionRail
  *
  * The rail is composed at every width — a phone is not a lesser device, and a session list that
  * only exists on a tablet is a session list most users never see. At 64 dp the rail is an icon
- * strip; on a 360 dp phone the transcript still gets 296 dp.
+ * strip; on a 360 dp phone the transcript still gets 282 dp (78 dp of rail, gutter included).
  *
  * Extracted from [ChatScreen] so the visibility rule can be tested with a [RailUiModel] and
  * nothing else — the screen itself needs a live view model. The same seam is what a future
