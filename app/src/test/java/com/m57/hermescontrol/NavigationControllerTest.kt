@@ -208,4 +208,32 @@ class NavigationControllerTest {
         assertFalse(NavigationController.isPrimaryScreen(LogsScreen), "LogsScreen should NOT be primary")
         assertFalse(NavigationController.isPrimaryScreen(ConfigScreen), "ConfigScreen should NOT be primary")
     }
+
+    @Test
+    fun pushKeepsWhatIsUnderneath() {
+        NavigationController.backStack = NavBackStack<NavKey>().apply { add(ChatScreen) }
+
+        NavigationController.pushTo(SettingsScreen)
+
+        assertEquals(listOf<NavKey>(ChatScreen, SettingsScreen), NavigationController.backStack)
+    }
+
+    @Test
+    fun pushToStillRefusesADoubleTap() {
+        NavigationController.backStack = NavBackStack<NavKey>().apply { add(ChatScreen) }
+
+        NavigationController.pushTo(SettingsScreen)
+        NavigationController.pushTo(SettingsScreen)
+
+        assertEquals(listOf<NavKey>(ChatScreen, SettingsScreen), NavigationController.backStack)
+    }
+
+    @Test
+    fun theDrawerDoorStillResetsTheStack() {
+        NavigationController.backStack = NavBackStack<NavKey>().apply { add(ChatScreen) }
+
+        NavigationController.navigateTo(SettingsScreen)
+
+        assertEquals(listOf<NavKey>(SettingsScreen), NavigationController.backStack)
+    }
 }

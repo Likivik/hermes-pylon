@@ -24,7 +24,7 @@ class ChatTopBarActionsTest {
         onNewSession: () -> Unit = {},
         onSearch: () -> Unit = {},
         onRefresh: () -> Unit = {},
-        onChatSettings: () -> Unit = {},
+        onOpenSettings: () -> Unit = {},
     ) {
         setContent {
             HermesControlTheme {
@@ -33,7 +33,7 @@ class ChatTopBarActionsTest {
                     onNewSession = onNewSession,
                     onSearch = onSearch,
                     onRefresh = onRefresh,
-                    onChatSettings = onChatSettings,
+                    onOpenSettings = onOpenSettings,
                 )
             }
         }
@@ -78,7 +78,7 @@ class ChatTopBarActionsTest {
     fun chatSettingsFiresTheCallback() =
         runComposeUiTest {
             var opened = 0
-            setActions(onChatSettings = { opened++ })
+            setActions(onOpenSettings = { opened++ })
 
             onNodeWithTag("chat_actions_button").performClick()
             waitForIdle()

@@ -27,6 +27,8 @@ import com.m57.hermescontrol.generated.resources.screen_skills
 import com.m57.hermescontrol.generated.resources.screen_system
 import com.m57.hermescontrol.generated.resources.screen_toolsets
 import com.m57.hermescontrol.generated.resources.screen_webhooks
+import com.m57.hermescontrol.generated.resources.settings_sec_about
+import com.m57.hermescontrol.ui.about.AboutPage
 import com.m57.hermescontrol.ui.chat.ChatScreenEntry
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.achievements.AchievementsScreen as AchievementsScreenContent
@@ -48,7 +50,7 @@ import com.m57.hermescontrol.ui.process.ProcessesScreen as ProcessesScreenConten
 import com.m57.hermescontrol.ui.profiles.ProfilesScreen as ProfilesScreenContent
 import com.m57.hermescontrol.ui.providers.ProvidersRoute as ProvidersScreenContent
 import com.m57.hermescontrol.ui.sessions.SessionsScreen as HistoryScreenContent
-import com.m57.hermescontrol.ui.settings.SettingsScreen as SettingsScreenContent
+import com.m57.hermescontrol.ui.settings.SettingsPage as SettingsScreenContent
 import com.m57.hermescontrol.ui.skills.SkillsRoute as SkillsScreenContent
 import com.m57.hermescontrol.ui.system.SystemScreen as SystemScreenContent
 import com.m57.hermescontrol.ui.toolsets.ToolsetsScreen as ToolsetsScreenContent
@@ -221,14 +223,15 @@ private fun commonScreens(): List<ScreenDefinition> =
             Res.string.screen_settings,
             HermesIcon.Settings,
             DrawerSection.INSPECT,
-        ) { sessionId, openDrawer ->
-            SettingsScreenContent(
-                onOpenDrawer = openDrawer,
-                onNavigateToLogin = {
-                    NavigationController.navigateTo(AuthLoginScreen)
-                },
-            )
-        },
+        ) { sessionId, openDrawer -> SettingsScreenContent(onOpenDrawer = openDrawer) },
+        // Build info and diagnostics used to be two Settings rows pointing at two screens. They
+        // are one drawer entry now, and their bodies sit inline on that page.
+        ScreenDefinition(
+            AboutScreen,
+            Res.string.settings_sec_about,
+            HermesIcon.Info,
+            DrawerSection.INSPECT,
+        ) { sessionId, openDrawer -> AboutPage(onOpenDrawer = openDrawer) },
     )
 
 /**
@@ -243,4 +246,5 @@ private val primaryScreens: Set<NavKey> =
         CronJobsScreen,
         SystemScreen,
         SettingsScreen,
+        AboutScreen,
     )

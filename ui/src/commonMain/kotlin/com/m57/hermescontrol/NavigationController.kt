@@ -75,6 +75,19 @@ object NavigationController {
         stack.add(key)
     }
 
+    /**
+     * Push [key] on top of whatever is there, without the primary-screen reset.
+     *
+     * The drawer uses [navigateTo]: a section switch means the section is the root now. A screen
+     * that opens a section *from inside* another screen — chat's gear opening Settings — wants the
+     * opposite, a stack with a way back. Same dedupe guard, no clear.
+     */
+    fun pushTo(key: NavKey) {
+        val stack = backStack ?: return
+        if (stack.lastOrNull() == key) return
+        stack.add(key)
+    }
+
     /** Clear the stack and navigate to the given screen atomically. */
     fun resetTo(screen: NavKey) {
         val stack = backStack ?: return

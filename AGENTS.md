@@ -423,7 +423,7 @@ no `closeDrawer` callback on `NavigationController`.
   most list screens. The scaffold reconciles this preference into the
   `DrawerGestureController` via a `SideEffect`.
 - `HermesScaffold(drawerGesturesEnabled = false)` — drill-down sub-pages (e.g.
-  `SettingsConnectionPage`, `SettingsAppearancePage`, …). The controller closes
+  `ChannelDetailScreen`, …). The controller closes
   the drawer itself if it was open when the screen composed, so the scrim can't
   stick around and intercept the next tap.
 - `DisableDrawerGestures()` — for entry screens that don't use `HermesScaffold`

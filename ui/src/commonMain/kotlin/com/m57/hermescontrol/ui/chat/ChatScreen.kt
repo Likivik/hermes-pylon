@@ -56,9 +56,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m57.hermescontrol.HistoryScreen
 import com.m57.hermescontrol.NavigationController
+import com.m57.hermescontrol.SettingsScreen
 import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.local.AuthSessionState
-import com.m57.hermescontrol.data.local.authStore
 import com.m57.hermescontrol.data.local.rememberPreferencesStore
 import com.m57.hermescontrol.data.model.capabilitiesFor
 import com.m57.hermescontrol.data.ws.ConnectionStatus
@@ -85,7 +85,6 @@ import com.m57.hermescontrol.ui.chat.components.ChatLoadingOverlay
 import com.m57.hermescontrol.ui.chat.components.ChatMessageList
 import com.m57.hermescontrol.ui.chat.components.ChatScrollToBottomFab
 import com.m57.hermescontrol.ui.chat.components.ChatSearchBar
-import com.m57.hermescontrol.ui.chat.components.ChatSettingsDialog
 import com.m57.hermescontrol.ui.chat.components.ChatTimelineNoPrefetchStrategy
 import com.m57.hermescontrol.ui.chat.components.ChatTopBarActions
 import com.m57.hermescontrol.ui.chat.components.ContextUsageChip
@@ -157,7 +156,6 @@ fun ChatScreen(
     // keeps every message; the item decides whether it draws anything.
     val chatPrefs by AuthManager.chatPrefsFlow.collectAsState()
     // Owned at screen scope: the top bar's menu opens it, the content renders it.
-    var showChatSettings by rememberSaveable { mutableStateOf(false) }
     val listState =
         rememberLazyListState(
             prefetchStrategy = ChatTimelineNoPrefetchStrategy,
@@ -432,18 +430,11 @@ fun ChatScreen(
                     onNewSession = { viewModel.createNewSession() },
                     onSearch = { viewModel.toggleSearch() },
                     onRefresh = { viewModel.refreshSessions() },
-                    onChatSettings = { showChatSettings = true },
+                    onOpenSettings = { NavigationController.pushTo(SettingsScreen) },
                 )
             }
         },
     ) { _ ->
-        if (showChatSettings) {
-            ChatSettingsDialog(
-                prefs = chatPrefs,
-                onUpdate = { transform -> authStore.updateChatPrefs(transform) },
-                onDismiss = { showChatSettings = false },
-            )
-        }
         // Innermost handler, so back closes search before the drawer or the screen.
         CloseOnBackHandler(enabled = state.isSearchActive) { viewModel.clearSearch() }
         // Likivik patch: Telegram-style session rail on the leading edge.

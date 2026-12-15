@@ -104,6 +104,7 @@ fun AppearanceSection(
                 },
             selected = themePreference,
             onSelect = onThemeChange,
+            modifier = Modifier.testTag("appearance_theme"),
         )
         Spacer(modifier = Modifier.height(16.dp))
         // Each option is drawn in the face it selects, so the choice reads before it is made. The
@@ -207,7 +208,7 @@ private fun ChatItemVisibility.labelRes(): StringResource =
     }
 
 @Composable
-fun ChatSettingsControls(
+private fun ChatSettingsControls(
     chatFontScale: Float,
     onChatFontScaleChange: (Float) -> Unit,
     typingEffectEnabled: Boolean,

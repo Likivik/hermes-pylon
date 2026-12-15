@@ -40,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -62,13 +61,6 @@ import com.m57.hermescontrol.ui.icons.HermesSymbol
 import com.m57.hermescontrol.ui.nav.BackIntent
 import com.m57.hermescontrol.ui.nav.backIntent
 import com.m57.hermescontrol.ui.nav.installBackGesture
-import com.m57.hermescontrol.ui.settings.SettingsAboutPage
-import com.m57.hermescontrol.ui.settings.SettingsAppearancePage
-import com.m57.hermescontrol.ui.settings.SettingsBehaviorPage
-import com.m57.hermescontrol.ui.settings.SettingsChatPage
-import com.m57.hermescontrol.ui.settings.SettingsDiagnosticsPage
-import com.m57.hermescontrol.ui.settings.SettingsLanguagePage
-import com.m57.hermescontrol.ui.settings.SettingsViewModel
 import kotlinx.coroutines.launch
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -116,45 +108,6 @@ private fun appEntryProvider(
             onBack = { NavigationController.goBack() },
         )
     }
-
-    // ── Settings drill-down sub-pages ───────────────────────────────────
-    // Each passes drawerGesturesEnabled = false to HermesScaffold — this is the
-    // single source of truth that prevents the drawer-scrim stuck-open bug
-    // (issue #619). No global gesture set, no closeDrawer callback, no
-    // LaunchedEffect(snapTo(Closed)) — the scaffold reconciles automatically.
-    entry<SettingsAppearance> {
-        SettingsAppearancePage(
-            onBack = { NavigationController.goBack() },
-            viewModel = viewModel { SettingsViewModel() },
-        )
-    }
-    entry<SettingsLanguage> {
-        SettingsLanguagePage(
-            onBack = { NavigationController.goBack() },
-            viewModel = viewModel { SettingsViewModel() },
-        )
-    }
-    entry<SettingsChat> {
-        SettingsChatPage(
-            onBack = { NavigationController.goBack() },
-            viewModel = viewModel { SettingsViewModel() },
-        )
-    }
-    entry<SettingsBehavior> {
-        SettingsBehaviorPage(
-            onBack = { NavigationController.goBack() },
-            viewModel = viewModel { SettingsViewModel() },
-        )
-    }
-    entry<SettingsAbout> {
-        SettingsAboutPage(
-            onBack = { NavigationController.goBack() },
-            viewModel = viewModel { SettingsViewModel() },
-        )
-    }
-    entry<SettingsDiagnostics> {
-        SettingsDiagnosticsPage(onBack = { NavigationController.goBack() })
-    }
 }
 
 /**
@@ -172,6 +125,7 @@ private val navStateConfiguration: SavedStateConfiguration =
                     subclass(AuthLoginScreen.serializer())
                     subclass(ChatScreen.serializer())
                     subclass(SettingsScreen.serializer())
+                    subclass(AboutScreen.serializer())
                     subclass(SkillsScreen.serializer())
                     subclass(CronJobsScreen.serializer())
                     subclass(GatewayScreen.serializer())
@@ -196,12 +150,6 @@ private val navStateConfiguration: SavedStateConfiguration =
                     subclass(AnalyticsScreen.serializer())
                     subclass(BillingScreen.serializer())
                     subclass(FilesScreen.serializer())
-                    subclass(SettingsAppearance.serializer())
-                    subclass(SettingsLanguage.serializer())
-                    subclass(SettingsChat.serializer())
-                    subclass(SettingsBehavior.serializer())
-                    subclass(SettingsAbout.serializer())
-                    subclass(SettingsDiagnostics.serializer())
                 }
             }
     }
