@@ -1,5 +1,7 @@
 package com.m57.hermescontrol.ui.chat
 
+import com.m57.hermescontrol.ui.icons.HermesIcon
+
 /**
  * Display configuration for a Hermes tool — controls the summary line,
  * icon, and which arg field is shown when the bubble is collapsed.
@@ -14,7 +16,7 @@ data class ToolDisplayConfig(
     /** Prefix for the summary line (e.g. "$ " for terminal). Emoji-free. */
     val summaryPrefix: String = "",
     /** Material icon for this tool type. */
-    val icon: String = "build",
+    val icon: HermesIcon = HermesIcon.Build,
 )
 
 /** Maps tool names to their display config. Ordered by expected frequency of use. */
@@ -26,230 +28,230 @@ object ToolSchemaRegistry {
                     name = "terminal",
                     summaryArgKey = "command",
                     summaryPrefix = "$ ",
-                    icon = "terminal",
+                    icon = HermesIcon.Terminal,
                 ),
             "read_file" to
                 ToolDisplayConfig(
                     name = "read_file",
                     summaryArgKey = "path",
-                    icon = "description",
+                    icon = HermesIcon.Description,
                 ),
             "write_file" to
                 ToolDisplayConfig(
                     name = "write_file",
                     summaryArgKey = "path",
-                    icon = "edit",
+                    icon = HermesIcon.Edit,
                 ),
             "patch" to
                 ToolDisplayConfig(
                     name = "patch",
                     summaryArgKey = "path",
-                    icon = "build",
+                    icon = HermesIcon.Build,
                 ),
             "search_files" to
                 ToolDisplayConfig(
                     name = "search_files",
                     summaryArgKey = "pattern",
-                    icon = "search",
+                    icon = HermesIcon.Search,
                 ),
             "web_search" to
                 ToolDisplayConfig(
                     name = "web_search",
                     summaryArgKey = "query",
-                    icon = "public",
+                    icon = HermesIcon.Public,
                 ),
             "browser_navigate" to
                 ToolDisplayConfig(
                     name = "browser_navigate",
                     summaryArgKey = "url",
-                    icon = "language",
+                    icon = HermesIcon.Language,
                 ),
             "browser_click" to
                 ToolDisplayConfig(
                     name = "browser_click",
                     summaryArgKey = "ref",
-                    icon = "touch_app",
+                    icon = HermesIcon.TouchApp,
                 ),
             "browser_snapshot" to
                 ToolDisplayConfig(
                     name = "browser_snapshot",
                     summaryArgKey = null,
-                    icon = "photo",
+                    icon = HermesIcon.Photo,
                 ),
             "clarify" to
                 ToolDisplayConfig(
                     name = "clarify",
                     summaryArgKey = "question",
-                    icon = "chat_bubble",
+                    icon = HermesIcon.ChatBubble,
                 ),
             "delegate_task" to
                 ToolDisplayConfig(
                     name = "delegate_task",
                     summaryArgKey = "goal",
-                    icon = "account_tree",
+                    icon = HermesIcon.AccountTree,
                 ),
             "execute_code" to
                 ToolDisplayConfig(
                     name = "execute_code",
                     summaryArgKey = "code",
-                    icon = "play_arrow",
+                    icon = HermesIcon.PlayArrow,
                 ),
             "todo" to
                 ToolDisplayConfig(
                     name = "todo",
                     summaryArgKey = null,
-                    icon = "checklist",
+                    icon = HermesIcon.Checklist,
                 ),
             "fact_store" to
                 ToolDisplayConfig(
                     name = "fact_store",
                     summaryArgKey = null,
-                    icon = "psychology",
+                    icon = HermesIcon.Psychology,
                 ),
             "session_search" to
                 ToolDisplayConfig(
                     name = "session_search",
                     summaryArgKey = null,
-                    icon = "search",
+                    icon = HermesIcon.Search,
                 ),
             // ── Action-based tools ──
             "cronjob" to
                 ToolDisplayConfig(
                     name = "cronjob",
                     summaryArgKey = "action",
-                    icon = "schedule",
+                    icon = HermesIcon.Schedule,
                 ),
             "memory" to
                 ToolDisplayConfig(
                     name = "memory",
                     summaryArgKey = "action",
-                    icon = "memory",
+                    icon = HermesIcon.Memory,
                 ),
             "fact_feedback" to
                 ToolDisplayConfig(
                     name = "fact_feedback",
                     summaryArgKey = "action",
-                    icon = "thumb_up",
+                    icon = HermesIcon.ThumbUp,
                 ),
             "process" to
                 ToolDisplayConfig(
                     name = "process",
                     summaryArgKey = "action",
-                    icon = "settings",
+                    icon = HermesIcon.Settings,
                 ),
             "skill_manage" to
                 ToolDisplayConfig(
                     name = "skill_manage",
                     summaryArgKey = "action",
-                    icon = "build",
+                    icon = HermesIcon.Build,
                 ),
             // ── Web / Browser tools ──
             "web_extract" to
                 ToolDisplayConfig(
                     name = "web_extract",
                     summaryArgKey = "urls",
-                    icon = "language",
+                    icon = HermesIcon.Language,
                 ),
             "browser_type" to
                 ToolDisplayConfig(
                     name = "browser_type",
                     summaryArgKey = null,
-                    icon = "keyboard",
+                    icon = HermesIcon.Keyboard,
                 ),
             "browser_cdp" to
                 ToolDisplayConfig(
                     name = "browser_cdp",
                     summaryArgKey = "action",
-                    icon = "build",
+                    icon = HermesIcon.Build,
                 ),
             "browser_dialog" to
                 ToolDisplayConfig(
                     name = "browser_dialog",
                     summaryArgKey = "action",
-                    icon = "chat_bubble",
+                    icon = HermesIcon.ChatBubble,
                 ),
             // ── Media / Vision tools ──
             "vision_analyze" to
                 ToolDisplayConfig(
                     name = "vision_analyze",
                     summaryArgKey = "image_url",
-                    icon = "visibility",
+                    icon = HermesIcon.Visibility,
                 ),
             "text_to_speech" to
                 ToolDisplayConfig(
                     name = "text_to_speech",
                     summaryArgKey = null,
-                    icon = "volume_up",
+                    icon = HermesIcon.VolumeUp,
                 ),
             "video_generate" to
                 ToolDisplayConfig(
                     name = "video_generate",
                     summaryArgKey = null,
-                    icon = "movie",
+                    icon = HermesIcon.Movie,
                 ),
             "image_generate" to
                 ToolDisplayConfig(
                     name = "image_generate",
                     summaryArgKey = null,
-                    icon = "image",
+                    icon = HermesIcon.Image,
                 ),
             // ── Social / Messaging tools ──
             "x_search" to
                 ToolDisplayConfig(
                     name = "x_search",
                     summaryArgKey = "query",
-                    icon = "forum",
+                    icon = HermesIcon.Forum,
                 ),
             "send_message" to
                 ToolDisplayConfig(
                     name = "send_message",
                     summaryArgKey = null,
-                    icon = "send",
+                    icon = HermesIcon.Send,
                 ),
             // ── Skills tools ──
             "skills_list" to
                 ToolDisplayConfig(
                     name = "skills_list",
                     summaryArgKey = null,
-                    icon = "menu_book",
+                    icon = HermesIcon.MenuBook,
                 ),
             "skill_view" to
                 ToolDisplayConfig(
                     name = "skill_view",
                     summaryArgKey = "name",
-                    icon = "auto_stories",
+                    icon = HermesIcon.AutoStories,
                 ),
             // ── On-demand tools ──
             "tool_search" to
                 ToolDisplayConfig(
                     name = "tool_search",
                     summaryArgKey = "query",
-                    icon = "search",
+                    icon = HermesIcon.Search,
                 ),
             "tool_describe" to
                 ToolDisplayConfig(
                     name = "tool_describe",
                     summaryArgKey = "name",
-                    icon = "auto_stories",
+                    icon = HermesIcon.AutoStories,
                 ),
             "tool_call" to
                 ToolDisplayConfig(
                     name = "tool_call",
                     summaryArgKey = "name",
-                    icon = "build",
+                    icon = HermesIcon.Build,
                 ),
             // ── Misc ──
             "read_terminal" to
                 ToolDisplayConfig(
                     name = "read_terminal",
                     summaryArgKey = "session_id",
-                    icon = "computer",
+                    icon = HermesIcon.Computer,
                 ),
             "computer_use" to
                 ToolDisplayConfig(
                     name = "computer_use",
                     summaryArgKey = "action",
-                    icon = "computer",
+                    icon = HermesIcon.Computer,
                 ),
         )
 

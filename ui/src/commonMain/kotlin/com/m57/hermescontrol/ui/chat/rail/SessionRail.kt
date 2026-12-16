@@ -43,7 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
+import com.m57.hermescontrol.ui.icons.HermesIcon
+import com.m57.hermescontrol.ui.icons.HermesSymbol
 import org.kodein.emoji.*
 import org.kodein.emoji.compose.NotoAnimatedEmoji
 import sh.calvin.reorderable.ReorderableCollectionItemScope
@@ -173,8 +174,8 @@ private fun RailUnavailablePill(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            MaterialSymbol(
-                name = if (status.needsSignIn) "login" else "refresh",
+            HermesSymbol(
+                icon = if (status.needsSignIn) HermesIcon.Login else HermesIcon.Refresh,
                 size = 22.dp,
                 tint = MaterialTheme.colorScheme.error,
                 contentDescription = if (status.needsSignIn) "Sign in" else "Reload sessions",

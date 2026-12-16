@@ -72,7 +72,6 @@ import com.m57.hermescontrol.ui.common.listContentPadding
 import com.m57.hermescontrol.ui.common.listItemSpacing
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
 import com.m57.hermescontrol.util.formatIsoTimestamp
 import org.jetbrains.compose.resources.stringResource
 
@@ -112,7 +111,7 @@ internal enum class StatusRole { SUCCESS, WARNING, ERROR, NEUTRAL }
 internal data class StateStyle(
     val label: String,
     val color: Color,
-    val icon: String,
+    val icon: HermesIcon,
 )
 
 /** The one mapping from the backend's state strings to a label, colour and glyph. */
@@ -121,15 +120,15 @@ internal fun platformStateStyle(state: String): StateStyle {
     val statusColors = LocalHermesStatusColors.current
     val (label, role, icon) =
         when (state) {
-            "connected" -> Triple("Connected", StatusRole.SUCCESS, "check_circle")
-            "pending_restart" -> Triple("Restart to apply", StatusRole.WARNING, "refresh")
-            "gateway_stopped" -> Triple("Gateway stopped", StatusRole.WARNING, "radio_button_checked")
-            "startup_failed" -> Triple("Start failed", StatusRole.ERROR, "warning")
-            "disconnected" -> Triple("Disconnected", StatusRole.WARNING, "radio_button_checked")
-            "not_configured" -> Triple("Not configured", StatusRole.NEUTRAL, "radio_button_checked")
-            "disabled" -> Triple("Disabled", StatusRole.NEUTRAL, "radio_button_checked")
-            "fatal" -> Triple("Error", StatusRole.ERROR, "warning")
-            else -> Triple(state, StatusRole.NEUTRAL, "radio_button_checked")
+            "connected" -> Triple("Connected", StatusRole.SUCCESS, HermesIcon.CheckCircle)
+            "pending_restart" -> Triple("Restart to apply", StatusRole.WARNING, HermesIcon.Refresh)
+            "gateway_stopped" -> Triple("Gateway stopped", StatusRole.WARNING, HermesIcon.RadioButtonChecked)
+            "startup_failed" -> Triple("Start failed", StatusRole.ERROR, HermesIcon.Warning)
+            "disconnected" -> Triple("Disconnected", StatusRole.WARNING, HermesIcon.RadioButtonChecked)
+            "not_configured" -> Triple("Not configured", StatusRole.NEUTRAL, HermesIcon.RadioButtonChecked)
+            "disabled" -> Triple("Disabled", StatusRole.NEUTRAL, HermesIcon.RadioButtonChecked)
+            "fatal" -> Triple("Error", StatusRole.ERROR, HermesIcon.Warning)
+            else -> Triple(state, StatusRole.NEUTRAL, HermesIcon.RadioButtonChecked)
         }
     val color =
         when (role) {
@@ -397,7 +396,7 @@ private fun ChannelRow(
 @Composable
 internal fun BrandTile(
     platformId: String,
-    fallbackIcon: String,
+    fallbackIcon: HermesIcon,
     fallbackTint: Color,
     modifier: Modifier = Modifier,
 ) {
@@ -431,8 +430,8 @@ internal fun BrandTile(
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center,
             ) {
-                MaterialSymbol(
-                    name = fallbackIcon,
+                HermesSymbol(
+                    icon = fallbackIcon,
                     contentDescription = null,
                     tint = fallbackTint,
                     size = HermesListDefaults.BrandMarkSize,

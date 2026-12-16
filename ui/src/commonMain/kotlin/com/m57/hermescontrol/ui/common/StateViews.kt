@@ -43,7 +43,6 @@ import com.m57.hermescontrol.generated.resources.action_retry
 import com.m57.hermescontrol.theme.LocalSpacing
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
 import org.jetbrains.compose.resources.stringResource
 
 // Unified loading / error / empty / skeleton placeholders so every screen
@@ -138,7 +137,7 @@ fun ErrorState(
 fun EmptyState(
     title: String,
     subtitle: String? = null,
-    icon: String = "inbox",
+    icon: HermesIcon = HermesIcon.Inbox,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -152,8 +151,8 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        MaterialSymbol(
-            name = icon,
+        HermesSymbol(
+            icon = icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
             size = 56.dp,

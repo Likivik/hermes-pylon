@@ -88,7 +88,7 @@ fun ProcessesScreen(
                 EmptyState(
                     title = stringResource(Res.string.processes_no_session_title),
                     subtitle = stringResource(Res.string.processes_no_session_desc),
-                    icon = "memory",
+                    icon = HermesIcon.Memory,
                 )
             }
 
@@ -107,7 +107,7 @@ fun ProcessesScreen(
                 EmptyState(
                     title = stringResource(Res.string.processes_empty_title),
                     subtitle = stringResource(Res.string.processes_empty_desc),
-                    icon = "memory",
+                    icon = HermesIcon.Memory,
                 )
             }
 

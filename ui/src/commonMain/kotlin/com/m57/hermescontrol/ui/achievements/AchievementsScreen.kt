@@ -216,7 +216,7 @@ fun AchievementsScreen(
                 EmptyState(
                     title = stringResource(Res.string.achievements_empty_title),
                     subtitle = stringResource(Res.string.achievements_empty_desc),
-                    icon = "refresh",
+                    icon = HermesIcon.Refresh,
                     modifier = Modifier.padding(paddingValues),
                 )
             }

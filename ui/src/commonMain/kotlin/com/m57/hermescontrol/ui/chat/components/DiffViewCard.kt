@@ -49,7 +49,6 @@ import com.m57.hermescontrol.theme.CodeTerminalText
 import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
 import kotlinx.coroutines.delay
 
 enum class DiffLineType {
@@ -255,8 +254,8 @@ fun DiffViewCard(
                     },
                     modifier = Modifier.size(28.dp),
                 ) {
-                    MaterialSymbol(
-                        name = if (copied) "check" else "content_copy",
+                    HermesSymbol(
+                        icon = if (copied) HermesIcon.Check else HermesIcon.ContentCopy,
                         contentDescription = if (copied) "Copied" else "Copy diff",
                         tint = CodeTerminalMuted,
                         size = 14.dp,
@@ -326,8 +325,8 @@ fun DiffViewCard(
                             color = CodeTerminalMuted,
                         )
                         Spacer(Modifier.width(4.dp))
-                        MaterialSymbol(
-                            name = if (expanded) "expand_less" else "expand_more",
+                        HermesSymbol(
+                            icon = if (expanded) HermesIcon.ExpandLess else HermesIcon.ExpandMore,
                             contentDescription = null,
                             tint = CodeTerminalMuted,
                             size = 16.dp,

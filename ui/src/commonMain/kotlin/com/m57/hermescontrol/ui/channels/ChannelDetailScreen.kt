@@ -41,7 +41,6 @@ import com.m57.hermescontrol.ui.common.NavIcon
 import com.m57.hermescontrol.ui.common.ToastEffect
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -328,8 +327,8 @@ private fun ActionRow(
                     strokeWidth = 2.dp,
                 )
             } else {
-                MaterialSymbol(
-                    name = "chevron_right",
+                HermesSymbol(
+                    icon = HermesIcon.ChevronRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

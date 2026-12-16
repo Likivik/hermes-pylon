@@ -197,7 +197,6 @@ import com.m57.hermescontrol.ui.common.formatPercent
 import com.m57.hermescontrol.ui.common.formatTwoDecimals
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
 import com.m57.hermescontrol.ui.system.components.CredentialEntryRow
 import com.m57.hermescontrol.ui.system.components.HookCard
 import org.jetbrains.compose.resources.stringResource
@@ -509,7 +508,7 @@ private fun LazyListScope.hostSection(
                                 )
                             } else {
                                 ActionButtonContent(
-                                    icon = "update",
+                                    icon = HermesIcon.Update,
                                     text = stringResource(Res.string.system_action_check_updates),
                                 )
                             }
@@ -522,7 +521,7 @@ private fun LazyListScope.hostSection(
                                     contentPadding = actionButtonPadding,
                                 ) {
                                     ActionButtonContent(
-                                        icon = "play_arrow",
+                                        icon = HermesIcon.PlayArrow,
                                         text = stringResource(Res.string.system_action_update_now),
                                     )
                                 }
@@ -541,7 +540,7 @@ private fun LazyListScope.hostSection(
                             StatCard(
                                 label = stringResource(Res.string.system_label_cpu),
                                 value = "${cpu.toInt()}%",
-                                icon = "speed",
+                                icon = HermesIcon.Speed,
                                 modifier = Modifier.weight(1f),
                             )
                         }
@@ -549,7 +548,7 @@ private fun LazyListScope.hostSection(
                             StatCard(
                                 label = stringResource(Res.string.system_label_memory),
                                 value = "${mem.toInt()}%",
-                                icon = "memory",
+                                icon = HermesIcon.Memory,
                                 modifier = Modifier.weight(1f),
                             )
                         }
@@ -557,7 +556,7 @@ private fun LazyListScope.hostSection(
                             StatCard(
                                 label = stringResource(Res.string.system_label_disk),
                                 value = "${disk.toInt()}%",
-                                icon = "storage",
+                                icon = HermesIcon.Storage,
                                 modifier = Modifier.weight(1f),
                             )
                         }
@@ -690,7 +689,7 @@ private fun LazyListScope.portalSection(
                             onClick = { uriHandler.openUri(url) },
                             modifier = Modifier.padding(top = spacing.xs),
                         ) {
-                            MaterialSymbol("link", contentDescription = null, size = 16.dp)
+                            HermesSymbol(icon = HermesIcon.Link, contentDescription = null, size = 16.dp)
                             Spacer(modifier = Modifier.size(spacing.xs))
                             Text(
                                 stringResource(Res.string.system_portal_manage_subscription),
@@ -797,12 +796,12 @@ private fun LazyListScope.curatorSection(
                             ) {
                                 if (curator.paused == true) {
                                     ActionButtonContent(
-                                        icon = "play_arrow",
+                                        icon = HermesIcon.PlayArrow,
                                         text = stringResource(Res.string.system_curator_resume),
                                     )
                                 } else {
                                     ActionButtonContent(
-                                        icon = "pause",
+                                        icon = HermesIcon.Pause,
                                         text = stringResource(Res.string.system_curator_pause),
                                     )
                                 }
@@ -813,7 +812,7 @@ private fun LazyListScope.curatorSection(
                                 contentPadding = actionButtonPadding,
                             ) {
                                 ActionButtonContent(
-                                    icon = "refresh",
+                                    icon = HermesIcon.Refresh,
                                     text = stringResource(Res.string.system_curator_run_now),
                                 )
                             }
@@ -1016,8 +1015,8 @@ private fun LazyListScope.gatewaySection(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                                 ) {
-                                    MaterialSymbol(
-                                        "devices",
+                                    HermesSymbol(
+                                        icon = HermesIcon.Devices,
                                         contentDescription = null,
                                         size = 16.dp,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1057,7 +1056,7 @@ private fun LazyListScope.gatewaySection(
                                 contentPadding = actionButtonPadding,
                             ) {
                                 ActionButtonContent(
-                                    icon = "play_arrow",
+                                    icon = HermesIcon.PlayArrow,
                                     text = stringResource(Res.string.system_gateway_start),
                                 )
                             }
@@ -1069,7 +1068,7 @@ private fun LazyListScope.gatewaySection(
                                 contentPadding = actionButtonPadding,
                             ) {
                                 ActionButtonContent(
-                                    icon = "restart_alt",
+                                    icon = HermesIcon.RestartAlt,
                                     text = stringResource(Res.string.system_gateway_restart),
                                 )
                             }
@@ -1079,7 +1078,7 @@ private fun LazyListScope.gatewaySection(
                                 contentPadding = actionButtonPadding,
                             ) {
                                 ActionButtonContent(
-                                    icon = "stop",
+                                    icon = HermesIcon.Stop,
                                     text = stringResource(Res.string.system_gateway_stop),
                                     iconTint = MaterialTheme.colorScheme.error,
                                     textColor = MaterialTheme.colorScheme.error,
@@ -1155,7 +1154,7 @@ private fun LazyListScope.memorySection(
                                 contentPadding = actionButtonPadding,
                             ) {
                                 ActionButtonContent(
-                                    icon = "delete",
+                                    icon = HermesIcon.Delete,
                                     text = stringResource(Res.string.system_memory_reset_memory),
                                 )
                             }
@@ -1165,7 +1164,7 @@ private fun LazyListScope.memorySection(
                                 contentPadding = actionButtonPadding,
                             ) {
                                 ActionButtonContent(
-                                    icon = "delete",
+                                    icon = HermesIcon.Delete,
                                     text = stringResource(Res.string.system_memory_reset_user),
                                 )
                             }
@@ -1175,7 +1174,7 @@ private fun LazyListScope.memorySection(
                                 contentPadding = actionButtonPadding,
                             ) {
                                 ActionButtonContent(
-                                    icon = "delete_forever",
+                                    icon = HermesIcon.DeleteForever,
                                     text = stringResource(Res.string.system_memory_reset_all),
                                 )
                             }
@@ -1340,7 +1339,7 @@ private fun LazyListScope.operationsSection(
                         contentPadding = actionButtonPadding,
                     ) {
                         ActionButtonContent(
-                            icon = "health_and_safety",
+                            icon = HermesIcon.HealthAndSafety,
                             text = stringResource(Res.string.system_op_doctor),
                         )
                     }
@@ -1350,7 +1349,7 @@ private fun LazyListScope.operationsSection(
                         contentPadding = actionButtonPadding,
                     ) {
                         ActionButtonContent(
-                            icon = "verified_user",
+                            icon = HermesIcon.VerifiedUser,
                             text = stringResource(Res.string.system_op_security_audit),
                         )
                     }
@@ -1360,7 +1359,7 @@ private fun LazyListScope.operationsSection(
                         contentPadding = actionButtonPadding,
                     ) {
                         ActionButtonContent(
-                            icon = "refresh",
+                            icon = HermesIcon.Refresh,
                             text = stringResource(Res.string.system_op_update_skills),
                         )
                     }
@@ -1379,7 +1378,7 @@ private fun LazyListScope.operationsSection(
                         contentPadding = actionButtonPadding,
                     ) {
                         ActionButtonContent(
-                            icon = "health_and_safety",
+                            icon = HermesIcon.HealthAndSafety,
                             text = stringResource(Res.string.system_op_prompt_size),
                         )
                     }
@@ -1389,7 +1388,7 @@ private fun LazyListScope.operationsSection(
                         contentPadding = actionButtonPadding,
                     ) {
                         ActionButtonContent(
-                            icon = "build",
+                            icon = HermesIcon.Build,
                             text = stringResource(Res.string.system_op_dump),
                         )
                     }
@@ -1399,7 +1398,7 @@ private fun LazyListScope.operationsSection(
                         contentPadding = actionButtonPadding,
                     ) {
                         ActionButtonContent(
-                            icon = "build",
+                            icon = HermesIcon.Build,
                             text = stringResource(Res.string.system_op_config_migrate),
                         )
                     }
@@ -1425,7 +1424,7 @@ private fun LazyListScope.operationsSection(
                         contentPadding = actionButtonPadding,
                     ) {
                         ActionButtonContent(
-                            icon = "backup",
+                            icon = HermesIcon.Backup,
                             text = stringResource(Res.string.system_op_backup_create),
                         )
                     }
@@ -1436,7 +1435,7 @@ private fun LazyListScope.operationsSection(
                         contentPadding = actionButtonPadding,
                     ) {
                         ActionButtonContent(
-                            icon = "cloud_download",
+                            icon = HermesIcon.CloudDownload,
                             text = stringResource(Res.string.system_op_backup_download),
                         )
                     }
@@ -1520,7 +1519,7 @@ private fun LazyListScope.operationsSection(
                         )
                         Spacer(modifier = Modifier.size(spacing.sm))
                     } else {
-                        MaterialSymbol("share", contentDescription = null, size = 18.dp)
+                        HermesSymbol(icon = HermesIcon.Share, contentDescription = null, size = 18.dp)
                         Spacer(modifier = Modifier.size(spacing.xs))
                     }
                     Text(
@@ -1946,7 +1945,7 @@ private val actionButtonPadding =
 
 @Composable
 private fun ActionButtonContent(
-    icon: String?,
+    icon: HermesIcon?,
     text: String,
     iconTint: androidx.compose.ui.graphics.Color = androidx.compose.material3.LocalContentColor.current,
     textColor: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
@@ -1962,8 +1961,8 @@ private fun ActionButtonContent(
                 strokeWidth = 2.dp,
             )
         } else if (icon != null) {
-            MaterialSymbol(
-                name = icon,
+            HermesSymbol(
+                icon = icon,
                 contentDescription = null,
                 size = 18.dp,
                 tint = iconTint,
