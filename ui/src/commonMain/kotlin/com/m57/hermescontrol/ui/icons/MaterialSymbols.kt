@@ -224,8 +224,32 @@ fun MaterialSymbol(
         // composition triggers its one-time fetch.
         useSubset = MaterialSymbols.inSubset(name)
     }
-
     val symbol = glyph ?: return
+    SymbolGlyph(
+        glyph = symbol,
+        useSubset = useSubset,
+        modifier = modifier,
+        size = size,
+        tint = tint,
+        filled = filled,
+        contentDescription = contentDescription,
+    )
+}
+
+/**
+ * Renders an already-resolved glyph. The typed [HermesIcon] path calls this directly, so a
+ * compiled-in icon never consults the codepoints tables or awaits a coroutine.
+ */
+@Composable
+internal fun SymbolGlyph(
+    glyph: String,
+    useSubset: Boolean,
+    modifier: Modifier = Modifier,
+    size: Dp = 24.dp,
+    tint: Color = LocalContentColor.current,
+    filled: Boolean = true,
+    contentDescription: String? = null,
+) {
     val density = LocalDensity.current
     val fontSize = with(density) { size.toSp() }
     val slotPx = with(density) { size.toPx() }
@@ -242,7 +266,7 @@ fun MaterialSymbol(
             contentDescription?.let { this.contentDescription = it }
         }
     Text(
-        text = symbol,
+        text = glyph,
         modifier =
             semanticsModifier
                 .size(size)

@@ -263,6 +263,9 @@ jobs:
           # An icon literal outside the subset font pulls a 10.7 MB download for one glyph.
           python3 scripts/check_icon_literals.py
           python3 scripts/check_icon_literals.py --self-test
+          # Generated enum + subset codepoints must match the name set found in ui/src.
+          python3 scripts/generate_icons.py --check
+          cd scripts && python3 -m unittest test_generate_icons
 
       # An icon sized through its modifier is drawn at the 24 sp default and clipped by the
       # smaller box: half the glyph's pixels were the wrong picture at 14–20 dp. The size
