@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import base64
 import http.cookiejar
+import time
 import json
 import os
 import shlex
@@ -187,6 +188,21 @@ def seed_profiles() -> int:
     return len(wanted)
 
 
+def wait_gateway_ready() -> None:
+    """Profiles are registered in the running gateway and it restarts to serve them; the
+    session list answers 503 gateway_not_ready until that settles."""
+    deadline = time.monotonic() + 90
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(f"{BASE}/api/health", timeout=5) as response:
+                if response.status == 200:
+                    return
+        except (OSError, urllib.error.URLError):
+            pass
+        time.sleep(1)
+    raise SystemExit("gateway did not become ready after profile seeding")
+
+
 def seed_sessions() -> int:
     """Build the chat fixture: twenty sessions, realistic lengths, every message shape.
 
@@ -196,6 +212,7 @@ def seed_sessions() -> int:
     """
     if not POD:
         raise SystemExit("seed sessions needs PYLON_TEST_POD=<pod name>")
+    wait_gateway_ready()
     pod = fixtures.Pod(POD)
     summary = store.build(pod, _session_ids, pod.remember)
     print(f"sessions: {summary['sessions']}, messages: {summary['messages']}, "
