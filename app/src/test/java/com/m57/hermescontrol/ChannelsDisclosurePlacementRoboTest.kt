@@ -25,7 +25,8 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.m57.hermescontrol.theme.HermesControlTheme
 import com.m57.hermescontrol.theme.ThemePreference
 import com.m57.hermescontrol.theme.ThemePreset
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
+import com.m57.hermescontrol.ui.icons.HermesIcon
+import com.m57.hermescontrol.ui.icons.HermesSymbol
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.robolectric.annotation.Config
@@ -115,8 +116,8 @@ class ChannelsDisclosurePlacementRoboTest {
 
 @Composable
 private fun Chevron() {
-    MaterialSymbol(
-        name = "chevron_right",
+    HermesSymbol(
+        icon = HermesIcon.ChevronRight,
         contentDescription = "Open",
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )

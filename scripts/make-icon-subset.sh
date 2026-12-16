@@ -9,15 +9,15 @@
 # Re-run and commit all three outputs together whenever an icon is added:
 #
 #   ui/src/commonMain/kotlin/com/m57/hermescontrol/ui/icons/HermesIcon.gen.kt
-#   ui/src/commonMain/composeResources/files/material_symbols_subset.codepoints
+#   scripts/icon_subset.codepoints
 #   ui/src/commonMain/composeResources/font/material_symbols_subset.ttf
 #
 # Usage: scripts/make-icon-subset.sh   (from the repo root)
 set -euo pipefail
 
-FONT_IN="ui/src/commonMain/composeResources/font/material_symbols_outlined.ttf"
+FONT_IN="scripts/fonts/material_symbols_outlined.ttf"
 FONT_OUT="ui/src/commonMain/composeResources/font/material_symbols_subset.ttf"
-CODEPOINTS_OUT="ui/src/commonMain/composeResources/files/material_symbols_subset.codepoints"
+CODEPOINTS_OUT="scripts/icon_subset.codepoints"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 

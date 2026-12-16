@@ -25,7 +25,6 @@ fun HermesSymbol(
 ) {
     SymbolGlyph(
         glyph = icon.glyph,
-        useSubset = true,
         modifier = modifier,
         size = size,
         tint = tint,
