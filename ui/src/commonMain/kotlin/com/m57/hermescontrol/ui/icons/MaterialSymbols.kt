@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.material_symbols_outlined
 import com.m57.hermescontrol.generated.resources.material_symbols_subset
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.jetbrains.compose.resources.Font
 
 /**
@@ -58,6 +60,10 @@ object MaterialSymbols {
      */
     private var subsetNames: Set<String>? = null
 
+    /** One parse at a time: a screen composes dozens of icons at once, and each used to
+     *  re-read and re-parse the 4,301-line codepoints file before the first cache fill landed. */
+    private val lock = Mutex()
+
     /**
      * Parse `files/material_symbols.codepoints` (`<name> <hex>` per line) into
      * an ordered name -> glyph map. The file is ~79 KB / 4,301 entries; it is
@@ -65,36 +71,55 @@ object MaterialSymbols {
      */
     suspend fun entries(): Map<String, String> {
         cache?.let { return it }
-        val parsed =
-            Res
-                .readBytes("files/material_symbols.codepoints")
-                .decodeToString()
-                .lineSequence()
-                .mapNotNull { line ->
-                    val parts = line.trim().split(' ')
-                    if (parts.size != 2) return@mapNotNull null
-                    val code = parts[1].toIntOrNull(16) ?: return@mapNotNull null
-                    parts[0] to codePointToString(code)
-                }.toMap()
-        cache = parsed
-        return parsed
+        return lock.withLock {
+            cache?.let { return@withLock it }
+            val parsed =
+                Res
+                    .readBytes("files/material_symbols.codepoints")
+                    .decodeToString()
+                    .lineSequence()
+                    .mapNotNull { line ->
+                        val parts = line.trim().split(' ')
+                        if (parts.size != 2) return@mapNotNull null
+                        val code = parts[1].toIntOrNull(16) ?: return@mapNotNull null
+                        parts[0] to codePointToString(code)
+                    }.toMap()
+            cache = parsed
+            parsed
+        }
     }
 
     /** Look up a symbol's glyph, or null when the name is unknown. */
     suspend fun glyph(name: String): String? = entries()[name]
 
+    private suspend fun loadSubset(): Set<String> {
+        subsetNames?.let { return it }
+        return lock.withLock {
+            subsetNames?.let { return@withLock it }
+            val parsed =
+                Res
+                    .readBytes("files/material_symbols_subset.codepoints")
+                    .decodeToString()
+                    .lineSequence()
+                    .mapNotNull { line -> line.trim().split(' ').firstOrNull()?.takeIf { it.isNotEmpty() } }
+                    .toSet()
+            subsetNames = parsed
+            parsed
+        }
+    }
+
     /** True when [name] is covered by the subset font. */
-    suspend fun inSubset(name: String): Boolean {
-        subsetNames?.let { return name in it }
-        val parsed =
-            Res
-                .readBytes("files/material_symbols_subset.codepoints")
-                .decodeToString()
-                .lineSequence()
-                .mapNotNull { line -> line.trim().split(' ').firstOrNull()?.takeIf { it.isNotEmpty() } }
-                .toSet()
-        subsetNames = parsed
-        return name in parsed
+    suspend fun inSubset(name: String): Boolean = name in loadSubset()
+
+    /** Synchronous lookups for composition: non-null once [warm] (or any prior lookup) has run. */
+    fun glyphCached(name: String): String? = cache?.get(name)
+
+    fun subsetCached(name: String): Boolean? = subsetNames?.let { name in it }
+
+    /** Fetch and parse both tables ahead of first paint, so the first icon composes with a glyph. */
+    suspend fun warm() {
+        entries()
+        loadSubset()
     }
 
     /**
@@ -187,10 +212,13 @@ fun MaterialSymbol(
     filled: Boolean = true,
     contentDescription: String? = null,
 ) {
-    var glyph by remember(name) { mutableStateOf<String?>(null) }
-    var useSubset by remember(name) { mutableStateOf(true) }
+    // Seeded synchronously: once `MaterialSymbols.warm()` ran (the entry gate awaits it),
+    // the first composition already has the glyph and paints it on the first frame — no
+    // one-frame hole per icon. A cache miss (a late or unknown name) falls back to the effect.
+    var glyph by remember(name) { mutableStateOf(MaterialSymbols.glyphCached(name)) }
+    var useSubset by remember(name) { mutableStateOf(MaterialSymbols.subsetCached(name) ?: true) }
     LaunchedEffect(name) {
-        glyph = MaterialSymbols.glyph(name)
+        if (glyph == null) glyph = MaterialSymbols.glyph(name)
         // Default true so the common (subset-covered) path never flashes; a
         // name outside the subset flips to the full family, whose first
         // composition triggers its one-time fetch.
