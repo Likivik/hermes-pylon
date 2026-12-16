@@ -267,7 +267,9 @@ class FakeChatGateway(
     private var backingApi: HermesApi? = hermesApi
     override var hermesApi: HermesApi
         get() = backingApi ?: error("FakeChatGateway.hermesApi is not configured")
-        set(value) { backingApi = value }
+        set(value) {
+            backingApi = value
+        }
 
     override var selectedProfileId: String? = "profile-test"
 

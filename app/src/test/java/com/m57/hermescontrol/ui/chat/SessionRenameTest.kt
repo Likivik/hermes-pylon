@@ -62,7 +62,7 @@ class SessionRenameTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var app: Application
     private lateinit var resolver: FakeStringResolver
-    private val fakeTransport = FakeChatTransport()
+    private val fakeTransport = FakeChatTransport().forTests()
     private lateinit var fakeApi: FakeChatGateway
     private lateinit var fakeRepo: FakeChatPersistenceRepository
     private lateinit var fakeSlashUsageStore: FakeSlashUsageStore
@@ -93,7 +93,7 @@ class SessionRenameTest {
             }
         }
 
-        fakeApi = FakeChatGateway()
+        fakeApi = FakeChatGateway().forTests()
         mockApi = mockk(relaxed = true)
         fakeApi.hermesApi = mockApi
         coEvery { mockApi.getModelInfo() } returns
