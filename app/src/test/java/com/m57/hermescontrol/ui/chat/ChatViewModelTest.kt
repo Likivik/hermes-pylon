@@ -88,7 +88,7 @@ class ChatViewModelTest {
     private lateinit var authStore: InMemoryAuthStore
 
     /** The transport this test drives. Nothing below reaches the socket singleton. */
-    private val transport = FakeChatTransport()
+    private val transport = FakeChatTransport().forTests()
 
     private val mockEventsFlow get() = transport.eventFlow
     private val mockConnectionStatus get() = transport.status

@@ -91,6 +91,9 @@ cd hermes-mobile
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
+For iterative Compose work without a device, use the headless emulator and
+hot-reload flow in [docs/hot-preview-loop.md](docs/hot-preview-loop.md).
+
 Release builds require `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and
 `KEY_PASSWORD`. The tag-triggered workflow creates a draft release only after
 the signed APK passes `apksigner` verification. Verify published artifacts

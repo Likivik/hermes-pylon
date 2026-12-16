@@ -14,9 +14,23 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
+// Opt-in Compose hot reload: never resolved unless -Ppylon.hotReload is passed.
+val hotReload = providers.gradleProperty("pylon.hotReload").isPresent
+if (hotReload) {
+    pluginManager.apply("org.jetbrains.compose")
+    pluginManager.apply("org.jetbrains.compose.hot-reload")
+}
+
 android {
     namespace = "com.m57.hermescontrol.app"
     experimentalProperties["android.experimental.enableScreenshotTest"] = true
+
+    sourceSets {
+        getByName("test").kotlin.srcDir("src/chatFixtures/java")
+        if (hotReload) {
+            getByName("composeHotReload").kotlin.srcDir("src/chatFixtures/java")
+        }
+    }
 
     testOptions {
         unitTests {

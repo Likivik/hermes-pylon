@@ -43,8 +43,8 @@ import org.junit.jupiter.api.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatRouterCharacterizationTest {
     private val testDispatcher = StandardTestDispatcher()
-    private val fakeTransport = FakeChatTransport()
-    private val fakeApi = FakeChatGateway()
+    private val fakeTransport = FakeChatTransport().forTests()
+    private val fakeApi = FakeChatGateway().forTests()
     private lateinit var app: Application
     private lateinit var resolver: FakeStringResolver
     private lateinit var testAuth: InMemoryAuthStore
