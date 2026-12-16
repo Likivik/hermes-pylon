@@ -37,3 +37,8 @@ result
 # Playwright (deploy/test/browser): installed deps and run artefacts
 deploy/test/browser/node_modules/
 deploy/test/browser/test-results/
+
+# Mobile hot-preview loop outputs
+.hermes/shots/
+.hermes/avd/
+.gradle-home-hot/

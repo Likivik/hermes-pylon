@@ -9,14 +9,13 @@ import com.m57.hermescontrol.data.ws.ServerRequestBinding
 import com.m57.hermescontrol.data.ws.WsEvent
 import com.m57.hermescontrol.ui.chat.ChatGateway
 import com.m57.hermescontrol.ui.chat.ChatTransport
-import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.JsonElement
 
 /**
- * A `ChatTransport` a test can drive, instead of `mockkObject(HermesWsClient)`.
+ * A `ChatTransport` a test can drive without touching the `HermesWsClient` singleton.
  *
  * Static mocking was the reason `ChatViewModelTest` is 5,736 lines: every expectation was declared
  * against a global, so a test could not be read without knowing the singleton's surface. This fake
@@ -35,7 +34,7 @@ class FakeChatTransport : ChatTransport {
     override val connectionStatus get() = status
 
     /** Set by tests that need a binding to exist; `null` means "not connected". */
-    var binding: ConnectionBinding? = mockk(relaxed = true)
+    var binding: ConnectionBinding? = null
 
     var bindingIsCurrent: Boolean = true
 
@@ -263,8 +262,13 @@ class FakeChatTransport : ChatTransport {
  * about HTTP get a working object.
  */
 class FakeChatGateway(
-    override var hermesApi: HermesApi = mockk(relaxed = true),
+    hermesApi: HermesApi? = null,
 ) : ChatGateway {
+    private var backingApi: HermesApi? = hermesApi
+    override var hermesApi: HermesApi
+        get() = backingApi ?: error("FakeChatGateway.hermesApi is not configured")
+        set(value) { backingApi = value }
+
     override var selectedProfileId: String? = "profile-test"
 
     var clearedProfile = false

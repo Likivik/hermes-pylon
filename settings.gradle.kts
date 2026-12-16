@@ -10,6 +10,21 @@ pluginManagement {
         mavenCentral()
         gradlePluginPortal()
     }
+    plugins {
+        // Declared only: resolved solely when -Ppylon.hotReload is passed.
+        id("org.jetbrains.compose.hot-reload") version "1.4.0-alpha01"
+    }
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "org.jetbrains.compose.hot-reload") {
+                // The Compose plugin pulls hot-reload 1.3.0 transitively (desktop-only);
+                // force the Android-capable 1.4 line when the flag asks for it.
+                useModule(
+                    "org.jetbrains.compose.hot-reload:hot-reload-gradle-plugin:${requested.version}",
+                )
+            }
+        }
+    }
 }
 dependencyResolutionManagement {
     // KGP's BinaryenExtension adds its own repository (github.com/WebAssembly/binaryen releases)

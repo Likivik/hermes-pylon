@@ -31,8 +31,10 @@
             # Build tools
             buildToolsVersions = [buildToolsVersion];
 
-            # Target platforms (37 required by AGP 9.1.1 / compileSdk 37)
-            platformVersions = ["37"];
+            # Target platforms (compileSdk release(37) minorApiLevel=1 — "37.1" yields
+            # platform android-37.1 and the android-37.1;google_apis;x86_64 system image;
+            # "37" normalises to 37.0 and matches zero images)
+            platformVersions = ["37.1"];
 
             # Emulator + system images for local AVD testing
             includeEmulator = true;
