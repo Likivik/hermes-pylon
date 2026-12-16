@@ -209,6 +209,9 @@ fun main() {
                     ) { }
                     // The icon tables are parsed here, not on the first icon: without this the
                     // top bar composes icons with no glyph yet and fills in a moment later.
+                    // Best-effort like the warm above: on failure each icon resolves its own
+                    // glyph after composition and still paints, at the cost of the late fill.
+                    // inventory: intentional-ignore
                     runCatching { com.m57.hermescontrol.ui.icons.MaterialSymbols.warm() }
                     withFrameNanos { }
                     notifyBrowserShellReady()
