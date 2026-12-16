@@ -12,7 +12,7 @@ import { expect, type Page, test } from "@playwright/test";
  * Needs a signed-in server: the pod's preview (`:18080`) with `PYLON_PASSWORD`.
  */
 
-const URL = process.env.PYLON_URL ?? "http://127.0.0.1:18080";
+const URL = process.env.PYLON_APP_URL ?? "http://127.0.0.1:18080";
 const PASSWORD = process.env.PYLON_PASSWORD ?? "";
 const STORE_KEY = "server_store.json";
 

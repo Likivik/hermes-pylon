@@ -8,7 +8,7 @@ This complements [README.md](README.md) (for humans) with agent-focused context.
 **Hermes Mobile** is a Compose Multiplatform client for
 [Hermes Agent](https://hermes-agent.nousresearch.com) — a control panel that runs
 as an Android app, a desktop JVM application and a browser (wasmJs) app from one
-codebase. It talks to the Hermes dashboard's REST API and WebSocket TUI Gateway
+codebase. It talks to the Hermes gateway's REST API (dashboard/Webapp surface) and WebSocket TUI Gateway
 (JSON-RPC 2.0) over HTTPS/WSS in release builds. Debug builds may use HTTP/WS on
 a trusted development network.
 
@@ -244,7 +244,7 @@ must proceed without a CI run, dispatch `android.yml` on the tag first.
 
 ## Test pod: a disposable Hermes with fixed data
 
-`deploy/test/pod.sh` runs a throwaway Hermes (stub LLM, gateway, dashboard and the built
+`deploy/test/pod.sh` runs a throwaway Hermes (stub LLM, gateway hosting the Webapp, and the built
 app) as one rootless pod. Pylon and Chromium stay on the host.
 
 ```
@@ -259,11 +259,12 @@ deploy/test/pod.sh wipe                  down, then delete the volume
   when the pod is created, so a rebuilt tree or a moved workspace used to leave the pod
   serving old code. The data volume and the internal network survive the recreation.
 - The fixture password is generated per run (`od -An -tx1 -N16 /dev/urandom`) and exported as
-  `PYLON_TEST_PASSWORD`; the user is `seed`. `pod.sh` hashes it inside the container with the
-  gateway's own helper and registers it as the `basic` provider. Never hard-code a credential.
+  `PYLON_TEST_PASSWORD`; the user is `seed`. `pod.sh` hashes it with the gateway's own helper,
+  passes it to the gateway container as `HERMES_DASHBOARD_BASIC_AUTH_*` plus a signing secret,
+  and registers it as the `basic` provider. Never hard-code a credential.
 - `up` refuses a `:latest` image unless `PYLON_ALLOW_LATEST=1`. Set `PYLON_TEST_DIST` when the
   built tree is not `ui/build/dist/wasmJs/productionExecutable`.
-- Ports: dashboard `127.0.0.1:19119`, app + proxy `127.0.0.1:18080`.
+- Ports: gateway Webapp `127.0.0.1:19119`, app + proxy `127.0.0.1:18080`.
 - `seed.py` writes through the same HTTP endpoints the app calls, so an API change fails
   loudly. It is idempotent for its own fixture names: cron jobs are cleared and recreated,
   webhooks upsert, profiles are created only when absent. Other records are left alone.

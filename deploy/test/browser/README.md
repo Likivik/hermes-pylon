@@ -9,7 +9,7 @@ Locally:
 cd deploy/test/browser
 npm ci                                       # lockfile is committed; do not use `npm install`
 PYLON_CHROMIUM=$(nix shell nixpkgs#chromium -c which chromium) \
-  PYLON_PASSWORD=<fixture password> npm test  # expects a pod already up on :19119
+  PYLON_PASSWORD=<fixture password> npm test  # expects a pod already up (backend :19119, app :18080)
 ```
 
 `PYLON_CHROMIUM` points Playwright at the browser already on the host. Leave it unset and
