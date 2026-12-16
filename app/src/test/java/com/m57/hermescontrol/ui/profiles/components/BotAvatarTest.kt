@@ -5,6 +5,7 @@ import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.m57.hermescontrol.ui.icons.HermesIcon
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -22,9 +23,9 @@ class BotAvatarTest {
 
     @Test
     fun `icons are strictly allowlisted`() {
-        // resolveAvatarIcon returns a Material Symbols name now, not an ImageVector,
+        // resolveAvatarIcon returns a closed HermesIcon entry, not an ImageVector,
         // so the allowlist is checked against the symbol catalogue by name.
-        assertEquals("code", resolveAvatarIcon("code"))
+        assertEquals(HermesIcon.Code, resolveAvatarIcon("code"))
         assertNull(resolveAvatarIcon("terminal"))
         assertNull(resolveAvatarIcon("https://example.invalid/icon"))
     }

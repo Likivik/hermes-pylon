@@ -22,7 +22,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.m57.hermescontrol.data.model.BotAvatarMeta
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
+import com.m57.hermescontrol.ui.icons.HermesIcon
+import com.m57.hermescontrol.ui.icons.HermesSymbol
 import com.m57.hermescontrol.ui.media.HermesRemoteImage
 
 /**
@@ -59,8 +60,8 @@ fun BotAvatar(
                     modifier = Modifier.fillMaxSize(),
                 )
             } else if (icon != null) {
-                MaterialSymbol(
-                    name = icon,
+                HermesSymbol(
+                    icon = icon,
                     contentDescription = name,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     size = size * 0.55f,
@@ -88,16 +89,16 @@ fun resolveAvatarShape(
         else -> CircleShape
     }
 
-fun resolveAvatarIcon(iconKey: String?): String? =
+fun resolveAvatarIcon(iconKey: String?): HermesIcon? =
     when (iconKey?.trim()?.lowercase()) {
-        "code" -> "code"
-        "build" -> "build"
-        "psychology" -> "psychology"
-        "science" -> "science"
-        "bolt" -> "bolt"
-        "sensors" -> "sensors"
-        "extension" -> "extension"
-        "robot" -> "smart_toy"
+        "code" -> HermesIcon.Code
+        "build" -> HermesIcon.Build
+        "psychology" -> HermesIcon.Psychology
+        "science" -> HermesIcon.Science
+        "bolt" -> HermesIcon.Bolt
+        "sensors" -> HermesIcon.Sensors
+        "extension" -> HermesIcon.Extension
+        "robot" -> HermesIcon.SmartToy
         else -> null
     }
 

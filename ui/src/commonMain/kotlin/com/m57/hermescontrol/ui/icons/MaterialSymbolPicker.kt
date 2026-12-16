@@ -15,12 +15,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,10 +48,8 @@ fun MaterialSymbolPickerSection(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var names by remember { mutableStateOf<List<String>?>(null) }
+    val names = remember { HermesIcon.entries.map { it.symbol } }
     var query by remember { mutableStateOf("") }
-
-    LaunchedEffect(Unit) { names = MaterialSymbols.entries().keys.toList() }
 
     Column(modifier = modifier) {
         OutlinedTextField(
@@ -67,15 +63,6 @@ fun MaterialSymbolPickerSection(
         Spacer(Modifier.height(8.dp))
 
         val all = names
-        if (all == null) {
-            Box(
-                modifier = Modifier.fillMaxWidth().height(220.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator()
-            }
-            return@Column
-        }
 
         val q = query.trim().lowercase().replace(' ', '_')
         val display =
@@ -138,8 +125,9 @@ private fun SymbolTile(
                 // accessible name has to come from the symbol name itself.
                 .semantics { contentDescription = name.replace('_', ' ') },
     ) {
-        MaterialSymbol(
-            name = name,
+        val icon = HermesIcon.fromSymbol(name) ?: return@Box
+        HermesSymbol(
+            icon = icon,
             size = 22.dp,
             tint =
                 if (active) {

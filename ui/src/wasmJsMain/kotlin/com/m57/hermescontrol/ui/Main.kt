@@ -37,7 +37,8 @@ import com.m57.hermescontrol.generated.resources.landing_subtitle
 import com.m57.hermescontrol.generated.resources.landing_title
 import com.m57.hermescontrol.ui.common.HermesThemedRoot
 import com.m57.hermescontrol.ui.diagnostics.DiagnosticsScreen
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
+import com.m57.hermescontrol.ui.icons.HermesIcon
+import com.m57.hermescontrol.ui.icons.HermesSymbol
 import com.m57.hermescontrol.ui.icons.MaterialSymbolPickerSection
 import com.m57.hermescontrol.ui.icons.materialSymbolsSubsetFamily
 import com.m57.hermescontrol.ui.landing.LandingScreen
@@ -207,12 +208,6 @@ fun main() {
                         families = familiesToPreload,
                         warmer = com.m57.hermescontrol.theme.FontWarmer { family -> fontResolver.preload(family) },
                     ) { }
-                    // The icon tables are parsed here, not on the first icon: without this the
-                    // top bar composes icons with no glyph yet and fills in a moment later.
-                    // Best-effort like the warm above: on failure each icon resolves its own
-                    // glyph after composition and still paints, at the cost of the late fill.
-                    // inventory: intentional-ignore
-                    runCatching { com.m57.hermescontrol.ui.icons.MaterialSymbols.warm() }
                     withFrameNanos { }
                     notifyBrowserShellReady()
                 }
@@ -294,11 +289,13 @@ private fun PylonWebEntry() {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                MaterialSymbol(
-                    name = picked,
-                    size = 40.dp,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
+                HermesIcon.fromSymbol(picked)?.let { icon ->
+                    HermesSymbol(
+                        icon = icon,
+                        size = 40.dp,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
         }
         return
