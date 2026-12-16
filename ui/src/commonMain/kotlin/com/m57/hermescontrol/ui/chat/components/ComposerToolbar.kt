@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
 
 /**
  * Bottom toolbar row for the chat composer.
@@ -217,8 +216,8 @@ fun ComposerToolbar(
                     .size(36.dp)
                     .testTag(if (isListening) "mic_stop_button" else "mic_button"),
         ) {
-            MaterialSymbol(
-                name = if (isListening) "stop" else "mic",
+            HermesSymbol(
+                icon = if (isListening) HermesIcon.Stop else HermesIcon.Mic,
                 contentDescription = if (isListening) "Stop listening" else "Mic",
             )
         }

@@ -25,30 +25,33 @@ import sys
 import tempfile
 from pathlib import Path
 
-SUBSET = Path("ui/src/commonMain/composeResources/files/material_symbols_subset.codepoints")
-CATALOG = Path("ui/src/commonMain/composeResources/files/material_symbols.codepoints")
+ENUM = Path("ui/src/commonMain/kotlin/com/m57/hermescontrol/ui/icons/HermesIcon.gen.kt")
 UI_ROOT = Path("ui/src")
-LITERAL = re.compile(r'"([a-z][a-z_0-9]*)"')
+# An icon name written as a literal where a typed HermesIcon belongs. Dynamic
+# names (profile saves, the symbol picker) go through `icon = ""` / variables.
+LITERAL = re.compile(r'\bicon\s*=\s*"([^"]+)"|MaterialSymbol\(\s*(?:name\s*=\s*)?"([^"]+)"')
 
 
 def read_names(path: Path) -> set[str]:
     if not path.is_file():
-        raise SystemExit(f"missing codepoints file: {path}")
-    names = set()
-    for line in path.read_text(encoding="utf-8").splitlines():
-        parts = line.split()
-        if parts:
-            names.add(parts[0])
-    return names
+        raise SystemExit(f"missing generated enum: {path}")
+    return set(re.findall(r'\("([a-z][a-z_0-9]*)",', path.read_text(encoding="utf-8")))
 
 
-def offenders(root: Path, names: set[str], catalog: set[str]) -> list[str]:
+def offenders(root: Path, names: set[str]) -> list[str]:
     found: list[str] = []
     for path in sorted(root.rglob("*.kt")):
+        if path.name == "HermesIcon.gen.kt" or path.name == "MaterialSymbols.kt":
+            continue
         for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-            for name in LITERAL.findall(line):
-                if name in catalog and name not in names:
-                    found.append(f"{path}:{number}: icon '{name}' is not in the subset font")
+            if line.lstrip().startswith("//") or line.lstrip().startswith("*"):
+                continue
+            for match in LITERAL.finditer(line):
+                name = match.group(1) or match.group(2)
+                if name and name not in names:
+                    found.append(
+                        f"{path}:{number}: icon literal '{name}' — use HermesIcon.{name} (typed)"
+                    )
     return found
 
 
@@ -61,26 +64,24 @@ def main(argv: list[str]) -> int:
         with tempfile.TemporaryDirectory() as tmp:
             fake_root = Path(tmp)
             (fake_root / "Bogus.kt").write_text('EmptyState(icon = "check_box")\n', encoding="utf-8")
-            names = read_names(SUBSET) - {"check_box"}
-            bad = offenders(fake_root, names, read_names(CATALOG))
+            bad = offenders(fake_root, set())
             if not bad:
                 print("SELF-TEST FAILED: the check did not flag an unknown icon", file=sys.stderr)
                 return 1
             print(f"self-test ok: {bad[0].split(': ')[-1]}")
         return 0
 
-    names = read_names(SUBSET)
-    bad = offenders(UI_ROOT, names, read_names(CATALOG))
+    names = read_names(ENUM)
+    bad = offenders(UI_ROOT, names)
     if bad:
         for line in bad:
             print(f"FAIL {line}", file=sys.stderr)
         print(
-            "an icon outside the subset pulls the 10.7 MB full font; run scripts/make-icon-subset.sh "
-            "and commit the regenerated subset",
+            "icon literals belong in the closed HermesIcon set; migrate the call site",
             file=sys.stderr,
         )
         return 1
-    print(f"ok: every icon literal in {UI_ROOT} is in the {len(names)}-name subset")
+    print(f"ok: no icon-name string literals outside the generated {len(names)}-entry HermesIcon enum")
     return 0
 
 

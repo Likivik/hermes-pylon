@@ -145,7 +145,6 @@ import com.m57.hermescontrol.ui.common.ToastEffect
 import com.m57.hermescontrol.ui.common.listItemSpacing
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
 import com.m57.hermescontrol.ui.profiles.ProfileProvider
 import com.m57.hermescontrol.util.formatMonthDayHourMinute
 import com.m57.hermescontrol.util.nowMillis
@@ -616,7 +615,7 @@ fun SessionsScreen(
                                                 Res.string.sessions_search_empty_desc,
                                                 state.searchQuery,
                                             ),
-                                        icon = "search",
+                                        icon = HermesIcon.Search,
                                     )
                                 }
 
@@ -723,7 +722,7 @@ fun SessionsScreen(
                                         Res.string.history_empty_desc
                                     },
                                 ),
-                            icon = "history",
+                            icon = HermesIcon.History,
                             // Automation runs are started by the scheduler, never from chat.
                             actionLabel =
                                 if (isAutomations) {
@@ -751,13 +750,13 @@ fun SessionsScreen(
                                     StatCard(
                                         label = stringResource(Res.string.sessions_stat_total),
                                         value = if (state.isLoadingStats) "…" else state.stats.total.toString(),
-                                        icon = "history",
+                                        icon = HermesIcon.History,
                                         modifier = Modifier.weight(1f).fillMaxHeight(),
                                     )
                                     StatCard(
                                         label = stringResource(Res.string.sessions_stat_messages),
                                         value = if (state.isLoadingStats) "…" else state.stats.messages.toString(),
-                                        icon = "check_circle",
+                                        icon = HermesIcon.CheckCircle,
                                         accentColor = statusColors.success,
                                         modifier = Modifier.weight(1f).fillMaxHeight(),
                                     )
@@ -875,7 +874,7 @@ fun SessionsScreen(
                                                 stringResource(
                                                     Res.string.sessions_section_pinned,
                                                 ),
-                                            icon = "push_pin",
+                                            icon = HermesIcon.PushPin,
                                         )
                                     }
                                     items(
@@ -891,7 +890,7 @@ fun SessionsScreen(
                                                     stringResource(
                                                         Res.string.sessions_section_recent,
                                                     ),
-                                                icon = "history",
+                                                icon = HermesIcon.History,
                                             )
                                         }
                                     }
@@ -1064,7 +1063,7 @@ fun SessionsScreen(
 @Composable
 private fun SessionSectionHeader(
     title: String,
-    icon: String,
+    icon: HermesIcon,
 ) {
     Row(
         modifier =
@@ -1074,8 +1073,8 @@ private fun SessionSectionHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        MaterialSymbol(
-            name = icon,
+        HermesSymbol(
+            icon = icon,
             contentDescription = null,
             size = 16.dp,
             tint = MaterialTheme.colorScheme.primary,

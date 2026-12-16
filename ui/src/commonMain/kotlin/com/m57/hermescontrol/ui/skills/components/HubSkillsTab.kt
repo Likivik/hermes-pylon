@@ -138,7 +138,7 @@ fun HubBrowseView(
 
             state.hubResults.isEmpty() && hubQuery.isNotBlank() && !state.isHubSearching -> {
                 EmptyState(
-                    icon = "extension",
+                    icon = HermesIcon.Extension,
                     title = stringResource(Res.string.skills_hub_empty_results),
                     actionLabel = stringResource(Res.string.empty_action_retry_search),
                     onAction = { onSearch(hubQuery) },
@@ -170,7 +170,7 @@ fun HubBrowseView(
 
             else -> {
                 EmptyState(
-                    icon = "search",
+                    icon = HermesIcon.Search,
                     title = stringResource(Res.string.skills_hub_search_hint),
                 )
             }

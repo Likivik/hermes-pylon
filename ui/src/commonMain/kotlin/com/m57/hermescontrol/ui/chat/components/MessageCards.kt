@@ -71,7 +71,8 @@ import com.m57.hermescontrol.theme.searchHighlightColors
 import com.m57.hermescontrol.ui.chat.ClarifyUi
 import com.m57.hermescontrol.ui.chat.MarkdownText
 import com.m57.hermescontrol.ui.chat.withSearchHighlights
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
+import com.m57.hermescontrol.ui.icons.HermesIcon
+import com.m57.hermescontrol.ui.icons.HermesSymbol
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -125,8 +126,8 @@ fun ReasoningCard(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )
-                MaterialSymbol(
-                    name = if (expanded) "expand_less" else "expand_more",
+                HermesSymbol(
+                    icon = if (expanded) HermesIcon.ExpandLess else HermesIcon.ExpandMore,
                     contentDescription = if (expanded) "Collapse reasoning" else "Expand reasoning",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     size = 18.dp,
@@ -258,8 +259,8 @@ fun CodeBlockCard(
                     },
                     modifier = Modifier.size(28.dp),
                 ) {
-                    MaterialSymbol(
-                        name = if (copied) "check" else "content_copy",
+                    HermesSymbol(
+                        icon = if (copied) HermesIcon.Check else HermesIcon.ContentCopy,
                         contentDescription = if (copied) "Copied" else "Copy code",
                         tint = CodeTerminalMuted,
                         size = 14.dp,

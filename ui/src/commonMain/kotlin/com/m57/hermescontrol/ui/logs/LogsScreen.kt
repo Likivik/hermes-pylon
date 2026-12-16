@@ -202,7 +202,7 @@ fun LogsScreen(
                     EmptyState(
                         title = stringResource(Res.string.logs_empty_title),
                         subtitle = stringResource(Res.string.logs_empty_desc),
-                        icon = "history_edu",
+                        icon = HermesIcon.HistoryEdu,
                         modifier = Modifier.weight(1f),
                     )
                 }

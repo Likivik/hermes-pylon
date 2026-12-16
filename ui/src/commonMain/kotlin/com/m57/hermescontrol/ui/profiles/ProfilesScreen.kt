@@ -83,7 +83,6 @@ import com.m57.hermescontrol.ui.common.SkeletonListState
 import com.m57.hermescontrol.ui.common.ToastEffect
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
 import com.m57.hermescontrol.ui.profiles.components.BotAvatar
 import com.m57.hermescontrol.ui.profiles.components.ProfileBuilderView
 import com.m57.hermescontrol.ui.profiles.components.validateProfileName
@@ -144,8 +143,8 @@ fun ProfilesScreen(
             if (!isBuildingProfile) {
                 if (state.hasHiddenProfiles) {
                     IconButton(onClick = viewModel::toggleShowHidden) {
-                        MaterialSymbol(
-                            name = if (state.showHidden) "visibility_off" else "visibility",
+                        HermesSymbol(
+                            icon = if (state.showHidden) HermesIcon.VisibilityOff else HermesIcon.Visibility,
                             contentDescription = stringResource(Res.string.profiles_toggle_hidden),
                         )
                     }
