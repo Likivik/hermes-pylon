@@ -74,6 +74,7 @@ import com.m57.hermescontrol.ui.common.formatPercent
 import com.m57.hermescontrol.ui.common.formatTokenCount
 import com.m57.hermescontrol.ui.common.listContentPadding
 import com.m57.hermescontrol.ui.common.listItemSpacing
+import com.m57.hermescontrol.ui.icons.HermesIcon
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToLong
 
@@ -113,7 +114,7 @@ fun AnalyticsScreen(
                 EmptyState(
                     title = stringResource(Res.string.analytics_empty_title),
                     subtitle = stringResource(Res.string.analytics_empty_desc),
-                    icon = "bar_chart",
+                    icon = HermesIcon.BarChart,
                     actionLabel = stringResource(Res.string.empty_action_explore),
                     onAction = { NavigationController.navigateTo(SkillsScreen) },
                 )

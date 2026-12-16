@@ -225,7 +225,7 @@ fun CronJobsScreen(
 
             state.jobs.isEmpty() -> {
                 EmptyState(
-                    icon = "schedule",
+                    icon = HermesIcon.Schedule,
                     title = stringResource(Res.string.cron_empty_title),
                     subtitle = stringResource(Res.string.cron_empty_desc),
                     actionLabel = stringResource(Res.string.empty_action_create_job),

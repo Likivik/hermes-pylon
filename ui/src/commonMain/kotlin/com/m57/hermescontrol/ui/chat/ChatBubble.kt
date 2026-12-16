@@ -91,7 +91,6 @@ import com.m57.hermescontrol.ui.common.formatTwoDecimals
 import com.m57.hermescontrol.ui.common.rememberIs24HourFormat
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
 import com.m57.hermescontrol.util.BidiUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -529,11 +528,11 @@ private fun SelfImprovementReviewCard(
     val isSkill =
         cleanText.contains("skill", ignoreCase = true) ||
             cleanText.contains("SKILL.md", ignoreCase = true)
-    val icon: String =
+    val icon: HermesIcon =
         if (isSkill) {
-            "build"
+            HermesIcon.Build
         } else {
-            "psychology"
+            HermesIcon.Psychology
         }
     val title =
         if (isSkill) {
@@ -557,7 +556,7 @@ private fun SelfImprovementReviewCard(
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = Spacing.sm)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 HermesSymbol(
-                    icon = HermesIcon.Help,
+                    icon = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     size = 18.dp,
@@ -2315,8 +2314,8 @@ private fun ToolBubble(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(top = Spacing.xs, start = Spacing.lg),
                     ) {
-                        MaterialSymbol(
-                            name = config.icon,
+                        HermesSymbol(
+                            icon = config.icon,
                             contentDescription = null,
                             tint = contentColor.copy(alpha = 0.7f),
                             size = 13.dp,
@@ -2462,9 +2461,9 @@ private fun HeaderRow(
         } else {
             val icon =
                 when (message.toolStatus) {
-                    ToolStatus.COMPLETED -> "check_circle"
-                    ToolStatus.FAILED -> "error"
-                    else -> "build"
+                    ToolStatus.COMPLETED -> HermesIcon.CheckCircle
+                    ToolStatus.FAILED -> HermesIcon.Error
+                    else -> HermesIcon.Build
                 }
             val tint =
                 when (message.toolStatus) {
@@ -2473,7 +2472,7 @@ private fun HeaderRow(
                     else -> contentColor.copy(alpha = 0.6f)
                 }
             HermesSymbol(
-                icon = HermesIcon.Help,
+                icon = icon,
                 contentDescription = null,
                 size = 14.dp,
                 tint = tint,

@@ -1,10 +1,8 @@
-package com.m57.hermescontrol.ui.common
+package com.m57.hermescontrol.ui.profiles.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CutCornerShape
@@ -24,16 +22,22 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.m57.hermescontrol.data.model.BotAvatarMeta
-import com.m57.hermescontrol.theme.StatusGreen
 import com.m57.hermescontrol.ui.icons.MaterialSymbol
+import com.m57.hermescontrol.ui.media.HermesRemoteImage
 
+/**
+ * A profile's face: the uploaded photo when there is one, the generated disc otherwise.
+ *
+ * [photo] is the `data:image/...;base64,...` URL the gateway returns for `profiles.get_asset`.
+ * Rendering goes through [HermesRemoteImage], so no target learns about a decoder here.
+ */
 @Composable
 fun BotAvatar(
     name: String,
     avatar: BotAvatarMeta?,
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
-    isActive: Boolean = false,
+    photo: String? = null,
 ) {
     val shape = remember(avatar?.shape, size) { resolveAvatarShape(avatar?.shape, size) }
     val fallbackColor = MaterialTheme.colorScheme.primaryContainer
@@ -48,7 +52,13 @@ fun BotAvatar(
             modifier = Modifier.fillMaxSize().clip(shape).background(backgroundColor),
             contentAlignment = Alignment.Center,
         ) {
-            if (icon != null) {
+            if (photo != null) {
+                HermesRemoteImage(
+                    url = photo,
+                    contentDescription = name,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else if (icon != null) {
                 MaterialSymbol(
                     name = icon,
                     contentDescription = name,
@@ -63,17 +73,6 @@ fun BotAvatar(
                     fontWeight = FontWeight.SemiBold,
                 )
             }
-        }
-        if (isActive) {
-            Box(
-                Modifier
-                    .size((size * 0.3f).coerceIn(8.dp, 14.dp))
-                    .align(Alignment.BottomEnd)
-                    .offset(1.dp, 1.dp)
-                    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
-                    .clip(CircleShape)
-                    .background(StatusGreen),
-            )
         }
     }
 }

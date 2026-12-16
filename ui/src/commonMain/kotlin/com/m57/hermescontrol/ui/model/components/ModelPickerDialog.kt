@@ -41,7 +41,6 @@ import com.m57.hermescontrol.ui.common.LoadingState
 import com.m57.hermescontrol.ui.common.SearchBar
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
 
 /**
  * Reusable model picker used by both the global model screen and the
@@ -311,8 +310,8 @@ private fun ModelItemCard(
                     onClick = onPinToggle,
                     modifier = Modifier.size(32.dp),
                 ) {
-                    MaterialSymbol(
-                        name = if (isPinned) "push_pin" else "push_pin",
+                    HermesSymbol(
+                        icon = if (isPinned) HermesIcon.PushPin else HermesIcon.PushPin,
                         contentDescription = if (isPinned) "Unpin model" else "Pin model",
                         tint =
                             if (isPinned) {

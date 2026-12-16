@@ -14,7 +14,9 @@ Environment:
   PYLON_PROXY_TARGET   upstream origin, e.g. http://127.0.0.1:9119
   PORT                 listen port (default 8080)
   BIND                 listen address (default 127.0.0.1)
-  PROXY_LOG            optional path for one JSON line per request
+  PROXY_LOG            path for one JSON line per request; default: one under
+                       $XDG_STATE_HOME/pylon (or ~/.local/state/pylon); set to
+                       `off` to disable
 
 This server is deliberately host-agnostic: it binds localhost and is configured only by
 environment variables. How localhost reaches a phone or another machine — tailscale serve,
@@ -57,7 +59,29 @@ TARGET = urllib.parse.urlsplit(os.environ.get("PYLON_PROXY_TARGET", "http://127.
 TARGET_HOST = TARGET.hostname or "127.0.0.1"
 TARGET_PORT = TARGET.port or 80
 BIND = os.environ.get("BIND", "127.0.0.1")
-PROXY_LOG = os.environ.get("PROXY_LOG") or None
+_DISABLED_LOG_VALUES = {"off", "0", "none", "false"}
+
+
+def resolve_proxy_log() -> str | None:
+    """Where the request log goes, or None when switched off.
+
+    On by default: this is a dev server, and the one time it is needed is the time nobody
+    remembered to set an environment variable. `PROXY_LOG=off` disables it for callers
+    that want silence (the test pod excepted — it points PROXY_LOG at its own file).
+    """
+    raw = os.environ.get("PROXY_LOG")
+    if raw is not None:
+        value = raw.strip()
+        if value.lower() in _DISABLED_LOG_VALUES or not value:
+            return None
+        return value
+    state = os.environ.get("XDG_STATE_HOME") or os.path.join(
+        os.path.expanduser("~"), ".local", "state"
+    )
+    return os.path.join(state, "pylon", "dev-server-requests.log")
+
+
+PROXY_LOG = resolve_proxy_log()
 _LOG_LOCK = threading.Lock()
 
 # Paths the app expects to reach the backend on its own origin. Measured from the built bundle:
@@ -385,7 +409,16 @@ def main() -> int:
         return 2
     print(f"dev-server: serving {DIST_ROOT} on {BIND}:{port}, proxying to {TARGET_HOST}:{TARGET_PORT}")
     if PROXY_LOG:
+        # One run, one file: each start truncates, so the log always describes this session.
+        try:
+            os.makedirs(os.path.dirname(PROXY_LOG) or ".", exist_ok=True)
+            with open(PROXY_LOG, "w", encoding="utf-8"):
+                pass
+        except OSError as error:
+            sys.stderr.write(f"dev-server: cannot create request log {PROXY_LOG}: {error}\n")
         print(f"dev-server: request log {PROXY_LOG}")
+    else:
+        print("dev-server: request log off")
     with Server((BIND, port), Handler) as server:
         server.serve_forever()
     return 0

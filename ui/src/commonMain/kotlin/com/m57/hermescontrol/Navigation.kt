@@ -131,7 +131,6 @@ private val navStateConfiguration: SavedStateConfiguration =
                     subclass(GatewayScreen.serializer())
                     subclass(HistoryScreen.serializer())
                     subclass(ProfilesScreen.serializer())
-                    subclass(BotsScreen.serializer())
                     subclass(ToolsetsScreen.serializer())
                     subclass(AchievementsScreen.serializer())
                     subclass(ConfigScreen.serializer())

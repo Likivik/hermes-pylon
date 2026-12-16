@@ -41,7 +41,6 @@ import com.m57.hermescontrol.ui.chat.SubagentIndicator
 import com.m57.hermescontrol.ui.chat.TodoItem
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -199,33 +198,33 @@ fun TodoInspectionCard(
                 when {
                     todo.isCompleted ->
                         Triple(
-                            "check_circle",
+                            HermesIcon.CheckCircle,
                             statusColors.success,
                             Res.string.subagent_status_completed,
                         )
                     todo.isInProgress ->
                         Triple(
-                            "autorenew",
+                            HermesIcon.Autorenew,
                             MaterialTheme.colorScheme.primary,
                             Res.string.subagent_status_running,
                         )
                     todo.isCancelled ->
                         Triple(
-                            "cancel",
+                            HermesIcon.Cancel,
                             statusColors.warning,
                             Res.string.subagent_status_cancelled,
                         )
                     else ->
                         Triple(
-                            "radio_button_unchecked",
+                            HermesIcon.RadioButtonUnchecked,
                             MaterialTheme.colorScheme.onSurfaceVariant.copy(
                                 alpha = 0.5f,
                             ),
                             Res.string.subagent_status_pending,
                         )
                 }
-            MaterialSymbol(
-                name = statusIcon,
+            HermesSymbol(
+                icon = statusIcon,
                 contentDescription = stringResource(statusDescription),
                 tint = statusTint,
                 size = 18.dp,
@@ -264,25 +263,25 @@ fun InspectionItemCard(indicator: SubagentIndicator) {
                     when {
                         indicator.isComplete ->
                             Triple(
-                                "check_circle",
+                                HermesIcon.CheckCircle,
                                 statusColors.success,
                                 Res.string.subagent_status_completed,
                             )
                         indicator.isFailed ->
                             Triple(
-                                "cancel",
+                                HermesIcon.Cancel,
                                 statusColors.error,
                                 Res.string.subagent_status_failed,
                             )
                         else ->
                             Triple(
-                                "autorenew",
+                                HermesIcon.Autorenew,
                                 MaterialTheme.colorScheme.primary,
                                 Res.string.subagent_status_running,
                             )
                     }
-                MaterialSymbol(
-                    name = statusIcon,
+                HermesSymbol(
+                    icon = statusIcon,
                     contentDescription = stringResource(statusDescription),
                     tint = statusTint,
                     size = 18.dp,

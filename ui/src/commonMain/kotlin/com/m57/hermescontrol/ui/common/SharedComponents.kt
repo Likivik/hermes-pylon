@@ -64,7 +64,6 @@ import com.m57.hermescontrol.theme.LocalSpacing
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
 import org.jetbrains.compose.resources.stringResource
 
 // ── SectionHeader — sticky-ish section label for grouped content ────────
@@ -168,7 +167,7 @@ fun ToggleRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     description: String? = null,
-    icon: String? = null,
+    icon: HermesIcon? = null,
 ) {
     val spacing = LocalSpacing.current
     Card(
@@ -192,8 +191,8 @@ fun ToggleRow(
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm + 4.dp),
             ) {
                 if (icon != null) {
-                    MaterialSymbol(
-                        name = icon,
+                    HermesSymbol(
+                        icon = icon,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                     )
@@ -321,7 +320,7 @@ fun StatCard(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
-    icon: String? = null,
+    icon: HermesIcon? = null,
     accentColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     val spacing = LocalSpacing.current
@@ -341,8 +340,8 @@ fun StatCard(
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
                 if (icon != null) {
-                    MaterialSymbol(
-                        name = icon,
+                    HermesSymbol(
+                        icon = icon,
                         contentDescription = null,
                         tint = accentColor,
                         size = 20.dp,

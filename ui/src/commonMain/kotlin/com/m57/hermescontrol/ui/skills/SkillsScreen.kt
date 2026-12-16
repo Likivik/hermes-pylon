@@ -399,7 +399,7 @@ private fun InstalledSkillsView(
 
             filteredSkills.isEmpty() -> {
                 EmptyState(
-                    icon = "extension",
+                    icon = HermesIcon.Extension,
                     title = stringResource(Res.string.skills_empty_message),
                     actionLabel = stringResource(Res.string.empty_action_browse_hub),
                     onAction = onBrowseHub,
@@ -617,7 +617,7 @@ fun SkillPreviewDialog(
 
                         else -> {
                             EmptyState(
-                                icon = "extension",
+                                icon = HermesIcon.Extension,
                                 title = stringResource(Res.string.skills_preview_empty),
                             )
                         }

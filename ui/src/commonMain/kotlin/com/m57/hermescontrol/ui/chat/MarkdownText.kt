@@ -58,7 +58,8 @@ import com.m57.hermescontrol.theme.SearchHighlightColors
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.theme.WithoutChatFontScale
 import com.m57.hermescontrol.theme.searchHighlightColors
-import com.m57.hermescontrol.ui.icons.MaterialSymbol
+import com.m57.hermescontrol.ui.icons.HermesIcon
+import com.m57.hermescontrol.ui.icons.HermesSymbol
 import com.m57.hermescontrol.util.BidiUtils
 
 private val URL_PATTERN = Regex("""https?://[^\s)>\[\]"'‘’]+""")
@@ -238,8 +239,8 @@ fun MarkdownText(
                                     .padding(vertical = 1.dp),
                             verticalAlignment = Alignment.Top,
                         ) {
-                            MaterialSymbol(
-                                name = if (block.checked) "check_box" else "check_box_outline_blank",
+                            HermesSymbol(
+                                icon = if (block.checked) HermesIcon.CheckBox else HermesIcon.CheckBoxOutlineBlank,
                                 contentDescription = null,
                                 tint =
                                     if (block.checked) {
