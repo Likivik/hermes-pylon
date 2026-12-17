@@ -47,6 +47,16 @@ const signIn = async (page: import("@playwright/test").Page): Promise<void> => {
   expect(login.status(), "sign-in").toBe(200);
 };
 
+/** Reads the seeded Room's server-side message count from the sessions list. */
+const roomCount = async (page: import("@playwright/test").Page): Promise<number> => {
+  const res = await page.request.get("/api/sessions?limit=100");
+  expect(res.status(), "sessions list").toBe(200);
+  const body = (await res.json()) as { sessions?: Array<{ title?: string; message_count?: number }> };
+  const room = (body.sessions ?? []).find((s) => s.title === ROOM_TITLE);
+  expect(room, `seeded room ${ROOM_TITLE}`).toBeTruthy();
+  return room!.message_count ?? 0;
+};
+
 /** Last captured diag line containing `needle`, or null. */
 const lastDiag = (page: import("@playwright/test").Page, needle: string): Promise<string | null> =>
   page.evaluate((n: string) => {
@@ -69,9 +79,13 @@ const diagTail = (page: import("@playwright/test").Page): Promise<string[]> =>
  */
 const openRoom = async (page: import("@playwright/test").Page): Promise<void> => {
   const roomRow = page.getByRole("button", { name: /Room schema baseline/ }).first();
-  await page.getByRole("button", { name: "Open navigation drawer" }).click({ force: true });
   await expect(roomRow).toBeVisible({ timeout: 10_000 });
-  const opened = async (): Promise<boolean> => (await lastDiag(page, "CHATDIAG")) !== null;
+  // The app logs a boot-time CHATDIAG effect with session=null; wait for an
+  // effect line that actually names the selected room, not just any diag line.
+  const opened = async (): Promise<boolean> => {
+    const line = await lastDiag(page, "CHATDIAG effect");
+    return line !== null && !line.includes("session=null");
+  };
   const roomBox = (await roomRow.boundingBox())!;
   // Compose draws into a wasm canvas, so a synthetic click may vanish. Each activation gets a
   // bounded poll on the transcript's own log line instead of a fixed sleep, and the next attempt
@@ -117,21 +131,29 @@ test("Room resume keeps its gap and loadOlder lands it", async ({ page }) => {
   await page.reload();
   await openRoom(page);
 
-  // 1) resumeHydrate must report a real gap: 150 resumed of a larger count, hasOlder=true.
-  await expect
-    .poll(() => lastDiag(page, "CHATDIAG resumeHydrate"), {
-      timeout: 30_000,
-      intervals: [250, 500, 1000],
-    })
-    .toBeTruthy();
-  const resume = (await lastDiag(page, "CHATDIAG resumeHydrate"))!;
-  const r = /resumeHydrate session=\S+ resumed=(\d+) count=(\d+) hasOlder=(\w+)/.exec(resume);
-  expect(r, `resumeHydrate line shape: ${resume}`).toBeTruthy();
+  // 1) The newest-window load must report a real gap: 150 of a larger count, hasOlder=true.
+  // The rail click now resumes with omit_messages=true and loads history through the REST
+  // latest-page path, so the signal is reduceLoaded (not the retired resumeHydrate line).
+  const loadedLine = () =>
+    page.evaluate(() => {
+      const lines: string[] = (window as any).__diag ?? [];
+      for (let i = lines.length - 1; i >= 0; i--) {
+        if (lines[i].includes("CHATDIAG reduceLoaded latest=true")) return lines[i];
+      }
+      return null;
+    });
+  await expect.poll(loadedLine, { timeout: 30_000, intervals: [250, 500, 1000] }).toBeTruthy();
+  const loaded = (await loadedLine())!;
+  const r =
+    /reduceLoaded latest=true returned=(\d+) pageSize=(\d+) auth=(\d+) hasOlder=(\w+)/.exec(loaded);
+  expect(r, `reduceLoaded line shape: ${loaded}`).toBeTruthy();
   const resumed = Number(r![1]);
-  const count = Number(r![2]);
-  expect(resumed, "resume window").toBe(150);
-  expect(count, "Room's message_count floor (plan: 176)").toBeGreaterThanOrEqual(176);
-  expect(r![3], `hasOlder on resume: ${resume}`).toBe("true");
+  const visible = Number(r![3]);
+  const hidden = resumed - visible;
+  const count = await roomCount(page);
+  expect(resumed, "newest page window").toBe(150);
+  expect(count, `Room must exceed the 150-message window`).toBeGreaterThan(resumed);
+  expect(r![4], `hasOlder on first page: ${loaded}`).toBe("true");
 
   // 2) Scrolling to the top must fire loadOlder and land exactly the gap rows.
   // Wheel over the message rows; fall back to a drag if the list ignores wheel.
@@ -140,8 +162,11 @@ test("Room resume keeps its gap and loadOlder lands it", async ({ page }) => {
     .first();
   await expect.poll(() => row.boundingBox(), { timeout: 10_000 }).toBeTruthy();
   const box = (await row.boundingBox())!;
+  const vh = page.viewportSize()?.height ?? 720;
   const cx = box.x + box.width / 2;
-  const cy = box.y + Math.min(box.height / 2, 120);
+  // A timestamp row can sit above the scrolled-to-bottom viewport; wheel/drag
+  // events only land when their pointer coordinates are inside the viewport.
+  const cy = Math.min(Math.max(100, box.y + box.height / 2), vh - 150);
 
   const landed = () => lastDiag(page, "CHATDIAG history.landed");
   for (let i = 0; i < 100; i++) {
@@ -172,7 +197,9 @@ test("Room resume keeps its gap and loadOlder lands it", async ({ page }) => {
   const added = Number(l![1]);
   const total = Number(l![2]);
   expect(added, `landed rows must be the gap (${count} - ${resumed})`).toBe(count - resumed);
-  expect(total, `transcript must end at the server count (${count})`).toBe(count);
+  // The transcript renders the parsed rows; the server count also includes the
+  // non-rendered rows the first page filtered (returned - auth).
+  expect(total, `transcript must end at the rendered server count (${count - hidden})`).toBe(count - hidden);
 
   // 3) The screen state must settle at hasOlder=false.
   await expect

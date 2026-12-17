@@ -269,6 +269,11 @@ kotlin {
                 // Emoji models + Material3 picker — publishes wasm-js/jvm/android variants.
                 api(libs.emoji.kt)
                 api(libs.emoji.compose)
+                // CMP 1.13.0 moves Skottie out of Skiko core into this extension;
+                // emoji-compose's animated emoji still calls it. It belongs in
+                // commonMain so the wasm webpack plugin also picks up the
+                // pre-skiko-skottie loader registration, not just the klib.
+                implementation(libs.skiko.skottie)
                 // Phase 1: depends on the multiplatform data model + HTTP primitives
                 // that already live in :shared.
                 api(project(":shared"))
@@ -324,17 +329,7 @@ kotlin {
                 // shared code now, not a per-target actual.
             }
         }
-        // CMP 1.13.0 upgrades Skiko to 0.156.1, where the Skottie bindings
-        // moved out of the core klib; emoji-compose 2.5.0 still references
-        // org.jetbrains.skia.skottie.Animation, so wasmJs must bring the
-        // extension explicitly or room/session composition throws
-        // IrLinkageError: unlinked class symbol .../skottie/Animation.
-        wasmJsMain {
-            dependencies {
-                implementation(libs.skiko.skottie)
-            }
-        }
-        // wasmJs otherwise needs no extra dependencies: both `createHermesHttpClient()`
+        // wasmJs needs no extra dependencies: both `createHermesHttpClient()`
         // from `:shared`'s `HermesHttpClient.kt` and the shared `ApiClient`'s
         // `io.ktor.client.HttpClient` resolve from the ktor-client-core
         // dependency added to commonMain above. The engine itself
