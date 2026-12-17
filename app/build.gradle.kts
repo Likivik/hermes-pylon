@@ -27,8 +27,10 @@ android {
 
     sourceSets {
         getByName("test").kotlin.srcDir("src/chatFixtures/java")
+        getByName("test").resources.srcDir("src/chatFixtures/resources")
         if (hotReload) {
             getByName("composeHotReload").kotlin.srcDir("src/chatFixtures/java")
+            getByName("composeHotReload").resources.srcDir("src/chatFixtures/resources")
         }
     }
 
