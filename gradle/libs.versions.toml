@@ -216,6 +216,9 @@ compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "
 # this should be selected by `System.getProperty("os.name")`; that is
 # outside the scope of this Phase 2 toolchain proof.
 skiko-awt-runtime-linux-x64 = { module = "org.jetbrains.skiko:skiko-awt-runtime-linux-x64", version.ref = "skiko" }
+# Skiko 0.156.1 moved the Skottie bindings out of the core klib; the
+# Kodein Emoji Compose wasm klib still references org.jetbrains.skia.skottie.
+skiko-skottie = { module = "org.jetbrains.skiko:skiko-skottie", version.ref = "skiko" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
