@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Mobile hot-preview loop: one headless emulator + a CHR hot session + PNG snapshots.
-# Run inside the dev shell: nix develop --offline -c ./tools/ui-loop.sh <up|snap [name]|down|status>
+# Run inside the dev shell: nix develop --offline -c ./tools/ui-loop.sh <up|snap [name]|down|status|reset>
 # The hot session intentionally uses .gradle-home-hot and calls ./gradlew directly so it never
 # holds tools/build.sh's .gradle-home/.pylon-lock.
 set -euo pipefail
@@ -27,16 +27,38 @@ HOT_GRADLE_HOME="$ROOT/.gradle-home-hot"
 HOT_PROPS="$HOT_GRADLE_HOME/gradle.properties"
 HOT_PID_FILE="$HOT_GRADLE_HOME/ui-loop-hot.pid"
 EMU_PID_FILE="$HOT_GRADLE_HOME/ui-loop-emulator.pid"
+RUNTIME_FP="$HOT_GRADLE_HOME/ui-loop-emulator.fingerprint"
+AVD_DIR="$AVD_HOME/$AVD_NAME.avd"
+SNAPSHOT_DIR="$AVD_DIR/snapshots/default_boot"
+SNAPSHOT_FP="$AVD_DIR/.snapshot-fingerprint"
+DATA_MARKER="$AVD_DIR/.pylon-data-6g"
 HOT_LOG="$ROOT/.hermes/avd/hot.log"
 EMU_LOG="$ROOT/.hermes/avd/emulator.log"
 APP_ID="io.github.likivik.pylon"
 MIN_MEM_MB=3500
+MEMORY_MB=4096
+GPU_MODE="${UI_LOOP_GPU:-swangle}"
+SNAPSHOT_BOOT_TIMEOUT=120
+COLD_BOOT_TIMEOUT=420
+SNAPSHOT_SETTLE_SECONDS=5
+COLD_SETTLE_SECONDS=20
+SNAPSHOT_WRITE_TIMEOUT=90
 
 export ANDROID_AVD_HOME="$AVD_HOME"
 
 require_tools() {
   [[ -x "$ADB" ]] || { echo "ui-loop: adb not found at $ADB" >&2; exit 1; }
   [[ -x "$EMULATOR" ]] || { echo "ui-loop: emulator not found at $EMULATOR" >&2; exit 1; }
+}
+
+validate_gpu_mode() {
+  case "$GPU_MODE" in
+    host|swangle) ;;
+    *)
+      echo "ui-loop: unsupported UI_LOOP_GPU=$GPU_MODE (supported: host, swangle)" >&2
+      exit 1
+      ;;
+  esac
 }
 
 prepare_hot_registry() {
@@ -65,10 +87,13 @@ boot_completed() {
 pid_alive() {
   local file="$1"
   [[ -f "$file" ]] || return 1
-  local pid
+  local pid state
   pid="$(cat "$file" 2>/dev/null || true)"
   [[ "$pid" =~ ^[0-9]+$ ]] || return 1
-  kill -0 "$pid" 2>/dev/null
+  kill -0 "$pid" 2>/dev/null || return 1
+  # A shell can leave an exited child as a zombie until it reaps it.
+  state="$(awk '{print $3}' "/proc/$pid/stat" 2>/dev/null || true)"
+  [[ "$state" != "Z" ]]
 }
 
 kill_tree() {
@@ -83,24 +108,76 @@ kill_tree() {
   kill "$pid" 2>/dev/null || true
 }
 
+stop_hot_session() {
+  if [[ -f "$HOT_PID_FILE" ]]; then
+    kill_tree "$(cat "$HOT_PID_FILE" 2>/dev/null || true)"
+    rm -f "$HOT_PID_FILE"
+  fi
+}
+
 stop_hot_daemons() {
   # --stop only talks to the daemon under GRADLE_USER_HOME; safe for other registries.
   GRADLE_USER_HOME="$HOT_GRADLE_HOME" ./gradlew --stop >/dev/null 2>&1 || true
 }
 
+finalize_snapshot() {
+  local pb="$SNAPSHOT_DIR/snapshot.pb" ram="$SNAPSHOT_DIR/ram.bin"
+  if [[ -d "$SNAPSHOT_DIR" && -f "$RUNTIME_FP" && -f "$pb" && -s "$ram" && "$(stat -c %s "$pb")" -gt 1000 ]]; then
+    cp "$RUNTIME_FP" "$SNAPSHOT_FP"
+    echo "ui-loop: snapshot default_boot refreshed" >&2
+  else
+    echo "ui-loop: no complete snapshot found; keeping the previous one" >&2
+  fi
+}
+
+# Returns 0 when the emulator exited after adb emu kill, 2 when it had to be killed.
+# The guest needs time to serialize default_boot; the old 10 s wait was too short.
+stop_emulator() {
+  local pid="" state
+  EMU_STOPPED_GRACEFULLY=0
+  [[ -f "$EMU_PID_FILE" ]] && pid="$(cat "$EMU_PID_FILE" 2>/dev/null || true)"
+  state="$(device_state)"
+  if [[ "$state" == "device" ]]; then
+    "$ADB" emu kill >/dev/null 2>&1 || true
+  fi
+  if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
+    local i
+    for i in $(seq 1 "$SNAPSHOT_WRITE_TIMEOUT"); do
+      if ! pid_alive "$EMU_PID_FILE"; then
+        rm -f "$EMU_PID_FILE"
+        EMU_STOPPED_GRACEFULLY=1
+        return 0
+      fi
+      sleep 1
+    done
+    echo "ui-loop: emulator did not exit within ${SNAPSHOT_WRITE_TIMEOUT}s; killing it (previous snapshot kept)" >&2
+    kill_tree "$pid"
+    rm -f "$EMU_PID_FILE"
+    return 2
+  fi
+  rm -f "$EMU_PID_FILE"
+  # No recorded PID: wait for ADB to lose the device before returning.
+  if [[ "$state" == "device" ]]; then
+    local i
+    for i in $(seq 1 "$SNAPSHOT_WRITE_TIMEOUT"); do
+      if [[ "$(device_state)" != "device" ]]; then
+        EMU_STOPPED_GRACEFULLY=1
+        return 0
+      fi
+      sleep 1
+    done
+    return 2
+  fi
+  return 0
+}
+
 cleanup_runtime() {
   set +e
-  if [[ -f "$HOT_PID_FILE" ]]; then
-    kill_tree "$(cat "$HOT_PID_FILE" 2>/dev/null || true)"
-    rm -f "$HOT_PID_FILE"
-  fi
+  stop_hot_session
   stop_hot_daemons
-  if [[ -f "$EMU_PID_FILE" ]]; then
-    kill_tree "$(cat "$EMU_PID_FILE" 2>/dev/null || true)"
-    rm -f "$EMU_PID_FILE"
-  fi
-  if [[ "$(device_state)" == "device" ]]; then
-    "$ADB" emu kill >/dev/null 2>&1 || true
+  stop_emulator
+  if [[ "${EMU_STOPPED_GRACEFULLY:-0}" == "1" ]]; then
+    finalize_snapshot
   fi
 }
 
@@ -137,16 +214,34 @@ ensure_avd() {
   # debug APK does not fit in the 800 MB default data partition.
   if ! grep -q '^disk.dataPartition.size=6G$' "$cfg" 2>/dev/null; then
     echo "ui-loop: enlarging AVD data partition to 6G" >&2
+    # Delete old userdata once. The marker records the migration so a later
+    # config rewrite cannot wipe installed apps or app data again.
+    if [[ ! -f "$DATA_MARKER" ]]; then
+      rm -f "$AVD_DIR/userdata-qemu.img" "$AVD_DIR/userdata-qemu.img.qcow2"
+    fi
     sed -i '/^disk.dataPartition.size=/d' "$cfg"
     echo 'disk.dataPartition.size=6G' >> "$cfg"
-    rm -f "$AVD_HOME/$AVD_NAME.avd/userdata-qemu.img" \
-          "$AVD_HOME/$AVD_NAME.avd/userdata-qemu.img.qcow2"
   fi
+  touch "$DATA_MARKER"
+}
+
+write_runtime_fingerprint() {
+  mkdir -p "$HOT_GRADLE_HOME"
+  {
+    echo "emulator=$("$EMULATOR" -version 2>&1 | head -n 1)"
+    echo "image=$IMAGE_ID"
+    echo "memory=$MEMORY_MB"
+    echo "gpu=$GPU_MODE"
+  } > "$RUNTIME_FP"
 }
 
 wait_for_boot() {
-  local i booted=0
-  for i in $(seq 1 420); do
+  local timeout="$1" settle="$2" i booted=0 state
+  for i in $(seq 1 "$timeout"); do
+    if ! pid_alive "$EMU_PID_FILE"; then
+      echo "ui-loop: emulator exited during boot (last adb state: $(device_state))" >&2
+      return 1
+    fi
     if [[ "$(device_state)" == "device" && "$(boot_completed)" == "1" ]]; then
       booted=1
       break
@@ -154,26 +249,47 @@ wait_for_boot() {
     sleep 1
   done
   if (( booted == 0 )); then
-    echo "ui-loop: emulator did not reach sys.boot_completed=1 within 420s (last adb state: $(device_state))" >&2
-    exit 1
+    echo "ui-loop: emulator did not reach sys.boot_completed=1 within ${timeout}s (last adb state: $(device_state))" >&2
+    return 1
   fi
   # boot_completed fires while system_server is still busy; installing and
   # resolving the launcher immediately after it races the package service
-  # ("Broken pipe" / "No activity found"). Wait for pm and let it settle.
+  # ("Broken pipe" / "No activity found"). A snapshot boot has a warm package
+  # service, so it needs a much shorter settle.
   echo "ui-loop: boot_completed=1; waiting for package service" >&2
   for i in $(seq 1 180); do
     if [[ -n "$("$ADB" shell pm path android 2>/dev/null | tr -d '\r')" ]]; then
-      sleep 20
+      sleep "$settle"
       return 0
     fi
     sleep 1
   done
   echo "ui-loop: package service did not answer within 180s" >&2
-  exit 1
+  return 1
+}
+
+start_emulator() {
+  local cold="$1"
+  local args=(-avd "$AVD_NAME"
+    -no-window -no-audio -no-boot-anim -gpu "$GPU_MODE"
+    -camera-back none -camera-front none -memory "$MEMORY_MB")
+  if [[ "$cold" == "1" ]]; then
+    args+=(-no-snapshot-load)
+  fi
+  # A hard-killed emulator can leave lock files behind that block the next boot.
+  if [[ ! -f "$EMU_PID_FILE" ]] || ! pid_alive "$EMU_PID_FILE"; then
+    rm -rf "$AVD_DIR/hardware-qemu.ini.lock" "$AVD_DIR/multiinstance.lock"
+  fi
+  # The emulator wrapper kills QEMU 20 s after a shutdown request by default,
+  # which truncates a snapshot of a 4 GB guest. Give it the same grace as down.
+  ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL="$SNAPSHOT_WRITE_TIMEOUT" \
+    nohup "$EMULATOR" "${args[@]}" >"$EMU_LOG" 2>&1 &
+  echo "$!" > "$EMU_PID_FILE"
 }
 
 cmd_up() {
   require_tools
+  validate_gpu_mode
   prepare_hot_registry
   ensure_image
 
@@ -187,12 +303,38 @@ cmd_up() {
 
   if [[ "$(device_state)" != "device" ]]; then
     ensure_avd
-    echo "ui-loop: starting headless emulator $AVD_NAME" >&2
-    nohup "$EMULATOR" -avd "$AVD_NAME" \
-      -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect \
-      -camera-back none -camera-front none -no-snapshot -memory 4096 >"$EMU_LOG" 2>&1 &
-    echo "$!" > "$EMU_PID_FILE"
-    wait_for_boot
+    write_runtime_fingerprint
+    local use_snapshot=0
+    if [[ -d "$SNAPSHOT_DIR" && -f "$SNAPSHOT_FP" ]]; then
+      if cmp -s "$RUNTIME_FP" "$SNAPSHOT_FP"; then
+        use_snapshot=1
+      else
+        echo "ui-loop: snapshot fingerprint mismatch; booting cold" >&2
+      fi
+    fi
+    if [[ "${UI_LOOP_COLD_BOOT:-0}" == "1" ]]; then
+      echo "ui-loop: UI_LOOP_COLD_BOOT=1; skipping snapshot load" >&2
+      use_snapshot=0
+    fi
+    if (( use_snapshot )); then
+      echo "ui-loop: starting headless emulator $AVD_NAME (-gpu $GPU_MODE); reusing snapshot" >&2
+      start_emulator 0
+      if ! wait_for_boot "$SNAPSHOT_BOOT_TIMEOUT" "$SNAPSHOT_SETTLE_SECONDS"; then
+        echo "ui-loop: snapshot restore failed; retrying once with a cold boot" >&2
+        local pid
+        pid="$(cat "$EMU_PID_FILE" 2>/dev/null || true)"
+        kill_tree "$pid"
+        rm -f "$EMU_PID_FILE"
+        sleep 1
+        echo "ui-loop: starting headless emulator $AVD_NAME (-gpu $GPU_MODE); cold boot" >&2
+        start_emulator 1
+        wait_for_boot "$COLD_BOOT_TIMEOUT" "$COLD_SETTLE_SECONDS" || exit 1
+      fi
+    else
+      echo "ui-loop: starting headless emulator $AVD_NAME (-gpu $GPU_MODE); cold boot" >&2
+      start_emulator 1
+      wait_for_boot "$COLD_BOOT_TIMEOUT" "$COLD_SETTLE_SECONDS" || exit 1
+    fi
   else
     echo "ui-loop: reusing running emulator (boot=$(boot_completed))" >&2
   fi
@@ -283,27 +425,23 @@ cmd_snap() {
 
 cmd_down() {
   require_tools
-  if [[ -f "$HOT_PID_FILE" ]]; then
-    kill_tree "$(cat "$HOT_PID_FILE" 2>/dev/null || true)"
-    rm -f "$HOT_PID_FILE"
+  # Emulator first: adb emu kill lets the guest serialize default_boot.
+  stop_emulator
+  if [[ "${EMU_STOPPED_GRACEFULLY:-0}" == "1" ]]; then
+    finalize_snapshot
   fi
+  stop_hot_session
   stop_hot_daemons
-  if [[ -f "$EMU_PID_FILE" ]]; then
-    kill_tree "$(cat "$EMU_PID_FILE" 2>/dev/null || true)"
-    rm -f "$EMU_PID_FILE"
-  fi
-  if [[ "$(device_state)" == "device" ]]; then
-    "$ADB" emu kill >/dev/null 2>&1 || true
-  fi
-  # Wait briefly for the emulator/daemon to release their processes.
-  local i
-  for i in $(seq 1 20); do
-    if [[ "$(device_state)" != "device" ]] && ! pid_alive "$HOT_PID_FILE" && ! pid_alive "$EMU_PID_FILE"; then
-      break
-    fi
-    sleep 0.5
-  done
-  echo "ui-loop: stopped hot session and emulator"
+  echo "ui-loop: stopped emulator, hot session and hot daemons"
+}
+
+cmd_reset() {
+  require_tools
+  stop_emulator
+  stop_hot_session
+  stop_hot_daemons
+  rm -rf "$AVD_DIR" "$AVD_HOME/$AVD_NAME.ini" "$RUNTIME_FP"
+  echo "ui-loop: removed AVD $AVD_NAME and its data; the next 'up' recreates it"
 }
 
 cmd_status() {
@@ -326,11 +464,15 @@ cmd_status() {
 
 usage() {
   cat >&2 <<'EOF'
-usage: tools/ui-loop.sh <up | snap [name] | down | status>
+usage: tools/ui-loop.sh <up | snap [name] | down | status | reset>
   up          boot/reuse emulator, start the foreground CHR hot session
   snap [name] reload, settle, capture .hermes/shots/<utc-ts>[-name].png
-  down        stop hot session, hot daemons and emulator
+  down        graceful emulator stop (saves snapshot), then hot session/daemons
   status      adb state, boot prop, last shot, hot registry state
+  reset       stop everything and delete the AVD and all its data
+Environment:
+  UI_LOOP_GPU=swangle|host   emulator GPU mode (default: swangle)
+  UI_LOOP_COLD_BOOT=1        skip snapshot load for this 'up' (also saved on down)
 No restart: structural changes need 'down' then 'up'.
 EOF
 }
@@ -340,5 +482,6 @@ case "${1:-}" in
   snap) shift; cmd_snap "${1:-}" ;;
   down) cmd_down ;;
   status) cmd_status ;;
+  reset) cmd_reset ;;
   *) usage; exit 2 ;;
 esac
