@@ -354,7 +354,7 @@ private fun PylonWebEntry() {
 
         if (showDiagnostics) {
             Surface(
-                color = MaterialTheme.colorScheme.background,
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxSize(),
             ) {
                 DiagnosticsScreen()

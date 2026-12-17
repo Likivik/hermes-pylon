@@ -19,7 +19,7 @@ class PreviewActivity : ComponentActivity() {
             HermesThemedRoot {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background,
+                    color = MaterialTheme.colorScheme.surface,
                 ) {
                     PreviewHost()
                 }
