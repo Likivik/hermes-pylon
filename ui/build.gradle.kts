@@ -269,11 +269,6 @@ kotlin {
                 // Emoji models + Material3 picker — publishes wasm-js/jvm/android variants.
                 api(libs.emoji.kt)
                 api(libs.emoji.compose)
-                // CMP 1.13.0 moves Skottie out of Skiko core into this extension;
-                // emoji-compose's animated emoji still calls it. It belongs in
-                // commonMain so the wasm webpack plugin also picks up the
-                // pre-skiko-skottie loader registration, not just the klib.
-                implementation(libs.skiko.skottie)
                 // Phase 1: depends on the multiplatform data model + HTTP primitives
                 // that already live in :shared.
                 api(project(":shared"))
