@@ -1,7 +1,7 @@
 package com.m57.hermescontrol.ui.chat
 
+import com.m57.hermescontrol.data.remote.ChatApi
 import com.m57.hermescontrol.data.remote.GatewayConnection
-import com.m57.hermescontrol.data.remote.HermesApi
 
 /**
  * The chat screen's view of the HTTP client, as a seam instead of a global.
@@ -10,7 +10,7 @@ import com.m57.hermescontrol.data.remote.HermesApi
  * static. This names the five members the chat screen uses.
  */
 interface ChatGateway {
-    val hermesApi: HermesApi
+    val hermesApi: ChatApi
 
     val selectedProfileId: String?
 
@@ -28,7 +28,7 @@ interface ChatGateway {
 
 /** Production adapter: the singleton, unchanged. */
 object DefaultChatGateway : ChatGateway {
-    override val hermesApi: HermesApi get() = GatewayConnection.hermesApi
+    override val hermesApi: ChatApi get() = GatewayConnection.hermesApi
 
     override val selectedProfileId: String? get() = GatewayConnection.selectedProfileId
 
