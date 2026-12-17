@@ -114,12 +114,12 @@ fun SessionRail(
         remember(state.sessions, state.pinnedSessionIds, state.order) {
             groupRail(state.sessions, state.pinnedSessionIds, state.order)
         }
-    val railColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val railColor = MaterialTheme.colorScheme.surface
 
     Surface(
         shape = RailShape,
         color = railColor,
-        tonalElevation = 1.dp,
+        tonalElevation = 0.dp,
         shadowElevation = 4.dp,
         // The transcript gradient behind would otherwise swallow the card's edge: a hairline at
         // 12% is what makes a floating panel legible without a backdrop blur.
@@ -162,7 +162,7 @@ private fun RailUnavailablePill(
                 .padding(RailInset)
                 .width(RailPanelWidth)
                 .clip(RailShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .background(MaterialTheme.colorScheme.surface)
                 .combinedClickable(
                     onClick = { onEvent(if (status.needsSignIn) RailEvent.SignIn else RailEvent.Retry) },
                 )
@@ -257,7 +257,7 @@ private fun RailPlaceholderShell(
                 .width(RailPanelWidth)
                 .fillMaxHeight()
                 .clip(RailShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
                 .padding(vertical = Spacing.md, horizontal = Spacing.xs)
                 .testTag(tag),
         contentAlignment = Alignment.TopCenter,
