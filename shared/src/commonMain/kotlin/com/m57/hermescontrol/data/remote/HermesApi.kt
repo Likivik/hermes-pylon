@@ -157,7 +157,7 @@ import kotlinx.serialization.json.JsonObject
 class HermesApi(
     private val client: HttpClient,
     private val baseUrl: ServerBaseUrl,
-) {
+) : ChatApi {
     /**
      * Password login — the one call the app makes before it has a session.
      *
@@ -193,18 +193,13 @@ class HermesApi(
     suspend fun getSkills(): GatewayResponse<List<Skill>> = get("api/skills")
 
     // ── sessions ──────────────────────────────────────────────────────────
-    suspend fun getSessions(
-        limit: Int = 20,
-        offset: Int = 0,
-        order: String = "recent",
-        source: String? = null,
-        excludeSources: String? = null,
-        /**
-         * Profile whose session store to list. The WS socket is already profile-scoped;
-         * this route is not, so omitting it silently lists the **default** profile's
-         * sessions for a user working in any other one.
-         */
-        profile: String? = null,
+    override suspend fun getSessions(
+        limit: Int,
+        offset: Int,
+        order: String,
+        source: String?,
+        excludeSources: String?,
+        profile: String?,
     ): GatewayResponse<SessionListResponse> =
         get(
             queryPath(
@@ -218,7 +213,7 @@ class HermesApi(
             ),
         )
 
-    suspend fun getSession(sessionId: String): GatewayResponse<SessionInfo> = get(sessionPath(sessionId))
+    override suspend fun getSession(sessionId: String): GatewayResponse<SessionInfo> = get(sessionPath(sessionId))
 
     suspend fun getSessionLatestDescendant(sessionId: String): GatewayResponse<SessionLatestDescendantResponse> =
         get("${sessionPath(sessionId)}/latest-descendant")
@@ -239,12 +234,12 @@ class HermesApi(
             ),
         )
 
-    suspend fun getSessionMessages(
+    override suspend fun getSessionMessages(
         sessionId: String,
-        limit: Int? = null,
-        offset: Int = 0,
-        includeCompacted: Boolean? = null,
-        order: String? = null,
+        limit: Int?,
+        offset: Int,
+        includeCompacted: Boolean?,
+        order: String?,
     ): GatewayResponse<SessionMessagesResponse> =
         get(
             queryPath(
@@ -706,11 +701,11 @@ class HermesApi(
         )
 
     // ── model ─────────────────────────────────────────────────────────────
-    suspend fun getModelInfo(): GatewayResponse<ModelInfoResponse> = get("api/model/info")
+    override suspend fun getModelInfo(): GatewayResponse<ModelInfoResponse> = get("api/model/info")
 
-    suspend fun getModelOptions(
-        refresh: Boolean = false,
-        includeUnconfigured: Boolean = true,
+    override suspend fun getModelOptions(
+        refresh: Boolean,
+        includeUnconfigured: Boolean,
     ): GatewayResponse<ModelOptionsResponse> =
         get(
             queryPath(

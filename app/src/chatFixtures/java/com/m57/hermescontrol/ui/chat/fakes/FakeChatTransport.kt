@@ -1,6 +1,6 @@
 package com.m57.hermescontrol.ui.chat.fakes
 
-import com.m57.hermescontrol.data.remote.HermesApi
+import com.m57.hermescontrol.data.remote.ChatApi
 import com.m57.hermescontrol.data.ws.ConnectionBinding
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.HermesWsClient
@@ -262,10 +262,10 @@ class FakeChatTransport : ChatTransport {
  * about HTTP get a working object.
  */
 class FakeChatGateway(
-    hermesApi: HermesApi? = null,
+    hermesApi: ChatApi? = null,
 ) : ChatGateway {
-    private var backingApi: HermesApi? = hermesApi
-    override var hermesApi: HermesApi
+    private var backingApi: ChatApi? = hermesApi
+    override var hermesApi: ChatApi
         get() = backingApi ?: error("FakeChatGateway.hermesApi is not configured")
         set(value) {
             backingApi = value
