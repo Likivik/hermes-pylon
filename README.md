@@ -103,17 +103,17 @@ against the certificate fingerprint in [SIGNING.md](SIGNING.md).
 
 ## Authentication
 
-Enter the complete Hermes dashboard base URL, including `https://`, any
+Enter the complete Hermes gateway Webapp base URL, including `https://`, any
 explicit port, and any reverse-proxy path prefix. For example:
 
 ```text
 https://hermes.example.com/
-https://hermes.example.com:9119/dashboard/
+https://hermes.example.com:9119/
 ```
 
-The app probes the dashboard and follows the server's authentication challenge.
+The app probes the gateway and follows its authentication challenge.
 Basic authentication uses the username and password configured on the
-dashboard; the app exchanges them for an endpoint-scoped session cookie.
+gateway; the app exchanges them for an endpoint-scoped session cookie.
 WebSocket connections request a fresh, single-use ticket for every handshake
 and reconnect. Do not use example or default passwords.
 
@@ -128,11 +128,12 @@ not.** The provider is told a single absolute `redirect_uri` up front and will o
 send the browser back to exactly that address, so the gateway must know the URL
 users actually open.
 
-Set `HERMES_DASHBOARD_PUBLIC_URL` on the gateway to that origin, including scheme,
-explicit port and any path prefix:
+Set the gateway's Webapp public URL (`webapp.public_url`) to that origin,
+including scheme, explicit port and any path prefix:
 
 ```text
-HERMES_DASHBOARD_PUBLIC_URL=https://hermes.example.com:8443
+webapp:
+  public_url: https://hermes.example.com:8443
 ```
 
 Leaving it unset does not fail at startup. It fails later and confusingly: the
