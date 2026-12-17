@@ -46,7 +46,7 @@ import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
 import org.kodein.emoji.*
-import org.kodein.emoji.compose.NotoAnimatedEmoji
+import org.kodein.emoji.compose.NotoImageEmoji
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -511,13 +511,16 @@ private fun ReorderableCollectionItemScope.RailItem(
                 }
             Box(modifier = Modifier.size(IconSize), contentAlignment = Alignment.Center) {
                 if (kodeinEmoji != null) {
-                    NotoAnimatedEmoji(
+                    // Static SVG emoji, not NotoAnimatedEmoji: the Lottie path
+                    // needs Skiko's Skottie extension, which CMP 1.13 no longer
+                    // bundles and whose wasm side module is not registered by
+                    // this app's webpack entry. Composing an animated rail icon
+                    // cancels the session list with "Can't wrap nullptr".
+                    NotoImageEmoji(
                         emoji = kodeinEmoji,
-                        iterations = 1,
-                        speed = 1f,
                         // Static emoji Text placeholder: shows instantly on device
                         // and remains in screenshot renders / offline (where the
-                        // animated APNG fetch fails) — no blank gaps.
+                        // SVG fetch fails) — no blank gaps.
                         placeholder = {
                             Text(
                                 text = iconText,
