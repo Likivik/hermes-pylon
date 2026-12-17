@@ -60,12 +60,14 @@ class FixtureChatApiTest {
         runBlocking {
             val session = requireNotNull(api.getSessions(limit = 100).body()).sessions.maxBy { it.message_count ?: 0 }
             val total = session.message_count!!
-            val first = requireNotNull(api.getSessionMessages(session.id, limit = 10, offset = 0, order = "latest").body())
+            val first =
+                requireNotNull(api.getSessionMessages(session.id, limit = 10, offset = 0, order = "latest").body())
             assertEquals(total, first.pagination?.total)
             assertEquals(0, first.pagination?.offset)
             assertEquals(10, first.messages.size)
             assertEquals(total, first.messages.last().id)
-            val second = requireNotNull(api.getSessionMessages(session.id, limit = 10, offset = 10, order = "latest").body())
+            val second =
+                requireNotNull(api.getSessionMessages(session.id, limit = 10, offset = 10, order = "latest").body())
             assertEquals(total - 10, second.messages.last().id)
             assertTrue(second.messages.all { it.id!! < first.messages.first().id!! })
             assertEquals(10, second.pagination?.offset)

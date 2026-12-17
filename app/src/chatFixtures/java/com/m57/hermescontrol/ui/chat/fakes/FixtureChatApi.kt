@@ -76,8 +76,9 @@ class FixtureChatApi private constructor(
     }
 
     override suspend fun getSession(sessionId: String): GatewayResponse<SessionInfo> {
-        val row = snapshot.sessions.find { it.id == sessionId }
-            ?: return GatewayResponse.error(404, "session not found: $sessionId")
+        val row =
+            snapshot.sessions.find { it.id == sessionId }
+                ?: return GatewayResponse.error(404, "session not found: $sessionId")
         return GatewayResponse.success(row.toSessionInfo())
     }
 
@@ -88,8 +89,9 @@ class FixtureChatApi private constructor(
         includeCompacted: Boolean?,
         order: String?,
     ): GatewayResponse<SessionMessagesResponse> {
-        val row = snapshot.sessions.find { it.id == sessionId }
-            ?: return GatewayResponse.error(404, "session not found: $sessionId")
+        val row =
+            snapshot.sessions.find { it.id == sessionId }
+                ?: return GatewayResponse.error(404, "session not found: $sessionId")
         val transcript = transcript(row)
         val safeOffset = offset.coerceAtLeast(0)
         val safeLimit = limit?.coerceAtLeast(0)
@@ -267,9 +269,10 @@ class FixtureChatApi private constructor(
                         messageCount = row.number("message_count")?.toInt() ?: 0,
                         toolCallCount = row.number("tool_call_count")?.toInt() ?: 0,
                         fixtureBucket = row.string("fixture_bucket"),
-                        fixtureTags = (row["fixture_tags"] as? JsonArray).orEmpty().mapNotNull { tag ->
-                            (tag as? JsonPrimitive)?.contentOrNull
-                        },
+                        fixtureTags =
+                            (row["fixture_tags"] as? JsonArray).orEmpty().mapNotNull { tag ->
+                                (tag as? JsonPrimitive)?.contentOrNull
+                            },
                     )
                 }.filter { it.id.isNotEmpty() }
             return FixtureChatApi(FixtureSnapshot(rows))
@@ -280,7 +283,6 @@ class FixtureChatApi private constructor(
 
         private fun JsonObject.number(key: String): Double? =
             (this[key] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.doubleOrNull
-
     }
 }
 

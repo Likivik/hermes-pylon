@@ -1,7 +1,6 @@
 package com.m57.hermescontrol.ui.chat.fakes
 
 import com.m57.hermescontrol.data.remote.ChatApi
-import com.m57.hermescontrol.data.remote.HermesApi
 import com.m57.hermescontrol.data.ws.ConnectionBinding
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.HermesWsClient
