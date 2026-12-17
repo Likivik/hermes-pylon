@@ -3,7 +3,6 @@ package com.m57.hermescontrol.theme.presets
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
-import com.m57.hermescontrol.theme.DarkBackground
 import com.m57.hermescontrol.theme.DarkInverseOnSurface
 import com.m57.hermescontrol.theme.DarkInverseSurface
 import com.m57.hermescontrol.theme.DarkOnSurface
@@ -27,7 +26,6 @@ import com.m57.hermescontrol.theme.HermesPurpleDark
 import com.m57.hermescontrol.theme.HermesPurpleLight
 import com.m57.hermescontrol.theme.HermesPurpleOnContainer
 import com.m57.hermescontrol.theme.HermesStatusColors
-import com.m57.hermescontrol.theme.LightBackground
 import com.m57.hermescontrol.theme.LightInverseOnSurface
 import com.m57.hermescontrol.theme.LightInverseSurface
 import com.m57.hermescontrol.theme.LightOnSurface
@@ -68,7 +66,7 @@ val DefaultDarkColorScheme =
         onTertiary = Color.Black,
         tertiaryContainer = Color(0xFF3D2F0F),
         onTertiaryContainer = HermesAmberLight,
-        background = DarkBackground,
+        background = DarkSurface,
         onBackground = DarkOnSurface,
         surface = DarkSurface,
         onSurface = DarkOnSurface,
@@ -107,7 +105,7 @@ val DefaultLightColorScheme =
         onTertiary = Color.White,
         tertiaryContainer = HermesAmberLight,
         onTertiaryContainer = Color(0xFF3D2F0F),
-        background = LightBackground,
+        background = LightSurface,
         onBackground = LightOnSurface,
         surface = LightSurface,
         onSurface = LightOnSurface,

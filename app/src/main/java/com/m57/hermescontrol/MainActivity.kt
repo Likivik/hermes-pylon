@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
             HermesThemedRoot {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background,
+                    color = MaterialTheme.colorScheme.surface,
                 ) {
                     MainNavigation()
                 }

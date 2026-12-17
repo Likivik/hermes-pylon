@@ -41,7 +41,6 @@ val HermesAmberDark = Color(0xFFC68400)
 
 // ── Dark surfaces (5-step elevation ladder) ─────────────────────────────
 
-val DarkBackground = Color(0xFF0B0B11)
 val DarkSurface = Color(0xFF121218)
 val DarkSurfaceVariant = Color(0xFF1C1C26)
 val DarkSurfaceContainerLowest = Color(0xFF07070C)
@@ -59,7 +58,6 @@ val DarkScrim = Color(0xFF000000)
 
 // ── Light surfaces (5-step elevation ladder) ────────────────────────────
 
-val LightBackground = Color(0xFFF7F6FB)
 val LightSurface = Color(0xFFFFFFFF)
 val LightSurfaceVariant = Color(0xFFEFEDF4)
 val LightSurfaceContainerLowest = Color(0xFFFFFFFF)

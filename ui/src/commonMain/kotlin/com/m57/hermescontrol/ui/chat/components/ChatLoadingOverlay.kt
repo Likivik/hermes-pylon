@@ -37,7 +37,7 @@ fun ChatLoadingOverlay(isLoading: Boolean) {
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.7f)),
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)),
             contentAlignment = Alignment.Center,
         ) {
             Card(

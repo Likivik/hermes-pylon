@@ -96,7 +96,7 @@ fun ConnectScreen(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .background(MaterialTheme.colorScheme.surface)
                 .imePadding(),
         contentAlignment = Alignment.Center,
     ) {

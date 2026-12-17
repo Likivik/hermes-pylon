@@ -332,16 +332,6 @@ fun ChatScreen(
         viewModel = viewModel,
     )
 
-    val backgroundGradient =
-        Brush.verticalGradient(
-            colors =
-                listOf(
-                    MaterialTheme.colorScheme.background,
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.05f),
-                ),
-        )
-
     HermesScaffold(
         modifier = modifier,
         pinTopBar = true,
@@ -483,7 +473,6 @@ fun ChatScreen(
                     Modifier
                         .weight(1f)
                         .fillMaxSize()
-                        .background(backgroundGradient)
                         .imePadding(),
             ) {
                 // Brand accent: thin Hermes-purple gradient hairline under the TopBar.
