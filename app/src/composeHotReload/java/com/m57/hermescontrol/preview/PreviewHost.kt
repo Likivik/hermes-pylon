@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.m57.hermescontrol.data.local.InMemoryAuthStore
+import com.m57.hermescontrol.data.ws.ConnectionBinding
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.ui.chat.ChatScreen
 import com.m57.hermescontrol.ui.chat.ChatViewModel
@@ -32,7 +33,13 @@ fun PreviewHost(modifier: Modifier = Modifier) {
     val previewSessionId = remember { fixtureApi.firstSessionId }
     val environment = remember { testChatEnvironment() }
     val repository = remember { FakeChatPersistenceRepository(FakeChatMessageDao()) }
-    val transport = remember { FakeChatTransport() }
+    val transport =
+        remember {
+            FakeChatTransport().apply {
+                // Refresh needs a live binding; the fixture transport never opens a socket.
+                binding = ConnectionBinding.fixture(previewProfileId)
+            }
+        }
     val viewModel = remember {
         val gateway =
             FakeChatGateway(fixtureApi).apply {

@@ -51,7 +51,23 @@ class ConnectionBinding internal constructor(
     val profileId: String,
     val generation: Int,
     internal val socket: WsSocket,
-)
+) {
+    companion object {
+        /** Detached binding for fixtures and previews; it never reaches a socket. */
+        fun fixture(profileId: String): ConnectionBinding = ConnectionBinding(profileId, 0, FixtureSocket)
+    }
+}
+
+private object FixtureSocket : WsSocket {
+    override fun send(text: String): Boolean = true
+
+    override fun close(
+        code: Int,
+        reason: String,
+    ): Boolean = true
+
+    override fun cancel() = Unit
+}
 
 /**
  * socket client for the Hermes Dashboard JSON-RPC 2.0 interface.
