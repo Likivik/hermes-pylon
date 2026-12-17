@@ -31,7 +31,7 @@ jobs:
       - name: Start the seeded pod
         env:
           PYLON_TEST_DIST: ${{ github.workspace }}/ui/build/dist/wasmJs/developmentExecutable
-          PYLON_TEST_IMAGE: docker.io/nousresearch/hermes-agent@sha256:1a355ebc8981a4b72a28f4e47e347ba4f0f172b43dc876e5768d175a07c67b22
+          PYLON_TEST_IMAGE: docker.io/nousresearch/hermes-agent@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
           # The pod registers this password; the browser check signs in with the same secret.
           # Without it here, pod.sh invents a random one and every sign-in is a 401.
           PYLON_TEST_PASSWORD: ${{ secrets.PYLON_TEST_PASSWORD }}
@@ -54,6 +54,7 @@ jobs:
         working-directory: deploy/test/browser
         env:
           PYLON_URL: http://127.0.0.1:19119
+          PYLON_APP_URL: http://127.0.0.1:18080
           PYLON_USER: seed
           PYLON_PASSWORD: ${{ secrets.PYLON_TEST_PASSWORD }}
         run: npm test
@@ -62,7 +63,7 @@ jobs:
         if: failure()
         run: |
           podman pod ps
-          podman logs pylon-test-dashboard 2>&1 | tail -50 || true
+          podman logs pylon-test-gateway 2>&1 | tail -50 || true
           echo "--- dist proxy (static + /api + websocket relay) ---"
           podman logs pylon-test-dist 2>&1 | tail -60 || true
 

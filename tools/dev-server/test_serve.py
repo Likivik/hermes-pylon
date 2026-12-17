@@ -328,6 +328,15 @@ class DevServerTest(unittest.TestCase):
         _s, headers, _b = self.fetch(f"/{WASM_NAME}")
         self.assertIn("immutable", headers.get("Cache-Control", ""))
 
+    def test_a_proxied_response_does_not_repeat_content_length(self):
+        status, headers, _body = self.fetch("/api/thing")
+        self.assertEqual(200, status)
+        self.assertEqual(
+            1,
+            len(headers.get_all("Content-Length") or []),
+            "two Content-Length headers make strict clients reject the response",
+        )
+
     def test_a_proxied_response_keeps_the_upstream_cache_policy(self):
         """We must not replace or duplicate somebody else's Cache-Control header."""
         _s, headers, _b = self.fetch("/api/status")

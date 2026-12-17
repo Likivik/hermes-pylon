@@ -124,6 +124,11 @@ HOP_BY_HOP = {
     "upgrade",
 }
 
+# send_response writes its own Server and Date and _proxy recomputes Content-Length;
+# forwarding the upstream's copies emits them twice, and a second Content-Length is a
+# protocol error (Playwright's APIRequestContext rejects the whole response).
+RESPONSE_HEADERS_NOT_FORWARDED = HOP_BY_HOP | {"content-length", "server", "date"}
+
 
 def log_event(**fields) -> None:
     """One JSON line per request, so host-side events can be joined with client logs.
@@ -304,7 +309,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 payload = upstream.read()
                 self.send_response(upstream.status)
                 for name, value in upstream.headers.items():
-                    if name.lower() not in HOP_BY_HOP:
+                    if name.lower() not in RESPONSE_HEADERS_NOT_FORWARDED:
                         self.send_header(name, value)
                 self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()
@@ -314,7 +319,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             payload = error.read()
             self.send_response(error.code)
             for name, value in error.headers.items():
-                if name.lower() not in HOP_BY_HOP:
+                if name.lower() not in RESPONSE_HEADERS_NOT_FORWARDED:
                     self.send_header(name, value)
             self.send_header("Content-Length", str(len(payload)))
             self.end_headers()
