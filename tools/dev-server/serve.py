@@ -87,7 +87,7 @@ _LOG_LOCK = threading.Lock()
 # Paths the app expects to reach the backend on its own origin. Measured from the built bundle:
 # the app calls `api/dashboard/...` (covered by /api), `/auth/...`, `/ws` and `/webhook` (25 refs).
 # The bare `/dashboard` prefix is NOT used by the app and is not listed: it only ever answered
-# `302 -> /login?next=...`, which put the gateway's own sign-in page on this origin.
+# `302 -> /login?next=...` on the retired dashboard, which put the gateway's own sign-in page on this origin.
 PROXY_PREFIXES = ("/api", "/auth", "/ws", "/webhook")
 
 # The shell names its own requirement. This server turns the token into a marker script; any other
@@ -338,7 +338,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         upstream = socket.create_connection((TARGET_HOST, TARGET_PORT), timeout=30)
         try:
             request = f"GET {self.path} HTTP/1.1\r\n"
-            # The dashboard validates Origin against the origin it is reached on; forwarding
+            # The gateway Webapp validates Origin against the origin it is reached on; forwarding
             # the preview's own origin gets a 403 before any handshake. Rewrite it to the
             # upstream's, which is what a same-origin deployment would send.
             upstream_origin = f"{TARGET.scheme}://{TARGET_HOST}:{TARGET_PORT}"

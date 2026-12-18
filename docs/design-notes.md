@@ -34,7 +34,7 @@ Notes on reuse:
   readable reason instead of a black rectangle. That part survives in
   `ui/src/wasmJsMain/resources/index.html`.
 - Served shell: `http://127.0.0.1:8080/` (tailnet `:8445`), `/api/*` proxied to
-  the dashboard so the browser stays same-origin.
+  the gateway Webapp so the browser stays same-origin.
 
 ## Login routing (decided 2026-11-03)
 
