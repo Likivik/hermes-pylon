@@ -8,8 +8,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,6 +49,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -84,6 +88,7 @@ import com.m57.hermescontrol.ui.chat.components.ChatInputBar
 import com.m57.hermescontrol.ui.chat.components.ChatLifecycleEffects
 import com.m57.hermescontrol.ui.chat.components.ChatLoadingOverlay
 import com.m57.hermescontrol.ui.chat.components.ChatMessageList
+import com.m57.hermescontrol.ui.chat.components.ChatMetrics
 import com.m57.hermescontrol.ui.chat.components.ChatScrollToBottomFab
 import com.m57.hermescontrol.ui.chat.components.ChatSearchBar
 import com.m57.hermescontrol.ui.chat.components.ChatTimelineNoPrefetchStrategy
@@ -100,6 +105,7 @@ import com.m57.hermescontrol.ui.chat.components.tailContentKey
 import com.m57.hermescontrol.ui.chat.input.rememberChatInputLaunchers
 import com.m57.hermescontrol.ui.chat.rail.RailEvent
 import com.m57.hermescontrol.ui.chat.rail.RailUiModel
+import com.m57.hermescontrol.ui.chat.rail.SessionRail
 import com.m57.hermescontrol.ui.common.AutoScrollingTitleText
 import com.m57.hermescontrol.ui.common.CloseOnBackHandler
 import com.m57.hermescontrol.ui.common.CredentialWarningBanner
@@ -107,6 +113,11 @@ import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.NavIcon
 import com.m57.hermescontrol.ui.common.SecureGatewayMediaPlayer
 import com.m57.hermescontrol.ui.model.components.ModelPickerDialog
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -332,9 +343,44 @@ fun ChatScreen(
         viewModel = viewModel,
     )
 
+    val hazeState = rememberHazeState()
+    val glassColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+    val glassStyle =
+        remember(glassColor) {
+            HazeBlurStyle {
+                backgroundColor(glassColor)
+                blurRadius(24.dp)
+            }
+        }
+    val glassModifier = Modifier.hazeBlur(input = HazeInput.Backdrop(hazeState), style = glassStyle)
+    var topBarHeightPx by remember { mutableStateOf(0) }
+    var bannerHeightPx by remember { mutableStateOf(0) }
+    var composerHeightPx by remember { mutableStateOf(0) }
+    val topDp = with(LocalDensity.current) { (topBarHeightPx + bannerHeightPx).toDp() }
+    val bottomDp = with(LocalDensity.current) { composerHeightPx.toDp() }
+
     HermesScaffold(
         modifier = modifier,
         pinTopBar = true,
+        overlayTopBar = true,
+        topBarModifier = glassModifier.onSizeChanged { topBarHeightPx = it.height },
+        topBarBottom = {
+            // Brand accent: thin Hermes-purple gradient hairline under the TopBar.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            listOf(
+                                com.m57.hermescontrol.theme.HermesPurple,
+                                com.m57.hermescontrol.theme.HermesPurpleLight,
+                                com.m57.hermescontrol.theme.HermesPurple,
+                            ),
+                        ),
+                    ),
+            )
+        },
         // Refresh lives in the top-bar menu here: passing no callback also removes the scaffold's
         // pull-to-refresh, which on a message list fires while reading history rather than when the
         // user wants the session list re-listed. Other screens keep both.
@@ -438,86 +484,83 @@ fun ChatScreen(
         // The rail is not a wide-window affordance any more: it is composed at every width, phone
         // included. The rail occupies 78 dp (64 dp surface plus a 7 dp transparent gutter), so a
         // 360 dp phone keeps 282 dp of transcript.
-        ChatSplitLayout(
-            rail =
-                RailUiModel(
-                    sessions = state.sessions,
-                    currentSessionId = state.currentSessionId,
-                    pinnedSessionIds = pinnedIds,
-                    railMeta = railMeta,
-                    order = homeOrder,
-                    archiveOpen = archiveOpen,
-                    reordering = reordering,
-                    status = state.railStatus,
-                ),
-            onRailEvent = { event ->
-                when (event) {
-                    is RailEvent.Switch -> viewModel.switchSession(event.sessionId)
-                    is RailEvent.TogglePin -> viewModel.togglePinSession(event.sessionId)
-                    // Deleting the open session is legal: the view model switches
-                    // to the next row first, then deletes the one just left.
-                    is RailEvent.Delete -> viewModel.deleteActiveRailSession(event.sessionId)
-                    is RailEvent.Edit -> editingSessionId = event.sessionId
-                    is RailEvent.Reorder -> viewModel.setRailOrder(event.order)
-                    is RailEvent.ToggleReorder -> reordering = !reordering
-                    is RailEvent.ArchiveToggle -> archiveOpen = event.open
-                    // The rail only emits these when it has no rows: retry the
-                    // listing, or go to sign-in when the session expired.
-                    is RailEvent.Retry -> viewModel.refreshSessions()
-                    is RailEvent.SignIn -> AuthSessionState.requireSignIn()
-                }
-            },
+        val railModel =
+            RailUiModel(
+                sessions = state.sessions,
+                currentSessionId = state.currentSessionId,
+                pinnedSessionIds = pinnedIds,
+                railMeta = railMeta,
+                order = homeOrder,
+                archiveOpen = archiveOpen,
+                reordering = reordering,
+                status = state.railStatus,
+            )
+        val onRailEvent: (RailEvent) -> Unit = { event ->
+            when (event) {
+                is RailEvent.Switch -> viewModel.switchSession(event.sessionId)
+                is RailEvent.TogglePin -> viewModel.togglePinSession(event.sessionId)
+                is RailEvent.Delete -> viewModel.deleteActiveRailSession(event.sessionId)
+                is RailEvent.Edit -> editingSessionId = event.sessionId
+                is RailEvent.Reorder -> viewModel.setRailOrder(event.order)
+                is RailEvent.ToggleReorder -> reordering = !reordering
+                is RailEvent.ArchiveToggle -> archiveOpen = event.open
+                is RailEvent.Retry -> viewModel.refreshSessions()
+                is RailEvent.SignIn -> AuthSessionState.requireSignIn()
+            }
+        }
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .imePadding(),
         ) {
-            Column(
+            Box(
                 modifier =
                     Modifier
-                        .weight(1f)
                         .fillMaxSize()
-                        .imePadding(),
+                        .hazeSource(hazeState),
             ) {
-                // Brand accent: thin Hermes-purple gradient hairline under the TopBar.
                 Box(
                     Modifier
-                        .fillMaxWidth()
-                        .height(2.dp)
-                        .background(
-                            androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                listOf(
-                                    com.m57.hermescontrol.theme.HermesPurple,
-                                    com.m57.hermescontrol.theme.HermesPurpleLight,
-                                    com.m57.hermescontrol.theme.HermesPurple,
-                                ),
-                            ),
-                        ),
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surface),
                 )
-                ChatConnectionBanner(
-                    connectionStatus = state.connectionStatus,
-                    onReconnect = viewModel::reconnect,
-                    onReloginClick = { showReloginDialog = true },
-                )
+                Column(
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = topDp)
+                            .onSizeChanged { bannerHeightPx = it.height },
+                ) {
+                    ChatConnectionBanner(
+                        connectionStatus = state.connectionStatus,
+                        onReconnect = viewModel::reconnect,
+                        onReloginClick = { showReloginDialog = true },
+                    )
 
-                visibleCredentialWarning?.let { warning ->
-                    CredentialWarningBanner(
-                        warning = warning,
-                        onFix = { NavigationController.navigateTo(com.m57.hermescontrol.ProvidersScreen) },
-                        onDismiss = { HermesWsClient.clearCredentialWarning() },
+                    visibleCredentialWarning?.let { warning ->
+                        CredentialWarningBanner(
+                            warning = warning,
+                            onFix = { NavigationController.navigateTo(com.m57.hermescontrol.ProvidersScreen) },
+                            onDismiss = { HermesWsClient.clearCredentialWarning() },
+                        )
+                    }
+
+                    StickySubagentBar(
+                        indicators = state.subagentIndicators,
+                        todos = state.todos,
+                        onClick = {
+                            showSubagentInspectionSheet = true
+                            scrollController.resumeFollowing()
+                        },
                     )
                 }
-
-                StickySubagentBar(
-                    indicators = state.subagentIndicators,
-                    todos = state.todos,
-                    onClick = {
-                        showSubagentInspectionSheet = true
-                        scrollController.resumeFollowing()
-                    },
-                )
 
                 Box(
                     modifier =
                         Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxSize()
+                            .padding(start = RailGutter),
                 ) {
                     // Likivik patch: status pill as an overlay on the message list,
                     // NOT in the column flow — so it floats over the messages and
@@ -530,7 +573,12 @@ fun ChatScreen(
                                 Modifier
                                     .align(Alignment.TopCenter)
                                     .fillMaxWidth()
-                                    .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+                                    .padding(
+                                        start = Spacing.md,
+                                        end = Spacing.md,
+                                        top = topDp + Spacing.xs,
+                                        bottom = Spacing.xs,
+                                    ),
                             contentAlignment = Alignment.Center,
                         ) {
                             Surface(
@@ -550,7 +598,7 @@ fun ChatScreen(
                     // A failed refresh keeps the transcript and says so. Never blank, never silent.
                     state.staleSince?.let {
                         Surface(
-                            modifier = Modifier.align(Alignment.TopCenter).padding(top = Spacing.xs),
+                            modifier = Modifier.align(Alignment.TopCenter).padding(top = topDp + Spacing.xs),
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f),
                             tonalElevation = 1.dp,
@@ -600,6 +648,11 @@ fun ChatScreen(
                             onRespondClarify = viewModel::respondToClarifyBatch,
                             onDismissClarify = viewModel::dismissClarify,
                             onImageClick = { viewingImage = it },
+                            contentPadding =
+                                PaddingValues(
+                                    top = topDp + ChatMetrics.LIST_VERTICAL_CONTENT_PADDING,
+                                    bottom = bottomDp + ChatMetrics.LIST_VERTICAL_CONTENT_PADDING,
+                                ),
                         )
                     }
 
@@ -612,6 +665,7 @@ fun ChatScreen(
                             modifier =
                                 Modifier
                                     .align(Alignment.TopCenter)
+                                    .padding(top = topDp)
                                     .fillMaxWidth()
                                     .height(2.dp),
                             color = MaterialTheme.colorScheme.primary,
@@ -624,6 +678,7 @@ fun ChatScreen(
                         show = showScrollToBottom,
                         pendingCount = scrollController.pendingCount,
                         onScrollToBottom = scrollController::resumeFollowing,
+                        bottomPadding = bottomDp,
                     )
 
                     // Reaction heartsanimation (purely cosmetic — fades out
@@ -634,54 +689,77 @@ fun ChatScreen(
                         )
                     }
                 }
-
-                val contextWindow = state.contextWindowTokens()
-                ContextUsageChip(
-                    usedTokens = state.contextUsage?.usedTokens,
-                    fullTokens = contextWindow,
-                    onClick = viewModel::openContextDetail,
+            }
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .fillMaxHeight()
+                        .padding(top = topDp, bottom = bottomDp),
+            ) {
+                SessionRail(
+                    state = railModel,
+                    onEvent = onRailEvent,
+                    glassModifier = glassModifier,
                 )
-
-                ChatFontScale {
-                    ChatInputBar(
-                        inputFieldValue = inputFieldValue,
-                        onInputChange = { inputFieldValue = it },
-                        onSend = {
-                            if (viewModel.sendMessage(inputFieldValue.text)) {
-                                inputFieldValue = TextFieldValue("")
-                                // Jump to bottom after send (serialized through the controller).
-                                scrollController.jumpToBottom(animated = true)
-                            }
-                        },
-                        onMicTap = { chatInput.startSpeechInput() },
-                        isListening = isListening,
-                        isAgentTyping = state.isAgentTyping,
-                        isConnected = state.isConnected,
-                        isSessionReady = state.isSessionReady,
-                        commandCatalog = state.commandCatalog,
-                        slashUsageCounts = state.slashUsageCounts,
-                        pendingAttachments = state.pendingAttachments,
-                        onCameraTap = { chatInput.takePhoto() },
-                        onImageTap = { chatInput.pickFiles() },
-                        onFileTap = { chatInput.pickFiles() },
-                        onRemoveAttachment = viewModel::removeAttachment,
-                        onPreviewAttachment = { attachment ->
-                            viewingImage =
-                                ImageViewerModel(
-                                    model = attachment.uri,
-                                    name = attachment.name,
-                                    mimeType = attachment.mimeType,
-                                )
-                        },
-                        // Composer toolbar wiring (PR 1)
-                        currentSessionModel = state.currentSessionModel,
-                        reasoningLevel = state.reasoningLevel,
-                        canDisableReasoning =
-                            currentModelCapabilities?.can_disable_reasoning,
-                        supportsReasoning = currentModelCapabilities?.reasoning,
-                        onModelTap = { viewModel.openModelPicker() },
-                        onReasoningTap = { level -> viewModel.setReasoningLevel(level) },
+            }
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .onSizeChanged { composerHeightPx = it.height },
+            ) {
+                Column {
+                    val contextWindow = state.contextWindowTokens()
+                    ContextUsageChip(
+                        usedTokens = state.contextUsage?.usedTokens,
+                        fullTokens = contextWindow,
+                        onClick = viewModel::openContextDetail,
                     )
+
+                    ChatFontScale {
+                        ChatInputBar(
+                            inputFieldValue = inputFieldValue,
+                            onInputChange = { inputFieldValue = it },
+                            onSend = {
+                                if (viewModel.sendMessage(inputFieldValue.text)) {
+                                    inputFieldValue = TextFieldValue("")
+                                    // Jump to bottom after send (serialized through the controller).
+                                    scrollController.jumpToBottom(animated = true)
+                                }
+                            },
+                            onMicTap = { chatInput.startSpeechInput() },
+                            isListening = isListening,
+                            isAgentTyping = state.isAgentTyping,
+                            isConnected = state.isConnected,
+                            isSessionReady = state.isSessionReady,
+                            commandCatalog = state.commandCatalog,
+                            slashUsageCounts = state.slashUsageCounts,
+                            pendingAttachments = state.pendingAttachments,
+                            onCameraTap = { chatInput.takePhoto() },
+                            onImageTap = { chatInput.pickFiles() },
+                            onFileTap = { chatInput.pickFiles() },
+                            onRemoveAttachment = viewModel::removeAttachment,
+                            onPreviewAttachment = { attachment ->
+                                viewingImage =
+                                    ImageViewerModel(
+                                        model = attachment.uri,
+                                        name = attachment.name,
+                                        mimeType = attachment.mimeType,
+                                    )
+                            },
+                            // Composer toolbar wiring (PR 1)
+                            currentSessionModel = state.currentSessionModel,
+                            reasoningLevel = state.reasoningLevel,
+                            canDisableReasoning =
+                                currentModelCapabilities?.can_disable_reasoning,
+                            supportsReasoning = currentModelCapabilities?.reasoning,
+                            onModelTap = { viewModel.openModelPicker() },
+                            onReasoningTap = { level -> viewModel.setReasoningLevel(level) },
+                            glassModifier = glassModifier,
+                        )
+                    }
                 }
             }
 
@@ -777,6 +855,8 @@ fun ChatScreen(
         }
     }
 }
+
+private val RailGutter = 78.dp
 
 private fun ChatUiState.contextWindowTokens(): Long? =
     contextUsage?.maxTokens

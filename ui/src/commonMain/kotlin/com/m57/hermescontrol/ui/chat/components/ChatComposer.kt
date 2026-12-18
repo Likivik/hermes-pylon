@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -104,6 +105,7 @@ fun ChatInputBar(
     supportsReasoning: Boolean? = null,
     onModelTap: () -> Unit = {},
     onReasoningTap: (String?) -> Unit = {},
+    glassModifier: Modifier = Modifier,
 ) {
     // Allow sending while the agent is mid-turn or awaiting approval: the
     // gateway's prompt.submit busy-input policy queues it as the next turn
@@ -126,13 +128,16 @@ fun ChatInputBar(
         enter = slideInVertically(initialOffsetY = { it }),
         exit = slideOutVertically(targetOffsetY = { it }),
     ) {
+        val glassed = glassModifier != Modifier
         Surface(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.xs, vertical = Spacing.xs),
+                    .padding(horizontal = Spacing.xs, vertical = Spacing.xs)
+                    .clip(MaterialTheme.shapes.large)
+                    .then(glassModifier),
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surface,
+            color = if (glassed) Color.Transparent else MaterialTheme.colorScheme.surface,
             border =
                 BorderStroke(
                     width = 1.dp,

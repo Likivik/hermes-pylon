@@ -81,6 +81,7 @@ fun ChatMessageList(
     onDismissClarify: (() -> Unit)? = null,
     onImageClick: (ImageViewerModel) -> Unit = {},
     chatPrefs: ChatPrefs = ChatPrefs(),
+    contentPadding: PaddingValues = PaddingValues(vertical = ChatMetrics.LIST_VERTICAL_CONTENT_PADDING),
 ) {
     if (messages.isEmpty() && !isLoading) {
         Box(
@@ -98,7 +99,7 @@ fun ChatMessageList(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(vertical = ChatMetrics.LIST_VERTICAL_CONTENT_PADDING),
+            contentPadding = contentPadding,
         ) {
             if (isLoadingOlder) {
                 item(key = "loading-older", contentType = "loading-older") {

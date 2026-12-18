@@ -93,6 +93,7 @@ fun SessionRail(
     state: RailUiModel,
     onEvent: (RailEvent) -> Unit,
     modifier: Modifier = Modifier,
+    glassModifier: Modifier = Modifier,
 ) {
     // An empty rail must say why it is empty. Every status owns a body: a failed request gets a
     // retry pill, an account with no sessions says so, and the first load draws skeletons. The
@@ -114,7 +115,8 @@ fun SessionRail(
         remember(state.sessions, state.pinnedSessionIds, state.order) {
             groupRail(state.sessions, state.pinnedSessionIds, state.order)
         }
-    val railColor = MaterialTheme.colorScheme.surface
+    val glassed = glassModifier != Modifier
+    val railColor = if (glassed) Color.Transparent else MaterialTheme.colorScheme.surface
 
     Surface(
         shape = RailShape,
@@ -135,6 +137,7 @@ fun SessionRail(
                 .fillMaxHeight()
                 // Single rounded clip = the ONLY containment boundary.
                 .clip(RailShape)
+                .then(glassModifier)
                 .testTag("rail_surface"),
     ) {
         RailBody(groups = groups, state = state, onEvent = onEvent)
