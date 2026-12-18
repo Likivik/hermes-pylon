@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalDensity
 import com.m57.hermescontrol.ui.chat.SubagentIndicator
 import com.m57.hermescontrol.ui.chat.TodoItem
@@ -47,6 +48,14 @@ interface ChatScrollableState {
     ): Boolean
 
     suspend fun scrollToBottom(animated: Boolean)
+
+    /**
+     * Lets an in-progress frame finish before a forced remeasure. The real lazy list waits
+     * for the next frame; test doubles need not wait.
+     */
+    suspend fun awaitFrameBeforeRemeasure() {
+        // Test doubles run on a manual clock and have no frame to wait for.
+    }
 
     suspend fun scrollToItem(
         index: Int,
@@ -91,6 +100,10 @@ private class LazyListChatScrollableState(
 
     override suspend fun scrollToBottom(animated: Boolean) {
         state.scrollToBottom(animated)
+    }
+
+    override suspend fun awaitFrameBeforeRemeasure() {
+        withFrameNanos { }
     }
 
     override suspend fun scrollToItem(
@@ -208,6 +221,10 @@ class ChatScrollController constructor(
                 listState.awaitLayoutAfter(boundary, expectedItemsCount)
             } ?: false
         if (laidOut && canFollow(generation)) {
+            // The layout that satisfied awaitLayoutAfter may still be in progress when the
+            // snapshot observer resumes us; remeasuring from inside measure throws. Let the
+            // frame finish before the correction scroll.
+            listState.awaitFrameBeforeRemeasure()
             performProgrammaticScroll {
                 listState.scrollToBottom(animated)
             }
