@@ -241,6 +241,9 @@ kotlin {
                 implementation(libs.compose.foundation)
                 implementation(libs.compose.foundation.layout)
                 implementation(libs.compose.material3)
+                implementation(libs.haze.core)
+                implementation(libs.haze.blur)
+                implementation(libs.haze.blur.material3)
                 // Adaptive fork (Phase 2). All four artifacts + the
                 // navigation-suite chrome so any commonMain composable can
                 // build ListDetailPaneScaffold + NavigationSuiteScaffold

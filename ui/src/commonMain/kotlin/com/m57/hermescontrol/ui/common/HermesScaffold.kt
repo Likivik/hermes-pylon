@@ -1,6 +1,7 @@
 package com.m57.hermescontrol.ui.common
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -23,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -144,6 +146,16 @@ fun HermesScaffold(
     onRefresh: (() -> Unit)? = null,
     isRefreshing: Boolean = false,
     pinTopBar: Boolean = false,
+    /**
+     * Draws the top bar over the content instead of reserving space for it. The content
+     * receives the full height; it is expected to pad itself under the bar. Used by chat,
+     * where messages scroll behind a frosted bar.
+     */
+    overlayTopBar: Boolean = false,
+    /** Extra modifiers for the top bar itself (glass effect, size observation). */
+    topBarModifier: Modifier = Modifier,
+    /** Optional content drawn immediately below the top bar, inside the bar's column. */
+    topBarBottom: @Composable () -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
     actions: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
@@ -163,69 +175,83 @@ fun HermesScaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { snackbarHost() },
         topBar = {
-            TopAppBar(
-                title = title,
-                navigationIcon = {
-                    when (val icon = navigationIcon) {
-                        is NavIcon.Back -> {
-                            IconButton(onClick = icon.onBack) {
+            Column {
+                TopAppBar(
+                    modifier = topBarModifier,
+                    title = title,
+                    navigationIcon = {
+                        when (val icon = navigationIcon) {
+                            is NavIcon.Back -> {
+                                IconButton(onClick = icon.onBack) {
+                                    HermesSymbol(
+                                        icon = HermesIcon.ArrowBack,
+                                        contentDescription = stringResource(Res.string.content_desc_back),
+                                        modifier = Modifier.testTag("back_button"),
+                                    )
+                                }
+                            }
+
+                            is NavIcon.Menu -> {
+                                IconButton(onClick = icon.onOpen) {
+                                    HermesSymbol(
+                                        icon = HermesIcon.Menu,
+                                        contentDescription = stringResource(Res.string.content_desc_open_drawer),
+                                        modifier = Modifier.testTag("menu_button"),
+                                    )
+                                }
+                            }
+
+                            null -> { /* no navigation icon */ }
+                        }
+                    },
+                    actions = {
+                        if (onRefresh != null) {
+                            IconButton(onClick = onRefresh) {
                                 HermesSymbol(
-                                    icon = HermesIcon.ArrowBack,
-                                    contentDescription = stringResource(Res.string.content_desc_back),
-                                    modifier = Modifier.testTag("back_button"),
+                                    icon = HermesIcon.Refresh,
+                                    contentDescription = stringResource(Res.string.content_desc_refresh),
+                                    modifier = Modifier.testTag("refresh_button"),
                                 )
                             }
                         }
-
-                        is NavIcon.Menu -> {
-                            IconButton(onClick = icon.onOpen) {
-                                HermesSymbol(
-                                    icon = HermesIcon.Menu,
-                                    contentDescription = stringResource(Res.string.content_desc_open_drawer),
-                                    modifier = Modifier.testTag("menu_button"),
-                                )
-                            }
-                        }
-
-                        null -> { /* no navigation icon */ }
-                    }
-                },
-                actions = {
-                    if (onRefresh != null) {
-                        IconButton(onClick = onRefresh) {
-                            HermesSymbol(
-                                icon = HermesIcon.Refresh,
-                                contentDescription = stringResource(Res.string.content_desc_refresh),
-                                modifier = Modifier.testTag("refresh_button"),
-                            )
-                        }
-                    }
-                    actions()
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                        actionIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                scrollBehavior = scrollBehavior,
-            )
+                        actions()
+                    },
+                    colors =
+                        TopAppBarDefaults.topAppBarColors(
+                            containerColor =
+                                if (overlayTopBar) {
+                                    Color.Transparent
+                                } else {
+                                    MaterialTheme.colorScheme.surface
+                                },
+                            titleContentColor = MaterialTheme.colorScheme.onSurface,
+                            navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                            actionIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                    scrollBehavior = scrollBehavior,
+                )
+                topBarBottom()
+            }
         },
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = if (overlayTopBar) Color.Transparent else MaterialTheme.colorScheme.surface,
     ) { paddingValues ->
         val layoutDirection = LocalLayoutDirection.current
         val refreshContent: @Composable () -> Unit = {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(
-                            start = paddingValues.calculateStartPadding(layoutDirection),
-                            end = paddingValues.calculateEndPadding(layoutDirection),
-                            bottom = paddingValues.calculateBottomPadding(),
-                        ).dynamicTopBarPadding(scrollBehavior, paddingValues.calculateTopPadding()),
-            ) {
+            val basePadding =
+                Modifier
+                    .fillMaxSize()
+                    .padding(
+                        start = paddingValues.calculateStartPadding(layoutDirection),
+                        end = paddingValues.calculateEndPadding(layoutDirection),
+                        bottom = paddingValues.calculateBottomPadding(),
+                    )
+            val contentModifier =
+                if (overlayTopBar) {
+                    basePadding
+                } else {
+                    basePadding.dynamicTopBarPadding(scrollBehavior, paddingValues.calculateTopPadding())
+                }
+            Box(modifier = contentModifier) {
                 content(paddingValues)
             }
         }

@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.content_desc_scroll_to_bottom
@@ -40,6 +41,7 @@ fun BoxScope.ChatScrollToBottomFab(
     show: Boolean,
     pendingCount: Int,
     onScrollToBottom: () -> Unit,
+    bottomPadding: Dp = 0.dp,
 ) {
     AnimatedVisibility(
         visible = show,
@@ -48,7 +50,7 @@ fun BoxScope.ChatScrollToBottomFab(
         modifier =
             Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = Spacing.md, bottom = Spacing.md),
+                .padding(end = Spacing.md, bottom = Spacing.md + bottomPadding),
     ) {
         BadgedBox(
             badge = {
