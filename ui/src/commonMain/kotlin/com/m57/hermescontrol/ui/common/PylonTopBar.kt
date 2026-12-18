@@ -7,9 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.IconButton
@@ -32,7 +31,7 @@ import com.m57.hermescontrol.ui.icons.HermesSymbol
 import org.jetbrains.compose.resources.stringResource
 
 /** Height of the floating bar card, excluding status-bar inset and margins. */
-private val PylonTopBarHeight = 64.dp
+private val PylonTopBarHeight = 48.dp
 
 /**
  * App-wide floating top bar: one Surface, one fill, fixed geometry.
@@ -68,7 +67,7 @@ fun PylonTopBar(
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
         ) {
-            val barHeight = Modifier.fillMaxWidth().height(PylonTopBarHeight)
+            val barHeight = Modifier.fillMaxWidth().heightIn(min = PylonTopBarHeight)
             val edgePadding = Modifier.padding(horizontal = Spacing.xs)
             val navigation = @Composable {
                 when (val icon = navigationIcon) {
@@ -96,14 +95,14 @@ fun PylonTopBar(
             if (centerTitle) {
                 Box(modifier = barHeight) {
                     Row(
-                        modifier = Modifier.fillMaxSize().then(edgePadding),
+                        modifier = Modifier.fillMaxWidth().then(edgePadding),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         navigation()
                         Spacer(modifier = Modifier.weight(1f))
                         actions()
                     }
-                    ProvideTextStyle(value = MaterialTheme.typography.titleLarge) {
+                    ProvideTextStyle(value = MaterialTheme.typography.titleMedium) {
                         Row(
                             modifier =
                                 Modifier
@@ -123,7 +122,7 @@ fun PylonTopBar(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     navigation()
-                    ProvideTextStyle(value = MaterialTheme.typography.titleLarge) {
+                    ProvideTextStyle(value = MaterialTheme.typography.titleMedium) {
                         Row(
                             modifier = Modifier.weight(1f),
                             verticalAlignment = Alignment.CenterVertically,
