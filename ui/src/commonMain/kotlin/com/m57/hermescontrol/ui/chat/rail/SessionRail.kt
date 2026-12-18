@@ -122,7 +122,6 @@ fun SessionRail(
         shape = RailShape,
         color = railColor,
         tonalElevation = 0.dp,
-        shadowElevation = 4.dp,
         // The transcript gradient behind would otherwise swallow the card's edge: a hairline at
         // 12% is what makes a floating panel legible without a backdrop blur.
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)),

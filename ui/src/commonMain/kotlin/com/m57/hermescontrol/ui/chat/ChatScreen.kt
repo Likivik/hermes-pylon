@@ -680,7 +680,8 @@ fun ChatScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             AutoScrollingTitleText(
                                 text = state.chatTitle,
-                                modifier = Modifier.weight(1f).testTag("chat_title"),
+                                modifier = Modifier.testTag("chat_title"),
+                                wrapContent = true,
                                 style =
                                     MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.SemiBold,
@@ -727,7 +728,7 @@ fun ChatScreen(
                         }
                     }
                 },
-                navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
+                navigationIcon = NavIcon.Menu(onOpenDrawer ?: {}),
                 actions = {
                     if (!state.isSearchActive) {
                         ChatTopBarActions(
@@ -745,6 +746,7 @@ fun ChatScreen(
                         .onSizeChanged { topBarHeightPx = it.height },
                 glassModifier = glassModifier,
                 glassed = true,
+                centerTitle = !state.isSearchActive,
             )
 
             if (showReloginDialog) {

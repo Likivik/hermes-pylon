@@ -5,8 +5,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -56,6 +58,8 @@ fun AutoScrollingTitleText(
     // are the role's business. Six parameters that each overrode a piece of that style were the last
     // place outside theme/ where type could be built by hand.
     style: TextStyle = LocalTextStyle.current,
+    /** Wrap the text's intrinsic width instead of filling the slot (for centred titles). */
+    wrapContent: Boolean = false,
 ) {
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
@@ -112,7 +116,7 @@ fun AutoScrollingTitleText(
     Box(
         modifier =
             modifier
-                .fillMaxWidth()
+                .let { if (wrapContent) it.width(IntrinsicSize.Max) else it.fillMaxWidth() }
                 .clipToBounds()
                 .onSizeChanged { availableWidthPx = it.width }
                 .clickable {
@@ -122,14 +126,14 @@ fun AutoScrollingTitleText(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = if (wrapContent) Modifier else Modifier.fillMaxWidth(),
         ) {
             Text(
                 text = text,
                 modifier =
                     Modifier
                         .horizontalScroll(scrollState, enabled = true)
-                        .fillMaxWidth(),
+                        .let { if (wrapContent) it else it.fillMaxWidth() },
                 color = color,
                 textDecoration = textDecoration,
                 textAlign = textAlign,

@@ -1,10 +1,13 @@
 package com.m57.hermescontrol.ui.common
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -47,6 +50,7 @@ fun PylonTopBar(
     actions: @Composable RowScope.() -> Unit = {},
     glassModifier: Modifier = Modifier,
     glassed: Boolean = false,
+    centerTitle: Boolean = false,
 ) {
     val shape = MaterialTheme.shapes.large
     Column(modifier = modifier.fillMaxWidth().statusBarsPadding()) {
@@ -62,12 +66,11 @@ fun PylonTopBar(
             contentColor = MaterialTheme.colorScheme.onSurface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)),
             tonalElevation = 0.dp,
-            shadowElevation = 4.dp,
+            shadowElevation = 0.dp,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().height(PylonTopBarHeight).padding(horizontal = Spacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            val barHeight = Modifier.fillMaxWidth().height(PylonTopBarHeight)
+            val edgePadding = Modifier.padding(horizontal = Spacing.xs)
+            val navigation = @Composable {
                 when (val icon = navigationIcon) {
                     is NavIcon.Back ->
                         IconButton(onClick = icon.onBack) {
@@ -89,16 +92,48 @@ fun PylonTopBar(
 
                     null -> Unit
                 }
-                ProvideTextStyle(value = MaterialTheme.typography.titleLarge) {
+            }
+            if (centerTitle) {
+                Box(modifier = barHeight) {
                     Row(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxSize().then(edgePadding),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        title()
+                        navigation()
+                        Spacer(modifier = Modifier.weight(1f))
+                        actions()
+                    }
+                    ProvideTextStyle(value = MaterialTheme.typography.titleLarge) {
+                        Row(
+                            modifier =
+                                Modifier
+                                    .align(Alignment.Center)
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 56.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            title()
+                        }
                     }
                 }
-                Spacer(modifier = Modifier.padding(end = Spacing.xs))
-                actions()
+            } else {
+                Row(
+                    modifier = barHeight.then(edgePadding),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    navigation()
+                    ProvideTextStyle(value = MaterialTheme.typography.titleLarge) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            title()
+                        }
+                    }
+                    Spacer(modifier = Modifier.padding(end = Spacing.xs))
+                    actions()
+                }
             }
         }
     }
