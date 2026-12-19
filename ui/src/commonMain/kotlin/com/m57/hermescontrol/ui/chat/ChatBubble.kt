@@ -66,7 +66,6 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.width
 import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.remote.HermesJson
@@ -309,11 +308,7 @@ private fun UserBubble(
                         )
                     val timeText = formatClockTime(message.timestamp, is24Hour)
                     val timeStyle =
-                        MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            lineHeight = 12.sp,
-                            letterSpacing = 0.2.sp,
-                        )
+                        LocalPylonType.current.bubbleMeta
                     val timeColor = userBubbleTextColor.copy(alpha = 0.6f)
                     val plainTextOnly = message.attachments.isNullOrEmpty() && !message.isStreaming
                     val textMeasurer = rememberTextMeasurer()
@@ -547,11 +542,7 @@ private fun AssistantBubble(
                     }
                     val assistantTimeText = formatClockTime(message.timestamp, is24Hour)
                     val assistantTimeStyle =
-                        MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            lineHeight = 12.sp,
-                            letterSpacing = 0.2.sp,
-                        )
+                        LocalPylonType.current.bubbleMeta
                     val assistantTimeColor = textColor.copy(alpha = 0.5f)
                     val assistantMeasurer = rememberTextMeasurer()
                     val assistantDensity = LocalDensity.current
