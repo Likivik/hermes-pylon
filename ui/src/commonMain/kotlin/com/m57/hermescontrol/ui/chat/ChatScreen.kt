@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -48,6 +51,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -281,6 +286,7 @@ fun ChatScreen(
     var viewingImage by rememberSaveable { mutableStateOf<ImageViewerModel?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val isDark = isSystemInDarkTheme()
+    val darkChrome = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
     LaunchedEffect(state.openHistoryRequested) {
         if (state.openHistoryRequested) {
@@ -357,6 +363,7 @@ fun ChatScreen(
     var bannerHeightPx by remember { mutableStateOf(0) }
     var composerHeightPx by remember { mutableStateOf(0) }
     val topDp = with(LocalDensity.current) { (topBarHeightPx + bannerHeightPx).toDp() }
+    val topBarDp = with(LocalDensity.current) { topBarHeightPx.toDp() }
     val bottomDp = with(LocalDensity.current) { composerHeightPx.toDp() }
 
     HermesScaffold(
@@ -590,6 +597,46 @@ fun ChatScreen(
                         )
                     }
                 }
+                // Surface wash inside the haze source above the messages: 50% theme surface
+                // flat through the status bar and top half of the pill, then an eased-in drop
+                // to zero at the pill's bottom edge. Blurred and sampled by the pill.
+                val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                val fadeStart = statusBarHeight + Spacing.xs + 24.dp
+                val fadeEnd = fadeStart + 24.dp
+                val tintTotal = if (topBarDp > fadeEnd) topBarDp else fadeEnd
+                val totalValue: Float = tintTotal.value
+                val startRatio: Float = fadeStart.value / totalValue
+                val fadeSpan: Float = fadeEnd.value - fadeStart.value
+                val spanRatio: Float = fadeSpan / totalValue
+                val p15: Float = startRatio + 0.15f * spanRatio
+                val p35: Float = startRatio + 0.35f * spanRatio
+                val p55: Float = startRatio + 0.55f * spanRatio
+                val p75: Float = startRatio + 0.75f * spanRatio
+                val endRatio: Float = startRatio + spanRatio
+                val wash = MaterialTheme.colorScheme.surface.copy(alpha = 0.60f)
+                val clear = MaterialTheme.colorScheme.surface.copy(alpha = 0f)
+                Box(
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .height(tintTotal)
+                            .background(
+                                Brush.verticalGradient(
+                                    colorStops =
+                                        arrayOf(
+                                            0f to wash,
+                                            startRatio to wash,
+                                            p15 to wash.copy(alpha = 0.49f),
+                                            p35 to wash.copy(alpha = 0.40f),
+                                            p55 to wash.copy(alpha = 0.26f),
+                                            p75 to wash.copy(alpha = 0.14f),
+                                            endRatio to clear,
+                                            1f to clear,
+                                        ),
+                                ),
+                            ),
+                )
             }
             Box(
                 modifier =
@@ -747,6 +794,7 @@ fun ChatScreen(
                 glassModifier = glassModifier,
                 glassed = true,
                 centerTitle = !state.isSearchActive,
+                fullBleed = false,
             )
 
             if (showReloginDialog) {

@@ -141,7 +141,7 @@ fun HermesControlTheme(
     useDynamicColors: Boolean = false,
     themePreset: ThemePreset = ThemePreset.DEFAULT,
     chatFontScale: Float = 1.0f,
-    uiFont: UiFont = UiFont.ONEST,
+    uiFont: UiFont = UiFont.ROBOTO,
     content: @Composable () -> Unit,
 ) {
     val darkTheme =

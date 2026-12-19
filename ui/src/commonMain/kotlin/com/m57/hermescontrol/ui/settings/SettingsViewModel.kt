@@ -47,7 +47,7 @@ data class SettingsUiState(
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
     val useDynamicColors: Boolean = false,
     val themePreset: ThemePreset = ThemePreset.DEFAULT,
-    val uiFont: UiFont = UiFont.ONEST,
+    val uiFont: UiFont = UiFont.ROBOTO,
     val isTesting: Boolean = false,
     val testResult: String? = null,
     val chatPrefs: ChatPrefs = ChatPrefs(),

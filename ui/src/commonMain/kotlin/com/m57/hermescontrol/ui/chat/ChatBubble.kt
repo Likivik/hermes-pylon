@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -58,11 +60,14 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.width
 import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.remote.HermesJson
 import com.m57.hermescontrol.data.ws.PrivilegedRequestBinding
@@ -116,6 +121,8 @@ fun ChatBubble(
     openingAttachmentPath: String? = null,
     onImageClick: (ImageViewerModel) -> Unit = {},
     presentation: MessagePresentation = MessagePresentation(),
+    isFirstInGroup: Boolean = true,
+    isLastInGroup: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     // A suppressed message renders nothing — but it keeps its slot in the list, which is what keeps
@@ -142,6 +149,8 @@ fun ChatBubble(
                         onOpenAttachment = onOpenAttachment,
                         openingAttachmentPath = openingAttachmentPath,
                         onImageClick = onImageClick,
+                        isFirstInGroup = isFirstInGroup,
+                        isLastInGroup = isLastInGroup,
                         modifier = modifier,
                     )
                 }
@@ -156,6 +165,8 @@ fun ChatBubble(
                         onOpenAttachment = onOpenAttachment,
                         openingAttachmentPath = openingAttachmentPath,
                         onImageClick = onImageClick,
+                        isFirstInGroup = isFirstInGroup,
+                        isLastInGroup = isLastInGroup,
                         modifier = modifier,
                     )
                 }
@@ -195,6 +206,8 @@ private fun UserBubble(
     onOpenAttachment: (Attachment) -> Unit = {},
     openingAttachmentPath: String? = null,
     onImageClick: (ImageViewerModel) -> Unit = {},
+    isFirstInGroup: Boolean = true,
+    isLastInGroup: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val is24Hour = rememberIs24HourFormat()
@@ -229,19 +242,25 @@ private fun UserBubble(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+                .padding(
+                    start = Spacing.sm,
+                    end = Spacing.sm,
+                    top = if (isFirstInGroup) Spacing.compact else 2.dp,
+                ),
         contentAlignment = Alignment.CenterEnd,
     ) {
         // Likivik patch: user bubble follows the theme's *own* container color
         // (primaryContainer) instead of a primary→secondary gradient, so it
         // adapts to every preset (incl. AMOLED) instead of fighting it.
+        val userBubbleColor =
+            androidx.compose.ui.graphics.lerp(
+                MaterialTheme.colorScheme.surface,
+                MaterialTheme.colorScheme.primaryContainer,
+                0.70f,
+            )
         val gradientBrush =
             Brush.linearGradient(
-                colors =
-                    listOf(
-                        MaterialTheme.colorScheme.primaryContainer,
-                        MaterialTheme.colorScheme.primaryContainer,
-                    ),
+                colors = listOf(userBubbleColor, userBubbleColor),
             )
         // On-color: the scheme's own onPrimaryContainer — no guessing. Verified
         // pairs: Default dark 9.58:1, light 6.36:1; follows presets/dynamic.
@@ -256,7 +275,12 @@ private fun UserBubble(
                                 topStart = ChatMetrics.BUBBLE_RADIUS,
                                 topEnd = ChatMetrics.BUBBLE_RADIUS,
                                 bottomStart = ChatMetrics.BUBBLE_RADIUS,
-                                bottomEnd = ChatMetrics.BUBBLE_TAIL_RADIUS,
+                                bottomEnd =
+                                    if (isLastInGroup) {
+                                        ChatMetrics.BUBBLE_TAIL_RADIUS
+                                    } else {
+                                        ChatMetrics.BUBBLE_RADIUS
+                                    },
                             ),
                         ).background(brush = gradientBrush)
                         .testTag("chat_bubble_user")
@@ -279,17 +303,95 @@ private fun UserBubble(
                     val isRtl = remember(message.content) { BidiUtils.isRtlText(message.content) }
                     val textDirection =
                         if (isRtl) androidx.compose.ui.unit.LayoutDirection.Rtl else LocalLayoutDirection.current
-                    CompositionLocalProvider(LocalLayoutDirection provides textDirection) {
-                        SelectionContainer {
-                            Text(
-                                text = highlightedText,
-                                color = userBubbleTextColor,
-                                style =
-                                    MaterialTheme.typography.bodyMedium.copy(
-                                        textDirection = if (isRtl) TextDirection.Rtl else TextDirection.Ltr,
-                                    ),
-                            )
+                    val userTextStyle =
+                        MaterialTheme.typography.bodyMedium.copy(
+                            textDirection = if (isRtl) TextDirection.Rtl else TextDirection.Ltr,
+                        )
+                    val timeText = formatClockTime(message.timestamp, is24Hour)
+                    val timeStyle =
+                        MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            lineHeight = 12.sp,
+                            letterSpacing = 0.2.sp,
+                        )
+                    val timeColor = userBubbleTextColor.copy(alpha = 0.6f)
+                    val plainTextOnly = message.attachments.isNullOrEmpty() && !message.isStreaming
+                    val textMeasurer = rememberTextMeasurer()
+                    val density = LocalDensity.current
+                    val gapPx = with(density) { 4.dp.toPx() }
+                    val timeWidthPx =
+                        remember(timeText, timeStyle) {
+                            textMeasurer.measure(AnnotatedString(timeText), timeStyle).size.width.toFloat()
                         }
+                    var textLayout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+                    val textBlock = @Composable { modifier: Modifier ->
+                        CompositionLocalProvider(LocalLayoutDirection provides textDirection) {
+                            SelectionContainer {
+                                Text(
+                                    text = highlightedText,
+                                    color = userBubbleTextColor,
+                                    style = userTextStyle,
+                                    modifier = modifier,
+                                    onTextLayout = { textLayout = it },
+                                )
+                            }
+                        }
+                    }
+                    if (plainTextOnly) {
+                        BoxWithConstraints {
+                            val maxWidthPx = constraints.maxWidth.toFloat()
+                            val layout = textLayout
+                            val inline =
+                                layout != null &&
+                                    layout.lineCount > 0 &&
+                                    shouldPlaceTimeInline(
+                                        lastLineWidth = (
+                                            layout.getLineRight(
+                                                layout.lineCount - 1,
+                                            ) - layout.getLineLeft(layout.lineCount - 1)
+                                        ),
+                                        contentWidth = layout.size.width.toFloat(),
+                                        timeWidth = timeWidthPx,
+                                        gap = gapPx,
+                                        trailingPadding = 0f,
+                                        maxWidth = maxWidthPx,
+                                    )
+                            if (inline && layout != null) {
+                                val targetPx =
+                                    if (layout.lineCount == 1) {
+                                        minOf(
+                                            maxWidthPx,
+                                            (layout.getLineRight(0) - layout.getLineLeft(0)) + gapPx + timeWidthPx,
+                                        )
+                                    } else {
+                                        layout.size.width.toFloat()
+                                    }
+                                Box(modifier = Modifier.width(with(density) { targetPx.toDp() })) {
+                                    textBlock(Modifier)
+                                    Text(
+                                        text = timeText,
+                                        color = timeColor,
+                                        style = timeStyle,
+                                        modifier = Modifier.align(Alignment.BottomEnd),
+                                    )
+                                }
+                            } else {
+                                Column {
+                                    textBlock(Modifier)
+                                    Text(
+                                        text = timeText,
+                                        color = timeColor,
+                                        style = timeStyle,
+                                        modifier =
+                                            Modifier
+                                                .align(Alignment.End)
+                                                .padding(top = Spacing.xs),
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        textBlock(Modifier)
                     }
                     // Render inline attachments
                     if (!message.attachments.isNullOrEmpty()) {
@@ -305,11 +407,11 @@ private fun UserBubble(
                             Spacer(modifier = Modifier.height(4.dp))
                         }
                     }
-                    if (!message.isStreaming) {
+                    if (!message.isStreaming && !plainTextOnly) {
                         Text(
-                            text = formatClockTime(message.timestamp, is24Hour),
-                            color = userBubbleTextColor.copy(alpha = 0.6f),
-                            style = MaterialTheme.typography.labelSmall,
+                            text = timeText,
+                            color = timeColor,
+                            style = timeStyle,
                             modifier =
                                 Modifier
                                     .align(Alignment.End)
@@ -366,10 +468,12 @@ private fun AssistantBubble(
     onOpenAttachment: (Attachment) -> Unit = {},
     openingAttachmentPath: String? = null,
     onImageClick: (ImageViewerModel) -> Unit = {},
+    isFirstInGroup: Boolean = true,
+    isLastInGroup: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val is24Hour = rememberIs24HourFormat()
-    val bubbleColor = MaterialTheme.colorScheme.surfaceVariant
+    val bubbleColor = MaterialTheme.colorScheme.surfaceContainerLow
     val textColor = MaterialTheme.colorScheme.onSurfaceVariant
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
@@ -387,7 +491,11 @@ private fun AssistantBubble(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+                .padding(
+                    start = Spacing.sm,
+                    end = Spacing.sm,
+                    top = if (isFirstInGroup) Spacing.compact else 2.dp,
+                ),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box {
@@ -400,7 +508,12 @@ private fun AssistantBubble(
                         .animateContentSize()
                         .clip(
                             RoundedCornerShape(
-                                topStart = ChatMetrics.BUBBLE_TAIL_RADIUS,
+                                topStart =
+                                    if (isLastInGroup) {
+                                        ChatMetrics.BUBBLE_TAIL_RADIUS
+                                    } else {
+                                        ChatMetrics.BUBBLE_RADIUS
+                                    },
                                 topEnd = ChatMetrics.BUBBLE_RADIUS,
                                 bottomStart = ChatMetrics.BUBBLE_RADIUS,
                                 bottomEnd = ChatMetrics.BUBBLE_RADIUS,
@@ -413,12 +526,7 @@ private fun AssistantBubble(
                             },
                         ),
                 color = bubbleColor,
-                border =
-                    BorderStroke(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
-                    ),
-                tonalElevation = 1.dp,
+                tonalElevation = 0.dp,
             ) {
                 Column(
                     modifier =
@@ -437,17 +545,97 @@ private fun AssistantBubble(
                         )
                         Spacer(modifier = Modifier.height(ChatMetrics.ATTACHMENT_GAP))
                     }
-                    if (message.content.isNotBlank() || message.isStreaming) {
-                        SelectionContainer {
-                            MarkdownText(
-                                text = message.content,
-                                textColor = textColor,
-                                isStreaming = message.isStreaming,
-                                searchQuery = searchQuery,
-                                isCurrentMatch = isCurrentMatch,
-                                onImageClick = onImageClick,
-                            )
+                    val assistantTimeText = formatClockTime(message.timestamp, is24Hour)
+                    val assistantTimeStyle =
+                        MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            lineHeight = 12.sp,
+                            letterSpacing = 0.2.sp,
+                        )
+                    val assistantTimeColor = textColor.copy(alpha = 0.5f)
+                    val assistantMeasurer = rememberTextMeasurer()
+                    val assistantDensity = LocalDensity.current
+                    val assistantGapPx = with(assistantDensity) { 4.dp.toPx() }
+                    val assistantTimeWidthPx =
+                        remember(assistantTimeText, assistantTimeStyle) {
+                            assistantMeasurer
+                                .measure(AnnotatedString(assistantTimeText), assistantTimeStyle)
+                                .size
+                                .width
+                                .toFloat()
                         }
+                    var assistantTextLayout by remember {
+                        mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null)
+                    }
+                    val assistantTextOnly =
+                        message.attachments.isNullOrEmpty() &&
+                            !message.isStreaming &&
+                            message.content.isNotBlank() &&
+                            !message.content.contains('\n') &&
+                            !message.content.contains("```")
+                    val assistantMarkdown =
+                        @Composable { modifier: Modifier ->
+                            SelectionContainer {
+                                MarkdownText(
+                                    text = message.content,
+                                    textColor = textColor,
+                                    isStreaming = message.isStreaming,
+                                    searchQuery = searchQuery,
+                                    isCurrentMatch = isCurrentMatch,
+                                    onImageClick = onImageClick,
+                                    modifier = modifier,
+                                    onPlainTextLayout = { assistantTextLayout = it },
+                                )
+                            }
+                        }
+                    if (assistantTextOnly) {
+                        BoxWithConstraints {
+                            val maxWidthPx = constraints.maxWidth.toFloat()
+                            val layout = assistantTextLayout
+                            val inline =
+                                layout != null &&
+                                    layout.lineCount > 0 &&
+                                    shouldPlaceTimeInline(
+                                        lastLineWidth = (
+                                            layout.getLineRight(layout.lineCount - 1) -
+                                                layout.getLineLeft(layout.lineCount - 1)
+                                        ),
+                                        contentWidth = layout.size.width.toFloat(),
+                                        timeWidth = assistantTimeWidthPx,
+                                        gap = assistantGapPx,
+                                        trailingPadding = 0f,
+                                        maxWidth = maxWidthPx,
+                                    )
+                            if (inline) {
+                                Box(modifier = Modifier.fillMaxWidth()) {
+                                    assistantMarkdown(Modifier.fillMaxWidth())
+                                    Text(
+                                        text = assistantTimeText,
+                                        color = assistantTimeColor,
+                                        style = assistantTimeStyle,
+                                        modifier =
+                                            Modifier
+                                                .align(Alignment.BottomEnd)
+                                                .padding(bottom = 0.dp),
+                                    )
+                                }
+                            } else {
+                                Column {
+                                    assistantMarkdown(Modifier.fillMaxWidth())
+                                    Text(
+                                        text = assistantTimeText,
+                                        color = assistantTimeColor,
+                                        style = assistantTimeStyle,
+                                        modifier =
+                                            Modifier
+                                                .align(Alignment.End)
+                                                .padding(top = Spacing.xs),
+                                    )
+                                }
+                            }
+                        }
+                    } else if (message.content.isNotBlank() || message.isStreaming) {
+                        assistantMarkdown(Modifier)
                     }
                     // Render inline attachments (mirrors UserBubble so agent-delivered
                     // media — images, files — shows in assistant bubbles too).
@@ -464,11 +652,11 @@ private fun AssistantBubble(
                             Spacer(modifier = Modifier.height(4.dp))
                         }
                     }
-                    if (!message.isStreaming) {
+                    if (!message.isStreaming && !assistantTextOnly) {
                         Text(
-                            text = formatClockTime(message.timestamp, is24Hour),
-                            color = textColor.copy(alpha = 0.5f),
-                            style = MaterialTheme.typography.labelSmall,
+                            text = assistantTimeText,
+                            color = assistantTimeColor,
+                            style = assistantTimeStyle,
                             modifier =
                                 Modifier
                                     .align(Alignment.End)

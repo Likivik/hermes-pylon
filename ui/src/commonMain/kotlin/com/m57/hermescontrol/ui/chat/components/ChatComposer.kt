@@ -67,6 +67,7 @@ import com.m57.hermescontrol.generated.resources.chat_input_placeholder_queue
 import com.m57.hermescontrol.generated.resources.chat_input_placeholder_type_message
 import com.m57.hermescontrol.generated.resources.chat_input_placeholder_waiting
 import com.m57.hermescontrol.generated.resources.chat_send_desc
+import com.m57.hermescontrol.theme.HermesCardBorder
 import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.chat.ChatInputPolicy
@@ -138,11 +139,7 @@ fun ChatInputBar(
                     .then(glassModifier),
             shape = MaterialTheme.shapes.large,
             color = if (glassed) Color.Transparent else MaterialTheme.colorScheme.surface,
-            border =
-                BorderStroke(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                ),
+            border = HermesCardBorder(),
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
         ) {

@@ -27,7 +27,7 @@ class InMemoryAuthStore : AuthStore {
 
     override val selectedGatewayIdFlow: StateFlow<String> = _selectedGatewayIdFlow.asStateFlow()
 
-    private var uiFont: UiFont = UiFont.ONEST
+    private var uiFont: UiFont = UiFont.ROBOTO
     private var profiles: List<GatewayInstance> = emptyList()
     private val tokens = mutableMapOf<String, String>()
     private val pinnedSessions = mutableMapOf<String, List<String>>()

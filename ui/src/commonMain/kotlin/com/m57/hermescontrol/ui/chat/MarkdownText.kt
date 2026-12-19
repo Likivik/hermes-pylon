@@ -91,6 +91,7 @@ fun MarkdownText(
     isCurrentMatch: Boolean = false,
     modifier: Modifier = Modifier,
     onImageClick: (ImageViewerModel) -> Unit = {},
+    onPlainTextLayout: ((androidx.compose.ui.text.TextLayoutResult) -> Unit)? = null,
 ) {
     val statusColors = LocalHermesStatusColors.current
     val highlights = searchHighlightColors(statusColors)
@@ -489,6 +490,7 @@ fun MarkdownText(
                             isCurrentMatch = isCurrentMatch,
                             linkColor = linkColor,
                             highlights = highlights,
+                            onTextLayout = onPlainTextLayout,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                         )
                     }
@@ -523,6 +525,7 @@ private fun MarkdownInlineText(
     isCurrentMatch: Boolean,
     linkColor: Color,
     highlights: SearchHighlightColors,
+    onTextLayout: ((androidx.compose.ui.text.TextLayoutResult) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val isRtl = remember(text) { BidiUtils.isRtlText(text) }
@@ -551,6 +554,7 @@ private fun MarkdownInlineText(
             color = textColor,
             style = resolvedStyle,
             modifier = modifier,
+            onTextLayout = { onTextLayout?.invoke(it) },
         )
         return
     }
