@@ -140,7 +140,7 @@ object AuthManager : WsAuthConfig {
     private val _chatFontScaleFlow = MutableStateFlow(1.0f)
     val chatFontScaleFlow: StateFlow<Float> = _chatFontScaleFlow.asStateFlow()
 
-    private val _uiFontFlow = MutableStateFlow(UiFont.ONEST)
+    private val _uiFontFlow = MutableStateFlow(UiFont.ROBOTO)
     val uiFontFlow: StateFlow<UiFont> = _uiFontFlow.asStateFlow()
 
     // The whole chat setting set, so a surface that cares about more than the font scale — the

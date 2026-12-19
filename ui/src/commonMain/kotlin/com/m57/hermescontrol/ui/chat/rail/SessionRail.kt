@@ -1,6 +1,5 @@
 package com.m57.hermescontrol.ui.chat.rail
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.m57.hermescontrol.theme.HermesCardBorder
 import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.icons.HermesIcon
@@ -124,7 +124,7 @@ fun SessionRail(
         tonalElevation = 0.dp,
         // The transcript gradient behind would otherwise swallow the card's edge: a hairline at
         // 12% is what makes a floating panel legible without a backdrop blur.
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)),
+        border = HermesCardBorder(),
         modifier =
             modifier
                 // Vertical margin lives HERE (component-owned placement) so every caller —

@@ -150,6 +150,8 @@ fun ChatMessageList(
                         // The item suppresses itself; the list keeps its length so keys, search
                         // indices and the scroll count stay correct without knowing about this.
                         presentation = presentationFor(message, chatPrefs),
+                        isFirstInGroup = index == 0 || messages[index - 1].role != message.role,
+                        isLastInGroup = index == messages.lastIndex || messages[index + 1].role != message.role,
                     )
                 }
             }

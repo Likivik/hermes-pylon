@@ -1,6 +1,5 @@
 package com.m57.hermescontrol.ui.common
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.content_desc_back
 import com.m57.hermescontrol.generated.resources.content_desc_open_drawer
+import com.m57.hermescontrol.theme.HermesCardBorder
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
@@ -50,24 +50,35 @@ fun PylonTopBar(
     glassModifier: Modifier = Modifier,
     glassed: Boolean = false,
     centerTitle: Boolean = false,
+    fullBleed: Boolean = false,
 ) {
     val shape = MaterialTheme.shapes.large
-    Column(modifier = modifier.fillMaxWidth().statusBarsPadding()) {
+    Column(modifier = modifier.fillMaxWidth().then(if (fullBleed) Modifier else Modifier.statusBarsPadding())) {
         Surface(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+                    .then(
+                        if (fullBleed) {
+                            Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+                        } else {
+                            Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+                        },
+                    )
                     .clip(shape)
                     .then(glassModifier),
             shape = shape,
             color = if (glassed) Color.Transparent else MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)),
+            border = HermesCardBorder(),
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
         ) {
-            val barHeight = Modifier.fillMaxWidth().heightIn(min = PylonTopBarHeight)
+            val barHeight =
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (fullBleed) Modifier.statusBarsPadding() else Modifier)
+                    .heightIn(min = PylonTopBarHeight)
             val edgePadding = Modifier.padding(horizontal = Spacing.xs)
             val navigation = @Composable {
                 when (val icon = navigationIcon) {

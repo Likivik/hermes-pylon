@@ -32,7 +32,7 @@ object ChatMetrics {
      *
      * **Decided.** The old 4 made the first and last line crowd the rounded corner.
      */
-    val BUBBLE_PADDING_V = 8.dp
+    val BUBBLE_PADDING_V = 6.dp
 
     /**
      * Bubble corner radius.
@@ -41,14 +41,14 @@ object ChatMetrics {
      * against app 12.10.6. Deliberately off the 4 dp grid — this is the one file allowed to hold such a
      * value, and `scripts/check_dp_grid.py` says so with this reason.
      */
-    val BUBBLE_RADIUS = 17.dp
+    val BUBBLE_RADIUS = 18.dp
 
     /**
      * The small corner that gives a bubble a side.
      *
      * **Decided, unchanged.** 4 dp already reads as a tail rather than a rounded corner.
      */
-    val BUBBLE_TAIL_RADIUS = 4.dp
+    val BUBBLE_TAIL_RADIUS = 6.dp
 
     /**
      * Gap between a bubble's text and an inline attachment.

@@ -295,6 +295,14 @@ class PylonType internal constructor(
             fontSize = 12.sp,
         )
 
+    /** Clock and metadata inside a message bubble: smaller than labelSmall. */
+    val bubbleMeta: TextStyle =
+        base.labelSmall.copy(
+            fontSize = 10.sp,
+            lineHeight = 12.sp,
+            letterSpacing = 0.2.sp,
+        )
+
     /** Base size for the LaTeX renderer, which sizes its own nodes from it. */
     val math: TextStyle = base.bodyLarge.copy(fontSize = 18.sp)
 

@@ -6,7 +6,7 @@ import androidx.compose.runtime.Immutable
  * The typefaces this app ships. An enum rather than a name string: a stored value that does not parse
  * must degrade to the default face, never to a blank interface.
  *
- * [ONEST] is the default because every size, line height and chat padding in this project was tuned on it.
+ * [ROBOTO] is the default; ONEST and INTER remain selectable in Settings.
  */
 @Immutable
 enum class UiFont(
@@ -18,6 +18,6 @@ enum class UiFont(
     ;
 
     companion object {
-        fun fromNameOrOnest(name: String?): UiFont = entries.firstOrNull { it.name == name } ?: ONEST
+        fun fromNameOrOnest(name: String?): UiFont = entries.firstOrNull { it.name == name } ?: ROBOTO
     }
 }
