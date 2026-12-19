@@ -2,14 +2,15 @@ package com.m57.hermescontrol.ui.chat.components
 
 import com.m57.hermescontrol.ui.chat.SubagentIndicator
 import com.m57.hermescontrol.ui.chat.TodoItem
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.yield
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -17,291 +18,155 @@ import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatScrollControllerTest {
-    @Test
-    fun tailFollowWaitsUntilDelayedTailItemIsLaidOut() =
-        runTest {
-            val state = FakeChatScrollableState(totalItemsCount = 1)
-            val controller = ChatScrollController(state, backgroundScope, bottomPixelTolerance = 8)
+    private class FakeScrollableState(initialAtBottom: Boolean = true) : ChatScrollableState {
+        private val bottom = MutableStateFlow(initialAtBottom)
+        override val isAtBottom: Boolean get() = bottom.value
 
-            controller.onTailChanged(tailKey = "initial", messageCount = 1, listItemCount = 1)
-            runCurrent()
-            state.publishLayout(totalItemsCount = 1)
-            runCurrent()
-            state.scrollCalls.clear()
+        override fun atBottomChanges(): Flow<Boolean> = bottom
 
-            controller.onTailChanged(tailKey = "new-tail", messageCount = 2, listItemCount = 2)
-            runCurrent()
+        var requestBottomCount: Int = 0
+        val scrolls = mutableListOf<Triple<Int, Int, Boolean>>()
 
-            assertEquals(listOf(false), state.scrollCalls)
-
-            state.publishLayout(totalItemsCount = 2)
-            runCurrent()
-
-            assertEquals(listOf(false, false), state.scrollCalls)
+        override fun requestBottom() {
+            requestBottomCount++
         }
 
-    @Test
-    fun programmaticScrollCannotMasqueradeAsUpwardUserIntent() =
-        runTest {
-            val state = FakeChatScrollableState(totalItemsCount = 1)
-            val controller = ChatScrollController(state, backgroundScope, bottomPixelTolerance = 8)
-            controller.observeUserScrollPosition()
-            runCurrent()
-
-            state.positionDuringNextScroll =
-                ChatScrollPosition(
-                    atBottom = false,
-                    lastScrolledBackward = true,
-                    isScrollInProgress = true,
-                )
-            controller.jumpToBottom(animated = true, listItemCount = 2)
-            runCurrent()
-
-            assertTrue(controller.isFollowingBottom)
-
-            state.publishLayout(totalItemsCount = 2)
-            runCurrent()
-            assertEquals(listOf(true, true), state.scrollCalls)
+        override suspend fun scrollToItem(
+            index: Int,
+            offset: Int,
+            animated: Boolean,
+        ) {
+            scrolls += Triple(index, offset, animated)
         }
 
-    @Test
-    fun upwardUserScrollPausesFollowAndReturningToBottomResumesIt() {
-        runTest {
-            val state = FakeChatScrollableState(totalItemsCount = 2)
-            val controller = ChatScrollController(state, backgroundScope, bottomPixelTolerance = 8)
-            controller.observeUserScrollPosition()
-            runCurrent()
-
-            state.publishPosition(atBottom = false, lastScrolledBackward = true, isScrollInProgress = true)
-            runCurrent()
-            assertFalse(controller.isFollowingBottom)
-
-            // A tail update while paused must not yank the list down; unread is derived from the
-            // transcript's last-seen key, not tallied here.
-            controller.onTailChanged(tailKey = "new-tail", messageCount = 3, listItemCount = 3)
-            runCurrent()
-            assertTrue(state.scrollCalls.isEmpty())
-
-            state.publishPosition(atBottom = true, lastScrolledBackward = false)
-            runCurrent()
-            assertTrue(controller.isFollowingBottom)
+        fun setAtBottom(value: Boolean) {
+            bottom.value = value
         }
     }
 
-    @Test
-    fun tailFollowHasBoundedLayoutRetries() =
-        runTest {
-            val state = FakeChatScrollableState(totalItemsCount = 1)
-            val controller = ChatScrollController(state, this, bottomPixelTolerance = 8)
+    private fun TestScope.controllerFor(state: FakeScrollableState): ChatScrollController =
+        ChatScrollController(state, CoroutineScope(UnconfinedTestDispatcher(testScheduler) + SupervisorJob()))
 
-            controller.onTailChanged(tailKey = "new-tail", messageCount = 2, listItemCount = 2)
+    @Test
+    fun tailChangeAtBottomRequestsBottomOncePerKey() =
+        runTest {
+            val state = FakeScrollableState(initialAtBottom = true)
+            val controller = controllerFor(state)
             advanceUntilIdle()
 
-            assertEquals(1, state.scrollCalls.size)
+            controller.onTailChanged("tail-1")
+            controller.onTailChanged("tail-1")
+            assertEquals(1, state.requestBottomCount)
+
+            controller.onTailChanged("tail-2")
+            assertEquals(2, state.requestBottomCount)
         }
 
     @Test
-    fun upwardUserIntentDuringLayoutWaitInvalidatesDelayedTailScroll() =
+    fun tailChangeAwayFromBottomIssuesNothing() =
         runTest {
-            val state = FakeChatScrollableState(totalItemsCount = 1)
-            val controller = ChatScrollController(state, backgroundScope, bottomPixelTolerance = 8)
-            controller.observeUserScrollPosition()
-            runCurrent()
+            val state = FakeScrollableState(initialAtBottom = true)
+            val controller = controllerFor(state)
+            advanceUntilIdle()
 
-            controller.onTailChanged(tailKey = "tail", messageCount = 2, listItemCount = 2)
-            runCurrent()
-            assertEquals(listOf(false), state.scrollCalls)
-
-            state.publishPosition(atBottom = false, lastScrolledBackward = true, isScrollInProgress = true)
-            runCurrent()
-            state.publishLayout(totalItemsCount = 2)
-            runCurrent()
-
+            state.setAtBottom(false)
+            advanceUntilIdle()
             assertFalse(controller.isFollowingBottom)
-            assertEquals(listOf(false), state.scrollCalls)
+
+            controller.onTailChanged("tail-1")
+            advanceUntilIdle()
+
+            assertEquals(0, state.requestBottomCount)
+            assertTrue(state.scrolls.isEmpty())
         }
 
     @Test
-    fun staleBackwardDirectionDuringLayoutWaitKeepsDelayedTailScroll() =
+    fun followingIsDerivedFromLivePosition() =
         runTest {
-            val state = FakeChatScrollableState(totalItemsCount = 1)
-            val controller = ChatScrollController(state, backgroundScope, bottomPixelTolerance = 8)
-            controller.observeUserScrollPosition()
-            runCurrent()
-
-            controller.onTailChanged(tailKey = "tail", messageCount = 2, listItemCount = 2)
-            runCurrent()
-            assertEquals(listOf(false), state.scrollCalls)
-
-            state.publishPosition(
-                atBottom = false,
-                lastScrolledBackward = true,
-                isScrollInProgress = false,
-            )
-            runCurrent()
-            state.publishLayout(totalItemsCount = 2)
-            runCurrent()
-
+            val state = FakeScrollableState(initialAtBottom = true)
+            val controller = controllerFor(state)
+            advanceUntilIdle()
             assertTrue(controller.isFollowingBottom)
-            assertEquals(listOf(false, false), state.scrollCalls)
+            assertFalse(controller.showFab(contentPresent = true))
+
+            state.setAtBottom(false)
+            advanceUntilIdle()
+            assertFalse(controller.isFollowingBottom)
+            assertTrue(controller.showFab(contentPresent = true))
+            assertFalse(controller.showFab(contentPresent = false))
+
+            state.setAtBottom(true)
+            advanceUntilIdle()
+            assertTrue(controller.isFollowingBottom)
+            assertFalse(controller.showFab(contentPresent = true))
         }
 
     @Test
-    fun rapidTailChangesLeaveOnlyNewestLayoutRetryEffective() =
+    fun userSentScrollsToBottomAnimated() =
         runTest {
-            val state = FakeChatScrollableState(totalItemsCount = 1)
-            val controller = ChatScrollController(state, backgroundScope, bottomPixelTolerance = 8)
+            val state = FakeScrollableState(initialAtBottom = false)
+            val controller = controllerFor(state)
+            advanceUntilIdle()
 
-            controller.onTailChanged(tailKey = "tail-2", messageCount = 2, listItemCount = 2)
-            runCurrent()
-            controller.onTailChanged(tailKey = "tail-3", messageCount = 3, listItemCount = 3)
-            runCurrent()
-            assertEquals(listOf(false, false), state.scrollCalls)
+            controller.userSent()
+            advanceUntilIdle()
 
-            state.publishLayout(totalItemsCount = 2)
-            runCurrent()
-            assertEquals(listOf(false, false), state.scrollCalls)
-
-            state.publishLayout(totalItemsCount = 3)
-            runCurrent()
-            assertEquals(listOf(false, false, false), state.scrollCalls)
+            assertEquals(listOf(Triple(0, 0, true)), state.scrolls)
         }
 
     @Test
-    fun tailContentKeyTracksRenderedStickyBarInputs() {
-        val messages = listOf("message")
+    fun resumeFollowingScrollsToBottomAnimated() =
+        runTest {
+            val state = FakeScrollableState(initialAtBottom = false)
+            val controller = controllerFor(state)
+            advanceUntilIdle()
+
+            controller.resumeFollowing()
+            advanceUntilIdle()
+
+            assertEquals(listOf(Triple(0, 0, true)), state.scrolls)
+        }
+
+    @Test
+    fun jumpToItemScrollsToTimelineIndex() =
+        runTest {
+            val state = FakeScrollableState(initialAtBottom = false)
+            val controller = controllerFor(state)
+            advanceUntilIdle()
+
+            controller.jumpToItem(index = 7)
+            controller.jumpToItem(index = 3, animated = false)
+            advanceUntilIdle()
+
+            assertEquals(listOf(Triple(7, 0, true), Triple(3, 0, false)), state.scrolls)
+        }
+
+    @Test
+    fun tailKeyIncludesStickySubagentLayout() {
         val base =
             tailContentKey(
-                messages = messages,
+                messages = emptyList<Any>(),
                 streamingMessage = null,
                 isThinking = false,
-                subagentIndicators = listOf(SubagentIndicator(type = "subagent.start", goal = "short")),
-                todos = listOf(TodoItem(id = "todo", content = "first", status = "pending")),
+                subagentIndicators = emptyList(),
+                todos = emptyList(),
                 clarifyRequest = null,
             )
-
-        val changedGoal =
-            tailContentKey(
-                messages,
-                null,
-                false,
-                listOf(SubagentIndicator(type = "subagent.start", goal = "a resized goal")),
-                listOf(TodoItem(id = "todo", content = "first", status = "pending")),
-                null,
+        val running =
+            SubagentIndicator(
+                type = "subagent.start",
+                goal = "ship it",
+                status = "running",
             )
-        val changedTodoStatus =
+        val withSubagent =
             tailContentKey(
-                messages,
-                null,
-                false,
-                listOf(SubagentIndicator(type = "subagent.complete", goal = "short", status = "completed")),
-                listOf(TodoItem(id = "todo", content = "first", status = "in_progress")),
-                null,
+                messages = emptyList<Any>(),
+                streamingMessage = null,
+                isThinking = false,
+                subagentIndicators = listOf(running),
+                todos = listOf(TodoItem(id = "t1", content = "step", status = "in_progress")),
+                clarifyRequest = null,
             )
-        val changedTodoContent =
-            tailContentKey(
-                messages,
-                null,
-                false,
-                emptyList(),
-                listOf(TodoItem(id = "todo", content = "resized task", status = "in_progress")),
-                null,
-            )
-        val otherTodoContent =
-            tailContentKey(
-                messages,
-                null,
-                false,
-                emptyList(),
-                listOf(TodoItem(id = "todo", content = "different task", status = "in_progress")),
-                null,
-            )
-
-        assertFalse(base == changedGoal)
-        assertFalse(base == changedTodoStatus)
-        assertFalse(changedTodoContent == otherTodoContent)
-    }
-
-    @Test
-    fun chatListItemCountIncludesEveryConditionalLazyRow() {
-        assertEquals(
-            8,
-            chatListItemCount(
-                messageCount = 4,
-                hasStreamingMessage = true,
-                isThinking = true,
-                hasClarifyRequest = true,
-                isLoadingOlder = true,
-            ),
-        )
-    }
-}
-
-private class FakeChatScrollableState(
-    totalItemsCount: Int,
-) : ChatScrollableState {
-    private val positions = MutableSharedFlow<ChatScrollPosition>(replay = 1)
-    private val layouts = Channel<ChatLayoutBoundary>(Channel.UNLIMITED)
-    private var generation = Any()
-    private var totalItemsCount = totalItemsCount
-
-    val scrollCalls = mutableListOf<Boolean>()
-    var positionDuringNextScroll: ChatScrollPosition? = null
-
-    override val firstVisibleItemScrollOffset: Int = 0
-
-    init {
-        positions.tryEmit(
-            ChatScrollPosition(
-                atBottom = true,
-                lastScrolledBackward = false,
-                isScrollInProgress = false,
-            ),
-        )
-    }
-
-    override fun positions(bottomPixelTolerance: Int): Flow<ChatScrollPosition> = positions
-
-    override fun currentLayoutBoundary(): ChatLayoutBoundary = ChatLayoutBoundary(generation, totalItemsCount)
-
-    override suspend fun awaitLayoutAfter(
-        boundary: ChatLayoutBoundary,
-        minimumItemsCount: Int,
-    ): Boolean {
-        while (true) {
-            val next = layouts.receive()
-            if (next.generation !== boundary.generation && next.totalItemsCount >= minimumItemsCount) {
-                return true
-            }
-        }
-    }
-
-    override suspend fun scrollToBottom(animated: Boolean) {
-        scrollCalls += animated
-        positionDuringNextScroll?.let {
-            positions.emit(it)
-            positionDuringNextScroll = null
-            yield()
-        }
-    }
-
-    override suspend fun scrollToItem(
-        index: Int,
-        offset: Int,
-        animated: Boolean,
-    ) = Unit
-
-    fun publishLayout(totalItemsCount: Int) {
-        generation = Any()
-        this.totalItemsCount = totalItemsCount
-        layouts.trySend(currentLayoutBoundary())
-    }
-
-    fun publishPosition(
-        atBottom: Boolean,
-        lastScrolledBackward: Boolean,
-        isScrollInProgress: Boolean = false,
-    ) {
-        positions.tryEmit(ChatScrollPosition(atBottom, lastScrolledBackward, isScrollInProgress))
+        assertTrue(base != withSubagent)
     }
 }

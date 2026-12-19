@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -23,9 +22,12 @@ import com.m57.hermescontrol.generated.resources.chat_empty_subtitle
 import com.m57.hermescontrol.generated.resources.chat_empty_title
 import com.m57.hermescontrol.ui.chat.ChatBubble
 import com.m57.hermescontrol.ui.chat.ChatMessage
+import com.m57.hermescontrol.ui.chat.ChatTimelineEntry
 import com.m57.hermescontrol.ui.chat.ClarifyUi
 import com.m57.hermescontrol.ui.chat.ImageViewerModel
 import com.m57.hermescontrol.ui.chat.MessageRole
+import com.m57.hermescontrol.ui.chat.chatTimelineEntries
+import com.m57.hermescontrol.ui.chat.contentType
 import com.m57.hermescontrol.ui.chat.messageRowKeys
 import com.m57.hermescontrol.ui.chat.presentationFor
 import com.m57.hermescontrol.ui.common.EmptyState
@@ -39,18 +41,12 @@ fun chatMessageContentType(message: ChatMessage): String =
         else -> message.role.name
     }
 
-fun chatListItemCount(
-    messageCount: Int,
-    hasStreamingMessage: Boolean,
-    isThinking: Boolean,
-    hasClarifyRequest: Boolean,
-    isLoadingOlder: Boolean,
-): Int =
-    messageCount +
-        listOf(hasStreamingMessage, isThinking, hasClarifyRequest, isLoadingOlder).count { it }
-
 /**
- * The chat message list.
+ * The chat message list, laid out bottom-anchored.
+ *
+ * `reverseLayout = true` over a tail-first [ChatTimelineEntry] list: index 0, offset 0 is the bottom
+ * edge of the transcript. Tail growth while following is a single scroll to index 0; older-page
+ * prepends append at the far end and never shift a visible row.
  */
 @Composable
 fun ChatMessageList(
@@ -83,7 +79,7 @@ fun ChatMessageList(
     chatPrefs: ChatPrefs = ChatPrefs(),
     contentPadding: PaddingValues = PaddingValues(vertical = ChatMetrics.LIST_VERTICAL_CONTENT_PADDING),
 ) {
-    if (messages.isEmpty() && !isLoading) {
+    if (messages.isEmpty() && !isLoading && streamingMessage == null && clarifyRequest == null) {
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
@@ -96,105 +92,112 @@ fun ChatMessageList(
     } else {
         // Row identity must survive a re-read: `message.id` carries the server rowid, which moves.
         val rowKeys = remember(messages) { messageRowKeys(messages) }
+        val entries =
+            remember(messages, rowKeys, streamingMessage, isThinking, clarifyRequest, isLoadingOlder) {
+                chatTimelineEntries(
+                    messages = messages,
+                    rowKeys = rowKeys,
+                    streamingMessage = streamingMessage,
+                    isThinking = isThinking,
+                    clarifyRequest = clarifyRequest,
+                    isLoadingOlder = isLoadingOlder,
+                )
+            }
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
+            reverseLayout = true,
         ) {
-            if (isLoadingOlder) {
-                item(key = "loading-older", contentType = "loading-older") {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(ChatMetrics.LIST_EDGE_PADDING),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+            items(
+                items = entries,
+                key = { it.key },
+                contentType = { it.contentType() },
+            ) { entry ->
+                when (entry) {
+                    ChatTimelineEntry.LoadingOlder -> {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(ChatMetrics.LIST_EDGE_PADDING),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                        }
                     }
-                }
-            }
-            itemsIndexed(
-                items = messages,
-                key = { index, _ -> rowKeys[index] },
-                contentType = { _, message -> chatMessageContentType(message) },
-            ) { index, message ->
-                val isCurrentMatch =
-                    isSearchActive &&
-                        currentSearchMatchIndex >= 0 &&
-                        currentSearchMatchIndex < searchMatchIndices.size &&
-                        searchMatchIndices[currentSearchMatchIndex] == index
 
-                val isLastMessage = index == messages.lastIndex
-                val isAssistant = message.role == MessageRole.ASSISTANT
+                    is ChatTimelineEntry.Message -> {
+                        val index = entry.messageIndex
+                        val message = entry.message
+                        val isCurrentMatch =
+                            isSearchActive &&
+                                currentSearchMatchIndex >= 0 &&
+                                currentSearchMatchIndex < searchMatchIndices.size &&
+                                searchMatchIndices[currentSearchMatchIndex] == index
 
-                if (typingEffectEnabled && isLastMessage && isAssistant && message.isStreaming &&
-                    lastAnimatedMessageId != message.id
-                ) {
-                    StreamingBubbleWithTypingEffect(
-                        streaming = message,
-                        typingDelayMs = typingEffectDelayMs,
-                        isDark = isDark,
-                        onAnimationComplete = {
-                            onLastAnimatedMessageIdChange(message.id)
-                        },
-                    )
-                } else {
-                    ChatBubble(
-                        message = message,
-                        isDarkTheme = isDark,
-                        searchQuery = if (isSearchActive) searchQuery else "",
-                        isCurrentMatch = isCurrentMatch,
-                        onRespondApproval = onRespondApproval,
-                        onCancelApproval = onCancelApproval,
-                        onOpenAttachment = onOpenAttachment,
-                        openingAttachmentPath = openingAttachmentPath,
-                        onImageClick = onImageClick,
-                        // The item suppresses itself; the list keeps its length so keys, search
-                        // indices and the scroll count stay correct without knowing about this.
-                        presentation = presentationFor(message, chatPrefs),
-                        isFirstInGroup = index == 0 || messages[index - 1].role != message.role,
-                        isLastInGroup = index == messages.lastIndex || messages[index + 1].role != message.role,
-                    )
-                }
-            }
+                        val isLastMessage = index == messages.lastIndex
+                        val isAssistant = message.role == MessageRole.ASSISTANT
 
-            // Streaming message
-            streamingMessage?.let { streaming ->
-                item(key = "streaming-${streaming.id}", contentType = chatMessageContentType(streaming)) {
-                    if (typingEffectEnabled && streaming.isStreaming) {
-                        StreamingBubbleWithTypingEffect(
-                            streaming = streaming,
-                            typingDelayMs = typingEffectDelayMs,
-                            isDark = isDark,
-                        )
-                    } else {
-                        ChatBubble(
-                            message = streaming,
-                            isDarkTheme = isDark,
-                            searchQuery = "",
-                            isCurrentMatch = false,
-                            onOpenAttachment = onOpenAttachment,
-                            openingAttachmentPath = openingAttachmentPath,
-                            onImageClick = onImageClick,
-                            presentation = presentationFor(streaming, chatPrefs),
+                        if (typingEffectEnabled && isLastMessage && isAssistant && message.isStreaming &&
+                            lastAnimatedMessageId != message.id
+                        ) {
+                            StreamingBubbleWithTypingEffect(
+                                streaming = message,
+                                typingDelayMs = typingEffectDelayMs,
+                                isDark = isDark,
+                                onAnimationComplete = {
+                                    onLastAnimatedMessageIdChange(message.id)
+                                },
+                            )
+                        } else {
+                            ChatBubble(
+                                message = message,
+                                isDarkTheme = isDark,
+                                searchQuery = if (isSearchActive) searchQuery else "",
+                                isCurrentMatch = isCurrentMatch,
+                                onRespondApproval = onRespondApproval,
+                                onCancelApproval = onCancelApproval,
+                                onOpenAttachment = onOpenAttachment,
+                                openingAttachmentPath = openingAttachmentPath,
+                                onImageClick = onImageClick,
+                                // The item suppresses itself; the list keeps its length so keys, search
+                                // indices and the scroll count stay correct without knowing about this.
+                                presentation = presentationFor(message, chatPrefs),
+                                isFirstInGroup = index == 0 || messages[index - 1].role != message.role,
+                                isLastInGroup = index == messages.lastIndex || messages[index + 1].role != message.role,
+                            )
+                        }
+                    }
+
+                    is ChatTimelineEntry.Streaming -> {
+                        val streaming = entry.message
+                        if (typingEffectEnabled && streaming.isStreaming) {
+                            StreamingBubbleWithTypingEffect(
+                                streaming = streaming,
+                                typingDelayMs = typingEffectDelayMs,
+                                isDark = isDark,
+                            )
+                        } else {
+                            ChatBubble(
+                                message = streaming,
+                                isDarkTheme = isDark,
+                                searchQuery = "",
+                                isCurrentMatch = false,
+                                onOpenAttachment = onOpenAttachment,
+                                openingAttachmentPath = openingAttachmentPath,
+                                onImageClick = onImageClick,
+                                presentation = presentationFor(streaming, chatPrefs),
+                            )
+                        }
+                    }
+
+                    ChatTimelineEntry.Thinking -> TypingIndicator()
+
+                    ChatTimelineEntry.Clarify -> {
+                        ClarifyBubble(
+                            clarifyRequest = clarifyRequest ?: return@items,
+                            onSubmit = { expected, answers -> onRespondClarify?.invoke(expected, answers) },
+                            onDismiss = { onDismissClarify?.invoke() },
                         )
                     }
-                }
-            }
-
-            // Typing indicator — bouncing dots
-            if (isThinking) {
-                item(key = "typing_indicator", contentType = "typing_indicator") {
-                    TypingIndicator()
-                }
-            }
-
-            // Clarify bubble — rendered at the very bottom
-            if (clarifyRequest != null) {
-                item(key = "clarify_bubble", contentType = "clarify") {
-                    ClarifyBubble(
-                        clarifyRequest = clarifyRequest,
-                        onSubmit = { expected, answers -> onRespondClarify?.invoke(expected, answers) },
-                        onDismiss = { onDismissClarify?.invoke() },
-                    )
                 }
             }
         }
