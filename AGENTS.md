@@ -106,6 +106,14 @@ treats different JVM arguments as a different daemon, so a long session ends up 
 three JVMs and ~6 GB held for nothing. `./tools/build.sh --stop` returns that memory.
 CI is exempt: it starts clean every time.
 
+### ✅ UI iteration (EHR + preview server)
+
+Two loops cover almost all UI work; the rest is validation or fallback.
+
+- **EHR** — emulator + hot reload. `tools/ui-loop.sh` boots the `pylon-hot` emulator and keeps a Compose hot-reload session attached (`up`, `snap [name]`, `down`, `status`, `reset`). Rebuild only when a change needs a new APK, then `adb install -r app/build/outputs/apk/composeHotReload/app-composeHotReload.apk`.
+- **Preview server** — `tools/dev-server/serve.py`. It serves the built webapp and proxies the gateway. Any other server (the e2e pod, a Roborazzi run) is named explicitly, never “preview”.
+- `tools/preview-shots.sh` captures light and dark from the running EHR emulator in one run; pass an output directory.
+
 ### ✅ Local Android SDK
 
 A local SDK is provisioned and the flavor-qualified Gradle matrix is a
