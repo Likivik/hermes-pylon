@@ -28,6 +28,7 @@ fun switchedState(
                 isSessionReady = false,
                 isLoadingOlder = false,
                 hasOlderMessages = false,
+                lastSeenKey = null,
                 currentSessionId = sessionId,
                 messages = cachedMessages,
                 subagentIndicators = emptyList(),

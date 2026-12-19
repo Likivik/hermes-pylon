@@ -167,6 +167,27 @@ object ChatWsEventReducer {
 
     // ── GatewayReady ──────────────────────────────────────────────────
 
+    /**
+     * A WS-finalized row enters the log with a deterministic fingerprint key: WS frames carry no
+     * message id, so the key is the only handle it has. It stays non-provisional — it is live gateway
+     * output, and a refresh already in flight when it arrived must not drop it. The next authoritative
+     * REST read joins it through the merge's content seam (local row meeting its stored copy), so a
+     * wrong fingerprint still self-heals.
+     */
+    private fun wsKeyedMessage(
+        sessionId: String?,
+        message: ChatMessage,
+    ): ChatMessage {
+        val scopedId = sessionId.orEmpty()
+        val key =
+            if (message.role == MessageRole.TOOL && message.toolCallId != null) {
+                "ws-$scopedId-tool-${message.toolCallId}"
+            } else {
+                messageRowFingerprint(scopedId, message.role, message.timestamp, message.content)
+            }
+        return message.copy(key = key)
+    }
+
     private fun onGatewayReady(
         state: ChatUiState,
         streamingState: StreamingState,
@@ -199,7 +220,11 @@ object ChatWsEventReducer {
         var orphan: ChatMessage? = null
         val preState =
             if (streamingState.streamingMessage?.content?.isNotEmpty() == true) {
-                val finalized = requireNotNull(streamingState.streamingMessage).copy(isStreaming = false)
+                val finalized =
+                    wsKeyedMessage(
+                        state.currentSessionId,
+                        requireNotNull(streamingState.streamingMessage).copy(isStreaming = false),
+                    )
                 orphan = finalized
                 state.copy(
                     transcript =
@@ -299,18 +324,21 @@ object ChatWsEventReducer {
             streamingState.reasoningText.ifBlank {
                 streaming?.reasoningText.orEmpty()
             }
+        val sid = state.currentSessionId
         val msg =
-            streaming?.copy(
-                content = event.text,
-                isStreaming = false,
-                reasoningText = reasoning,
-            ) ?: ChatMessage(
-                role = MessageRole.ASSISTANT,
-                content = event.text,
-                reasoningText = reasoning,
+            wsKeyedMessage(
+                sid,
+                streaming?.copy(
+                    content = event.text,
+                    isStreaming = false,
+                    reasoningText = reasoning,
+                ) ?: ChatMessage(
+                    role = MessageRole.ASSISTANT,
+                    content = event.text,
+                    reasoningText = reasoning,
+                ),
             )
         val effects = mutableListOf<ReducerEffect>()
-        val sid = state.currentSessionId
         val hasHostMedia =
             msg.role == MessageRole.ASSISTANT &&
                 msg.content.contains("MEDIA:")
@@ -347,9 +375,13 @@ object ChatWsEventReducer {
             )
         val reasoning =
             streamingState.reasoningText.ifBlank { streaming.reasoningText }
-        val msg = streaming.copy(isStreaming = false, reasoningText = reasoning)
-        val effects = mutableListOf<ReducerEffect>()
         val sid = state.currentSessionId
+        val msg =
+            wsKeyedMessage(
+                sid,
+                streaming.copy(isStreaming = false, reasoningText = reasoning),
+            )
+        val effects = mutableListOf<ReducerEffect>()
         val hasHostMedia =
             msg.role == MessageRole.ASSISTANT &&
                 msg.content.lineSequence().any { it.trimStart().startsWith("MEDIA:") }
@@ -383,12 +415,15 @@ object ChatWsEventReducer {
                 HermesJson.instance.encodeToString(it.toJsonElement())
             } ?: ""
         val toolMessage =
-            ChatMessage(
-                role = MessageRole.TOOL,
-                content = contentJson,
-                toolName = event.name,
-                toolCallId = event.data.toolCallIdOrNull(),
-                toolStatus = ToolStatus.RUNNING,
+            wsKeyedMessage(
+                state.currentSessionId,
+                ChatMessage(
+                    role = MessageRole.TOOL,
+                    content = contentJson,
+                    toolName = event.name,
+                    toolCallId = event.data.toolCallIdOrNull(),
+                    toolStatus = ToolStatus.RUNNING,
+                ),
             )
 
         // Finalize any orphan streaming message
@@ -400,9 +435,12 @@ object ChatWsEventReducer {
                         requireNotNull(streamingState.streamingMessage).reasoningText
                     }
                 val finalized =
-                    requireNotNull(streamingState.streamingMessage).copy(
-                        isStreaming = false,
-                        reasoningText = reasoning,
+                    wsKeyedMessage(
+                        state.currentSessionId,
+                        requireNotNull(streamingState.streamingMessage).copy(
+                            isStreaming = false,
+                            reasoningText = reasoning,
+                        ),
                     )
                 orphanToPersist = finalized
                 state.copy(

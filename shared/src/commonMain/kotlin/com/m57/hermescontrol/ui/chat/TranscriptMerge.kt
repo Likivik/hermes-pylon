@@ -22,9 +22,7 @@ enum class MergePlacement {
 /**
  * What a join produced: the transcript, and the incoming rows it had never seen.
  *
- * [added] is what a caller persists or paging counts; [messages] is what the reader sees. They differ by
- * the seam the request deliberately re-read — those rows are on screen already, so they are part of the
- * transcript but not new.
+ * [added] is what a caller persists or paging counts; [messages] is what the reader sees.
  */
 class MergeResult(
     val messages: List<ChatMessage>,
@@ -32,36 +30,29 @@ class MergeResult(
 )
 
 /**
- * The one place two reads of the same transcript are joined.
+ * The one place two reads of the same transcript are joined, keyed by [ChatMessage.key].
  *
  * ## The cascade
  *
  * Two rows are the same message when, in this order:
  *
- * 1. **id.** `message_uid` when the store sent one, the content fingerprint otherwise. The only branch
- *    that survives a change of content, which is why it goes first.
+ * 1. **key.** The stable join key (`message_uid`, content fingerprint, or origin+position synthetic).
+ *    The idempotent upsert: the same message re-delivered by any source joins its existing row.
  * 2. **tool call id.** A tool row keeps its `toolCallId` while its content changes from running to
  *    completed, so content can never join those two reads.
- * 3. **scope and content, when unique on both sides.** The upstream doctrine applied literally: never
- *    cite a `messages_read` id across reads, cite content hash or scope instead
- *    (`docs/message-identity-doctrine.md`). The uniqueness requirement is ours — the doctrine says content
- *    substitutes for identity, not that two identical messages are one, and two "ok" replies in one
- *    session are not.
- * 4. **attachment enrichment.** The gateway rewrites a sent user message by appending `@image:` lines. The
- *    local row is that message before enrichment; comparing content alone would show it twice.
- * 5. **a legacy tool row with no call id**, when its name is unique on both sides. Nothing else can tell
- *    those apart, and refusing to join them duplicates every pre-call-id tool.
+ * 3. **an optimistic send meeting its stored copy.** A local row has no server identity until the
+ *    store answers; content is the only handle it has.
+ * 4. **attachment enrichment.** The gateway rewrites a sent user message by appending `@image:` lines.
+ * 5. **a legacy tool row with no call id**, when its name is unique on both sides.
  *
- * Branch 3 uses [messageRowSeamKey] — scope, role, content — deliberately not [messageRowFingerprint],
- * which carries a timestamp the mapper may synthesise per read. A join built on that can never match, which
- * is why the seam check that used it was never reachable in production.
+ * Two **stored** rows with identical content and different keys are two messages. The page boundary
+ * no longer needs a three-row overlap to be joined: keys are checked, not positions.
  *
  * ## What it does not do
  *
  * It does not collapse the store's byte-identical repeats. That is [collapseDuplicateRows], asked inside
  * one ingest batch about a different question, and it stays where it is.
  */
-
 object TranscriptMerge {
     /**
      * Joins [incoming] into [held].
@@ -76,9 +67,8 @@ object TranscriptMerge {
         held: List<ChatMessage>,
         incoming: List<ChatMessage>,
         placement: MergePlacement,
-        overlap: Int = 0,
         retainUnmatchedHeld: (ChatMessage) -> Boolean = { true },
-    ): List<ChatMessage> = joinReporting(sessionId, held, incoming, placement, overlap, retainUnmatchedHeld).messages
+    ): List<ChatMessage> = joinReporting(sessionId, held, incoming, placement, retainUnmatchedHeld).messages
 
     /** Same join, reporting which incoming rows were new. */
     fun joinReporting(
@@ -86,27 +76,20 @@ object TranscriptMerge {
         held: List<ChatMessage>,
         incoming: List<ChatMessage>,
         placement: MergePlacement,
-        overlap: Int = 0,
         retainUnmatchedHeld: (ChatMessage) -> Boolean = { true },
     ): MergeResult {
         if (incoming.isEmpty()) return MergeResult(held.filter(retainUnmatchedHeld), emptyList())
-        if (held.isEmpty()) return MergeResult(incoming, incoming)
+        // Key-based idempotent upsert: a page that delivers the same key twice contributes one row.
+        val unique = incoming.distinctBy { it.key }
+        if (held.isEmpty()) return MergeResult(unique, unique)
 
-        // Rows the request deliberately re-read at the seam. Only those may join a stored row by content:
-        // anywhere else, two identical messages are two messages.
-        val boundaryIds =
-            when (placement) {
-                MergePlacement.Replace -> emptySet()
-                MergePlacement.PrependOlder -> incoming.takeLast(overlap.coerceAtLeast(0)).mapTo(HashSet()) { it.id }
-                MergePlacement.AppendNewer -> incoming.take(overlap.coerceAtLeast(0)).mapTo(HashSet()) { it.id }
-            }
-        val matcher = Matcher(sessionId, held, incoming, boundaryIds)
+        val matcher = Matcher(sessionId, held, unique)
         val joined = held.mapIndexed { index, row -> matcher.matchFor(index, row) ?: row }
         val survivors = held.filterIndexed { index, row -> !matcher.isMatched(index) && retainUnmatchedHeld(row) }
-        val fresh = incoming.filterNot(matcher::isConsumed)
+        val fresh = unique.filterNot(matcher::isConsumed)
         val messages =
             when (placement) {
-                MergePlacement.Replace -> incoming + survivors
+                MergePlacement.Replace -> unique + survivors
                 MergePlacement.PrependOlder -> fresh + joined
                 MergePlacement.AppendNewer -> joined + fresh
             }
@@ -117,14 +100,15 @@ object TranscriptMerge {
     private class Matcher(
         private val sessionId: String,
         held: List<ChatMessage>,
-        incoming: List<ChatMessage>,
-        private val boundaryIds: Set<String>,
+        private val incoming: List<ChatMessage>,
     ) {
-        private val consumed = HashSet<String>(incoming.size)
+        private val consumed = HashSet<Int>(incoming.size)
         private val matchedHeldIndexes = HashSet<Int>(held.size)
-        private val incomingById = incoming.associateBy { it.id }
-        private val incomingByKey = incoming.groupBy { messageRowSeamKey(sessionId, it) }
-        private val heldByKey = held.groupBy { messageRowSeamKey(sessionId, it) }
+        private val incomingByKey = incoming.withIndex().groupBy({ it.value.key }, { it.index })
+        private val incomingById = incoming.withIndex().groupBy({ it.value.id }, { it.index })
+        private val incomingBySeamKey =
+            incoming.withIndex().groupBy({ messageRowSeamKey(sessionId, it.value) }, { it.index })
+        private val heldBySeamKey = held.groupBy { messageRowSeamKey(sessionId, it) }
         private val heldToolCounts =
             held.filter { it.role == MessageRole.TOOL && it.toolName != null }.groupingBy { it.toolName }.eachCount()
         private val incomingToolCounts =
@@ -133,65 +117,66 @@ object TranscriptMerge {
                 .groupingBy { it.toolName }
                 .eachCount()
 
-        fun isConsumed(message: ChatMessage) = message.id in consumed
+        fun isConsumed(message: ChatMessage): Boolean =
+            incomingWithSameIdentity(message.key, message.id).any { it in consumed }
 
         fun isMatched(index: Int) = index in matchedHeldIndexes
+
+        private fun incomingWithSameIdentity(
+            key: String,
+            id: String,
+        ): List<Int> =
+            incomingByKey[key].orEmpty() +
+                incomingById[id].orEmpty().filter { it !in incomingByKey[key].orEmpty() }
 
         /** Returns the incoming row that is the same message as [row], and records that both were used. */
         fun matchFor(
             index: Int,
             row: ChatMessage,
         ): ChatMessage? {
-            val match = find(row) ?: return null
-            consumed += match.id
+            val matchIndex = find(row) ?: return null
+            consumed += matchIndex
             matchedHeldIndexes += index
-            return match
+            return incoming[matchIndex]
         }
 
-        /**
-         * Whether content is enough to call these two rows one.
-         *
-         * Two cases only. An optimistic row meeting its stored copy — the user's own send, which has no
-         * server identity until the store answers. Or two **stored** rows inside the window the request
-         * re-read on purpose, which is what a page boundary is. Everywhere else, identical content is two
-         * messages that happen to say the same thing, and joining them would lose one.
-         */
-        private fun canJoinByContent(
-            heldRow: ChatMessage,
-            incomingRow: ChatMessage,
-        ): Boolean {
-            val heldLocal = heldRow.origin is MessageOrigin.Local
-            val incomingLocal = incomingRow.origin is MessageOrigin.Local
-            if (heldLocal != incomingLocal) return true
-            return incomingRow.id in boundaryIds
-        }
+        private fun firstUnconsumed(indexes: List<Int>?): Int? = indexes?.firstOrNull { it !in consumed }
 
-        private fun find(row: ChatMessage): ChatMessage? {
-            incomingById[row.id]?.takeIf { !isConsumed(it) }?.let { return it }
+        private fun find(row: ChatMessage): Int? {
+            // 1. Key, then id. The key is the join identity every source is expected to carry.
+            firstUnconsumed(incomingByKey[row.key])?.let { return it }
+            firstUnconsumed(incomingById[row.id])?.let { return it }
 
             if (row.toolCallId != null) {
                 val byCallId =
-                    incomingById.values.firstOrNull {
-                        !isConsumed(it) && it.role == row.role && it.toolCallId == row.toolCallId
+                    incoming.indices.firstOrNull {
+                        it !in consumed && incoming[it].role == row.role && incoming[it].toolCallId == row.toolCallId
                     }
                 if (byCallId != null) return byCallId
             }
 
-            val key = messageRowSeamKey(sessionId, row)
-            if (heldByKey[key]?.size == 1) {
-                val byContent = incomingByKey[key]?.singleOrNull()?.takeIf { !isConsumed(it) }
-                if (byContent != null && canJoinByContent(row, byContent)) return byContent
+            // 3. An optimistic send meeting its stored copy. Two stored rows with identical content and
+            // different keys are two messages.
+            val seamKey = messageRowSeamKey(sessionId, row)
+            if (heldBySeamKey[seamKey]?.size == 1) {
+                val byContent =
+                    firstUnconsumed(incomingBySeamKey[seamKey])?.takeIf { candidate ->
+                        val heldLocal = row.origin is MessageOrigin.Local
+                        val incomingLocal = incoming[candidate].origin is MessageOrigin.Local
+                        heldLocal != incomingLocal
+                    }
+                if (byContent != null) return byContent
             }
 
             val byEnrichment =
-                incomingById.values.filter { !isConsumed(it) && isAttachmentEnrichmentOf(row, it) }.singleOrNull()
+                incoming.indices.firstOrNull { it !in consumed && isAttachmentEnrichmentOf(row, incoming[it]) }
             if (byEnrichment != null) return byEnrichment
 
             // A sent message with no text at all is identified by its attachment, and the copy the store
             // answers with has no other handle either. Order is the only thing left, so take the next
             // unconsumed one — the two reads are of the same session in the same order.
             if (isAttachmentOnly(row)) {
-                val byOrder = incomingById.values.firstOrNull { !isConsumed(it) && isAttachmentOnly(it) }
+                val byOrder = incoming.indices.firstOrNull { it !in consumed && isAttachmentOnly(incoming[it]) }
                 if (byOrder != null) return byOrder
             }
 
@@ -199,8 +184,10 @@ object TranscriptMerge {
                 val uniqueName = heldToolCounts[row.toolName] == 1 && incomingToolCounts[row.toolName] == 1
                 if (uniqueName) {
                     val byLegacyName =
-                        incomingById.values.firstOrNull {
-                            !isConsumed(it) && it.role == MessageRole.TOOL && it.toolName == row.toolName
+                        incoming.indices.firstOrNull {
+                            it !in consumed &&
+                                incoming[it].role == MessageRole.TOOL &&
+                                incoming[it].toolName == row.toolName
                         }
                     if (byLegacyName != null) return byLegacyName
                 }
@@ -234,6 +221,7 @@ fun sameTranscript(
 fun renderFingerprint(message: ChatMessage): String =
     listOf(
         message.id,
+        message.key,
         message.role.name,
         message.content,
         message.reasoningText,

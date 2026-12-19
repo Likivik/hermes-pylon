@@ -2,78 +2,112 @@ package com.m57.hermescontrol.ui.chat
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /**
- * The two paging modes put "older" on opposite sides, so the seam row re-request moves in opposite directions
- * too. Getting this backwards fetches a window that can never contain the rows we already hold, and the seam
- * check then fails forever — the bug that cost three attempts to find.
+ * The older-page request, key-addressed at the API boundary.
+ *
+ * `planOlderPage` asks for "rows before the current oldest key". The offsets below are the reader's
+ * private translation to the gateway's `order=latest&offset=` shape; there is no seam overlap any more —
+ * keys are checked, not positions, so a page never re-requests rows already held.
  */
 class OlderPageRequestTest {
-    @Test
-    fun `latest pulls the offset back across the seam`() {
-        val request =
-            planOlderLoad(
-                hasOlderMessages = true,
-                isLoadingOlder = false,
-                latestPaging = true,
-                loadedOffset = 0,
-                pageSize = 150,
-                overlap = 3,
-            )!!
+    private fun plan(
+        hasOlder: Boolean = true,
+        loading: Boolean = false,
+        oldestKey: String? = "m150",
+        useLatestPaging: Boolean = true,
+        loadedSpan: Int = 150,
+        windowStartOffset: Int = 0,
+        pageSize: Int = 150,
+    ) = planOlderPage(
+        hasOlderMessages = hasOlder,
+        isLoadingOlder = loading,
+        oldestKey = oldestKey,
+        useLatestPaging = useLatestPaging,
+        loadedSpan = loadedSpan,
+        windowStartOffset = windowStartOffset,
+        pageSize = pageSize,
+    )
 
-        assertEquals(150, request.offset, "the page itself is unchanged")
-        assertEquals(147, request.fetchOffset, "the read starts earlier, inside the rows we already hold")
-        assertEquals(153, request.fetchLimit, "the page plus the seam rows")
+    @Test
+    fun latestPagingAsksForThePageImmediatelyBeforeTheLoadedSpan() {
+        val request = plan(loadedSpan = 150, pageSize = 150)!!
+
+        assertEquals(150, request.offset, "rows before the oldest loaded key start where the span ends")
+        assertEquals(150, request.limit)
+        assertEquals(true, request.useLatestPaging)
     }
 
     @Test
-    fun `the windowed mode extends the limit instead, because its older is the low side`() {
-        val request =
-            planOlderLoad(
-                hasOlderMessages = true,
-                isLoadingOlder = false,
-                latestPaging = false,
-                loadedOffset = 300,
-                pageSize = 150,
-                overlap = 3,
-            )!!
+    fun latestPagingKeepsSteppingForwardByTheLoadedSpan() {
+        val request = plan(loadedSpan = 300, pageSize = 150)!!
 
-        assertEquals(150, request.offset, "the page starts below what we hold")
-        assertEquals(
-            150,
-            request.fetchOffset,
-            "no pull-back here: the seam is at the high end, which the limit covers",
-        )
-        assertEquals(153, request.fetchLimit)
+        assertEquals(300, request.offset)
+        assertEquals(150, request.limit)
     }
 
     @Test
-    fun `with no overlap the fetch window is exactly the page`() {
-        val request =
-            planOlderLoad(
-                hasOlderMessages = true,
-                isLoadingOlder = false,
-                latestPaging = true,
-                loadedOffset = 0,
-                pageSize = 150,
-            )!!
-
-        assertEquals(request.offset, request.fetchOffset)
-        assertEquals(request.limit, request.fetchLimit)
+    fun latestPagingWithNoLoadedSpanHasNoOlderEdgeToAskAfter() {
+        assertNull(plan(loadedSpan = 0), "an empty span has no oldest key to page before")
     }
 
     @Test
-    fun `an overlap wider than the page is clamped to the page`() {
+    fun aMissingOldestKeyAsksForNothing() {
+        assertNull(plan(oldestKey = null))
+        assertNull(plan(oldestKey = null, useLatestPaging = false, windowStartOffset = 300))
+    }
+
+    @Test
+    fun absolutePagingStepsBackwardsByOnePage() {
         val request =
-            planOlderLoad(
-                hasOlderMessages = true,
-                isLoadingOlder = false,
-                latestPaging = true,
-                loadedOffset = 0,
+            plan(
+                useLatestPaging = false,
+                windowStartOffset = 450,
                 pageSize = 150,
-                overlap = 999,
             )!!
 
-        assertEquals(150, request.overlap, "we never re-request more rows than one page is worth")
+        assertEquals(300, request.offset)
+        assertEquals(150, request.limit)
+        assertEquals(false, request.useLatestPaging)
+    }
+
+    @Test
+    fun theLastShortPageAsksOnlyForWhatIsLeft() {
+        val request =
+            plan(
+                useLatestPaging = false,
+                windowStartOffset = 100,
+                pageSize = 150,
+            )!!
+
+        assertEquals(0, request.offset)
+        assertEquals(100, request.limit, "asking for 150 below zero would be a page the gateway cannot serve")
+    }
+
+    @Test
+    fun absolutePagingAtTheTopLoadsNothing() {
+        assertNull(plan(useLatestPaging = false, windowStartOffset = 0))
+    }
+
+    @Test
+    fun aSessionWithNoOlderMessagesLoadsNothing() {
+        assertNull(plan(hasOlder = false))
+    }
+
+    @Test
+    fun anInFlightLoadIsNotDuplicated() {
+        assertNull(plan(loading = true))
+    }
+
+    @Test
+    fun aCustomPageSizeIsHonoured() {
+        val latest = plan(loadedSpan = 20, pageSize = 20)!!
+        val absolute = plan(useLatestPaging = false, windowStartOffset = 60, pageSize = 20)!!
+
+        assertEquals(20, latest.offset)
+        assertEquals(20, latest.limit)
+        assertEquals(40, absolute.offset)
+        assertEquals(20, absolute.limit)
     }
 }

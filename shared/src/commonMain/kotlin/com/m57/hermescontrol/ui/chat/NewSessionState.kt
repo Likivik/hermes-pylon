@@ -27,6 +27,7 @@ fun ChatUiState.afterNewSession(setLoading: Boolean): ChatUiState =
                 todos = emptyList(),
                 chatTitle = "Hermes",
                 contextUsage = null,
+                lastSeenKey = null,
             ),
         composer =
             composer.copy(

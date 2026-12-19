@@ -30,6 +30,8 @@ data class TranscriptState(
     val isLoading: Boolean = false,
     val isLoadingOlder: Boolean = false,
     val hasOlderMessages: Boolean = false,
+    /** Key of the last message the reader has seen at the bottom; unread is derived from it. */
+    val lastSeenKey: String? = null,
     val streamingMessage: ChatMessage? = null,
     val errorMessage: String? = null,
     val staleSince: Long? = null,
@@ -38,7 +40,10 @@ data class TranscriptState(
     val subagentIndicators: List<SubagentIndicator> = emptyList(),
     val contextUsage: ContextUsage? = null,
     val todos: List<TodoItem> = emptyList(),
-)
+) {
+    /** Derived, never tallied: messages after the last-seen key. Older prepends cannot change it. */
+    val unreadCount: Int get() = deriveUnreadCount(messages, lastSeenKey)
+}
 
 /** The session rail: its own fetch lifecycle, its own failure mode, its own picker. */
 data class RailState(

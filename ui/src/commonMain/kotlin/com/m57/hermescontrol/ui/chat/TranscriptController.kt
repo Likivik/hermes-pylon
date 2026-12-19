@@ -5,7 +5,7 @@ package com.m57.hermescontrol.ui.chat
  *
  * `ChatHistory` produces [ChatHistoryUpdate] events; this writes them into state. The split is deliberate —
  * one class owns the asynchronous read and its counters and jobs, the other owns the state write and the
- * bookkeeping that a write implies. Before this, `ChatViewModel.applyHistoryUpdate` did both and was 121 lines.
+ * bookkeeping that a write implies.
  *
  * Every external fact arrives as a lambda, the same rule [ChatHistory] follows: nothing here reads a field it
  * does not own, so a test supplies a fake for each one.
@@ -13,12 +13,6 @@ package com.m57.hermescontrol.ui.chat
 internal class TranscriptController(
     /** Applies a state transition and returns the new state, as `MutableStateFlow.update` does. */
     private val updateState: ((ChatUiState) -> ChatUiState) -> Unit,
-    /** Where the next "load older" read starts. Owned by the caller because paging spans history and rail. */
-    private val setMessageOffset: (Int) -> Unit,
-    /** Whether the last load came back in the newer paging shape. */
-    private val setLatestPaging: (Boolean) -> Unit,
-    /** Message ids a cache load is still holding, so the authoritative load can retire them. */
-    private val activeCacheMessageIds: () -> Set<String>,
     /** The transcript as it stands, for checks that must look at what is already displayed. */
     private val readMessages: () -> List<ChatMessage>,
     /** Ends the cache load. Returns nothing; what it held is read before this is called. */
@@ -27,8 +21,6 @@ internal class TranscriptController(
     private val restoredTodos: (List<TodoItem>, List<ChatMessage>) -> List<TodoItem>,
     /** The clock, so a failure can be stamped without the controller owning time. */
     private val nowMs: () -> Long,
-    /** Page size the reducer needs to decide whether a page is full. */
-    private val pageSize: Int,
 ) {
     /**
      * Applies one history event to the transcript.
@@ -45,8 +37,7 @@ internal class TranscriptController(
                     )
                 }
 
-            is ChatHistoryUpdate.OlderLoaded -> {
-                setMessageOffset(update.effectiveOffset)
+            is ChatHistoryUpdate.OlderLoaded ->
                 updateState { current ->
                     current.copy(
                         transcript =
@@ -54,17 +45,17 @@ internal class TranscriptController(
                                 current.transcript,
                                 TranscriptIntent.OlderLoaded(
                                     sessionId = current.currentSessionId.orEmpty(),
-                                    overlap = update.overlap,
+                                    overlap = 0,
                                     older = update.older,
                                     useLatestPaging = update.useLatestPaging,
                                     returned = update.returned,
                                     effectiveOffset = update.effectiveOffset,
                                     limit = update.limit,
+                                    hasOlder = update.hasOlder,
                                 ),
                             ),
                     )
                 }
-            }
 
             ChatHistoryUpdate.LoadStarted ->
                 updateState { state ->
@@ -74,9 +65,7 @@ internal class TranscriptController(
                 }
 
             is ChatHistoryUpdate.LoadSucceeded -> {
-                val cachedIds = activeCacheMessageIds()
                 retireCacheLoad()
-                setLatestPaging(update.useLatestPaging)
                 updateState { state ->
                     val hasResumeHistory = state.messages.any { it.origin is MessageOrigin.Resume }
                     state.copy(
@@ -87,19 +76,17 @@ internal class TranscriptController(
                                     sessionId = state.currentSessionId.orEmpty(),
                                     authoritative = update.messages,
                                     baselineIds = update.baselineIds,
-                                    cachedIds = cachedIds,
+                                    cachedIds = emptySet(),
                                     hasResumeHistory = hasResumeHistory,
                                     useLatestPaging = update.useLatestPaging,
                                     returned = update.returned,
                                     offset = update.offset,
-                                    pageSize = pageSize,
+                                    pageSize = 0,
+                                    hasOlder = update.hasOlder,
                                 ),
                             ),
                     )
                 }
-                val hasRestHistory =
-                    readMessages().any { it.origin is MessageOrigin.Rest }
-                if (update.messages.isNotEmpty() && hasRestHistory) setMessageOffset(update.offset)
             }
 
             is ChatHistoryUpdate.LoadFailed ->

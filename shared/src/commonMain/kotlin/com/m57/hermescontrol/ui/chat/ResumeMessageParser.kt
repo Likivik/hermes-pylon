@@ -73,10 +73,22 @@ fun parseResumeMessages(
             val rowId =
                 (message["row_id"] as? Number)?.toLong()
                     ?: (message["row_id"] as? String)?.toLongOrNull()
+            val messageUid =
+                (message["message_uid"] as? String)?.takeIf { it.isNotBlank() }
+                    ?: (message["uid"] as? String)?.takeIf { it.isNotBlank() }
+            // A resume row joins the authoritative log only when the payload carries the store's own
+            // `message_uid`. Otherwise its key is origin+position scoped: it never joins across sources, and
+            // the first authoritative read supersedes the provisional resume span wholesale.
+            val key =
+                messageUid
+                    ?: rowId?.let { "$sessionId-row-$it" }
+                    ?: "resume-$sessionId-$index"
             ChatMessage(
                 // Identity follows the durable handle the resume ack carries. The index is a last resort for a
                 // payload without `row_id`: it is positional, so it shifts whenever the payload's row set changes.
-                id = rowId?.let { "$sessionId-row-$it" } ?: "resume-$sessionId-$index",
+                id = messageUid ?: rowId?.let { "$sessionId-row-$it" } ?: "resume-$sessionId-$index",
+                key = key,
+                provisional = true,
                 origin = MessageOrigin.Resume(rowId),
                 role = role,
                 content =

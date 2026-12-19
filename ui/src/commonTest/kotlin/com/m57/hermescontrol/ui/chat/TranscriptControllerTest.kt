@@ -14,21 +14,15 @@ class TranscriptControllerTest {
     /** Collects the transitions the controller asks for, so a test can assert on them after the fact. */
     private class Harness {
         val transitions = mutableListOf<(ChatUiState) -> ChatUiState>()
-        val messageOffsets = mutableListOf<Int>()
-        val pagingShapes = mutableListOf<Boolean>()
         var retireCalls = 0
 
         val controller =
             TranscriptController(
                 updateState = { f -> transitions += f },
-                setMessageOffset = { messageOffsets += it },
-                setLatestPaging = { pagingShapes += it },
-                activeCacheMessageIds = { emptySet() },
                 readMessages = { emptyList() },
                 retireCacheLoad = { retireCalls += 1 },
                 restoredTodos = { current, messages -> messages.mapNotNull { null }.ifEmpty { current } },
                 nowMs = { 1_000L },
-                pageSize = 150,
             )
 
         fun applied(): List<ChatUiState> = transitions.map { it(ChatUiState()) }
@@ -69,5 +63,40 @@ class TranscriptControllerTest {
         val h = Harness()
         h.controller.apply(ChatHistoryUpdate.MessageCountKnown(sessionId = "s", count = 3))
         assertEquals(0, h.transitions.size)
+    }
+
+    @Test
+    fun aReaderSuppliedHasOlderAnswerIsPassedThroughToTheTranscript() {
+        val h = Harness()
+        h.controller.apply(ChatHistoryUpdate.OlderFinished)
+        h.transitions.clear()
+
+        h.controller.apply(
+            ChatHistoryUpdate.OlderLoaded(
+                older = listOf(ChatMessage(id = "m1", role = MessageRole.USER, content = "one")),
+                useLatestPaging = true,
+                returned = 150,
+                effectiveOffset = 150,
+                limit = 150,
+                hasOlder = false,
+            ),
+        )
+
+        val transcript = h.applied().single().transcript
+        assertEquals(listOf("m1"), transcript.messages.map { it.id })
+        assertEquals(false, transcript.hasOlderMessages, "the reader's edge answer wins over window fullness")
+    }
+
+    @Test
+    fun syncMergedAppendsWithoutDroppingHeldRows() {
+        val h = Harness()
+        h.controller.apply(
+            ChatHistoryUpdate.SyncMerged(
+                sessionId = "s",
+                incoming = listOf(ChatMessage(id = "m2", role = MessageRole.USER, content = "two")),
+            ),
+        )
+
+        assertEquals(listOf("m2"), h.applied().single().transcript.messages.map { it.id })
     }
 }

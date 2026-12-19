@@ -9,8 +9,8 @@ import kotlin.test.assertTrue
  * The one merge rule, exercised from the outside.
  *
  * These cases are the ones the five old rules disagreed about, so they are the ones worth pinning: two
- * identical messages are two, a row re-read at a seam is one, an optimistic send meets its stored copy,
- * and a card that appears is a change.
+ * identical stored messages are two, a row re-delivered under its key is one, an optimistic send meets
+ * its stored copy, and a card that appears is a change.
  */
 class TranscriptMergeTest {
     private val session = "session-a"
@@ -23,8 +23,12 @@ class TranscriptMergeTest {
         toolName: String? = null,
         toolCallId: String? = null,
         toolStatus: ToolStatus? = null,
+        key: String = id,
+        provisional: Boolean = false,
     ) = ChatMessage(
         id = id,
+        key = key,
+        provisional = provisional,
         origin = origin,
         role = role,
         content = content,
@@ -44,9 +48,10 @@ class TranscriptMergeTest {
     }
 
     @Test
-    fun aRowReReadAtTheSeamIsDropped() {
+    fun aRowRedeliveredUnderItsKeyJoinsItsHeldRow() {
+        // Same message, re-read by another source: its id was re-derived, its key did not move.
         val held = listOf(row("m1", "one"), row("m2", "two"))
-        val incoming = listOf(row("m0", "zero"), row("m2-rest", "two"))
+        val incoming = listOf(row("m0", "zero"), row("m2-rest", "two", key = "m2"))
 
         val merged =
             TranscriptMerge.join(
@@ -54,14 +59,30 @@ class TranscriptMergeTest {
                 held = held,
                 incoming = incoming,
                 placement = MergePlacement.PrependOlder,
-                overlap = 1,
             )
 
         assertEquals(listOf("m0", "m1", "m2-rest"), merged.map { it.id })
     }
 
     @Test
-    fun outsideTheSeamTheSameRowIsNotJoinedByContent() {
+    fun aRowRedeliveredUnderItsKeyIsNotPrependedTwice() {
+        val held = listOf(row("m1", "one"), row("m2", "two"))
+        val incoming = listOf(row("m1-rest", "one", key = "m1"), row("m2-rest", "two", key = "m2"))
+
+        val merged =
+            TranscriptMerge.join(
+                sessionId = session,
+                held = held,
+                incoming = incoming,
+                placement = MergePlacement.PrependOlder,
+            )
+
+        assertEquals(listOf("m1-rest", "m2-rest"), merged.map { it.id })
+        assertEquals(2, merged.size)
+    }
+
+    @Test
+    fun twoStoredRowsWithIdenticalContentAndDifferentKeysStayTwo() {
         val held = listOf(row("m1", "one"))
         val incoming = listOf(row("m1-rest", "one"))
 
@@ -71,10 +92,32 @@ class TranscriptMergeTest {
                 held = held,
                 incoming = incoming,
                 placement = MergePlacement.PrependOlder,
-                overlap = 0,
             )
 
         assertEquals(listOf("m1-rest", "m1"), merged.map { it.id })
+    }
+
+    @Test
+    fun aPageThatDeliversTheSameKeyTwiceContributesOneRow() {
+        val incoming = listOf(row("m1", "one"), row("m1-dup", "one", key = "m1"))
+
+        val merged = TranscriptMerge.join(session, emptyList(), incoming, MergePlacement.AppendNewer)
+        val appended = TranscriptMerge.join(session, listOf(row("m0")), incoming, MergePlacement.AppendNewer)
+
+        assertEquals(listOf("m1"), merged.map { it.id }, "a page repeating a key is still one row")
+        assertEquals(listOf("m0", "m1"), appended.map { it.id })
+    }
+
+    @Test
+    fun aProvisionalRowIsReplacedByTheAuthoritativeRowWithTheSameKey() {
+        val held = listOf(row("resume-s-1-0", "draft", key = "mu-1", provisional = true))
+        val incoming = listOf(row("mu-1", "final", key = "mu-1"))
+
+        val merged = TranscriptMerge.join(session, held, incoming, MergePlacement.Replace)
+
+        assertEquals(listOf("mu-1"), merged.map { it.id })
+        assertEquals("final", merged.single().content)
+        assertFalse(merged.single().provisional)
     }
 
     @Test
@@ -163,9 +206,17 @@ class TranscriptMergeTest {
     }
 
     @Test
-    fun aSyncDropsTheRowsItAskedTheServerToRepeat() {
+    fun aChangedKeyCountsAsAChange() {
+        val first = row("m1", "hi", key = "k1")
+        val reread = row("m1", "hi", key = "k2")
+
+        assertFalse(sameTranscript(listOf(first), listOf(reread)))
+    }
+
+    @Test
+    fun aSyncRedeliveryJoinsByKeyInsteadOfRepeating() {
         val held = listOf(row("m1", "one"), row("m2", "two"))
-        val incoming = listOf(row("m2-rest", "two"), row("m3-rest", "three"))
+        val incoming = listOf(row("m2-rest", "two", key = "m2"), row("m3-rest", "three"))
 
         val merged =
             TranscriptMerge.join(
@@ -173,7 +224,6 @@ class TranscriptMergeTest {
                 held = held,
                 incoming = incoming,
                 placement = MergePlacement.AppendNewer,
-                overlap = 1,
             )
 
         assertEquals(listOf("m1", "m2-rest", "m3-rest"), merged.map { it.id })

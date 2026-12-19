@@ -15,7 +15,6 @@ import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.model.AttachmentSource
 import com.m57.hermescontrol.data.model.ModelProvider
 import com.m57.hermescontrol.data.model.PinnedModel
-import com.m57.hermescontrol.data.model.SessionMessage
 import com.m57.hermescontrol.data.remote.AuthPayloads
 import com.m57.hermescontrol.data.remote.HermesJson
 import com.m57.hermescontrol.data.remote.NetworkResult
@@ -206,8 +205,14 @@ class ChatViewModel(
     /** The selection, synchronously, for per-profile storage keys. Reads the injected seam, not the singleton. */
     private val selectedProfileNow: () -> String? = selectedProfileNowOverride ?: { api.selectedProfileId }
 
-    /** Batch 3 seam: the history reads, out of this class. */
-    private val historyLoader = ChatHistoryLoader(api, io)
+    /** The single REST paged reader (D2): first window, older pages, catch-up and count. */
+    private val historyReader =
+        RestHistoryReader(
+            api = api,
+            io = io,
+            existingMessages = { uiStateMutable.value.messages },
+            nowMillis = { nowMillis() },
+        )
 
     // ── Internal state ───────────────────────────────────────────────────
     internal val uiStateMutable = MutableStateFlow(ChatUiState())
@@ -227,17 +232,15 @@ class ChatViewModel(
 
     /** Runtime TUI session returned by session.resume; Desktop storage keeps the original ID. */
     internal var runtimeSessionId: String? = null
-    private var loadedMessageOffset = 0
-    private var latestPaging = false
 
     private var conversationGeneration = 0L
+    private var lastConnectionStatus: ConnectionStatus? = null
     private val historyLoadJobs = mutableSetOf<Job>()
 
     private var cacheLoadCounter = 0L
 
     @Volatile private var activeCacheLoadOwner: Long? = null
     private var cacheLoadJob: Job? = null
-    private var activeCacheMessageIds: Set<String> = emptySet()
 
     val streamingState: StateFlow<StreamingState> = streamingStateMutable.asStateFlow()
 
@@ -358,6 +361,7 @@ class ChatViewModel(
                 if (status == ConnectionStatus.CONNECTED) {
                     dispatch(ChatIntent.FirstConnected)
                 }
+                onConnectionStatusChanged()
             }
         }
         viewModelScope.launch(io) {
@@ -1032,8 +1036,7 @@ class ChatViewModel(
         ChatHistory(
             io = io,
             launch = ::launchHistoryLoad,
-            fetchPage = { sessionId, offset, limit, order -> fetchMessagePage(sessionId, offset, limit, order) },
-            mapMessages = { sessionId, raw, offset, latest -> mapServerMessages(sessionId, raw, offset, latest) },
+            reader = historyReader,
             persist = { messages, sessionId, revision, stillCurrent ->
                 repo.persistMessagesIfCurrent(messages, sessionId, revision, stillCurrent)
             },
@@ -1052,14 +1055,10 @@ class ChatViewModel(
     private val transcriptController by lazy {
         TranscriptController(
             updateState = { f -> uiStateMutable.update(f) },
-            setMessageOffset = { loadedMessageOffset = it },
-            setLatestPaging = { latestPaging = it },
-            activeCacheMessageIds = { activeCacheMessageIds },
             readMessages = { uiStateMutable.value.messages },
             retireCacheLoad = { retireCacheLoad() },
             restoredTodos = { todos, messages -> restoredTodos(todos, messages) },
             nowMs = { nowMs() },
-            pageSize = MESSAGE_PAGE_SIZE,
         )
     }
 
@@ -1171,7 +1170,6 @@ class ChatViewModel(
         cacheLoadCounter++
         cacheLoadJob?.cancel()
         cacheLoadJob = null
-        activeCacheMessageIds = emptySet()
     }
 
     private fun launchHistoryLoad(block: suspend () -> Unit): Job {
@@ -1261,8 +1259,7 @@ class ChatViewModel(
             return
         }
         if (!isUndoFenceCurrent(authoritativeFence)) return
-        loadedMessageOffset = 0
-        latestPaging = true
+        historyReader.forget(fence.storageSessionId)
         uiStateMutable.update { state ->
             if (!isUndoFenceCurrent(fence)) return@update state
             state.copy(
@@ -1279,27 +1276,14 @@ class ChatViewModel(
     }
 
     private suspend fun fetchCompleteSessionHistory(fence: UndoFence): List<ChatMessage>? {
-        val pages = mutableListOf<List<ChatMessage>>()
-        var offset = 0
-        while (true) {
-            if (!isUndoFenceCurrent(fence)) return null
-            val result = fetchMessagePage(fence.storageSessionId, offset, MESSAGE_PAGE_SIZE, order = "latest")
-            if (!isUndoFenceCurrent(fence)) return null
-            if (result !is NetworkResult.Success) return null
-            val pagination = result.data.pagination
-            val effectiveOffset = pagination?.offset ?: offset
-            pages += mapServerMessages(fence.storageSessionId, result.data.messages.orEmpty(), effectiveOffset)
-            val returned = pagination?.returned ?: result.data.messages.size
-            val total = pagination?.total
-            if (returned <= 0 ||
-                (total != null && effectiveOffset + returned >= total) ||
-                (total == null && returned < MESSAGE_PAGE_SIZE)
-            ) {
-                break
-            }
-            offset = effectiveOffset + returned
-        }
-        return if (isUndoFenceCurrent(fence)) pages.asReversed().flatten().distinctBy { it.id } else null
+        if (!isUndoFenceCurrent(fence)) return null
+        val history =
+            historyReader.completeHistory(
+                sessionId = fence.storageSessionId,
+                pageSize = MESSAGE_PAGE_SIZE,
+                stillCurrent = { isUndoFenceCurrent(fence) },
+            )
+        return if (isUndoFenceCurrent(fence)) history else null
     }
 
     fun consumePendingPrefill() {
@@ -1580,8 +1564,6 @@ class ChatViewModel(
         sessionCreateJob?.cancel()
         sessionCreateJob = null
         runtimeSessionId = null
-        loadedMessageOffset = 0
-        latestPaging = false
         streamingController.resetStreaming()
         streamingStateMutable.update { StreamingState() }
         ActiveSessionHolder.set(null, null)
@@ -1894,8 +1876,6 @@ class ChatViewModel(
         sessionCreateJob?.cancel()
         sessionCreateJob = null
         runtimeSessionId = null
-        loadedMessageOffset = 0
-        latestPaging = false
         ActiveSessionHolder.set(null)
         uiStateMutable.update { it.afterNewSession(setLoading) }
         streamingStateMutable.update { StreamingState() }
@@ -2496,10 +2476,8 @@ class ChatViewModel(
         sessionCreateJob?.cancel()
         sessionCreateJob = null
 
-        // Reset streaming and pagination state before resuming the Desktop session.
+        // Reset streaming state before resuming the Desktop session.
         runtimeSessionId = null
-        loadedMessageOffset = 0
-        latestPaging = false
         streamingController.resetStreaming()
         uiStateMutable.update { state ->
             val title = state.sessions.find { s -> s.id == sessionId }?.title ?: "Hermes"
@@ -2548,7 +2526,6 @@ class ChatViewModel(
                     // Cache is only a blank-transcript fallback. A live, resume,
                     // or server mutation that wins the race owns the transcript.
                     if (isCacheLoadCurrent(fence, owner) && state.messages.isEmpty()) {
-                        activeCacheMessageIds = cachedMessages.mapTo(mutableSetOf()) { it.id }
                         state.copy(
                             transcript =
                                 state.transcript.copy(
@@ -2578,20 +2555,6 @@ class ChatViewModel(
             baselineIds = baselineIds,
             pageSize = MESSAGE_PAGE_SIZE,
             awaitSessionOperations = { id -> repo.awaitSessionOperations(id) },
-            countProvider = {
-                chatHistory.serverMessageCount(
-                    sessionId = sessionId,
-                    knownCount = uiStateMutable.value.sessions.find { it.id == sessionId }?.messageCount,
-                    transcriptSize = uiStateMutable.value.messages.size,
-                    isCurrent = { true },
-                    fetchCount = {
-                        when (val r = withContext(io) { safeApiCall { api.hermesApi.getSession(sessionId) } }) {
-                            is NetworkResult.Success -> r.data.message_count
-                            is NetworkResult.Failure -> null
-                        }
-                    },
-                )
-            },
         )
     }
 
@@ -2611,20 +2574,11 @@ class ChatViewModel(
     fun loadOlderMessages() {
         val state = uiStateMutable.value
         val sessionId = state.currentSessionId ?: return
-        println(
-            "CHATDIAG loadOlder hasOlder=${state.hasOlderMessages} loadingOlder=${state.isLoadingOlder} " +
-                "latest=$latestPaging offset=$loadedMessageOffset",
-        )
         chatHistory.loadOlder(
             sessionId = sessionId,
             hasOlderMessages = state.hasOlderMessages,
             isLoadingOlder = state.isLoadingOlder,
-            latestPaging = latestPaging,
-            loadedOffset = loadedMessageOffset,
             pageSize = MESSAGE_PAGE_SIZE,
-            // An older page re-reads a few rows we already hold; the join drops them, so a shifted boundary
-            // cannot show a row twice.
-            seamOverlap = OLDER_PAGE_OVERLAP,
         )
     }
 
@@ -2641,12 +2595,46 @@ class ChatViewModel(
             isLoadingOlder = state.isLoadingOlder,
             isAgentTyping = state.isAgentTyping,
             isStreaming = streamingStateMutable.value.streamingMessage != null,
-            latestPaging = latestPaging,
-            serverIndexes = state.messages.mapNotNull { (it.origin as? MessageOrigin.Rest)?.serverIndex },
-            serverHandlesLatest =
-                state.messages.any { (it.origin as? MessageOrigin.Rest)?.latestHandle == true },
+            newestKey = state.messages.lastOrNull()?.key,
             pageSize = MESSAGE_PAGE_SIZE,
         )
+    }
+
+    /**
+     * Advances the last-seen anchor to the newest loaded row. Called by the screen while the reader is
+     * following the bottom; unread is derived from this key, so older prepends cannot inflate it.
+     */
+    fun markTranscriptSeen() {
+        val state = uiStateMutable.value
+        val newestKey = state.messages.lastOrNull()?.key ?: return
+        if (state.lastSeenKey == newestKey) return
+        uiStateMutable.update { current ->
+            if (current.messages.lastOrNull()?.key != newestKey) {
+                current
+            } else {
+                current.copy(
+                    transcript =
+                        TranscriptReducer.reduce(
+                            current.transcript,
+                            TranscriptIntent.MarkedSeen(newestKey),
+                        ),
+                )
+            }
+        }
+    }
+
+    /**
+     * Connection transitions (D4). On a WS reconnect, run one key-addressed catch-up read; while the
+     * socket is down the screen's 5 s poll covers the tail. A first connect is owned by the gateway-ready
+     * refresh, so only a transition into CONNECTED triggers the catch-up.
+     */
+    fun onConnectionStatusChanged() {
+        val status = wsClient.connectionStatus.value
+        val previous = lastConnectionStatus
+        lastConnectionStatus = status
+        if (status == ConnectionStatus.CONNECTED && previous != null && previous != ConnectionStatus.CONNECTED) {
+            syncCurrentSession()
+        }
     }
 
     private fun retireSync() {
@@ -2657,28 +2645,6 @@ class ChatViewModel(
         currentTodos: List<TodoItem>,
         messages: List<ChatMessage>,
     ): List<TodoItem> = hydrateTodosFromMessages(messages).ifEmpty { currentTodos }
-
-    private suspend fun fetchMessagePage(
-        sessionId: String,
-        offset: Int,
-        limit: Int,
-        order: String? = null,
-    ) = historyLoader.page(sessionId, offset, limit, order)
-
-    private fun mapServerMessages(
-        sessionId: String,
-        messages: List<SessionMessage>,
-        offset: Int,
-        useLatestPaging: Boolean = latestPaging,
-    ): List<ChatMessage> =
-        ServerMessageMapper.map(
-            sessionId = sessionId,
-            messages = messages,
-            existingMessages = uiStateMutable.value.messages,
-            offset = offset,
-            useLatestPaging = useLatestPaging,
-            nowMillis = nowMillis(),
-        )
 
     internal fun hydrateResumeMessages(
         sessionId: String,
@@ -2717,10 +2683,6 @@ class ChatViewModel(
                         returned = resumedMessages.size,
                         pageSize = MESSAGE_PAGE_SIZE,
                     )
-                println(
-                    "CHATDIAG resumeHydrate session=${sessionId.take(12)} resumed=${resumedMessages.size} " +
-                        "count=$knownCount hasOlder=$hasOlder",
-                )
                 state.copy(
                     transcript =
                         state.transcript.copy(
@@ -2731,13 +2693,6 @@ class ChatViewModel(
                         ),
                 )
             }
-        }
-        val hasResumeHistory =
-            uiStateMutable.value.messages.any {
-                it.origin is MessageOrigin.Resume
-            }
-        if (hasResumeHistory) {
-            loadedMessageOffset = 0
         }
     }
 
