@@ -417,35 +417,39 @@ private fun UserBubble(
             }
 
             // Copy button overlay — top-right of the bubble
-            AnimatedVisibility(
-                visible = showCopyButton,
-                enter = fadeIn() + scaleIn(),
-                exit = fadeOut() + scaleOut(),
-                modifier =
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 8.dp, y = (-8).dp),
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                    shadowElevation = 6.dp,
+            // Wrapped in a matchParentSize box: the overlay is measured against the bubble and
+            // never contributes to its size, so showing it on tap cannot change the row height.
+            Box(modifier = Modifier.matchParentSize()) {
+                AnimatedVisibility(
+                    visible = showCopyButton,
+                    enter = fadeIn() + scaleIn(),
+                    exit = fadeOut() + scaleOut(),
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 8.dp, y = (-8).dp),
                 ) {
-                    IconButton(
-                        onClick = {
-                            scope.launch {
-                                clipboard.setText(AnnotatedString(message.content))
-                            }
-                            showCopyButton = false
-                        },
-                        modifier = Modifier.size(32.dp),
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                        shadowElevation = 6.dp,
                     ) {
-                        HermesSymbol(
-                            icon = HermesIcon.ContentCopy,
-                            contentDescription = stringResource(Res.string.content_desc_copy),
-                            size = 16.dp,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        )
+                        IconButton(
+                            onClick = {
+                                scope.launch {
+                                    clipboard.setText(AnnotatedString(message.content))
+                                }
+                                showCopyButton = false
+                            },
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            HermesSymbol(
+                                icon = HermesIcon.ContentCopy,
+                                contentDescription = stringResource(Res.string.content_desc_copy),
+                                size = 16.dp,
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
                     }
                 }
             }
@@ -658,35 +662,39 @@ private fun AssistantBubble(
             }
 
             // Copy button overlay — top-right of the bubble
-            AnimatedVisibility(
-                visible = showCopyButton && message.content.isNotBlank(),
-                enter = fadeIn() + scaleIn(),
-                exit = fadeOut() + scaleOut(),
-                modifier =
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = (-8).dp, y = (-8).dp),
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                    shadowElevation = 6.dp,
+            // Wrapped in a matchParentSize box: the overlay is measured against the bubble and
+            // never contributes to its size, so showing it on tap cannot change the row height.
+            Box(modifier = Modifier.matchParentSize()) {
+                AnimatedVisibility(
+                    visible = showCopyButton && message.content.isNotBlank(),
+                    enter = fadeIn() + scaleIn(),
+                    exit = fadeOut() + scaleOut(),
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = (-8).dp, y = (-8).dp),
                 ) {
-                    IconButton(
-                        onClick = {
-                            scope.launch {
-                                clipboard.setText(AnnotatedString(message.content))
-                            }
-                            showCopyButton = false
-                        },
-                        modifier = Modifier.size(32.dp),
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                        shadowElevation = 6.dp,
                     ) {
-                        HermesSymbol(
-                            icon = HermesIcon.ContentCopy,
-                            contentDescription = stringResource(Res.string.content_desc_copy),
-                            size = 16.dp,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        )
+                        IconButton(
+                            onClick = {
+                                scope.launch {
+                                    clipboard.setText(AnnotatedString(message.content))
+                                }
+                                showCopyButton = false
+                            },
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            HermesSymbol(
+                                icon = HermesIcon.ContentCopy,
+                                contentDescription = stringResource(Res.string.content_desc_copy),
+                                size = 16.dp,
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
                     }
                 }
             }

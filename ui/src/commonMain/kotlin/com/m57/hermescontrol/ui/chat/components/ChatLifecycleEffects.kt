@@ -2,7 +2,6 @@
 
 package com.m57.hermescontrol.ui.chat.components
 
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -20,9 +19,7 @@ import com.m57.hermescontrol.data.local.authStore
 import com.m57.hermescontrol.data.remote.GatewayConnection
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.idForProfile
-import com.m57.hermescontrol.ui.chat.ChatMessage
 import com.m57.hermescontrol.ui.chat.ChatViewModel
-import com.m57.hermescontrol.ui.chat.ClarifyUi
 import com.m57.hermescontrol.ui.chat.SecretPromptUi
 import com.m57.hermescontrol.ui.chat.SudoPromptUi
 import com.m57.hermescontrol.ui.chat.VaultPromptUi
@@ -31,21 +28,12 @@ import com.m57.hermescontrol.ui.chat.VaultPromptUi
 fun ChatLifecycleEffects(
     sessionId: String?,
     connectionStatus: ConnectionStatus,
-    currentSessionId: String?,
-    messages: List<ChatMessage>,
-    listItemCount: Int,
     errorMessage: String?,
     backgroundCompleteMessage: String?,
     openError: String?,
-    isSearchActive: Boolean,
-    currentSearchMatchIndex: Int,
-    searchMatchIndices: List<Int>,
-    clarifyRequest: ClarifyUi?,
     sudoPrompt: SudoPromptUi?,
     secretPrompt: SecretPromptUi?,
     vaultPrompt: VaultPromptUi?,
-    listState: LazyListState,
-    scrollController: ChatScrollController,
     snackbarHostState: SnackbarHostState,
     viewModel: ChatViewModel,
 ) {
@@ -91,13 +79,6 @@ fun ChatLifecycleEffects(
             ) {
                 NavigationController.pendingSessionTarget = null
             }
-        }
-    }
-
-    // Land instantly at the bottom on a session switch (issue #682).
-    LaunchedEffect(currentSessionId) {
-        if (currentSessionId != null) {
-            scrollController.jumpToBottom(animated = false, listItemCount = listItemCount)
         }
     }
 
@@ -184,19 +165,6 @@ fun ChatLifecycleEffects(
                 onCancel = viewModel::cancelVault,
                 onDismiss = viewModel::dismissVault,
             )
-        }
-    }
-
-    // Scroll to current search match (serialized through the controller so it
-    // doesn't compete with auto-follow / FAB / send scrolls).
-    LaunchedEffect(isSearchActive, currentSearchMatchIndex, searchMatchIndices) {
-        if (isSearchActive &&
-            currentSearchMatchIndex >= 0 &&
-            currentSearchMatchIndex < searchMatchIndices.size &&
-            messages.isNotEmpty()
-        ) {
-            val targetIndex = searchMatchIndices[currentSearchMatchIndex]
-            scrollController.scrollToSearchMatch(targetIndex.coerceIn(0, messages.lastIndex))
         }
     }
 }

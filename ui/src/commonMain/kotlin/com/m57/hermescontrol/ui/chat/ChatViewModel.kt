@@ -1121,10 +1121,6 @@ class ChatViewModel(
         val transcript = state.transcript
         if (transcript.hasOlderMessages || transcript.messages.isEmpty()) return state
         if (count <= transcript.messages.size) return state
-        println(
-            "CHATDIAG repairHasOlder session=${sessionId.take(12)} " +
-                "count=$count loaded=${transcript.messages.size} -> true",
-        )
         return state.copy(transcript = transcript.copy(hasOlderMessages = true))
     }
 
