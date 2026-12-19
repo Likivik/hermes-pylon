@@ -23,24 +23,6 @@ import com.m57.hermescontrol.ui.common.SecureGatewayMediaRequest
  */
 
 /**
- * Open the context breakdown sheet.
- *
- * **Changes:** `showContextDetail` becomes true.
- *
- * **Preserved:** every other overlay, including the model picker and the search state.
- */
-fun OverlaysState.afterContextDetailOpened(): OverlaysState = copy(showContextDetail = true)
-
-/**
- * Close the context breakdown sheet.
- *
- * **Changes:** `showContextDetail` becomes false.
- *
- * **Preserved:** every other overlay.
- */
-fun OverlaysState.afterContextDetailClosed(): OverlaysState = copy(showContextDetail = false)
-
-/**
  * Open the in-session model picker.
  *
  * **Changes:** the picker becomes visible, the pinned models are shown, and the providers are either the

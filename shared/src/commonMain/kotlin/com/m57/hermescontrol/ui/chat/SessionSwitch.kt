@@ -44,5 +44,5 @@ fun switchedState(
                 terminalBackend = null,
                 pendingPrefillText = null,
             ),
-        overlays = state.overlays.copy(modelSwitchConfirmation = null, showContextDetail = false),
+        overlays = state.overlays.copy(modelSwitchConfirmation = null),
     )

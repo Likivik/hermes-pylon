@@ -5,7 +5,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -294,42 +293,6 @@ class ChatScreenTest {
             )
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("attachment_opening_$path").assertDoesNotExist()
-    }
-
-    @Test
-    fun fallbackOnlyContextMeter_opensOccupancyExplanation() {
-        val uiState =
-            ChatUiState(
-                composer =
-                    ComposerState(
-                        currentSessionModel = "openai-codex/gpt-5.6-sol",
-                        modelContextLength = 272_000L,
-                        modelContextLengthModel = "openai-codex/gpt-5.6-sol",
-                    ),
-                connection = ConnectionState(connectionStatus = ConnectionStatus.CONNECTED),
-            )
-        val mockViewModel = mockk<ChatViewModel>(relaxed = true)
-        every { mockViewModel.uiState } returns MutableStateFlow(uiState).asStateFlow()
-        every { mockViewModel.streamingState } returns MutableStateFlow(StreamingState()).asStateFlow()
-        every { mockViewModel.pinnedSessionIds } returns MutableStateFlow(emptySet<String>()).asStateFlow()
-        every {
-            mockViewModel.railMeta
-        } returns MutableStateFlow(emptyMap<String, com.m57.hermescontrol.ui.chat.RailMeta>()).asStateFlow()
-        every { mockViewModel.homeOrder } returns MutableStateFlow(emptyList<String>()).asStateFlow()
-
-        composeTestRule.setContent {
-            ChatScreen(
-                onOpenDrawer = {},
-                sessionId = null,
-                viewModel = mockViewModel,
-            )
-        }
-
-        composeTestRule
-            .onNodeWithText("— / 272K context")
-            .assertHasClickAction()
-            .performClick()
-        verify { mockViewModel.openContextDetail() }
     }
 
     @Test

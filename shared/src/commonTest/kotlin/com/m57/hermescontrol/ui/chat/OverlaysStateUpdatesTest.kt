@@ -62,20 +62,7 @@ class OverlaysStateUpdatesTest {
                     displayLabel = "openai/gpt",
                     sessionId = "sess-1",
                 ),
-            showContextDetail = true,
         )
-
-    @Test
-    fun theContextDetailOpensAndClosesAlone() {
-        val closed = stateWithOverlays().afterContextDetailClosed()
-        assertFalse(closed.showContextDetail)
-        assertTrue(closed.isSearchActive)
-        assertTrue(closed.showModelPicker)
-
-        val opened = closed.afterContextDetailOpened()
-        assertTrue(opened.showContextDetail)
-        assertEquals(listOf(provider), opened.modelPickerProviders)
-    }
 
     @Test
     fun theModelPickerOpensWithASpinnerOnlyWhenNothingIsCached() {

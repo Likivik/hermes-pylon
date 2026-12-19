@@ -154,23 +154,7 @@
     <string name="chat_tool_show_parsed">解析済み出力を表示</string>
 
     <!-- Context window meter -->
-    <string name="chat_context_meter_label">%1$s / %2$s コンテキスト</string>
-    <string name="chat_context_meter_percent">%1$s</string>
-    <string name="chat_context_meter_unknown">\u2014</string>
-    <string name="chat_context_detail_title">コンテキストウィンドウ</string>
 
-    <string name="chat_context_detail_used">コンテキストウィンドウの%1$sを使用中</string>
-    <string name="chat_context_detail_unknown_title">使用率は報告されていません</string>
-    <string name="chat_context_detail_unknown_body">このセッションのコンテキストエンジンはターンごとのウィンドウ使用率を報告しないため、不正確な数値を表示せずメーターを空欄にしています。以下のセッション合計は正確です。</string>
-    <string name="chat_context_detail_totals">セッション合計</string>
-    <string name="chat_context_detail_input">プロンプト（入力）</string>
-    <string name="chat_context_detail_output">生成結果（出力）</string>
-    <string name="chat_context_detail_reasoning">推論</string>
-    <string name="chat_context_detail_total">合計</string>
-    <string name="chat_context_detail_calls">API呼び出し</string>
-    <string name="chat_context_detail_compressions">圧縮回数</string>
-    <string name="chat_context_detail_model">モデル</string>
-    <string name="chat_context_detail_footnote">セッション合計は、すでに圧縮されてウィンドウから除外されたターンを含む、会話全体の累計です。現在コンテキストに含まれている内容を示すのは上のバーのみです。</string>
     <string name="content_desc_new_chat">新しいチャット</string>
     <string name="content_desc_scroll_to_bottom">一番下までスクロール</string>
     <string name="content_desc_copy">コピー</string>

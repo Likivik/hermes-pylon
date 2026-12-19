@@ -96,5 +96,4 @@ data class OverlaysState(
     val modelPickerLoading: Boolean = false,
     val modelInventoryResolved: Boolean = false,
     val modelSwitchConfirmation: ModelSwitchConfirmation? = null,
-    val showContextDetail: Boolean = false,
 )
