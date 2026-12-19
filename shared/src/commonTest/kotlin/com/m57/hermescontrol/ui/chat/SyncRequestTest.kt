@@ -9,6 +9,9 @@ import kotlin.test.assertNull
  *
  * Each refusal here is a bug that was previously only findable by watching a real session: sync while a
  * load is in flight duplicates rows, sync while streaming yanks the transcript.
+ *
+ * The catch-up read is key-addressed (D4): "rows newer than the newest key already loaded". With no
+ * loaded anchor there is nothing to continue from, so a fresh authoritative read owns that case.
  */
 class SyncRequestTest {
     private fun plan(
@@ -17,9 +20,7 @@ class SyncRequestTest {
         loadingOlder: Boolean = false,
         agentTyping: Boolean = false,
         streaming: Boolean = false,
-        latest: Boolean = true,
-        indexes: List<Int> = emptyList(),
-        handlesLatest: Boolean = false,
+        newestKey: String? = "m9",
         pageSize: Int = 150,
     ) = planSync(
         isSyncing = syncing,
@@ -27,46 +28,32 @@ class SyncRequestTest {
         isLoadingOlder = loadingOlder,
         isAgentTyping = agentTyping,
         isStreaming = streaming,
-        latestPaging = latest,
-        serverIndexes = indexes,
+        newestKey = newestKey,
         pageSize = pageSize,
-        serverHandlesLatest = handlesLatest,
     )
 
     @Test
-    fun aQuietTranscriptSyncsFromTheNewestEnd() {
-        val request = plan(latest = true)
+    fun aQuietTranscriptCatchesUpAfterItsNewestKey() {
+        val request = plan(newestKey = "mu-9")
 
-        assertEquals(0, request?.offset)
+        assertEquals("mu-9", request?.afterKey)
         assertEquals(150, request?.limit)
-        assertEquals(true, request?.useLatestPaging)
     }
 
     @Test
-    fun absolutePagingContinuesAfterTheHighestServerIndex() {
-        val request = plan(latest = false, indexes = listOf(3, 7, 12))
+    fun aCustomPageSizeIsHonoured() {
+        val request = plan(newestKey = "mu-9", pageSize = 40)
 
-        assertEquals(13, request?.offset, "sync must continue after the highest server index")
-        assertEquals(150, request?.limit)
-        assertEquals(false, request?.useLatestPaging)
+        assertEquals("mu-9", request?.afterKey)
+        assertEquals(40, request?.limit)
     }
 
     @Test
-    fun absolutePagingWithNoServerRowsSeedsFromTheNewestEnd() {
-        val request = plan(latest = false, indexes = emptyList())
-
-        assertEquals(0, request?.offset, "an empty window must not open the session at the oldest page")
-        assertEquals(true, request?.useLatestPaging, "the seed is the newest page, like the refresh probe")
-    }
-
-    @Test
-    fun idHandlesKeepTheSyncOnTheNewestEndEvenWhenTheFlagLags() {
-        // Rows mapped from `latest` paging carry msg.id handles (e.g. 12749). Read as list offsets
-        // those point past the end of the session, so the sync would poll an empty window forever.
-        val request = plan(latest = false, indexes = listOf(12746, 12749, 12750), handlesLatest = true)
-
-        assertEquals(0, request?.offset, "id handles are not list offsets; ask from the newest end")
-        assertEquals(true, request?.useLatestPaging)
+    fun aTranscriptWithNoLoadedRowsHasNothingToCatchUpFrom() {
+        assertNull(
+            plan(newestKey = null),
+            "no anchor means no after-key read; the first authoritative load owns an empty transcript",
+        )
     }
 
     @Test

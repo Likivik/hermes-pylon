@@ -74,6 +74,37 @@ class ServerMessageMapperTest {
     }
 
     @Test
+    fun `the store message uid becomes both identity and join key`() {
+        val out =
+            map(
+                listOf(
+                    SessionMessage(
+                        id = 9,
+                        role = "user",
+                        content = "a",
+                        messageUid = "mu-7",
+                        timestamp = JsonPrimitive(1_700_000_000_000L),
+                    ),
+                ),
+            )
+
+        assertEquals("mu-7", out.single().key)
+        assertEquals("mu-7", out.single().id)
+        assertEquals(false, out.single().provisional, "a REST page is the authoritative tier")
+    }
+
+    @Test
+    fun `the content fingerprint doubles as the join key when no uid exists`() {
+        val out = map(listOf(SessionMessage(id = 9, role = "user", content = "a")), offset = 5)
+
+        assertEquals(out.single().id, out.single().key)
+        assertEquals(
+            messageRowFingerprint("s1", MessageRole.USER, out.single().timestamp, "a"),
+            out.single().key,
+        )
+    }
+
+    @Test
     fun `the server index is the offset when not latest paging`() {
         val out = map(listOf(SessionMessage(id = 9, role = "user", content = "a")), offset = 5)
         assertEquals(MessageOrigin.Rest(5), out.single().origin)

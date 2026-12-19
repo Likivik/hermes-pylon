@@ -65,7 +65,7 @@ class ChatScrollControllerTest {
         }
 
     @Test
-    fun upwardUserScrollPausesFollowAndReturningToBottomClearsUnread() =
+    fun upwardUserScrollPausesFollowAndReturningToBottomResumesIt() {
         runTest {
             val state = FakeChatScrollableState(totalItemsCount = 2)
             val controller = ChatScrollController(state, backgroundScope, bottomPixelTolerance = 8)
@@ -76,16 +76,17 @@ class ChatScrollControllerTest {
             runCurrent()
             assertFalse(controller.isFollowingBottom)
 
+            // A tail update while paused must not yank the list down; unread is derived from the
+            // transcript's last-seen key, not tallied here.
             controller.onTailChanged(tailKey = "new-tail", messageCount = 3, listItemCount = 3)
             runCurrent()
-            assertEquals(3, controller.pendingCount)
             assertTrue(state.scrollCalls.isEmpty())
 
             state.publishPosition(atBottom = true, lastScrolledBackward = false)
             runCurrent()
             assertTrue(controller.isFollowingBottom)
-            assertEquals(0, controller.pendingCount)
         }
+    }
 
     @Test
     fun tailFollowHasBoundedLayoutRetries() =

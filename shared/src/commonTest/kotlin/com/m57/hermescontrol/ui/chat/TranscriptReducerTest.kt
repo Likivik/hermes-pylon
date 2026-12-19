@@ -29,6 +29,7 @@ class TranscriptReducerTest {
         returned: Int = authoritative.size,
         offset: Int = 0,
         pageSize: Int = 150,
+        hasOlder: Boolean? = null,
     ) = TranscriptIntent.HistoryLoaded(
         sessionId = "session-a",
         authoritative = authoritative,
@@ -39,6 +40,7 @@ class TranscriptReducerTest {
         returned = returned,
         offset = offset,
         pageSize = pageSize,
+        hasOlder = hasOlder,
     )
 
     @Test
@@ -302,5 +304,132 @@ class TranscriptReducerTest {
 
         assertFalse(after.hasOlderMessages)
         assertEquals(listOf("held-old", "new"), after.messages.map { it.id })
+    }
+
+    @Test
+    fun markedSeenMovesTheAnchorAndClearsDerivedUnread() {
+        val before = TranscriptState(messages = listOf(message("m1"), message("m2")), lastSeenKey = "m1")
+        assertEquals(1, before.unreadCount)
+
+        val after = TranscriptReducer.reduce(before, TranscriptIntent.MarkedSeen("m2"))
+
+        assertEquals("m2", after.lastSeenKey)
+        assertEquals(0, after.unreadCount)
+    }
+
+    @Test
+    fun markedSeenWithNullAnchorClearsTheAnchor() {
+        val before = TranscriptState(messages = listOf(message("m1")), lastSeenKey = "m1")
+
+        val after = TranscriptReducer.reduce(before, TranscriptIntent.MarkedSeen(null))
+
+        assertNull(after.lastSeenKey)
+    }
+
+    @Test
+    fun aProfileSwitchClearsTheSeenAnchor() {
+        val before = TranscriptState(messages = listOf(message("m1")), lastSeenKey = "m1")
+
+        val after = TranscriptReducer.reduce(before, TranscriptIntent.ProfileSwitched)
+
+        assertNull(after.lastSeenKey)
+        assertTrue(after.messages.isEmpty())
+    }
+
+    @Test
+    fun theReaderSuppliedHasOlderAnswerWinsOverWindowArithmetic() {
+        val after =
+            TranscriptReducer.reduce(
+                TranscriptState(),
+                loaded(listOf(message("m1")), returned = 150, pageSize = 150, hasOlder = false),
+            )
+
+        assertFalse(after.hasOlderMessages, "a full window with a known total of 150 has nothing older")
+    }
+
+    @Test
+    fun anOlderPageKeepsPagingArmedWhenTheReaderSaysMoreExists() {
+        val after =
+            TranscriptReducer.reduce(
+                TranscriptState(messages = listOf(message("new"))),
+                TranscriptIntent.OlderLoaded(
+                    sessionId = "session-a",
+                    overlap = 0,
+                    older = listOf(message("old")),
+                    useLatestPaging = true,
+                    returned = 150,
+                    effectiveOffset = 150,
+                    limit = 150,
+                    hasOlder = true,
+                ),
+            )
+
+        assertTrue(after.hasOlderMessages)
+    }
+
+    @Test
+    fun anOlderPageWithTheReaderAnsweringNoMoreDisarmsPaging() {
+        val after =
+            TranscriptReducer.reduce(
+                TranscriptState(messages = listOf(message("new")), hasOlderMessages = true),
+                TranscriptIntent.OlderLoaded(
+                    sessionId = "session-a",
+                    overlap = 0,
+                    older = listOf(message("old")),
+                    useLatestPaging = true,
+                    returned = 150,
+                    effectiveOffset = 150,
+                    limit = 150,
+                    hasOlder = false,
+                ),
+            )
+
+        assertFalse(after.hasOlderMessages)
+    }
+
+    @Test
+    fun provisionalRowsTheAuthoritativePageCoversAreDroppedInsteadOfKeptAsPeers() {
+        // A cache/resume placeholder not matched by key must not survive beside the authoritative page.
+        val provisional = message("resume-s1-0").copy(key = "resume-key", provisional = true)
+        val authoritative = message("uid-0").copy(key = "uid-key")
+        val before = TranscriptState(messages = listOf(provisional), isLoading = true)
+
+        val after =
+            TranscriptReducer.reduce(
+                before,
+                loaded(authoritative = listOf(authoritative)),
+            )
+
+        assertEquals(listOf("uid-0"), after.messages.map { it.id })
+    }
+
+    @Test
+    fun aCacheRowWithTheSameKeyIsSupersededInPlaceByTheAuthoritativeRow() {
+        val provisional = message("cache-1", "draft").copy(key = "uid-1", provisional = true)
+        val authoritative = message("uid-1", "final").copy(key = "uid-1")
+        val before = TranscriptState(messages = listOf(provisional), isLoading = true)
+
+        val after =
+            TranscriptReducer.reduce(
+                before,
+                loaded(authoritative = listOf(message("uid-0").copy(key = "uid-0"), authoritative)),
+            )
+
+        assertEquals(listOf("uid-0", "uid-1"), after.messages.map { it.id })
+        assertEquals("final", after.messages.last().content)
+    }
+
+    @Test
+    fun anOptimisticSendArrivingDuringTheLoadStillSurvivesIt() {
+        val local = message("local-1", "mine").copy(origin = MessageOrigin.Local)
+        val before = TranscriptState(messages = listOf(message("old"), local), isLoading = true)
+
+        val after =
+            TranscriptReducer.reduce(
+                before,
+                loaded(authoritative = listOf(message("old"), message("server-new")), baselineIds = setOf("old")),
+            )
+
+        assertEquals(listOf("old", "server-new", "local-1"), after.messages.map { it.id })
     }
 }

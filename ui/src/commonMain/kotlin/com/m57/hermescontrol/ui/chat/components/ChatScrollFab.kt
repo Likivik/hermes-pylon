@@ -21,25 +21,26 @@ import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.content_desc_scroll_to_bottom
 import com.m57.hermescontrol.theme.Spacing
+import com.m57.hermescontrol.ui.chat.unreadBadgeLabel
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Floating action button shown when the message list is not following the
- * bottom (issue #682). Tapping it resumes bottom-follow and clears the pending
- * (unseen) update count.
+ * bottom (issue #682). Tapping it resumes bottom-follow and clears the unread
+ * badge (the seen anchor advances past the loaded tail).
  *
  * @param show when the reader is NOT at the bottom and there is content.
- * @param pendingCount number of tail updates that arrived while follow was
- *   paused — rendered as a badge on the FAB.
+ * @param unreadCount number of keyed messages newer than the last-seen key —
+ *   derived state, never a count-delta tally; rendered as a badge on the FAB.
  * @param onScrollToBottom invoked on tap; should call
  *   [ChatScrollController.resumeFollowing].
  */
 @Composable
 fun BoxScope.ChatScrollToBottomFab(
     show: Boolean,
-    pendingCount: Int,
+    unreadCount: Int,
     onScrollToBottom: () -> Unit,
     bottomPadding: Dp = 0.dp,
 ) {
@@ -54,9 +55,8 @@ fun BoxScope.ChatScrollToBottomFab(
     ) {
         BadgedBox(
             badge = {
-                if (pendingCount > 0) {
+                unreadBadgeLabel(unreadCount)?.let { label ->
                     Badge {
-                        val label = if (pendingCount > 99) "99+" else pendingCount.toString()
                         Text(label)
                     }
                 }

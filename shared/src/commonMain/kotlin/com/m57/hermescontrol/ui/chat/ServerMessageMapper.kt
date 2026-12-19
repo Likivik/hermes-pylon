@@ -114,6 +114,7 @@ object ServerMessageMapper {
                 }
                 ChatMessage(
                     id = id,
+                    key = id,
                     origin = MessageOrigin.Rest(serverIndex, latestHandle = useLatestPaging),
                     role = role,
                     content = finalContent,

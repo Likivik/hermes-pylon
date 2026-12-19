@@ -15,6 +15,8 @@ import com.m57.hermescontrol.ui.chat.ToolStatus
 fun ChatMessageRow.toUiModel(): ChatMessage =
     ChatMessage(
         id = id,
+        key = id,
+        provisional = true,
         role =
             when (role) {
                 "USER" -> MessageRole.USER

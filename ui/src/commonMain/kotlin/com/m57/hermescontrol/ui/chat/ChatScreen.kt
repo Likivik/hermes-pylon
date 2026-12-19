@@ -189,12 +189,21 @@ fun ChatScreen(
         )
     var isOlderPagingArmed by remember(state.currentSessionId) { mutableStateOf(false) }
 
-    // Periodic session sync while connected.
+    // Periodic session sync is the fallback poll only: it runs while the WS is down. While the socket is
+    // up, live events paint the tail and a reconnect triggers one key-addressed catch-up read instead.
     LaunchedEffect(state.currentSessionId, state.connectionStatus) {
-        while (state.currentSessionId != null && state.connectionStatus == ConnectionStatus.CONNECTED) {
+        if (state.currentSessionId == null || state.connectionStatus == ConnectionStatus.CONNECTED) {
+            return@LaunchedEffect
+        }
+        while (true) {
             delay(SESSION_SYNC_INTERVAL_MS)
             viewModel.syncCurrentSession()
         }
+    }
+
+    // Reconnect catch-up hook (D4): a transition into CONNECTED runs one after-key read.
+    LaunchedEffect(state.connectionStatus) {
+        viewModel.onConnectionStatusChanged()
     }
 
     // Arm + trigger older-message paging when the user scrolls near the top.
@@ -215,20 +224,20 @@ fun ChatScreen(
                 if (firstVisibleIndex > 2) {
                     isOlderPagingArmed = true
                 } else if (isOlderPagingArmed) {
-                    val anchorId = state.messages.getOrNull(firstVisibleIndex)?.id
+                    val anchorKey = state.messages.getOrNull(firstVisibleIndex)?.key
                     val offset = scrollController.captureAnchorOffset()
-                    pagingAnchor.value = if (anchorId != null) anchorId to offset else null
+                    pagingAnchor.value = if (anchorKey != null) anchorKey to offset else null
                     viewModel.loadOlderMessages()
                 }
             }
     }
 
-    // After older history is prepended, restore the anchor message (by id, so
+    // After older history is prepended, restore the anchor message (by key, so
     // streaming-token inserts during paging don't skew the index) plus offset.
     LaunchedEffect(state.messages) {
         val anchor = pagingAnchor.value ?: return@LaunchedEffect
-        val (anchorId, offset) = anchor
-        val index = state.messages.indexOfFirst { it.id == anchorId }
+        val (anchorKey, offset) = anchor
+        val index = state.messages.indexOfFirst { it.key == anchorKey }
         if (index >= 0) {
             scrollController.scrollToItem(index, offset)
             pagingAnchor.value = null
@@ -265,6 +274,13 @@ fun ChatScreen(
             messageCount = state.messages.size,
             listItemCount = listItemCount,
         )
+    }
+    // Report bottom-follow to the ViewModel: while following the bottom the newest key is the seen
+    // anchor, so unread (derived from it) stays zero; scrolled up, new rows count as unread.
+    LaunchedEffect(state.messages.lastOrNull()?.key, scrollController.isFollowingBottom) {
+        if (scrollController.isFollowingBottom) {
+            viewModel.markTranscriptSeen()
+        }
     }
     val showScrollToBottom by remember {
         derivedStateOf {
@@ -584,8 +600,11 @@ fun ChatScreen(
                     // paused and renders the unseen-message badge.
                     ChatScrollToBottomFab(
                         show = showScrollToBottom,
-                        pendingCount = scrollController.pendingCount,
-                        onScrollToBottom = scrollController::resumeFollowing,
+                        unreadCount = state.unreadCount,
+                        onScrollToBottom = {
+                            scrollController.resumeFollowing()
+                            viewModel.markTranscriptSeen()
+                        },
                         bottomPadding = bottomDp,
                     )
 

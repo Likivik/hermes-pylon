@@ -1,8 +1,5 @@
 package com.m57.hermescontrol.ui.chat
 
-import com.m57.hermescontrol.data.model.SessionMessage
-import com.m57.hermescontrol.data.model.SessionMessagesResponse
-import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.util.HermesLog
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -26,13 +23,12 @@ internal sealed interface ChatHistoryUpdate {
     data object OlderStarted : ChatHistoryUpdate
 
     data class OlderLoaded(
-        /** Rows re-read at the seam, so the transcript can join them instead of showing them twice. */
-        val overlap: Int,
         val older: List<ChatMessage>,
         val useLatestPaging: Boolean,
         val returned: Int,
         val effectiveOffset: Int,
         val limit: Int,
+        val hasOlder: Boolean,
     ) : ChatHistoryUpdate
 
     data object OlderFinished : ChatHistoryUpdate
@@ -54,6 +50,7 @@ internal sealed interface ChatHistoryUpdate {
         val useLatestPaging: Boolean,
         val returned: Int,
         val baselineIds: Set<String>,
+        val hasOlder: Boolean,
     ) : ChatHistoryUpdate
 
     data class LoadFailed(val reason: String) : ChatHistoryUpdate
@@ -62,30 +59,16 @@ internal sealed interface ChatHistoryUpdate {
 }
 
 /**
- * The "load older" read, with its own counters and job.
+ * The fenced async executor for history reads: first window, older pages and catch-up.
  *
- * This is the first slice that genuinely *owns* state — `olderLoadCounter`, the active owner token and the
- * job handle all live here now. Extension-function extraction never worked for this area for exactly that
- * reason; a class with explicit inputs does, because nothing it needs is read from a field it does not own.
- *
- * Every external fact arrives as a lambda: fetching, mapping, persisting, capturing the fence, and checking
- * that the fence still holds. None of them are fields, so a test can supply a fake for each one.
+ * The REST reading itself (key-addressed API, per-session edge cursors, `hasOlder`) belongs to
+ * [HistoryReader]; this class owns only the fences, owner tokens and jobs that make a late answer inert.
+ * Every external fact arrives as a lambda so a test can supply a fake for each one.
  */
 internal class ChatHistory(
     private val io: CoroutineDispatcher,
     private val launch: (suspend () -> Unit) -> Job,
-    private val fetchPage: suspend (
-        sessionId: String,
-        offset: Int,
-        limit: Int,
-        order: String?,
-    ) -> NetworkResult<SessionMessagesResponse>,
-    private val mapMessages: (
-        sessionId: String,
-        raw: List<SessionMessage>,
-        offset: Int,
-        latest: Boolean,
-    ) -> List<ChatMessage>,
+    private val reader: HistoryReader,
     private val persist: suspend (
         messages: List<ChatMessage>,
         sessionId: String,
@@ -94,8 +77,8 @@ internal class ChatHistory(
     ) -> Boolean,
     private val captureFence: (sessionId: String) -> HistoryLoadFence?,
     /**
-     * The transcript as it stands, so an older page can be checked against the seam it should join to.
-     * Empty means "nothing on screen", which has no seam to verify.
+     * The transcript as it stands, so an older page can be checked against the edge it should join to.
+     * Empty means "nothing on screen", which has no edge to verify.
      */
     private val readMessages: () -> List<ChatMessage> = { emptyList() },
     private val write: (ChatHistoryUpdate) -> Unit,
@@ -118,36 +101,21 @@ internal class ChatHistory(
     /**
      * The session whose top has already been reached.
      *
-     * A paging window past the end answers with the seam rows and nothing else, or with nothing at all. Without
-     * this latch every further scroll to the top asks for that window again: the offset it computes is the same
-     * one, and the answer — no new rows — is indistinguishable from "the page is not applied yet". One flag
-     * per session ends it, and a fresh page load clears it.
+     * A paging window past the end answers with nothing new. Without this latch every further scroll to
+     * the top asks for that window again: the answer — no new rows — is indistinguishable from "the page
+     * is not applied yet". One flag per session ends it, and a fresh page load clears it.
      */
     private var exhaustedSessionId: String? = null
 
+    /** Key-addressed "load older": rows before the current oldest key of the loaded span. */
     fun loadOlder(
         sessionId: String,
         hasOlderMessages: Boolean,
         isLoadingOlder: Boolean,
-        latestPaging: Boolean,
-        loadedOffset: Int,
         pageSize: Int,
-        seamOverlap: Int = OLDER_PAGE_OVERLAP,
     ) {
-        println(
-            "CHATDIAG history.loadOlder hasOlder=$hasOlderMessages loading=$isLoadingOlder " +
-                "latest=$latestPaging offset=$loadedOffset exhausted=${exhaustedSessionId == sessionId}",
-        )
         if (exhaustedSessionId == sessionId) return
-        val request =
-            planOlderLoad(
-                hasOlderMessages = hasOlderMessages,
-                isLoadingOlder = isLoadingOlder,
-                latestPaging = latestPaging,
-                loadedOffset = loadedOffset,
-                pageSize = pageSize,
-                overlap = seamOverlap,
-            ) ?: return
+        if (!hasOlderMessages || isLoadingOlder) return
         val fence = captureFence(sessionId) ?: return
 
         val owner = ++olderCounter
@@ -157,73 +125,32 @@ internal class ChatHistory(
         olderJob =
             launch {
                 try {
-                    val result =
-                        fetchPage(
-                            sessionId,
-                            request.fetchOffset,
-                            request.fetchLimit,
-                            if (request.useLatestPaging) "latest" else null,
-                        )
-                    if (result !is NetworkResult.Success ||
-                        activeOlderOwner != owner ||
-                        fence.check() != null
-                    ) {
-                        return@launch
+                    val result = reader.older(sessionId, pageSize)
+                    if (activeOlderOwner != owner || fence.check() != null) return@launch
+                    when (result) {
+                        is HistoryRead.Drift ->
+                            reanchor(sessionId, pageSize, fence, owner = { activeOlderOwner == owner })
+                        is HistoryRead.Loaded -> {
+                            val page = result.page
+                            val heldKeys = readMessages().mapTo(HashSet()) { it.key }
+                            val added = page.rows.filter { it.key !in heldKeys }
+                            if (added.isEmpty()) exhaustedSessionId = sessionId
+                            val outcome = ingest(fence, page.rows) { activeOlderOwner == owner }
+                            if (outcome !is IngestOutcome.Accepted) return@launch
+                            write(
+                                ChatHistoryUpdate.OlderLoaded(
+                                    older = added,
+                                    useLatestPaging = page.useLatestPaging,
+                                    returned = page.returned,
+                                    effectiveOffset = page.offset,
+                                    limit = pageSize,
+                                    hasOlder = page.hasOlder && added.isNotEmpty(),
+                                ),
+                            )
+                        }
+
+                        is HistoryRead.Failed, HistoryRead.Aborted -> Unit
                     }
-                    val effectiveOffset = result.data.pagination?.offset ?: request.offset
-                    val fetched =
-                        mapMessages(
-                            sessionId,
-                            result.data.messages.orEmpty(),
-                            effectiveOffset,
-                            request.useLatestPaging,
-                        )
-
-                    // The store cannot dedupe: its primary key is the id, and an id carries a timestamp, so a
-                    // repeated row would insert as a new one. Join before writing. The transcript gets the same
-                    // joined page, so there is no second opinion about which rows are real.
-                    val held = readMessages()
-                    val merged =
-                        TranscriptMerge.joinReporting(
-                            sessionId = sessionId,
-                            held = held,
-                            incoming = fetched,
-                            placement = MergePlacement.PrependOlder,
-                            overlap = request.overlap,
-                        )
-                    val older = merged.added
-                    // Nothing new means the seam is the top of the history. Latch it here, where the join
-                    // already knows, so no later scroll can ask for the same impossible window again.
-                    if (older.isEmpty()) exhaustedSessionId = sessionId
-                    if (request.overlap > 0 && held.isNotEmpty() && fetched.isNotEmpty() &&
-                        merged.messages.size == held.size + fetched.size
-                    ) {
-                        HermesLog.w("ChatHistory", "an older page shared no row with the transcript")
-                    }
-
-                    // Both numbers describe the PAGE, not the fetch window: the seam rows we asked for on
-                    // top are not part of the page, and page-fullness (`returned >= limit`) is what says
-                    // whether more history exists. Counting them would make every short page look full.
-                    val returned =
-                        ((result.data.pagination?.returned ?: fetched.size) - request.overlap).coerceAtLeast(0)
-
-                    val outcome = ingest(fence, merged.messages) { activeOlderOwner == owner }
-                    if (outcome !is IngestOutcome.Accepted) return@launch
-                    println(
-                        "CHATDIAG history.landed session=${sessionId.take(12)} " +
-                            "added=${older.size} total=${merged.messages.size} returned=$returned",
-                    )
-                    write(
-                        ChatHistoryUpdate.OlderLoaded(
-                            older = older,
-                            // already joined against the page above; the transcript has nothing left to match
-                            overlap = 0,
-                            useLatestPaging = request.useLatestPaging,
-                            returned = returned,
-                            effectiveOffset = effectiveOffset,
-                            limit = request.limit,
-                        ),
-                    )
                 } finally {
                     release(owner)
                 }
@@ -240,17 +167,20 @@ internal class ChatHistory(
         write(ChatHistoryUpdate.OlderFinished)
     }
 
-    /** Continues the transcript from where it already is, without touching what the user is reading. */
+    /**
+     * A key-addressed catch-up read: rows newer than the newest loaded key.
+     *
+     * Runs on reconnect and, while the socket is down, as the fallback poll. Key-based upsert makes a
+     * re-delivered row idempotent, so the read never duplicates history.
+     */
     fun sync(
         sessionId: String,
         isLoading: Boolean,
         isLoadingOlder: Boolean,
         isAgentTyping: Boolean,
         isStreaming: Boolean,
-        latestPaging: Boolean,
-        serverIndexes: List<Int>,
+        newestKey: String?,
         pageSize: Int,
-        serverHandlesLatest: Boolean = false,
     ) {
         val request =
             planSync(
@@ -259,10 +189,8 @@ internal class ChatHistory(
                 isLoadingOlder = isLoadingOlder,
                 isAgentTyping = isAgentTyping,
                 isStreaming = isStreaming,
-                latestPaging = latestPaging,
-                serverIndexes = serverIndexes,
+                newestKey = newestKey,
                 pageSize = pageSize,
-                serverHandlesLatest = serverHandlesLatest,
             ) ?: return
         val fence = captureFence(sessionId) ?: return
 
@@ -273,30 +201,24 @@ internal class ChatHistory(
         syncJob =
             launch {
                 try {
-                    val result =
-                        fetchPage(
-                            sessionId,
-                            request.offset,
-                            request.limit,
-                            if (request.useLatestPaging) "latest" else null,
-                        )
-                    if (result !is NetworkResult.Success ||
-                        activeSyncOwner != owner ||
-                        fence.check() != null
-                    ) {
-                        return@launch
+                    val result = reader.after(sessionId, request.afterKey, request.limit)
+                    if (activeSyncOwner != owner || fence.check() != null) return@launch
+                    when (result) {
+                        is HistoryRead.Loaded -> {
+                            val incoming = result.page.rows
+                            if (incoming.isEmpty() || activeSyncOwner != owner || fence.check() != null) return@launch
+                            val outcome = ingest(fence, incoming) { activeSyncOwner == owner }
+                            if (outcome !is IngestOutcome.Accepted) return@launch
+                            write(ChatHistoryUpdate.SyncMerged(sessionId, incoming))
+                        }
+
+                        // The catch-up window no longer meets the log (a gap or more rows than one window):
+                        // re-anchor with a fresh authoritative read instead of appending over a hole.
+                        HistoryRead.Drift ->
+                            reanchor(sessionId, pageSize, fence, owner = { activeSyncOwner == owner })
+
+                        is HistoryRead.Failed, HistoryRead.Aborted -> Unit
                     }
-                    val incoming =
-                        mapMessages(
-                            sessionId,
-                            result.data.messages.orEmpty(),
-                            request.offset,
-                            request.useLatestPaging,
-                        )
-                    if (incoming.isEmpty() || activeSyncOwner != owner || fence.check() != null) return@launch
-                    val outcome = ingest(fence, incoming) { activeSyncOwner == owner }
-                    if (outcome !is IngestOutcome.Accepted) return@launch
-                    write(ChatHistoryUpdate.SyncMerged(sessionId, incoming))
                 } finally {
                     releaseSync(owner)
                 }
@@ -339,7 +261,8 @@ internal class ChatHistory(
     }
 
     /**
-     * The authoritative load for one session: probe the newest page, decide where to start, fetch it.
+     * The authoritative load for one session: the reader decides the honest first window and owns the
+     * paging mode; this path only fences, persists and publishes it.
      *
      * A refresh supersedes any incremental sync or older-page load, so those are retired first — before the
      * persistence barrier and the fence capture — otherwise a queued write could become authoritative after
@@ -350,7 +273,6 @@ internal class ChatHistory(
         baselineIds: Set<String>,
         pageSize: Int,
         awaitSessionOperations: suspend (String) -> Unit,
-        countProvider: suspend () -> Int?,
     ) {
         retireSync()
         retireOlder()
@@ -368,63 +290,32 @@ internal class ChatHistory(
                     if (activeRefreshOwner != owner) return@launch
                     // A cold open races the app state: the fence is not there yet when `switchSession`
                     // has just returned. Dropping the authoritative load here left the transcript to the
-                    // sync loop, which opened the session at the oldest page — so a not-yet-ready fence
-                    // is a wait, not an abort.
+                    // sync loop, so a not-yet-ready fence is a wait, not an abort.
                     val fence = awaitFence(sessionId, owner) ?: return@launch
                     if (activeRefreshOwner != owner || fence.check() != null) return@launch
 
-                    val probe = fetchPage(sessionId, 0, pageSize, "latest")
+                    val result = reader.newestWindow(sessionId, pageSize)
                     if (activeRefreshOwner != owner || fence.check() != null) return@launch
-                    val probeOrder = (probe as? NetworkResult.Success)?.data?.pagination?.order
-                    val messageCount =
-                        if (probeOrder != "latest") {
-                            countProvider() ?: return@launch
-                        } else {
-                            null
-                        }
-                    if (activeRefreshOwner != owner || fence.check() != null) return@launch
-
-                    val plan =
-                        planFirstLoad(
-                            probeSucceeded = probe is NetworkResult.Success,
-                            probeOrder = probeOrder,
-                            messageCount = messageCount,
-                            pageSize = pageSize,
-                        ) ?: return@launch
-
-                    val result =
-                        when {
-                            plan.useLatestPaging -> probe
-                            probe is NetworkResult.Failure -> probe
-                            else -> fetchPage(sessionId, plan.offset, pageSize, null)
-                        }
-                    if (activeRefreshOwner != owner || fence.check() != null) return@launch
-
                     when (result) {
-                        is NetworkResult.Success -> {
-                            val offset = result.data.pagination?.offset ?: plan.offset
-                            val mapped =
-                                mapMessages(
-                                    sessionId,
-                                    result.data.messages.orEmpty(),
-                                    offset,
-                                    plan.useLatestPaging,
-                                )
-                            val outcome = ingest(fence, mapped) { activeRefreshOwner == owner }
+                        is HistoryRead.Loaded -> {
+                            val page = result.page
+                            val outcome = ingest(fence, page.rows) { activeRefreshOwner == owner }
                             if (outcome !is IngestOutcome.Accepted) return@launch
                             write(
                                 ChatHistoryUpdate.LoadSucceeded(
                                     sessionId = sessionId,
-                                    messages = mapped,
-                                    offset = offset,
-                                    useLatestPaging = plan.useLatestPaging,
-                                    returned = result.data.pagination?.returned ?: mapped.size,
+                                    messages = page.rows,
+                                    offset = page.offset,
+                                    useLatestPaging = page.useLatestPaging,
+                                    returned = page.returned,
                                     baselineIds = baselineIds,
+                                    hasOlder = page.hasOlder,
                                 ),
                             )
                         }
 
-                        is NetworkResult.Failure -> write(ChatHistoryUpdate.LoadFailed(result.error.message))
+                        is HistoryRead.Failed -> write(ChatHistoryUpdate.LoadFailed(result.reason))
+                        HistoryRead.Aborted, HistoryRead.Drift -> Unit
                     }
                 } finally {
                     releaseRefresh(owner)
@@ -449,16 +340,40 @@ internal class ChatHistory(
     }
 
     /**
+     * Gap recovery (D1): a page whose edge key does not meet the log's edge is discarded and the reader
+     * re-anchors with a fresh first window instead of repairing offsets.
+     */
+    private suspend fun reanchor(
+        sessionId: String,
+        pageSize: Int,
+        fence: HistoryLoadFence,
+        owner: () -> Boolean,
+    ) {
+        val renewed = reader.newestWindow(sessionId, pageSize)
+        if (!owner() || fence.check() != null) return
+        if (renewed !is HistoryRead.Loaded) return
+        val page = renewed.page
+        val outcome = ingest(fence, page.rows) { owner() }
+        if (outcome !is IngestOutcome.Accepted) return
+        write(
+            ChatHistoryUpdate.LoadSucceeded(
+                sessionId = sessionId,
+                messages = page.rows,
+                offset = page.offset,
+                useLatestPaging = page.useLatestPaging,
+                returned = page.returned,
+                baselineIds = emptySet(),
+                hasOlder = page.hasOlder,
+            ),
+        )
+    }
+
+    /**
      * Persist a page and decide whether to publish it, in one place.
      *
-     * Every history write used to spell this out itself: check the fence, call the store, check again, and
-     * return silently if either check failed. Three copies meant three chances to get the predicate wrong —
-     * and the silent `return` is what turned a stale fence into an empty room nobody could explain.
-     *
-     * The shape is deliberate: check → persist → check. The store's own `stillCurrent` guard runs inside the
-     * write, so a page that loses ownership while it is queued is refused by the store rather than written
-     * and then overwritten. [IngestOutcome] then says exactly what happened, because "dropped" and "written
-     * but not published" are not the same fact and must not be retried as if they were.
+     * The shape is deliberate: check → persist → check. The store's own `stillCurrent` guard runs inside
+     * the write, so a page that loses ownership while it is queued is refused by the store rather than
+     * written and then overwritten. [IngestOutcome] then says exactly what happened.
      *
      * @param isOwnerCurrent ownership of this write path only; the transcript identity is the fence's job.
      */
@@ -500,20 +415,19 @@ internal class ChatHistory(
     /**
      * How many messages the session has, preferring a number the client already knows.
      *
-     * The rail usually knows the count, so most calls cost nothing. When it does not, one precise
-     * `getSession` is asked — not a session listing, whose `limit` the route caps at 100. When even that
-     * fails, the transcript's own size is the honest fallback: it is what the user can actually see.
+     * The rail usually knows the count, so most calls cost nothing. When it does not, the reader asks the
+     * gateway for one precise `getSession` row. When even that fails, the transcript's own size is the
+     * honest fallback: it is what the user can actually see.
      */
     suspend fun serverMessageCount(
         sessionId: String,
         knownCount: Int?,
         transcriptSize: Int,
         isCurrent: () -> Boolean,
-        fetchCount: suspend (String) -> Int?,
     ): Int? {
         if (!isCurrent()) return null
         if (knownCount != null) return knownCount.takeIf { isCurrent() }
-        val fetched = fetchCount(sessionId)
+        val fetched = reader.count(sessionId)
         if (fetched != null) {
             if (!isCurrent()) return null
             write(ChatHistoryUpdate.MessageCountKnown(sessionId, fetched))

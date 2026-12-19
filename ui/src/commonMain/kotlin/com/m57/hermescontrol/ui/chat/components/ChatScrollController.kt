@@ -134,11 +134,7 @@ class ChatScrollController constructor(
     var isFollowingBottom by mutableStateOf(true)
         private set
 
-    var pendingCount by mutableIntStateOf(0)
-        private set
-
     private var lastTailKey: Any? = null
-    private var lastMessageCount: Int = 0
     private var programmaticScrolls by mutableIntStateOf(0)
     private var bottomPixelTolerance by mutableIntStateOf(bottomPixelTolerance)
     private var tailFollowGeneration = 0L
@@ -153,7 +149,6 @@ class ChatScrollController constructor(
             listState.positions(bottomPixelTolerance).collect { position ->
                 if (position.atBottom) {
                     isFollowingBottom = true
-                    pendingCount = 0
                 } else if (
                     programmaticScrolls == 0 &&
                     position.isScrollInProgress &&
@@ -171,17 +166,10 @@ class ChatScrollController constructor(
         messageCount: Int = 0,
         listItemCount: Int = messageCount,
     ) {
-        if (tailKey == lastTailKey) {
-            lastMessageCount = messageCount
-            return
-        }
-        val newMessages = (messageCount - lastMessageCount).coerceAtLeast(0)
-        lastMessageCount = messageCount
+        if (tailKey == lastTailKey) return
         lastTailKey = tailKey
         if (isFollowingBottom) {
             scheduleTailFollow(listItemCount, animated = false)
-        } else {
-            pendingCount += newMessages
         }
     }
 
@@ -201,7 +189,6 @@ class ChatScrollController constructor(
         animated: Boolean = false,
         listItemCount: Int = 0,
     ) {
-        pendingCount = 0
         isFollowingBottom = true
         scheduleTailFollow(listItemCount, animated)
     }

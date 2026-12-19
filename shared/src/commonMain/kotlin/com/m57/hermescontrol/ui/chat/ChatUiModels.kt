@@ -47,6 +47,8 @@ data class ChatUiState(
     val isLoading: Boolean get() = transcript.isLoading
     val isLoadingOlder: Boolean get() = transcript.isLoadingOlder
     val hasOlderMessages: Boolean get() = transcript.hasOlderMessages
+    val lastSeenKey: String? get() = transcript.lastSeenKey
+    val unreadCount: Int get() = transcript.unreadCount
     val streamingMessage: ChatMessage? get() = transcript.streamingMessage
     val errorMessage: String? get() = transcript.errorMessage
     val staleSince: Long? get() = transcript.staleSince

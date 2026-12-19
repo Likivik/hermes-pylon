@@ -112,4 +112,30 @@ class ResumeMessageParserTest {
 
         assertNull(messages.single().toolName)
     }
+
+    @Test
+    fun theStoreMessageUidBecomesTheJoinKey() {
+        val messages = parse(mapOf("role" to "user", "text" to "hi", "message_uid" to "mu-7"))
+
+        assertEquals("mu-7", messages.single().key)
+        assertEquals("mu-7", messages.single().id)
+        assertTrue(messages.single().provisional, "a resume snapshot is a non-authoritative tier")
+    }
+
+    @Test
+    fun aRowIdBecomesASessionScopedJoinKey() {
+        val messages = parse(mapOf("role" to "user", "text" to "hi", "row_id" to 41))
+
+        assertEquals("s-1-row-41", messages.single().key)
+        assertEquals("s-1-row-41", messages.single().id)
+        assertTrue(messages.single().provisional)
+    }
+
+    @Test
+    fun aPositionalFallbackKeyNeverJoinsAcrossSources() {
+        val messages = parse(mapOf("role" to "user", "text" to "hi"))
+
+        assertEquals("resume-s-1-0", messages.single().key)
+        assertTrue(messages.single().provisional, "every resume row is provisional until the reader confirms it")
+    }
 }

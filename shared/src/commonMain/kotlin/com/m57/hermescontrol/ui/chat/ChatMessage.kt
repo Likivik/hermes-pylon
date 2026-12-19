@@ -38,6 +38,19 @@ data class ToolOutputRiskData(
 data class ChatMessage(
     val id: String = Uuid.random().toString(),
     /**
+     * The stable join key across read sources (projection, cache, resume snapshot, WS finalize).
+     *
+     * Server-provided `message_uid` where available, the content fingerprint otherwise, or a synthetic
+     * origin+position key that never joins across sources. Keys identify rows; they never sort them.
+     */
+    val key: String = id,
+    /**
+     * True for rows that came from a non-authoritative tier (local cache, resume snapshot, finalized
+     * WS stream). The first authoritative REST read that covers them supersedes or drops them instead
+     * of merging them as peers.
+     */
+    val provisional: Boolean = false,
+    /**
      * Where this row came from, and the source's own handle for it. See [MessageOrigin].
      *
      * Kept off [id] on purpose: [id] is identity and must not move, while a source handle may (a list offset

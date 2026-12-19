@@ -1,10 +1,5 @@
 package com.m57.hermescontrol.ui.chat
 
-import com.m57.hermescontrol.data.model.SessionMessage
-import com.m57.hermescontrol.data.model.SessionMessagePagination
-import com.m57.hermescontrol.data.model.SessionMessagesResponse
-import com.m57.hermescontrol.data.remote.NetworkError
-import com.m57.hermescontrol.data.remote.NetworkResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -17,10 +12,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The "load older" ordering rules, with no socket and no ViewModel.
+ * The fenced async executor for history reads, with no socket and no ViewModel.
  *
- * These are the cases that used to be impossible to test: the rules lived inside a coroutine launched from
- * a 72-line method that also captured fences and bumped tokens. Here every external fact is a lambda.
+ * The REST reading itself (key-addressed cursors, offsets, `hasOlder`) belongs to [RestHistoryReader]
+ * and is covered by `RestHistoryReaderTest`. What is pinned here is what `ChatHistory` still owns: the
+ * fences, owner tokens and jobs that make a late answer inert, the persist-before-publish corridor, the
+ * exhausted-top latch and the drift re-anchor.
  */
 class ChatHistoryTest {
     private fun fence(stillValid: Boolean = true) =
@@ -31,40 +28,104 @@ class ChatHistoryTest {
             now = { ClaimNow(0, null, "s-1", null, null, 7, stillValid) },
         )
 
-    private fun page(
-        offset: Int,
-        count: Int = 2,
-    ) = SessionMessagesResponse(
-        messages = (0 until count).map { SessionMessage(id = it, role = "user", content = "c$it") },
-        pagination = SessionMessagePagination(offset = offset, returned = count),
-    )
-
-    /**
-     * Two reads of one row: same text, different id — what a timestamped fingerprint produces.
-     *
-     * The timestamp is pinned: `ChatMessage.timestamp` defaults to `nowMillis()`, so two fixtures standing
-     * for the same row would otherwise differ there and break the seam for the wrong reason.
-     */
     private fun msg(
         id: String,
-        content: String,
-    ) = ChatMessage(id = id, role = MessageRole.USER, content = content, timestamp = 1_000L)
+        content: String = "c-$id",
+        key: String = id,
+    ) = ChatMessage(id = id, key = key, role = MessageRole.USER, content = content, timestamp = 1_000L)
 
-    private fun msg(id: String) = ChatMessage(id = id, role = MessageRole.USER, content = "c-$id", timestamp = 1_000L)
+    private fun page(
+        rows: List<ChatMessage>,
+        offset: Int = 0,
+        returned: Int = rows.size,
+        useLatest: Boolean = true,
+        hasOlder: Boolean = rows.isNotEmpty(),
+        total: Int? = null,
+    ) = HistoryRead.Loaded(
+        HistoryPage(
+            rows = rows,
+            offset = offset,
+            returned = returned,
+            total = total,
+            useLatestPaging = useLatest,
+            hasOlder = hasOlder,
+        ),
+    )
+
+    /** A [HistoryReader] whose every answer is a lambda, plus call counters for the assertions. */
+    private class FakeReader(
+        private val onNewest: suspend (String, Int) -> HistoryRead = { _, _ -> HistoryRead.Aborted },
+        private val onOlder: suspend (String, Int) -> HistoryRead = { _, _ -> HistoryRead.Aborted },
+        private val onAfter: suspend (String, String, Int) -> HistoryRead = { _, _, _ -> HistoryRead.Aborted },
+        private val onCount: suspend (String) -> Int? = { null },
+    ) : HistoryReader {
+        val newestCalls = mutableListOf<Pair<String, Int>>()
+        val olderCalls = mutableListOf<Pair<String, Int>>()
+        val afterCalls = mutableListOf<Triple<String, String, Int>>()
+        var countCalls = 0
+        val forgotten = mutableListOf<String>()
+
+        override suspend fun newestWindow(
+            sessionId: String,
+            limit: Int,
+        ): HistoryRead {
+            newestCalls += sessionId to limit
+            return onNewest(sessionId, limit)
+        }
+
+        override suspend fun older(
+            sessionId: String,
+            limit: Int,
+        ): HistoryRead {
+            olderCalls += sessionId to limit
+            return onOlder(sessionId, limit)
+        }
+
+        override suspend fun after(
+            sessionId: String,
+            key: String,
+            limit: Int,
+        ): HistoryRead {
+            afterCalls += Triple(sessionId, key, limit)
+            return onAfter(sessionId, key, limit)
+        }
+
+        override suspend fun count(sessionId: String): Int? {
+            countCalls += 1
+            return onCount(sessionId)
+        }
+
+        override suspend fun completeHistory(
+            sessionId: String,
+            pageSize: Int,
+            stillCurrent: () -> Boolean,
+        ): List<ChatMessage>? = null
+
+        override fun forget(sessionId: String) {
+            forgotten += sessionId
+        }
+    }
+
+    // ── loadOlder ───────────────────────────────────────────────────────────
 
     @Test
-    fun anOlderPagePersistsNoRepeatedRow() =
+    fun anOlderPagePersistsThePageAndPublishesOnlyWhatIsNew() =
         runTest {
             var persistedRows: List<ChatMessage> = emptyList()
             val updates = mutableListOf<ChatHistoryUpdate>()
             val dispatcher = StandardTestDispatcher(testScheduler)
+            val reader =
+                FakeReader(
+                    onOlder = { _, _ ->
+                        // the page repeated the held row under a different id but the same key
+                        page(listOf(msg("f1"), msg("h9-again", key = "h9")), offset = 150, returned = 2)
+                    },
+                )
             val history =
                 ChatHistory(
                     io = dispatcher,
                     launch = { block -> launch { block() } },
-                    fetchPage = { _, _, _, _ -> NetworkResult.Success(page(offset = 150)) },
-                    // the page repeated the held row, under the id the second read gives it
-                    mapMessages = { _, _, _, _ -> listOf(msg("f1"), msg("h9-again", "c-h9")) },
+                    reader = reader,
                     persist = { rows, _, _, _ ->
                         persistedRows = rows
                         true
@@ -78,64 +139,18 @@ class ChatHistoryTest {
                 sessionId = "s-1",
                 hasOlderMessages = true,
                 isLoadingOlder = false,
-                latestPaging = true,
-                loadedOffset = 0,
                 pageSize = 2,
-                seamOverlap = 1,
             )
             advanceUntilIdle()
 
-            // the store gets the page as it will be shown, the repeat joined onto the row already there
+            assertEquals(listOf("s-1" to 2), reader.olderCalls, "the reader is asked for one older page")
             assertEquals(listOf("f1", "h9-again"), persistedRows.map { it.id })
             // the transcript is told only what is new, so nothing is prepended twice
             val loaded = updates.filterIsInstance<ChatHistoryUpdate.OlderLoaded>().single()
             assertEquals(listOf("f1"), loaded.older.map { it.id })
-        }
-
-    @Test
-    fun theSeamRowsAreNotCountedAsNewHistory() =
-        runTest {
-            val updates = mutableListOf<ChatHistoryUpdate>()
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            val held = listOf(msg("h1"), msg("h2"))
-            val history =
-                ChatHistory(
-                    io = dispatcher,
-                    launch = { block -> launch { block() } },
-                    fetchPage = { _, _, _, _ -> NetworkResult.Success(page(offset = 150, count = 5)) },
-                    mapMessages = {
-                            _,
-                            _,
-                            _,
-                            _,
-                        ->
-                        listOf(msg("n1"), msg("n2"), msg("n3"), msg("h1"), msg("h2"))
-                    },
-                    persist = { _, _, _, _ -> true },
-                    captureFence = { fence() },
-                    readMessages = { held },
-                    write = { updates += it },
-                )
-
-            history.loadOlder(
-                sessionId = "s-1",
-                hasOlderMessages = true,
-                isLoadingOlder = false,
-                latestPaging = true,
-                loadedOffset = 0,
-                pageSize = 3,
-                seamOverlap = 2,
-            )
-            advanceUntilIdle()
-
-            val loaded = updates.filterIsInstance<ChatHistoryUpdate.OlderLoaded>().single()
-            assertEquals(
-                3,
-                loaded.returned,
-                "three new rows arrived; the two seam rows were already on screen",
-            )
-            assertEquals(3, loaded.limit, "the limit is the page, not the page plus the seam")
-            assertEquals(listOf("n1", "n2", "n3"), loaded.older.map { it.id })
+            assertEquals(150, loaded.effectiveOffset)
+            assertEquals(2, loaded.limit)
+            assertEquals(true, loaded.hasOlder)
         }
 
     @Test
@@ -147,15 +162,7 @@ class ChatHistoryTest {
                 ChatHistory(
                     io = dispatcher,
                     launch = { block -> launch { block() } },
-                    fetchPage = { _, _, _, _ -> NetworkResult.Success(page(offset = 150)) },
-                    mapMessages = {
-                            _,
-                            _,
-                            _,
-                            _,
-                        ->
-                        listOf(ChatMessage(id = "x", role = MessageRole.USER, content = "x"))
-                    },
+                    reader = FakeReader(onOlder = { _, _ -> page(listOf(msg("x")), offset = 150, returned = 150) }),
                     persist = { _, _, _, _ -> true },
                     captureFence = { fence() },
                     write = { updates += it },
@@ -165,8 +172,6 @@ class ChatHistoryTest {
                 sessionId = "s-1",
                 hasOlderMessages = true,
                 isLoadingOlder = false,
-                latestPaging = true,
-                loadedOffset = 0,
                 pageSize = 150,
             )
             advanceUntilIdle()
@@ -176,6 +181,7 @@ class ChatHistoryTest {
             val loaded = updates.filterIsInstance<ChatHistoryUpdate.OlderLoaded>().single()
             assertEquals(150, loaded.effectiveOffset)
             assertEquals(150, loaded.limit)
+            assertEquals(150, loaded.returned)
         }
 
     @Test
@@ -187,15 +193,7 @@ class ChatHistoryTest {
                 ChatHistory(
                     io = dispatcher,
                     launch = { block -> launch { block() } },
-                    fetchPage = { _, _, _, _ -> NetworkResult.Success(page(offset = 150)) },
-                    mapMessages = {
-                            _,
-                            _,
-                            _,
-                            _,
-                        ->
-                        listOf(ChatMessage(id = "x", role = MessageRole.USER, content = "x"))
-                    },
+                    reader = FakeReader(onOlder = { _, _ -> page(listOf(msg("x")), offset = 150) }),
                     persist = { _, _, _, _ -> true },
                     captureFence = { fence(stillValid = false) },
                     write = { updates += it },
@@ -205,8 +203,6 @@ class ChatHistoryTest {
                 "s-1",
                 hasOlderMessages = true,
                 isLoadingOlder = false,
-                latestPaging = true,
-                loadedOffset = 0,
                 pageSize = 150,
             )
             advanceUntilIdle()
@@ -228,19 +224,14 @@ class ChatHistoryTest {
                 ChatHistory(
                     io = dispatcher,
                     launch = { block -> launch { block() } },
-                    fetchPage = { _, _, _, _ ->
-                        calls += 1
-                        if (calls == 1) gate.await()
-                        NetworkResult.Success(page(offset = 150))
-                    },
-                    mapMessages = {
-                            _,
-                            _,
-                            _,
-                            _,
-                        ->
-                        listOf(ChatMessage(id = "x", role = MessageRole.USER, content = "x"))
-                    },
+                    reader =
+                        FakeReader(
+                            onOlder = { _, _ ->
+                                calls += 1
+                                if (calls == 1) gate.await()
+                                page(listOf(msg("x")), offset = 150)
+                            },
+                        ),
                     persist = { _, _, _, _ -> true },
                     captureFence = { fence() },
                     write = { updates += it },
@@ -250,16 +241,12 @@ class ChatHistoryTest {
                 "s-1",
                 hasOlderMessages = true,
                 isLoadingOlder = false,
-                latestPaging = true,
-                loadedOffset = 0,
                 pageSize = 150,
             )
             history.loadOlder(
                 "s-1",
                 hasOlderMessages = true,
                 isLoadingOlder = false,
-                latestPaging = true,
-                loadedOffset = 0,
                 pageSize = 150,
             )
             advanceUntilIdle()
@@ -271,7 +258,7 @@ class ChatHistoryTest {
         }
 
     @Test
-    fun aFailedFetchNeverWritesLoaded() =
+    fun aFailedReadNeverWritesLoaded() =
         runTest {
             val updates = mutableListOf<ChatHistoryUpdate>()
             val dispatcher = StandardTestDispatcher(testScheduler)
@@ -279,15 +266,7 @@ class ChatHistoryTest {
                 ChatHistory(
                     io = dispatcher,
                     launch = { block -> launch { block() } },
-                    fetchPage = {
-                            _,
-                            _,
-                            _,
-                            _,
-                        ->
-                        NetworkResult.Failure(NetworkError.Unknown("boom", RuntimeException("boom")))
-                    },
-                    mapMessages = { _, _, _, _ -> emptyList() },
+                    reader = FakeReader(onOlder = { _, _ -> HistoryRead.Failed("boom") }),
                     persist = { _, _, _, _ -> true },
                     captureFence = { fence() },
                     write = { updates += it },
@@ -297,8 +276,6 @@ class ChatHistoryTest {
                 "s-1",
                 hasOlderMessages = true,
                 isLoadingOlder = false,
-                latestPaging = true,
-                loadedOffset = 0,
                 pageSize = 150,
             )
             advanceUntilIdle()
@@ -308,19 +285,14 @@ class ChatHistoryTest {
         }
 
     @Test
-    fun aSessionWithNothingOlderNeverCallsTheGateway() =
+    fun aSessionWithNothingOlderNeverCallsTheReader() =
         runTest {
-            var fetches = 0
-            val dispatcher = StandardTestDispatcher(testScheduler)
+            val reader = FakeReader()
             val history =
                 ChatHistory(
-                    io = dispatcher,
+                    io = StandardTestDispatcher(testScheduler),
                     launch = { block -> launch { block() } },
-                    fetchPage = { _, _, _, _ ->
-                        fetches += 1
-                        NetworkResult.Success(page(0))
-                    },
-                    mapMessages = { _, _, _, _ -> emptyList() },
+                    reader = reader,
                     persist = { _, _, _, _ -> true },
                     captureFence = { fence() },
                     write = {},
@@ -330,76 +302,91 @@ class ChatHistoryTest {
                 "s-1",
                 hasOlderMessages = false,
                 isLoadingOlder = false,
-                latestPaging = true,
-                loadedOffset = 900,
                 pageSize = 150,
             )
             advanceUntilIdle()
 
-            assertEquals(0, fetches)
+            assertEquals(0, reader.olderCalls.size)
         }
 
     @Test
-    fun absolutePagingAsksWithoutAnOrderAndLatestPagingAsksForLatest() =
+    fun aPageOfRowsAlreadyHeldMarksTheSessionExhausted() =
         runTest {
-            val orders = mutableListOf<String?>()
-            val dispatcher = StandardTestDispatcher(testScheduler)
+            val updates = mutableListOf<ChatHistoryUpdate>()
+            val reader = FakeReader(onOlder = { _, _ -> page(listOf(msg("h1")), offset = 2144) })
             val history =
                 ChatHistory(
-                    io = dispatcher,
+                    io = StandardTestDispatcher(testScheduler),
                     launch = { block -> launch { block() } },
-                    fetchPage = { _, _, _, order ->
-                        orders += order
-                        NetworkResult.Success(page(0))
-                    },
-                    // Non-empty on purpose: an empty page would mark the session exhausted and the
-                    // second read would never fire — this test pins the two request *shapes*.
-                    mapMessages = { _, _, _, _ ->
-                        listOf(
-                            ChatMessage(id = "x", role = MessageRole.USER, content = "x"),
-                        )
-                    },
+                    reader = reader,
                     persist = { _, _, _, _ -> true },
                     captureFence = { fence() },
-                    write = {},
+                    readMessages = { listOf(msg("h1")) },
+                    write = { updates += it },
                 )
 
-            history.loadOlder(
-                "s-1",
-                hasOlderMessages = true,
-                isLoadingOlder = false,
-                latestPaging = true,
-                loadedOffset = 0,
-                pageSize = 150,
-            )
+            history.loadOlder("s-1", hasOlderMessages = true, isLoadingOlder = false, pageSize = 150)
             advanceUntilIdle()
-            history.loadOlder(
-                "s-1",
-                hasOlderMessages = true,
-                isLoadingOlder = false,
-                latestPaging = false,
-                loadedOffset = 300,
-                pageSize = 150,
-            )
+            history.loadOlder("s-1", hasOlderMessages = true, isLoadingOlder = false, pageSize = 150)
             advanceUntilIdle()
 
-            assertEquals(listOf("latest", null), orders)
+            assertEquals(1, reader.olderCalls.size, "the top is latched; a second scroll must not re-request it")
+            val loaded = updates.filterIsInstance<ChatHistoryUpdate.OlderLoaded>().single()
+            assertTrue(loaded.older.isEmpty())
+            assertFalse(loaded.hasOlder, "a page that adds nothing is the top of the history")
         }
+
+    @Test
+    fun anOlderPageThatDriftsReanchorsWithAFreshFirstWindow() =
+        runTest {
+            val updates = mutableListOf<ChatHistoryUpdate>()
+            val persisted = mutableListOf<List<String>>()
+            val reader =
+                FakeReader(
+                    onNewest = { _, _ -> page(listOf(msg("r1"), msg("r2")), offset = 0, useLatest = true) },
+                    onOlder = { _, _ -> HistoryRead.Drift },
+                )
+            val history =
+                ChatHistory(
+                    io = StandardTestDispatcher(testScheduler),
+                    launch = { block -> launch { block() } },
+                    reader = reader,
+                    persist = { rows, _, _, _ ->
+                        persisted += rows.map { it.id }
+                        true
+                    },
+                    captureFence = { fence() },
+                    write = { updates += it },
+                )
+
+            history.loadOlder("s-1", hasOlderMessages = true, isLoadingOlder = false, pageSize = 150)
+            advanceUntilIdle()
+
+            assertEquals(1, reader.olderCalls.size)
+            assertEquals(1, reader.newestCalls.size, "drift re-anchors with one fresh first window")
+            val loaded = updates.filterIsInstance<ChatHistoryUpdate.LoadSucceeded>().single()
+            assertEquals(listOf("r1", "r2"), loaded.messages.map { it.id })
+            assertEquals(emptySet(), loaded.baselineIds)
+            assertTrue(updates.none { it is ChatHistoryUpdate.OlderLoaded }, "the gapped page is discarded")
+            assertEquals(listOf(listOf("r1", "r2")), persisted)
+        }
+
+    // ── sync ────────────────────────────────────────────────────────────────
 
     private fun history(
         updates: MutableList<ChatHistoryUpdate>,
         dispatcher: kotlinx.coroutines.CoroutineDispatcher,
         scope: kotlinx.coroutines.CoroutineScope,
-        fetches: () -> Int = { 0 },
-        fetcher: suspend (String, Int, Int, String?) -> NetworkResult<SessionMessagesResponse> = { _, _, _, _ ->
-            NetworkResult.Success(page(offset = 0))
-        },
+        reader: HistoryReader =
+            FakeReader(
+                onNewest = { _, _ -> page(listOf(msg("x"))) },
+                onAfter = { _, _, _ -> page(listOf(msg("x"))) },
+            ),
         fenceValid: Boolean = true,
     ) = ChatHistory(
         io = dispatcher,
         launch = { block -> scope.launch { block() } },
-        fetchPage = { s, o, l, order -> fetcher(s, o, l, order) },
-        mapMessages = { _, _, _, _ -> listOf(ChatMessage(id = "x", role = MessageRole.USER, content = "x")) },
+        reader = reader,
         persist = { _, _, _, _ -> true },
         captureFence = { fence(stillValid = fenceValid) },
         write = { updates += it },
@@ -410,7 +397,8 @@ class ChatHistoryTest {
         runTest {
             val updates = mutableListOf<ChatHistoryUpdate>()
             val dispatcher = StandardTestDispatcher(testScheduler)
-            val history = history(updates, dispatcher, this)
+            val reader = FakeReader(onAfter = { _, _, _ -> page(listOf(msg("x"))) })
+            val history = history(updates, dispatcher, this, reader = reader)
 
             history.sync(
                 sessionId = "s-1",
@@ -418,12 +406,12 @@ class ChatHistoryTest {
                 isLoadingOlder = false,
                 isAgentTyping = false,
                 isStreaming = false,
-                latestPaging = true,
-                serverIndexes = emptyList(),
+                newestKey = "m9",
                 pageSize = 150,
             )
             advanceUntilIdle()
 
+            assertEquals(listOf(Triple("s-1", "m9", 150)), reader.afterCalls, "the catch-up is after-key addressed")
             assertEquals(ChatHistoryUpdate.SyncStarted, updates.first())
             assertEquals(1, updates.filterIsInstance<ChatHistoryUpdate.SyncMerged>().size)
             assertEquals(ChatHistoryUpdate.SyncFinished, updates.last())
@@ -433,17 +421,8 @@ class ChatHistoryTest {
     fun aSyncNeverRunsWhileStreamingOrTyping() =
         runTest {
             val updates = mutableListOf<ChatHistoryUpdate>()
-            var fetches = 0
-            val history =
-                history(
-                    updates,
-                    StandardTestDispatcher(testScheduler),
-                    this,
-                    fetcher = { _, _, _, _ ->
-                        fetches += 1
-                        NetworkResult.Success(page(0))
-                    },
-                )
+            val reader = FakeReader(onAfter = { _, _, _ -> page(listOf(msg("x"))) })
+            val history = history(updates, StandardTestDispatcher(testScheduler), this, reader = reader)
 
             history.sync(
                 "s-1",
@@ -451,8 +430,7 @@ class ChatHistoryTest {
                 false,
                 isAgentTyping = true,
                 isStreaming = false,
-                latestPaging = true,
-                serverIndexes = emptyList(),
+                newestKey = "m9",
                 pageSize = 150,
             )
             history.sync(
@@ -461,13 +439,34 @@ class ChatHistoryTest {
                 false,
                 isAgentTyping = false,
                 isStreaming = true,
-                latestPaging = true,
-                serverIndexes = emptyList(),
+                newestKey = "m9",
                 pageSize = 150,
             )
             advanceUntilIdle()
 
-            assertEquals(0, fetches, "a sync during typing or streaming would fight the transcript")
+            assertEquals(0, reader.afterCalls.size, "a sync during typing or streaming would fight the transcript")
+            assertTrue(updates.isEmpty())
+        }
+
+    @Test
+    fun aSyncWithNoLoadedAnchorNeverCallsTheReader() =
+        runTest {
+            val updates = mutableListOf<ChatHistoryUpdate>()
+            val reader = FakeReader(onAfter = { _, _, _ -> page(listOf(msg("x"))) })
+            val history = history(updates, StandardTestDispatcher(testScheduler), this, reader = reader)
+
+            history.sync(
+                "s-1",
+                false,
+                false,
+                false,
+                false,
+                newestKey = null,
+                pageSize = 150,
+            )
+            advanceUntilIdle()
+
+            assertEquals(0, reader.afterCalls.size)
             assertTrue(updates.isEmpty())
         }
 
@@ -483,8 +482,7 @@ class ChatHistoryTest {
                 false,
                 false,
                 false,
-                true,
-                serverIndexes = emptyList(),
+                newestKey = "m9",
                 pageSize = 150,
             )
             advanceUntilIdle()
@@ -496,23 +494,12 @@ class ChatHistoryTest {
     fun anEmptyPageIsNotMerged() =
         runTest {
             val updates = mutableListOf<ChatHistoryUpdate>()
-            val dispatcher = StandardTestDispatcher(testScheduler)
             val history =
-                ChatHistory(
-                    io = dispatcher,
-                    launch = { block -> launch { block() } },
-                    fetchPage = {
-                            _,
-                            _,
-                            _,
-                            _,
-                        ->
-                        NetworkResult.Success(SessionMessagesResponse(messages = emptyList()))
-                    },
-                    mapMessages = { _, _, _, _ -> emptyList() },
-                    persist = { _, _, _, _ -> true },
-                    captureFence = { fence() },
-                    write = { updates += it },
+                history(
+                    updates,
+                    StandardTestDispatcher(testScheduler),
+                    this,
+                    reader = FakeReader(onAfter = { _, _, _ -> page(emptyList()) }),
                 )
 
             history.sync(
@@ -521,8 +508,7 @@ class ChatHistoryTest {
                 false,
                 false,
                 false,
-                true,
-                serverIndexes = emptyList(),
+                newestKey = "m9",
                 pageSize = 150,
             )
             advanceUntilIdle()
@@ -531,19 +517,47 @@ class ChatHistoryTest {
         }
 
     @Test
-    fun aKnownCountIsUsedWithoutAskingTheGateway() =
+    fun aCatchUpThatDriftsReanchorsWithAFreshFirstWindow() =
         runTest {
             val updates = mutableListOf<ChatHistoryUpdate>()
-            var fetches = 0
+            val reader =
+                FakeReader(
+                    onNewest = { _, _ -> page(listOf(msg("r1"), msg("r2")), offset = 0) },
+                    onAfter = { _, _, _ -> HistoryRead.Drift },
+                )
+            val history = history(updates, StandardTestDispatcher(testScheduler), this, reader = reader)
+
+            history.sync(
+                "s-1",
+                false,
+                false,
+                false,
+                false,
+                newestKey = "m9",
+                pageSize = 150,
+            )
+            advanceUntilIdle()
+
+            assertEquals(1, reader.newestCalls.size, "a catch-up window that misses the log re-anchors once")
+            val loaded = updates.filterIsInstance<ChatHistoryUpdate.LoadSucceeded>().single()
+            assertEquals(listOf("r1", "r2"), loaded.messages.map { it.id })
+            assertTrue(updates.none { it is ChatHistoryUpdate.SyncMerged })
+        }
+
+    // ── serverMessageCount ──────────────────────────────────────────────────
+
+    @Test
+    fun aKnownCountIsUsedWithoutAskingTheReader() =
+        runTest {
+            val reader = FakeReader(onCount = { 99 })
             val history =
-                history(
-                    updates,
-                    StandardTestDispatcher(testScheduler),
-                    this,
-                    fetcher = { _, _, _, _ ->
-                        fetches += 1
-                        NetworkResult.Success(page(0))
-                    },
+                ChatHistory(
+                    io = StandardTestDispatcher(testScheduler),
+                    launch = { block -> launch { block() } },
+                    reader = reader,
+                    persist = { _, _, _, _ -> true },
+                    captureFence = { fence() },
+                    write = {},
                 )
 
             val count =
@@ -552,21 +566,25 @@ class ChatHistoryTest {
                     knownCount = 420,
                     transcriptSize = 12,
                     isCurrent = { true },
-                    fetchCount = {
-                        fetches += 1
-                        99
-                    },
                 )
 
             assertEquals(420, count)
-            assertEquals(0, fetches, "the rail already knows the count; asking again is waste")
+            assertEquals(0, reader.countCalls, "the rail already knows the count; asking again is waste")
         }
 
     @Test
     fun aFetchedCountUpdatesTheRail() =
         runTest {
             val updates = mutableListOf<ChatHistoryUpdate>()
-            val history = history(updates, StandardTestDispatcher(testScheduler), this)
+            val history =
+                ChatHistory(
+                    io = StandardTestDispatcher(testScheduler),
+                    launch = { block -> launch { block() } },
+                    reader = FakeReader(onCount = { 420 }),
+                    persist = { _, _, _, _ -> true },
+                    captureFence = { fence() },
+                    write = { updates += it },
+                )
 
             val count =
                 history.serverMessageCount(
@@ -574,7 +592,6 @@ class ChatHistoryTest {
                     knownCount = null,
                     transcriptSize = 12,
                     isCurrent = { true },
-                    fetchCount = { 420 },
                 )
 
             assertEquals(420, count)
@@ -585,7 +602,15 @@ class ChatHistoryTest {
     fun anUnknownCountFallsBackToWhatTheUserCanSee() =
         runTest {
             val updates = mutableListOf<ChatHistoryUpdate>()
-            val history = history(updates, StandardTestDispatcher(testScheduler), this)
+            val history =
+                ChatHistory(
+                    io = StandardTestDispatcher(testScheduler),
+                    launch = { block -> launch { block() } },
+                    reader = FakeReader(onCount = { null }),
+                    persist = { _, _, _, _ -> true },
+                    captureFence = { fence() },
+                    write = { updates += it },
+                )
 
             val count =
                 history.serverMessageCount(
@@ -593,7 +618,6 @@ class ChatHistoryTest {
                     knownCount = null,
                     transcriptSize = 12,
                     isCurrent = { true },
-                    fetchCount = { null },
                 )
 
             assertEquals(12, count)
@@ -603,8 +627,15 @@ class ChatHistoryTest {
     @Test
     fun aStaleOwnerGetsNoCountAtAll() =
         runTest {
-            val updates = mutableListOf<ChatHistoryUpdate>()
-            val history = history(updates, StandardTestDispatcher(testScheduler), this)
+            val history =
+                ChatHistory(
+                    io = StandardTestDispatcher(testScheduler),
+                    launch = { block -> launch { block() } },
+                    reader = FakeReader(onCount = { 420 }),
+                    persist = { _, _, _, _ -> true },
+                    captureFence = { fence() },
+                    write = {},
+                )
 
             val count =
                 history.serverMessageCount(
@@ -612,11 +643,12 @@ class ChatHistoryTest {
                     knownCount = 420,
                     transcriptSize = 12,
                     isCurrent = { false },
-                    fetchCount = { 420 },
                 )
 
             assertNull(count, "a count with no current load behind it would be used for the wrong page")
         }
+
+    // ── refresh ─────────────────────────────────────────────────────────────
 
     @Test
     fun aRefreshWritesStartedThenLoadedThenFinished() =
@@ -629,7 +661,6 @@ class ChatHistoryTest {
                 baselineIds = setOf("a"),
                 pageSize = 150,
                 awaitSessionOperations = {},
-                countProvider = { 500 },
             )
             advanceUntilIdle()
 
@@ -641,100 +672,45 @@ class ChatHistoryTest {
         }
 
     @Test
-    fun aGatewayWithLatestOrderingFetchesOnlyOnce() =
+    fun theRefreshIsTheReadersNewestWindowAndItsModeIsPublished() =
         runTest {
-            val orders = mutableListOf<String?>()
-            var countProviderCalls = 0
             val updates = mutableListOf<ChatHistoryUpdate>()
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            val history =
-                history(
-                    updates,
-                    dispatcher,
-                    this,
-                    fetcher = { _, _, _, order ->
-                        orders += order
-                        NetworkResult.Success(
-                            SessionMessagesResponse(
-                                messages = emptyList(),
-                                pagination = SessionMessagePagination(offset = 0, order = "latest", returned = 0),
-                            ),
-                        )
+            val reader =
+                FakeReader(
+                    onNewest = { _, _ ->
+                        page(listOf(msg("r1"), msg("r2")), offset = 350, useLatest = false, hasOlder = true)
                     },
                 )
+            val history = history(updates, StandardTestDispatcher(testScheduler), this, reader = reader)
 
             history.refresh(
                 sessionId = "s-1",
                 baselineIds = emptySet(),
                 pageSize = 150,
                 awaitSessionOperations = {},
-                countProvider = {
-                    countProviderCalls += 1
-                    500
-                },
             )
             advanceUntilIdle()
 
-            assertEquals(listOf<String?>("latest"), orders)
-            assertEquals(0, countProviderCalls, "latest ordering means the count is never needed")
-            assertTrue(updates.filterIsInstance<ChatHistoryUpdate.LoadSucceeded>().single().useLatestPaging)
-        }
-
-    @Test
-    fun aGatewayWithoutLatestOrderingAsksForTheTailWindow() =
-        runTest {
-            val requests = mutableListOf<Pair<Int, String?>>()
-            val updates = mutableListOf<ChatHistoryUpdate>()
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            val history =
-                history(
-                    updates,
-                    dispatcher,
-                    this,
-                    fetcher = { _, offset, _, order ->
-                        requests += offset to order
-                        NetworkResult.Success(
-                            SessionMessagesResponse(
-                                messages = listOf(SessionMessage(id = 1, role = "user", content = "x")),
-                                // A gateway without latest support ignores the order and echoes none back.
-                                pagination = SessionMessagePagination(offset = offset, order = null, returned = 1),
-                            ),
-                        )
-                    },
-                )
-
-            history.refresh(
-                sessionId = "s-1",
-                baselineIds = emptySet(),
-                pageSize = 150,
-                awaitSessionOperations = {},
-                countProvider = { 500 },
+            assertEquals(listOf("s-1" to 150), reader.newestCalls, "one newest-window read, no probe")
+            val loaded = updates.filterIsInstance<ChatHistoryUpdate.LoadSucceeded>().single()
+            assertEquals(350, loaded.offset)
+            assertFalse(
+                loaded.useLatestPaging,
+                "the reader answered a windowed page, so the transcript must not claim latest paging",
             )
-            advanceUntilIdle()
-
-            assertEquals(0 to "latest", requests.first(), "the probe always asks for latest first")
-            assertEquals(350 to null, requests.last(), "then the real page is the window ending at the newest message")
-            assertEquals(350, updates.filterIsInstance<ChatHistoryUpdate.LoadSucceeded>().single().offset)
+            assertTrue(loaded.hasOlder)
         }
 
     @Test
-    fun anUnknownCountAbortsTheRefreshWithoutAWrite() =
+    fun anAbortedFirstReadWritesNoPage() =
         runTest {
             val updates = mutableListOf<ChatHistoryUpdate>()
-            val dispatcher = StandardTestDispatcher(testScheduler)
             val history =
                 history(
                     updates,
-                    dispatcher,
+                    StandardTestDispatcher(testScheduler),
                     this,
-                    fetcher = { _, _, _, _ ->
-                        NetworkResult.Success(
-                            SessionMessagesResponse(
-                                messages = emptyList(),
-                                pagination = SessionMessagePagination(offset = 0, order = null, returned = 0),
-                            ),
-                        )
-                    },
+                    reader = FakeReader(onNewest = { _, _ -> HistoryRead.Aborted }),
                 )
 
             history.refresh(
@@ -742,7 +718,6 @@ class ChatHistoryTest {
                 baselineIds = emptySet(),
                 pageSize = 150,
                 awaitSessionOperations = {},
-                countProvider = { null },
             )
             advanceUntilIdle()
 
@@ -751,26 +726,15 @@ class ChatHistoryTest {
         }
 
     @Test
-    fun aFailedProbeReportsAFailure() =
+    fun aFailedFirstReadReportsAFailure() =
         runTest {
             val updates = mutableListOf<ChatHistoryUpdate>()
-            val dispatcher = StandardTestDispatcher(testScheduler)
             val history =
-                ChatHistory(
-                    io = dispatcher,
-                    launch = { block -> launch { block() } },
-                    fetchPage = {
-                            _,
-                            _,
-                            _,
-                            _,
-                        ->
-                        NetworkResult.Failure(NetworkError.Unknown("boom", RuntimeException("boom")))
-                    },
-                    mapMessages = { _, _, _, _ -> emptyList() },
-                    persist = { _, _, _, _ -> true },
-                    captureFence = { fence() },
-                    write = { updates += it },
+                history(
+                    updates,
+                    StandardTestDispatcher(testScheduler),
+                    this,
+                    reader = FakeReader(onNewest = { _, _ -> HistoryRead.Failed("boom") }),
                 )
 
             history.refresh(
@@ -778,7 +742,6 @@ class ChatHistoryTest {
                 baselineIds = emptySet(),
                 pageSize = 150,
                 awaitSessionOperations = {},
-                countProvider = { 500 },
             )
             advanceUntilIdle()
 
@@ -800,8 +763,7 @@ class ChatHistoryTest {
                 ChatHistory(
                     io = dispatcher,
                     launch = { block -> launch { block() } },
-                    fetchPage = { _, _, _, _ -> NetworkResult.Success(page(offset = 150)) },
-                    mapMessages = { _, _, _, _ -> listOf(msg("n1"), msg("n2")) },
+                    reader = FakeReader(onOlder = { _, _ -> page(listOf(msg("n1"), msg("n2")), offset = 150) }),
                     persist = { rows, _, _, _ ->
                         persists += 1
                         committed = rows.map { it.id }
@@ -818,8 +780,6 @@ class ChatHistoryTest {
                 "s-1",
                 hasOlderMessages = true,
                 isLoadingOlder = false,
-                latestPaging = true,
-                loadedOffset = 0,
                 pageSize = 2,
             )
             advanceUntilIdle()
@@ -840,8 +800,7 @@ class ChatHistoryTest {
                 ChatHistory(
                     io = dispatcher,
                     launch = { block -> launch { block() } },
-                    fetchPage = { _, _, _, _ -> NetworkResult.Success(page(offset = 150)) },
-                    mapMessages = { _, _, _, _ -> listOf(msg("n1")) },
+                    reader = FakeReader(onOlder = { _, _ -> page(listOf(msg("n1")), offset = 150) }),
                     persist = { _, _, _, _ ->
                         persists += 1
                         true
@@ -856,8 +815,6 @@ class ChatHistoryTest {
                 "s-1",
                 hasOlderMessages = true,
                 isLoadingOlder = false,
-                latestPaging = true,
-                loadedOffset = 0,
                 pageSize = 2,
             )
             advanceUntilIdle()
@@ -877,8 +834,7 @@ class ChatHistoryTest {
                 ChatHistory(
                     io = dispatcher,
                     launch = { block -> launch { block() } },
-                    fetchPage = { _, _, _, _ -> NetworkResult.Success(page(offset = 150)) },
-                    mapMessages = { _, _, _, _ -> listOf(msg("n1")) },
+                    reader = FakeReader(onOlder = { _, _ -> page(listOf(msg("n1")), offset = 150) }),
                     persist = { _, _, _, _ ->
                         persists += 1
                         false
@@ -891,8 +847,6 @@ class ChatHistoryTest {
                 "s-1",
                 hasOlderMessages = true,
                 isLoadingOlder = false,
-                latestPaging = true,
-                loadedOffset = 0,
                 pageSize = 2,
             )
             advanceUntilIdle()
@@ -918,8 +872,7 @@ class ChatHistoryTest {
                 ChatHistory(
                     io = dispatcher,
                     launch = { block -> launch { block() } },
-                    fetchPage = { _, _, _, _ -> NetworkResult.Success(page(offset = 150)) },
-                    mapMessages = { _, _, _, _ -> listOf(msg("n1")) },
+                    reader = FakeReader(onOlder = { _, _ -> page(listOf(msg("n1")), offset = 150) }),
                     persist = { rows, _, _, stillCurrent ->
                         gate.await()
                         if (stillCurrent()) {
@@ -936,8 +889,6 @@ class ChatHistoryTest {
                 "s-1",
                 hasOlderMessages = true,
                 isLoadingOlder = false,
-                latestPaging = true,
-                loadedOffset = 0,
                 pageSize = 2,
             )
             advanceUntilIdle()
@@ -946,8 +897,6 @@ class ChatHistoryTest {
                 "s-1",
                 hasOlderMessages = true,
                 isLoadingOlder = false,
-                latestPaging = true,
-                loadedOffset = 0,
                 pageSize = 2,
             )
             advanceUntilIdle()
@@ -960,55 +909,6 @@ class ChatHistoryTest {
             )
             assertEquals(1, commits, "the store accepted exactly one of the two writes")
             assertEquals(listOf("n1"), committed)
-        }
-
-    /**
-     * Refresh is the third path: it persists the mapped window and publishes the offset the plan chose, not the
-     * offset it asked the gateway for. Pinned before the ingest corridor moves the persist call.
-     */
-    @Test
-    fun aRefreshPersistsThePlannedWindow() =
-        runTest {
-            val updates = mutableListOf<ChatHistoryUpdate>()
-            val persisted = mutableListOf<List<String>>()
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            val history =
-                ChatHistory(
-                    io = dispatcher,
-                    launch = { block -> launch { block() } },
-                    fetchPage = { _, offset, _, _ ->
-                        NetworkResult.Success(
-                            SessionMessagesResponse(
-                                messages = listOf(SessionMessage(id = 1, role = "user", content = "x")),
-                                pagination = SessionMessagePagination(offset = offset, order = null, returned = 1),
-                            ),
-                        )
-                    },
-                    mapMessages = { _, _, _, _ -> listOf(msg("r1"), msg("r2")) },
-                    persist = { rows, _, _, _ ->
-                        persisted += rows.map { it.id }
-                        true
-                    },
-                    captureFence = { fence() },
-                    write = { updates += it },
-                )
-
-            history.refresh(
-                sessionId = "s-1",
-                baselineIds = emptySet(),
-                pageSize = 150,
-                awaitSessionOperations = {},
-                countProvider = { 500 },
-            )
-            advanceUntilIdle()
-
-            assertEquals(listOf(listOf("r1", "r2")), persisted)
-            val loaded = updates.filterIsInstance<ChatHistoryUpdate.LoadSucceeded>().single()
-            assertEquals(350, loaded.offset, "the window ends at the newest message")
-            assertFalse(
-                loaded.useLatestPaging,
-                "the gateway echoed no order, so the plan must not claim latest paging",
-            )
         }
 
     /** A fence whose captured runtime differs from the live one, for the resume-ack cases. */

@@ -43,6 +43,8 @@ sealed interface TranscriptIntent {
         val returned: Int,
         val offset: Int,
         val pageSize: Int,
+        /** Reader-computed "older rows exist" answer; when null the legacy window arithmetic is used. */
+        val hasOlder: Boolean? = null,
     ) : TranscriptIntent
 
     /**
@@ -73,7 +75,15 @@ sealed interface TranscriptIntent {
         val returned: Int,
         val effectiveOffset: Int,
         val limit: Int,
+        /** Reader-computed "older rows exist" answer; when null the legacy window arithmetic is used. */
+        val hasOlder: Boolean? = null,
     ) : TranscriptIntent
+
+    /**
+     * The reader reached the bottom (or explicitly resumed following): everything currently loaded is seen.
+     * Unread is derived from [TranscriptState.lastSeenKey], so this is the only writer of that anchor.
+     */
+    data class MarkedSeen(val key: String?) : TranscriptIntent
 
     /**
      * The account changed. Everything from the old account goes.
@@ -115,6 +125,8 @@ object TranscriptReducer {
 
             TranscriptIntent.SessionModelConfirmed ->
                 state.copy(contextUsage = state.contextUsage?.copy(maxTokens = null))
+
+            is TranscriptIntent.MarkedSeen -> state.copy(lastSeenKey = intent.key)
         }
 
     /**
@@ -137,6 +149,7 @@ object TranscriptReducer {
             chatTitle = "Hermes",
             isAgentTyping = false,
             contextUsage = null,
+            lastSeenKey = null,
         )
 
     private fun reduceLoaded(
@@ -149,10 +162,12 @@ object TranscriptReducer {
             return state.copy(isLoading = false, isLoadingOlder = false, staleSince = null)
         }
 
-        // A row that arrived while this load was in flight (streaming, optimistic send) is newer than
-        // the page and must not be dropped by it. A row from the baseline or the cache is what the page
-        // exists to replace. Which rows are the same message is TranscriptMerge's question, not this
-        // file's — the only thing decided here is which unmatched rows are worth keeping.
+        // Cascade-tier precedence (D3): an authoritative row supersedes a provisional row with the same
+        // key (the join replaces it in place), and provisional rows the authoritative page covers are
+        // dropped rather than merged as peers — a cache/resume placeholder must never survive as a
+        // sibling of the server's own row. A row that arrived while the load was in flight (an
+        // optimistic send, or a streamed reply not yet marked provisional) is newer than the page and is
+        // retained. The baseline rows are what the page exists to replace.
         val refreshed =
             TranscriptMerge.join(
                 sessionId = intent.sessionId,
@@ -160,19 +175,16 @@ object TranscriptReducer {
                 incoming = intent.authoritative,
                 placement = MergePlacement.Replace,
                 retainUnmatchedHeld = { message ->
-                    message.id !in intent.baselineIds && message.id !in intent.cachedIds
+                    !message.provisional && message.id !in intent.baselineIds && message.id !in intent.cachedIds
                 },
             )
         val hasOlder =
-            if (intent.useLatestPaging) {
-                intent.returned >= intent.pageSize && intent.authoritative.isNotEmpty()
-            } else {
-                intent.offset > 0 && intent.authoritative.isNotEmpty()
-            }
-        println(
-            "CHATDIAG reduceLoaded latest=${intent.useLatestPaging} returned=${intent.returned} " +
-                "pageSize=${intent.pageSize} auth=${intent.authoritative.size} hasOlder=$hasOlder",
-        )
+            intent.hasOlder
+                ?: if (intent.useLatestPaging) {
+                    intent.returned >= intent.pageSize && intent.authoritative.isNotEmpty()
+                } else {
+                    intent.offset > 0 && intent.authoritative.isNotEmpty()
+                }
         return state.copy(
             messages = refreshed,
             todos = hydrateTodosFromMessages(refreshed).ifEmpty { state.todos },
@@ -181,6 +193,7 @@ object TranscriptReducer {
             // The server just spoke: whatever was stale is now current.
             isLoadingOlder = false,
             staleSince = null,
+            lastSeenKey = reanchorLastSeenKey(state.messages, refreshed, state.lastSeenKey),
         )
     }
 
@@ -188,30 +201,33 @@ object TranscriptReducer {
         state: TranscriptState,
         intent: TranscriptIntent.OlderLoaded,
     ): TranscriptState {
-        // A page boundary repeats the rows it overlaps. The join drops those and keeps the page in
-        // front of what is held; it no longer relies on ids agreeing between two reads.
+        // Rows join by key; an older page that repeats a row already held contributes no new row.
         val merged =
             TranscriptMerge.join(
                 sessionId = intent.sessionId,
                 held = state.messages,
                 incoming = intent.older,
                 placement = MergePlacement.PrependOlder,
-                overlap = intent.overlap,
             )
         // A page that adds nothing is the top of the history, however full the gateway says the window
         // was. Without this the flag stays armed and every scroll to the top re-requests the same window.
         val added = merged.size > state.messages.size
         val hasOlder =
             added &&
-                if (intent.useLatestPaging) {
-                    intent.returned >= intent.limit
-                } else {
-                    intent.effectiveOffset > 0
-                }
+                (
+                    intent.hasOlder
+                        ?: if (intent.useLatestPaging) {
+                            intent.returned >= intent.limit
+                        } else {
+                            intent.effectiveOffset > 0
+                        }
+                )
         return state.copy(
             messages = merged,
             todos = hydrateTodosFromMessages(merged).ifEmpty { state.todos },
             hasOlderMessages = hasOlder,
+            // Older prepends land in front of the anchor by construction, so lastSeenKey is unchanged.
+            lastSeenKey = reanchorLastSeenKey(state.messages, merged, state.lastSeenKey),
         )
     }
 
