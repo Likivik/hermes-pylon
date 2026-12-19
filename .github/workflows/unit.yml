@@ -16,6 +16,7 @@
 #   * push: [main]  — post-merge verification of what actually landed. Limiting it
 #     to main means a same-repo branch push does NOT also produce a push run next
 #     to its pull_request run: one commit, one run.
+#   * docs-only changes skip the test jobs below (they report skipped = success).
 #
 # Modified from Hy4ri/hermes-mobile for this fork; see NOTICE.
 name: Unit tests
@@ -44,6 +45,49 @@ permissions:
   contents: read
 
 jobs:
+  # Docs-only changes (`.md` / `docs/**`) skip the test jobs. Job-level `if:`
+  # keeps the required checks reporting skipped (treated as success), unlike a
+  # workflow-level paths filter which would leave them pending.
+  changes:
+    name: Detect docs-only change
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.detect.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Detect docs-only
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_HEAD: ${{ github.sha }}
+        run: |
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            base="$PR_BASE"; head="$PR_HEAD"; range="$base...$head"
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            base="$PUSH_BEFORE"; head="$PUSH_HEAD"; range="$base..$head"
+          else
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [[ -z "$base" || "$base" == 0000000000000000000000000000000000000000 ]]; then
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          docs_only=true
+          while IFS= read -r file; do
+            [[ -z "$file" ]] && continue
+            case "$file" in
+              *.md|docs/*) ;;
+              *) docs_only=false ;;
+            esac
+          done < <(git diff --name-only "$range")
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+          echo "docs_only=$docs_only"
+
   # The wasmJs target is the only non-JVM runtime :shared/commonMain is exercised on: it runs the
   # same commonTest sources through karma in a browser. Compiling them is not enough, because a
   # JVM-only assumption in commonMain (an unchecked array read that raises) only surfaces when the
@@ -52,6 +96,8 @@ jobs:
   # ChromeHeadless works here; dev boxes pass -PwasmTestBrowser=firefox via scripts/local-tests.sh.
   wasm-tests:
     name: Wasm tests (wasmJs)
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -104,6 +150,8 @@ jobs:
 
   unit-tests:
     name: Unit tests (debug)
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
