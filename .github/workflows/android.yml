@@ -12,6 +12,7 @@
 #   every PR   : ktlint, Android Lint, Build Debug APK, Release Compile
 #   PR + label : add the `full-ci` label to also run Instrumented Tests
 #   push main  : everything, including Instrumented Tests (post-merge verification)
+#   docs-only  : markdown/docs changes skip all code jobs (required checks report skipped = success)
 #   tags       : everything (apk-*/e2e-*/robo-*/render-* workflows are separate)
 # Instrumented Tests are the slowest job (emulator boot dominates: 6.7 min of a
 # 7.3 min job) and were the whole critical path of this workflow, so they are
@@ -37,11 +38,58 @@ permissions:
   contents: read
 
 jobs:
+  # Docs-only changes (`.md` / `docs/**`) skip the code jobs below. The jobs are
+  # skipped with `if:` rather than the workflow being skipped with `paths:`,
+  # because a skipped job reports success to required status checks while a
+  # path-filtered workflow would leave them pending forever.
+  changes:
+    name: Detect docs-only change
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.detect.outputs.docs_only }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Detect docs-only
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_HEAD: ${{ github.sha }}
+        run: |
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            base="$PR_BASE"; head="$PR_HEAD"; range="$base...$head"
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            base="$PUSH_BEFORE"; head="$PUSH_HEAD"; range="$base..$head"
+          else
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [[ -z "$base" || "$base" == 0000000000000000000000000000000000000000 ]]; then
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          docs_only=true
+          while IFS= read -r file; do
+            [[ -z "$file" ]] && continue
+            case "$file" in
+              *.md|docs/*) ;;
+              *) docs_only=false ;;
+            esac
+          done < <(git diff --name-only "$range")
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+          echo "docs_only=$docs_only"
+
   # ─────────────────────────────────────────────────────────────────────
   # Job 1: ktlint (code style) — fastest feedback, runs in parallel.
   # ─────────────────────────────────────────────────────────────────────
   ktlint:
     name: ktlint — Code Style
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -97,6 +145,8 @@ jobs:
   # ─────────────────────────────────────────────────────────────────────
   android-lint:
     name: Android Lint — Static Analysis
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -146,7 +196,8 @@ jobs:
   # ─────────────────────────────────────────────────────────────────────
   build:
     name: Build Debug APK
-    needs: [ktlint, android-lint]
+    needs: [changes, ktlint, android-lint]
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -188,7 +239,8 @@ jobs:
   # ─────────────────────────────────────────────────────────────────────
   release-compile:
     name: Release Compile Check
-    needs: [ktlint, android-lint]
+    needs: [changes, ktlint, android-lint]
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -251,10 +303,12 @@ jobs:
     # this job, so skipping cannot turn the gate red.
     # `merge_group` is excluded on purpose: a queue entry is a merge, and the post-merge push run
     # already covers it. Without this, every queued PR would boot the emulator and stall the queue.
+    needs: changes
     if: >-
+      needs.changes.outputs.docs_only != 'true' && (
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
       github.event_name == 'schedule') ||
-      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-ci'))
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-ci')))
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -347,6 +401,7 @@ jobs:
   ci-summary:
     name: CI Summary
     needs:
+      - changes
       - ktlint
       - android-lint
       - build
@@ -358,12 +413,17 @@ jobs:
     steps:
       - name: Check job results
         env:
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
           KTLINT_RESULT: ${{ needs.ktlint.result }}
           LINT_RESULT: ${{ needs.android-lint.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           RELEASE_COMPILE_RESULT: ${{ needs.release-compile.result }}
           INSTRUMENTED_RESULT: ${{ needs.instrumented-tests.result }}
         run: |
+          if [[ "$DOCS_ONLY" == "true" ]]; then
+            echo "Docs-only change — code checks skipped ✅"
+            exit 0
+          fi
           FAILED=0
           for entry in \
             "ktlint:$KTLINT_RESULT" \
