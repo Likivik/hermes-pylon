@@ -34,4 +34,14 @@ class ChatMessageContentTypeTest {
             chatMessageContentType(message.copy(displayKind = "notice")),
         )
     }
+
+    @Test
+    fun `hidden tool rows use a distinct layout type`() {
+        val tool = ChatMessage(role = MessageRole.TOOL, content = "{}")
+        assertEquals("tool_activity_hidden", chatMessageContentType(tool, hiddenTool = true))
+        assertNotEquals(
+            chatMessageContentType(tool),
+            chatMessageContentType(tool, hiddenTool = true),
+        )
+    }
 }

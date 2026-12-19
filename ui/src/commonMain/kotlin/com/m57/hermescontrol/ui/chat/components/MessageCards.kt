@@ -1,18 +1,8 @@
 package com.m57.hermescontrol.ui.chat.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.InfiniteRepeatableSpec
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -24,9 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
@@ -44,9 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
@@ -69,136 +54,11 @@ import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.theme.searchHighlightColors
 import com.m57.hermescontrol.ui.chat.ClarifyUi
-import com.m57.hermescontrol.ui.chat.MarkdownText
 import com.m57.hermescontrol.ui.chat.withSearchHighlights
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-// ── ReasoningCard ─────────────────────────────────────────────────────────
-
-/**
- * Dark collapsible card showing the assistant's reasoning trace
- * (reasoning-model thinking steps) before the final answer.
- *
- * Collapsed: "🧠 Reasoning · {N} steps" with chevron.
- * Expanded: completed reasoning is Markdown; streaming reasoning remains raw text.
- * Streaming: pulsing indicator at bottom while [isStreaming].
- */
-@Composable
-fun ReasoningCard(
-    reasoningText: String,
-    isStreaming: Boolean = false,
-    modifier: Modifier = Modifier,
-    searchQuery: String = "",
-    isCurrentMatch: Boolean = false,
-    initiallyExpanded: Boolean = false,
-) {
-    val highlights = searchHighlightColors(LocalHermesStatusColors.current)
-    // The fold starts where the setting says; tapping still wins from there.
-    var expanded by remember(initiallyExpanded) { mutableStateOf(initiallyExpanded) }
-    val stepCount = remember(reasoningText) { reasoningText.count { it == '\n' } + 1 }
-
-    Card(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .then(if (!isStreaming) Modifier.animateContentSize() else Modifier)
-                .testTag("reasoning_card"),
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            ),
-        shape = MaterialTheme.shapes.medium,
-        onClick = { expanded = !expanded },
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = Spacing.sm)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "🧠",
-                    style = LocalPylonType.current.emojiSmall,
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = "Reasoning · $stepCount steps",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                HermesSymbol(
-                    icon = if (expanded) HermesIcon.ExpandLess else HermesIcon.ExpandMore,
-                    contentDescription = if (expanded) "Collapse reasoning" else "Expand reasoning",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    size = 18.dp,
-                )
-            }
-            AnimatedVisibility(visible = expanded) {
-                Column {
-                    if (isStreaming) {
-                        Text(
-                            text =
-                                AnnotatedString(reasoningText).withSearchHighlights(
-                                    searchQuery,
-                                    isCurrentMatch,
-                                    highlights,
-                                ),
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = LocalPylonType.current.mono),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = Spacing.xs),
-                        )
-                    } else {
-                        MarkdownText(
-                            text = reasoningText,
-                            textColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            searchQuery = searchQuery,
-                            isCurrentMatch = isCurrentMatch,
-                            modifier = Modifier.padding(top = Spacing.xs),
-                        )
-                    }
-                    if (isStreaming) {
-                        ReasoningPulsingDot(modifier = Modifier.padding(top = 6.dp))
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * Small pulsing dot shown at the bottom of [ReasoningCard] while streaming.
- */
-@Composable
-private fun ReasoningPulsingDot(modifier: Modifier = Modifier) {
-    val infiniteTransition = rememberInfiniteTransition(label = "reasoning_pulse")
-    val pulseSpec: InfiniteRepeatableSpec<Float> =
-        remember {
-            infiniteRepeatable(
-                animation = tween(600, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse,
-            )
-        }
-    val alpha by infiniteTransition.animateFloat(
-        initialValue = 0.3f,
-        targetValue = 1f,
-        animationSpec = pulseSpec,
-        label = "reasoning_dot_alpha",
-    )
-    Box(
-        modifier =
-            modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .graphicsLayer { this.alpha = alpha }
-                .testTag("reasoning_pulsing_dot"),
-    ) {
-        androidx.compose.material3.Surface(
-            modifier = Modifier.size(8.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primary,
-        ) {}
-    }
-}
 
 // ── CodeBlockCard ─────────────────────────────────────────────────────────
 
@@ -501,64 +361,5 @@ fun ClarifyBubble(
                 }
             }
         }
-    }
-}
-
-// ── TypingIndicator ───────────────────────────────────────────────────────
-
-/**
- * Three bouncing dots shown while the assistant is typing / thinking.
- * Staggered animation: 0ms, 150ms, 300ms delay per dot.
- */
-@Composable
-fun TypingIndicator(modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm).testTag("typing_indicator"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        for (i in 0 until 3) {
-            TypingDot(delayMs = i * 150)
-        }
-    }
-}
-
-@Composable
-private fun TypingDot(delayMs: Int) {
-    val infiniteTransition = rememberInfiniteTransition(label = "typing_dot_$delayMs")
-    val typingSpec: InfiniteRepeatableSpec<Float> =
-        remember(delayMs) {
-            infiniteRepeatable(
-                animation = tween(400, delayMillis = delayMs, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse,
-            )
-        }
-    val offset by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = -6f,
-        animationSpec = typingSpec,
-        label = "typing_dot_offset_$delayMs",
-    )
-    val alpha by infiniteTransition.animateFloat(
-        initialValue = 0.4f,
-        targetValue = 1f,
-        animationSpec = typingSpec,
-        label = "typing_dot_alpha_$delayMs",
-    )
-    Box(
-        modifier =
-            Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .graphicsLayer {
-                    this.translationY = offset
-                    this.alpha = alpha
-                },
-    ) {
-        androidx.compose.material3.Surface(
-            modifier = Modifier.size(8.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        ) {}
     }
 }

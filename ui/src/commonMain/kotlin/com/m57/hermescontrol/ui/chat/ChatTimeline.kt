@@ -37,9 +37,10 @@ sealed interface ChatTimelineEntry {
     }
 }
 
-fun ChatTimelineEntry.contentType(): String =
+fun ChatTimelineEntry.contentType(hiddenToolKeys: Set<String> = emptySet()): String =
     when (this) {
-        is ChatTimelineEntry.Message -> chatMessageContentType(message)
+        is ChatTimelineEntry.Message ->
+            chatMessageContentType(message, hiddenTool = message.key in hiddenToolKeys)
         is ChatTimelineEntry.Streaming -> chatMessageContentType(message)
         ChatTimelineEntry.Thinking -> "typing_indicator"
         ChatTimelineEntry.Clarify -> "clarify"
