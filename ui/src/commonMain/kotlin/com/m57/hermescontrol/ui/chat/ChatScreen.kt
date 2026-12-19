@@ -97,8 +97,6 @@ import com.m57.hermescontrol.ui.chat.components.ChatScrollToBottomFab
 import com.m57.hermescontrol.ui.chat.components.ChatSearchBar
 import com.m57.hermescontrol.ui.chat.components.ChatTimelineNoPrefetchStrategy
 import com.m57.hermescontrol.ui.chat.components.ChatTopBarActions
-import com.m57.hermescontrol.ui.chat.components.ContextUsageChip
-import com.m57.hermescontrol.ui.chat.components.ContextUsageDialog
 import com.m57.hermescontrol.ui.chat.components.ReactionHeartsOverlay
 import com.m57.hermescontrol.ui.chat.components.ReloginDialog
 import com.m57.hermescontrol.ui.chat.components.StickySubagentBar
@@ -677,56 +675,47 @@ fun ChatScreen(
                         .fillMaxWidth()
                         .onSizeChanged { composerHeightPx = it.height },
             ) {
-                Column {
-                    val contextWindow = state.contextWindowTokens()
-                    ContextUsageChip(
-                        usedTokens = state.contextUsage?.usedTokens,
-                        fullTokens = contextWindow,
-                        onClick = viewModel::openContextDetail,
+                ChatFontScale {
+                    ChatInputBar(
+                        inputFieldValue = inputFieldValue,
+                        onInputChange = { inputFieldValue = it },
+                        onSend = {
+                            if (viewModel.sendMessage(inputFieldValue.text)) {
+                                inputFieldValue = TextFieldValue("")
+                                // Jump to bottom after send (serialized through the controller).
+                                scrollController.jumpToBottom(animated = true)
+                            }
+                        },
+                        onMicTap = { chatInput.startSpeechInput() },
+                        isListening = isListening,
+                        isAgentTyping = state.isAgentTyping,
+                        isConnected = state.isConnected,
+                        isSessionReady = state.isSessionReady,
+                        commandCatalog = state.commandCatalog,
+                        slashUsageCounts = state.slashUsageCounts,
+                        pendingAttachments = state.pendingAttachments,
+                        onCameraTap = { chatInput.takePhoto() },
+                        onImageTap = { chatInput.pickFiles() },
+                        onFileTap = { chatInput.pickFiles() },
+                        onRemoveAttachment = viewModel::removeAttachment,
+                        onPreviewAttachment = { attachment ->
+                            viewingImage =
+                                ImageViewerModel(
+                                    model = attachment.uri,
+                                    name = attachment.name,
+                                    mimeType = attachment.mimeType,
+                                )
+                        },
+                        // Composer toolbar wiring (PR 1)
+                        currentSessionModel = state.currentSessionModel,
+                        reasoningLevel = state.reasoningLevel,
+                        canDisableReasoning =
+                            currentModelCapabilities?.can_disable_reasoning,
+                        supportsReasoning = currentModelCapabilities?.reasoning,
+                        onModelTap = { viewModel.openModelPicker() },
+                        onReasoningTap = { level -> viewModel.setReasoningLevel(level) },
+                        glassModifier = glassModifier,
                     )
-
-                    ChatFontScale {
-                        ChatInputBar(
-                            inputFieldValue = inputFieldValue,
-                            onInputChange = { inputFieldValue = it },
-                            onSend = {
-                                if (viewModel.sendMessage(inputFieldValue.text)) {
-                                    inputFieldValue = TextFieldValue("")
-                                    // Jump to bottom after send (serialized through the controller).
-                                    scrollController.jumpToBottom(animated = true)
-                                }
-                            },
-                            onMicTap = { chatInput.startSpeechInput() },
-                            isListening = isListening,
-                            isAgentTyping = state.isAgentTyping,
-                            isConnected = state.isConnected,
-                            isSessionReady = state.isSessionReady,
-                            commandCatalog = state.commandCatalog,
-                            slashUsageCounts = state.slashUsageCounts,
-                            pendingAttachments = state.pendingAttachments,
-                            onCameraTap = { chatInput.takePhoto() },
-                            onImageTap = { chatInput.pickFiles() },
-                            onFileTap = { chatInput.pickFiles() },
-                            onRemoveAttachment = viewModel::removeAttachment,
-                            onPreviewAttachment = { attachment ->
-                                viewingImage =
-                                    ImageViewerModel(
-                                        model = attachment.uri,
-                                        name = attachment.name,
-                                        mimeType = attachment.mimeType,
-                                    )
-                            },
-                            // Composer toolbar wiring (PR 1)
-                            currentSessionModel = state.currentSessionModel,
-                            reasoningLevel = state.reasoningLevel,
-                            canDisableReasoning =
-                                currentModelCapabilities?.can_disable_reasoning,
-                            supportsReasoning = currentModelCapabilities?.reasoning,
-                            onModelTap = { viewModel.openModelPicker() },
-                            onReasoningTap = { level -> viewModel.setReasoningLevel(level) },
-                            glassModifier = glassModifier,
-                        )
-                    }
                 }
             }
 
@@ -843,16 +832,6 @@ fun ChatScreen(
                 )
             }
 
-            val contextWindow = state.contextWindowTokens()
-            if (state.showContextDetail && contextWindow != null && contextWindow > 0L) {
-                ContextUsageDialog(
-                    usage = state.contextUsage,
-                    fullTokens = contextWindow,
-                    model = state.currentSessionModel,
-                    onDismiss = viewModel::closeContextDetail,
-                )
-            }
-
             state.modelSwitchConfirmation?.let { confirmation ->
                 AlertDialog(
                     onDismissRequest = viewModel::cancelModelSwitchConfirmation,
@@ -910,14 +889,6 @@ fun ChatScreen(
 }
 
 private val RailGutter = 78.dp
-
-private fun ChatUiState.contextWindowTokens(): Long? =
-    contextUsage?.maxTokens
-        ?: matchingModelContextLength(
-            activeModel = currentSessionModel ?: contextUsage?.model,
-            fallbackModel = modelContextLengthModel,
-            fallbackLength = modelContextLength,
-        )
 
 // Likivik patch: rail session icon + name editor (long-press a rail chip → Edit).
 @Composable

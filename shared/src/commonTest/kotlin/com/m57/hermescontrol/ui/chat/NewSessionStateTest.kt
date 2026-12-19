@@ -42,7 +42,6 @@ class NewSessionStateTest {
                 OverlaysState(
                     isSearchActive = true,
                     searchQuery = "needle",
-                    showContextDetail = true,
                 ),
         )
 
@@ -91,9 +90,8 @@ class NewSessionStateTest {
     }
 
     @Test
-    fun theContextDetailClosesAndOtherOverlaysStay() {
+    fun otherOverlaysStayAcrossNewSession() {
         val after = stateWithContent().afterNewSession(setLoading = false)
-        assertFalse(after.overlays.showContextDetail)
         assertTrue(after.overlays.isSearchActive)
         assertEquals("needle", after.overlays.searchQuery)
     }

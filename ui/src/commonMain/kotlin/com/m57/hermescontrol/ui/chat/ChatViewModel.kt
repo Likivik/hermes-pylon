@@ -2096,24 +2096,6 @@ class ChatViewModel(
         }
     }
 
-    /** Open the tappable context breakdown sheet. */
-    fun openContextDetail() {
-        uiStateMutable.update {
-            it.copy(
-                overlays = it.overlays.afterContextDetailOpened(),
-            )
-        }
-    }
-
-    /** Dismiss the context breakdown sheet. */
-    fun closeContextDetail() {
-        uiStateMutable.update {
-            it.copy(
-                overlays = it.overlays.afterContextDetailClosed(),
-            )
-        }
-    }
-
     fun refreshCurrentSession() {
         val sessionId = uiStateMutable.value.currentSessionId ?: return
         loadSessionMessages(sessionId)

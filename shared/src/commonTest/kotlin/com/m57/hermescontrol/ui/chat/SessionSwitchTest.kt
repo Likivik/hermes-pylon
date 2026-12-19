@@ -34,7 +34,7 @@ class SessionSwitchTest {
                     terminalBackend = "tmux",
                     pendingPrefillText = "draft",
                 ),
-            overlays = OverlaysState(showContextDetail = true),
+            overlays = OverlaysState(),
         )
 
     @Test
@@ -75,7 +75,6 @@ class SessionSwitchTest {
 
         assertTrue(!next.showSessionPicker)
         assertNull(next.overlays.modelSwitchConfirmation)
-        assertTrue(!next.overlays.showContextDetail)
     }
 
     @Test

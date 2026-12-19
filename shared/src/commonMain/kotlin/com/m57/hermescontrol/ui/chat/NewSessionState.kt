@@ -35,5 +35,4 @@ fun ChatUiState.afterNewSession(setLoading: Boolean): ChatUiState =
                 terminalBackend = null,
                 pendingPrefillText = null,
             ),
-        overlays = overlays.copy(showContextDetail = false),
     )
