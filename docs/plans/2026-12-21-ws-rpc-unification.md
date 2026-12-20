@@ -1,65 +1,94 @@
-# WS-RPC unification, stage two: one typed door to the gateway
+# One typed gateway edge: WS-RPC and HTTP unification (stage two)
 
-Plan written 2026-12-21 against the running gateway env
-`v5dbgpbxryhdh1l4llmngbkywv6pibqb` (Hermes Agent v1.0.6 deployment, read-only introspection of
-`tui_gateway.contracts.registry` and `gateway/` handler sources). Inventory numbers were re-derived
-from the code that day and must be regenerated after every `hermes update` (the snapshot generator
-from the 2026-12-20 plan does this for params; stage 2 extends it).
+Plan written 2026-12-21 against the installed gateway env
+`v5dbgpbxryhdh1l4llmngbkywv6pibqb` (Hermes Agent v1.0.6 deployment; WS registries introspected
+read-only from `tui_gateway.contracts.registry` and `gateway/` handler sources; HTTP side counted
+from the pylon code). Every number below was counted on 2026-12-21 and must be regenerated from
+the same tools after every `hermes update`.
 
-Predecessor: `docs/plans/2026-12-20-ws-rpc-contracts.md` (typed corrections, refusal policy,
-drift snapshot, canonical prompts). That work is merged; this plan covers what it left open.
+Predecessor: `docs/plans/2026-12-20-ws-rpc-contracts.md` (typed corrections, refusal policy, drift
+snapshot, canonical prompts). That work is merged. This plan covers what it left open — and extends
+the same discipline to the HTTP API so the app talks to the gateway through one coherent edge.
 
-## 0. Verified inventory (2026-12-21, env v5dbg…)
+## 0. Verified inventory (2026-12-21)
 
-Gateway registries (imported from the installed env, not read from docs):
+### 0.1 Gateway registries (WS)
 
 - `METHODS` (legacy dispatch): ~250 verbs. Everything pylon sends that is NOT canonical lives here.
 - `CANONICAL_METHODS`: ~60 verbs with pydantic params (`extra="forbid"`). `canonical_param_problems`
-  refuses unknown keys; for verbs that are also legacy shared methods it exempts *missing* keys —
+  refuses unknown keys; verbs that are also legacy shared methods are exempt from *missing* keys, so
   value/authority checks stay in handlers (this is why the redirect bug surfaced in
   `session_busy_controls.correct`, not the validator).
-- `sudo.respond` / `secret.respond` / vault prompts are **not RPC methods in either registry**:
-  they are server→client request frames (`PERSON_METHODS` in `gateway/session_prompt_hooks.py`)
-  answered with a JSON-RPC response frame (or `clarify.lock` for batch clarify).
-- `approval.cancel` is registered in **neither** registry: the gateway has no dispatcher for it.
-  Cancel works today only through the approval server-request frame (a `deny` response frame); a
-  bare `approval.cancel` RPC is method-not-found.
-- `auth.check` / `gateway.status` are registered in neither registry; pylon never sends them
-  (auth goes over HTTP), so their constants are dead code.
+- `sudo.respond`, `secret.respond`, vault prompts and `approval.cancel` are **not registered in
+  either registry**: they are server→client request frames answered with a response frame (or
+  `clarify.lock` for batch clarify). A bare RPC for any of them is method-not-found.
+- `auth.check` / `gateway.status` are registered nowhere and pylon never sends them.
 
-Pylon today (grepped 2026-12-21):
+### 0.2 Pylon WS side
 
-- 38 `WsMethods` constants; method strings also appear inline at call sites.
-- Typed `RpcEndpoint`s exist for exactly 6 verbs: prompt.submit, session.interrupt,
-  session.redirect, session.steer, clarify.respond, approval.respond (params side; result side
-  typed for corrections and prompt answers).
-- Every other send builds a raw `Map<String, Any>` at its call site; the drift test only walks the
-  6 typed endpoints.
-- Inbound: `EventParser` decodes 32 event types with hand-rolled key reads; only the prompt events
-  (`approval.request` / `clarify.request` / settled/expire) carry contract-verified shapes.
-- Transport call sites: 35 across shared/ui; 6 of them go through typed params, the rest pass raw
-  maps or use the dedicated typed helpers.
-- Transport disciplines that must survive any refactor: fire-and-forget `send` (queued + retry on
-  reconnect), awaited `request`, foreground-bound `requestForConnection` /
-  `requestForProfileConnectionAwaited`, `privilegedRequest` (binding-validated, injected
-  session/request ids), `respondToServerRequest` (response frames), the resume fence, replay
-  dedup, and the optimistic-send pipeline.
+- 38 `WsMethods` constants; 2 referenced nowhere (`SESSION_HISTORY`, `SESSION_STATUS`); the rest
+  are passed to a send/request call or matched in reply handling.
+- Typed `RpcEndpoint`s exist for 6 verbs: prompt.submit, session.interrupt, session.redirect,
+  session.steer, clarify.respond, approval.respond (params side; results typed for corrections and
+  prompt answers).
+- `EventParser` decodes 32 event types with hand-rolled key reads; only the prompt events
+  (`approval.request` / `clarify.request` / settled / expire) carry contract-verified shapes.
+- 35 transport call sites in shared/ui; the drift test walks only the 6 typed endpoints.
+- Disciplines that must survive any refactor: fire-and-forget `send` (queue + reconnect retry),
+  awaited `request`, foreground-bound `requestForConnection` / `requestForProfileConnectionAwaited`,
+  `privilegedRequest` (binding-validated, injected ids), `respondToServerRequest` (response frames),
+  resume fence, replay dedup, optimistic send.
 
-## 1. Design
+### 0.3 Pylon HTTP side
 
-### A. Typed endpoints are the only door
+- `shared/.../data/remote/`: 12 files. `HermesApi.kt` is 1,118 lines with **154 functions** in one
+  class (sessions, cron, skills, plugins, kanban, files, config, profiles, memory, models, mcp,
+  webhooks, analytics, …), implementing the 15-function `ChatApi` seam.
+- 64 calls go straight to `client.get/post/put/patch/delete` while the rest use the private
+  `get`/`post` helpers: two paths for the same thing, each with its own decode/empty handling.
+  `decode(` appears 20×, `empty(` 44×, `queryPath(` 23×.
+- `GatewayResponse<T>` (code, T?, raw failure string) is the universal result; FastAPI
+  `{"detail": ...}` errors stay an unparsed string, and retry/auth policy lives in `safeApiCall`.
+- 48 model files / 2,514 lines of hand-written DTOs in `data/model`.
+- Tests exist per function (`HermesApiTest`), a real mock-server suite
+  (`HermesGatewayApiMockWebServerTest`) and a contract test for MCP (`McpApiContractTest`) — but
+  there is no generated HTTP contract snapshot and no drift check for the rest.
+- The HTTP API's server-side route definitions are **not present in the installed env** (no
+  `web_routers` package there), so an HTTP snapshot needs a live-gateway probe (OpenAPI if served,
+  otherwise recorded fixtures) — see stage H0.
 
-Every verb pylon sends gets a `RpcEndpoint<P, R>` in `RpcContracts.kt` — params and result both
-typed, declared once, next to `WsMethods`. `WsMethods` stops being an API: it keeps only the
-canonical string constants the endpoints reference. Raw `Map<String, Any>` params builders are
-deleted call site by call site.
+## 1. Design: one edge, two transports
 
-Target registry per verb: canonical where canonical, legacy otherwise (see table). Legacy verbs get
-plain data-class params too — they just don't enter the canonical drift snapshot.
+### A. Typed descriptors are the only door
 
-### B. One facade, four doors preserved
+- **WS:** every verb pylon sends gets an `RpcEndpoint<P, R>` in `RpcContracts.kt` — params and
+  result typed, declared once next to the method string. `WsMethods` stops being an API: it keeps
+  only the string constants endpoints reference; raw `Map<String, Any>` builders are deleted call
+  site by call site. Target registry per verb = wherever the installed gateway registers it.
+- **HTTP:** `HttpRoute<P, R>` — method, path template, path-param encoder, query serializer, body
+  serializer, result serializer — declared once per endpoint in a domain file. Every raw
+  `client.*` call collapses into one executor that performs decode/empty once.
+- No code generation and no third-party HTTP framework: hand-written typed descriptors + generated
+  contract **snapshots** (below) give the same safety in plain Kotlin.
 
-`GatewayRpc` (new, `data/ws/rpc/`) exposes exactly the disciplines that exist today, so no call
+### B. Shared error taxonomy — refusals are values, for both protocols
+
+```
+GatewayError
+  ├─ Refused(code, message, detail, retryable)   // gateway said no; UI can decide
+  ├─ Unavailable(reason)                          // socket/HTTP/timeout
+  └─ Malformed(text)                              // body/schema decode failure
+```
+
+- WS: `RpcRefusal` maps into `Refused`; the existing policy table keeps deciding fallback vs
+  surface; a `retryable` row set feeds the retry chip.
+- HTTP: `GatewayResponse.failureText` is parsed (`{"detail": str | {...}}`) into
+  `Refused(code, message)`; 5xx/timeouts keep the existing retry policy.
+- One policy table drives both transports: same retry/surface decisions, same banner vocabulary.
+
+### C. One facilitation surface, four WS doors preserved
+
+`GatewayEdge` (new, `data/edge/`) exposes exactly the disciplines that exist today, so no call
 site can accidentally cross a safety boundary:
 
 - `fireAndForget(endpoint, params, onSent)` → today's `send` (queue + reconnect retry).
@@ -67,114 +96,161 @@ site can accidentally cross a safety boundary:
 - `bound(endpoint, connectionBinding, params)` → today's `requestForConnection` (fail-closed on
   socket/profile/generation change).
 - `answerFrame(serverRequestBinding, result)` → today's `respondToServerRequest`.
+- `http(route, params)` → `GatewayResult<R> = Success(R) | Refused | Unavailable | Malformed`.
 
-`privilegedRequest` survives only for the person-frame fallback path and shrinks to it. The facade
+`privilegedRequest` survives only for the person-frame fallback path and shrinks to it. The edge
 is a thin rename-and-route: the queue/await/fence/replay machinery in `HermesWsClient` is untouched
-in the first stages. `ChatTransport` keeps its shape; its `send`/`request` overloads take endpoints.
+in the first stages. `GatewayResponse` survives as a compatibility adapter; new code uses
+`GatewayResult`.
 
-### C. Profile on every canonical call
+### D. Contract snapshots cover both transports
 
-Canonical params carry an optional `profile`. Today pylon omits it and the gateway falls back to
-the selected profile. Decision: typed params include `profile` and the transport injects the
-selected profile id, so a future multi-profile connection cannot silently misroute. Verified safe:
-omitted == selected today, so injecting the same value changes nothing on the wire for this
-gateway.
+- Extend `tools/gen-rpc-fixtures.py` into `tools/gen-gateway-contracts.py`:
+  - `ws` mode (exists): canonical params/result field sets per verb from the installed env.
+  - `http` mode: probe a live gateway for its schema (OpenAPI `/openapi.json` if served; otherwise
+    record path/method/status/body-shape fixtures from a gateway instance) and emit generated
+    Kotlin descriptor tables.
+- Drift tests: WS — every typed endpoint's params/result keys ⊆ snapshot (exists); HTTP — every
+  `HttpRoute`'s path, method and result keys ⊆ snapshot.
+- Snapshots are checked in and regenerated after `hermes update`, like the existing one.
 
-### D. Typed server frames and typed events
+### E. Structure: split by domain, edge owns the shared rules
+
+- `HermesApi` splits into domain files (`SessionsHttp`, `ConfigHttp`, `FilesHttp`, `CronHttp`,
+  `PluginsHttp`, …) behind the same public class, which keeps delegating: callers do not change in
+  the split PR.
+- Session/fence/profile rules move to the edge: profile injection for canonical WS calls (verified
+  safe: omitted == selected today), session-id path rules (slashes preserved, issue #468), delete
+  fence query params — once, not per call.
+- `data/edge/`: `GatewayError`, `GatewayPolicy` (refusal → action, shared), `GatewayEdge`,
+  `GatewayResult`.
+
+### F. Typed server frames and typed events
 
 - Server→client frames (`sudo`, `secret`, `vault.*`, `clarify`, `approval`): typed frame models in
-  `data/ws/rpc/frames.kt` with result payloads; `ChatServerRequests` parses through them instead of
-  raw maps. The `respondToServerRequest` results get typed builders.
-- Inbound events: contract-critical events get typed decoders with generated fixtures — prompt
-  events (`approval.request`, `clarify.request`, `*.settled`, `*.expire`), snapshot/replay
-  (`session.snapshot`, replay batches), turn lifecycle (`message.*`, `turn.*`). Cosmetic ones
-  (status updates, metrics acks) stay `Map` payloads on purpose.
-- The snapshot generator (`tools/gen-rpc-fixtures.py`) grows an `--events` mode that walks the
-  gateway's publish sites; the drift test extends from params-only to params + results + events.
+  `data/ws/rpc/frames.kt` with typed response builders; `ChatServerRequests` parses through them.
+- Contract-critical inbound events get typed decoders with generated fixtures: prompt events,
+  snapshot/replay, turn lifecycle. Cosmetic events (status updates, metrics acks) stay maps by
+  design.
 
-### E. Optimistic-send retry chip (last open pillar from the 12-20 plan)
+### G. Optimistic-send retry chip (last open pillar from 12-20)
 
-State machine per sent user text: `Pending → Acknowledged | Refused(code) | Superseded`.
-On `Refused`: the refusal policy table decides; `FallbackPrompt` is corrections-only (already
-built). Every other refusal keeps the bubble with a "Not delivered — retry" chip that resends the
-exact same typed params. Invariant: no code path discards user text. Non-correction verbs that can
-be safely resent get a `retryable = true` row in the policy table (reads and idempotent mutations
-only; prompt.submit resends only if no receipt event arrived).
+State per sent user text: `Pending → Acknowledged | Refused(code) | Superseded`. On `Refused` the
+shared policy table decides: corrections fall back (already built); every other refusal keeps the
+bubble with a "Not delivered — retry" chip that resends byte-identical params. Invariant: no code
+path discards user text. Non-correction verbs that can be safely resent get a `retryable = true` row
+(reads and idempotent mutations only; prompt.submit resends only if no receipt event arrived).
 
-## 2. Method-by-method targets (verified against the dump)
+## 2. WS method targets (verified against the registry dump)
 
-| Verb | Registry | Notes for typing |
+| Verb | Registry | Target |
 |---|---|---|
-| prompt.submit | canonical | typed; result shape must be captured in fixtures |
+| prompt.submit | canonical | typed (done) |
 | session.create / resume / list / info / events.since | canonical | typed |
-| session.interrupt / redirect / steer | canonical | already typed |
-| session.delete | canonical | typed |
-| session.archive | legacy (`archived, session_key, …`) | legacy shape |
-| session.branch | legacy (`count, idempotency_key, name`) | legacy shape |
-| session.title | legacy (`title, voice_chat`) | legacy shape |
-| session.status / close / usage / active_list | legacy | typed, legacy |
+| session.interrupt / redirect / steer | canonical | typed (done) |
+| session.delete | legacy | typed, legacy shape |
+| session.archive / branch / title / status / close / usage / active_list | legacy | typed, legacy shape |
 | config.set / get | canonical | typed |
-| approval.respond | canonical | already typed |
-| approval.cancel | **unregistered** | no endpoint; cancel stays a response-frame `deny` on the approval frame; the bare-RPC fallback is removed with a surfaced error |
-| clarify.respond / clarify.lock | canonical | respond typed; lock typed when batch clarify returns |
-| sudo / secret / vault.* | frames, not RPC | typed frames (D); pylon's no-binding `privilegedRequest` fallback for them hits method-not-found — replace with a surfaced error |
-| command.dispatch / slash.exec | legacy | typed, legacy |
-| projects.project_sessions / tree | legacy | typed, legacy |
-| subagent.* | legacy | typed, legacy |
+| approval.respond | canonical | typed (done) |
+| clarify.respond / clarify.lock | canonical | respond done; lock typed with batch clarify |
+| approval.cancel | **unregistered** | no endpoint; cancel stays a response-frame `deny`; the bare-RPC fallback is removed with a surfaced error |
+| sudo / secret / vault.* | frames, not RPC | typed frames (F); the no-binding `privilegedRequest` fallback hits method-not-found and is replaced with a surfaced error |
+| command.dispatch / slash.exec | legacy | typed, legacy shape |
+| projects.project_sessions / tree | legacy | typed, legacy shape |
+| subagent.* | legacy | typed, legacy shape |
 | session.events.stats / most_recent / set_hidden / workspace.move | legacy | typed when the UI needs them |
-| auth.check / gateway.status | **unregistered**, never sent | delete the dead constants |
 | client.capabilities / client.activity | legacy | typed when hello/handshake work lands |
+| auth.check / gateway.status | **unregistered**, never sent | delete the dead constants |
 
 Dead constants (counted 2026-12-21): of the 38 `WsMethods` entries, 2 are referenced nowhere
-(`SESSION_HISTORY`, `SESSION_STATUS`); the rest are either passed to a send/request call (directly
-or through a typed endpoint) or matched in reply handling. Delete unreferenced constants with their
-verbs' migrations; keep the strings that event parsing or server frames reference.
+(`SESSION_HISTORY`, `SESSION_STATUS`); delete unreferenced constants with their verbs' migrations;
+keep the strings that event parsing or server frames reference.
 
-## 3. Stages (one PR each)
+## 3. HTTP domains (split targets, counted 2026-12-21)
 
-- **Stage 0 — audit script.** Extend `tools/gen-rpc-fixtures.py` with an `audit` mode: for every
-  method string in pylon, print registry presence, canonical keys, and pylon call-site shape.
-  Checked into CI as an informational job. No behavior change.
-- **Stage 1 — facade.** Add `GatewayRpc` delegating to the four existing paths; migrate
-  `ChatTransport` to endpoints for the already-typed 6 verbs. Pure refactor, tests unchanged.
-- **Stage 2 — read verbs.** Typed params + results for session list/info/resume/create and
-  config.get/set; fixtures for their result shapes. Highest call-site count.
-- **Stage 3 — session mutations.** delete/archive/branch/title/status/active_list/usage/events.since;
-  `approval.cancel` typed with the legacy-only annotation.
-- **Stage 4 — frames + person prompts.** Typed server frames; delete the unreachable
-  `privilegedRequest` person fallbacks (surface an error instead); typed `clarify.lock`.
-- **Stage 5 — events.** Typed decoders + generated fixtures for prompt, snapshot/replay, and turn
-  lifecycle events; drift test extended.
-- **Stage 6 — cleanup + retry chip.** Unreferenced constants removed; optimistic-send state machine and
-  retry chip; policy table gains `retryable` rows.
+One `HermesApi` today → domain files, each carrying its typed routes:
 
-## 4. Tests
+1. Sessions (list, get, messages, search, rename, delete, prune, bulk-delete, stats, mutation
+   snapshot, latest descendant) + `ChatApi` seam.
+2. Config / profiles / env vars / models / auxiliary models.
+3. Files (managed file ops, upload/download, directories).
+4. Cron (jobs CRUD + pause/resume/trigger).
+5. Skills / memory / curator / hooks / plugins / kanban / MCP / webhooks / analytics / doctor /
+   achievements.
+6. Auth + status + probe/ticket minting (kept on `HermesHttpConfig.Probe`).
 
-- Drift test covers every typed endpoint (params + result serializers) against generated snapshots.
+## 4. Stages (one PR each)
+
+Shared foundations first, then WS, then HTTP, then the chip.
+
+- **S0 — audit.** Extend the generator with an `audit` mode: every WS method string and every
+  `HermesApi` call listed with registry presence / route shape. Informational CI job. No behavior
+  change.
+- **S1 — error taxonomy + `GatewayEdge`.** `GatewayError`/`GatewayResult`/`GatewayPolicy` in
+  `data/edge/`; WS refusal mapping switched onto it; existing policy tests stay green. No call-site
+  changes yet.
+- **S2 — WS facade.** `GatewayEdge` delegates to the four existing transport paths; typed endpoints
+  used for the 6 already-typed verbs through the facade. Pure rename-and-route.
+- **S3 — WS read verbs.** session.list/info/resume/create, config.get/set, events.since: typed
+  params + results, fixtures for result shapes.
+- **S4 — WS session mutations.** delete/archive/branch/title/status/active_list/usage; remove the
+  unregistered `approval.cancel` / sudo / secret bare-RPC fallbacks (surface an error instead).
+- **S5 — WS frames + events.** Typed server frames; typed decoders + fixtures for prompt,
+  snapshot/replay and turn lifecycle events; drift test extended to results and events; typed
+  `clarify.lock`.
+- **H0 — HTTP snapshot probe.** Probe a live gateway for an OpenAPI schema; if absent, record
+  route/status/body-shape fixtures from a live gateway. Decide the snapshot format and land the
+  generator's `http` mode.
+- **H1 — split `HermesApi` by domain.** Mechanical move into domain files behind the existing
+  class; no signature changes.
+- **H2 — HTTP executor + typed errors.** All 64 raw `client.*` calls routed through one executor;
+  `GatewayResponse.failureText` parsed into `GatewayError.Refused`; `safeApiCall` switched to the
+  shared taxonomy.
+- **H3 — HTTP typed routes.** `HttpRoute<P, R>` descriptors per domain with result keys checked
+  against the H0 snapshot; biggest domains first (sessions, files, cron).
+- **H4 — HTTP drift CI + models.** Snapshot drift test in CI; prune duplicated DTOs; one shared
+  session/fence model between WS and HTTP.
+- **S6 — cleanup + retry chip.** Unreferenced constants removed; optimistic-send state machine and
+  retry chip on the shared policy table; policy table gains `retryable` rows.
+
+## 5. Tests
+
+- Drift test covers every typed WS endpoint (params + result serializers) and every typed HTTP
+  route against generated snapshots.
 - Fixture round-trips for each new typed result and each typed event decoder.
 - Facade tests: each discipline keeps its failure-closed semantics (bound paths refuse stale
   bindings; queue paths never carry approvals).
+- HTTP: existing `HermesApiTest`, mock-server suite and `McpApiContractTest` stay green through the
+  split; new executor tests pin error parsing and retry classification.
 - Retry chip: refusal keeps text, retry resends byte-identical params, corrections keep the
   existing fallback tests green.
 
-## 5. Resolved decisions (2026-12-21)
+## 6. Resolved decisions (2026-12-21)
 
-1. Target registry per verb = wherever the installed gateway registers it (table above); no
+1. Target registry per WS verb = wherever the installed gateway registers it (table §2); no
    cross-registry guessing.
 2. Person prompts — sudo, secret, vault, and approval cancel — are frames, not RPCs; the
    unreachable bare-RPC fallbacks (method-not-found on this gateway) are removed, not typed.
 3. `approval.cancel` gets no endpoint: it is unregistered in both registries. Cancel is the
    frame-path `deny` response, which already works.
-4. `profile` injected by the transport on canonical calls.
-5. Single deployment target (v1.0.6) stands: no dual-shape legacy shims.
-6. Cosmetic events stay untyped by design; the drift boundary is prompts + snapshots + turn
-   lifecycle + every typed endpoint.
+4. `profile` injected by the edge on canonical WS calls; omitted == selected today, so the wire
+   does not change.
+5. No code generation and no third-party HTTP framework: hand-written typed descriptors + generated
+   contract snapshots.
+6. `GatewayResponse` survives as a compatibility adapter; new code uses `GatewayResult`.
+7. Single deployment target (v1.0.6) stands: no dual-shape legacy shims.
+8. Cosmetic events and purely informational HTTP endpoints stay untyped by design; the drift
+   boundary is every typed endpoint, every typed HTTP route, prompts, snapshots, turn lifecycle.
+9. The HTTP snapshot source is decided in H0 by probing the live gateway; if the gateway serves no
+   schema, recorded fixtures are the source of truth and carry a gateway-version stamp.
 
-## 6. Risks
+## 7. Risks
 
-- Result shapes are only observable via live calls or handler source; the audit script (stage 0)
-  must capture them before stage 2 types results, or results stay `JsonElement` until proven.
-- The facade must stay a rename-and-route; any "improvement" to queue/fence semantics in the same
-  PR as a migration defeats review.
-- Fixture generation depends on the nix env path; it already takes `--site`, and CI gets a pinned
-  path via the existing env var.
+- WS result shapes for legacy verbs are only observable via live calls or handler source: typed
+  results must wait for the S0/S3 fixtures, or stay `JsonElement` until proven.
+- The WS facade must stay a rename-and-route; improving queue/fence semantics inside a migration
+  PR defeats review.
+- The HTTP split touches 154 functions; the per-function tests and the mock-server suite are the
+  safety net — split before any signature change.
+- Fixture/snapshot generation depends on the nix env path (`--site`) and a reachable gateway for
+  HTTP; CI pins both or skips the drift job with a loud message.
