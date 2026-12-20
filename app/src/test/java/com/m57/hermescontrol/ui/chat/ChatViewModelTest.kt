@@ -269,6 +269,52 @@ class ChatViewModelTest {
             ),
         )
 
+    private fun projectTreeReply(sessions: List<Pair<String, Int?>> = emptyList()): Map<String, Any?> {
+        if (sessions.isEmpty()) {
+            return mapOf(
+                "projects" to emptyList<Any>(),
+                "active_id" to null,
+                "scoped_session_ids" to emptyList<String>(),
+            )
+        }
+        val ids = sessions.map { it.first }
+        return mapOf(
+            "projects" to
+                listOf(
+                    mapOf(
+                        "id" to "p-1",
+                        "label" to "Hermes",
+                        "color" to "blue",
+                        "icon" to "rocket",
+                        "sessionCount" to sessions.size,
+                        "previewSessions" to
+                            sessions.map { (id, count) ->
+                                buildMap {
+                                    put("id", id)
+                                    put("title", id)
+                                    if (count != null) put("message_count", count)
+                                }
+                            },
+                        "repos" to emptyList<Any>(),
+                        "sessionIds" to ids,
+                        "hasMore" to false,
+                    ),
+                ),
+            "active_id" to "p-1",
+            "scoped_session_ids" to ids,
+        )
+    }
+
+    private fun installProjectTree(reply: Any?) {
+        transport.onRequest = { method, _, _ ->
+            if (method == WsMethods.PROJECTS_TREE) {
+                CompletableDeferred(reply)
+            } else {
+                CompletableDeferred(mapOf("ok" to true))
+            }
+        }
+    }
+
     /** Create a ViewModel with the fake repo injected directly. */
     private fun createViewModel(startCleanup: Boolean = false): ChatViewModel =
         track(
@@ -3050,18 +3096,7 @@ class ChatViewModelTest {
         runTest {
             val (viewModel, _) = createViewModelWithSession()
             val api = mockApi
-            coEvery { api.getSessions(any(), any(), any(), any(), any(), null) } returns
-                GatewayResponse.success(
-                    com.m57.hermescontrol.data.model.SessionListResponse(
-                        sessions =
-                            listOf(
-                                com.m57.hermescontrol.data.model.SessionInfo(
-                                    id = "room",
-                                    message_count = 176,
-                                ),
-                            ),
-                    ),
-                )
+            installProjectTree(projectTreeReply(listOf("room" to 176)))
             // The REST page is empty: this test is about what the resume ack decides on its own.
             coEvery { api.getSessionMessages(any(), any(), any(), any(), any()) } returns
                 GatewayResponse.success(
@@ -3097,8 +3132,7 @@ class ChatViewModelTest {
             val (viewModel, _) = createViewModelWithSession()
             val api = mockApi
             // No rail entry for the session, so no count is known.
-            coEvery { api.getSessions(any(), any(), any(), any(), any(), null) } returns
-                GatewayResponse.success(com.m57.hermescontrol.data.model.SessionListResponse(sessions = emptyList()))
+            installProjectTree(projectTreeReply())
             coEvery { api.getSessionMessages(any(), any(), any(), any(), any()) } returns
                 GatewayResponse.success(
                     com.m57.hermescontrol.data.model.SessionMessagesResponse(messages = emptyList()),
@@ -3130,8 +3164,7 @@ class ChatViewModelTest {
         runTest {
             val (viewModel, _) = createViewModelWithSession()
             val api = mockApi
-            coEvery { api.getSessions(any(), any(), any(), any(), any(), null) } returns
-                GatewayResponse.success(com.m57.hermescontrol.data.model.SessionListResponse(sessions = emptyList()))
+            installProjectTree(projectTreeReply())
             coEvery { api.getSessionMessages(any(), any(), any(), any(), any()) } returns
                 GatewayResponse.success(
                     com.m57.hermescontrol.data.model.SessionMessagesResponse(messages = emptyList()),
@@ -3152,18 +3185,7 @@ class ChatViewModelTest {
             assertFalse(viewModel.uiState.value.hasOlderMessages, "no evidence yet")
 
             // The rail is usually where the count lands first.
-            coEvery { api.getSessions(any(), any(), any(), any(), any(), null) } returns
-                GatewayResponse.success(
-                    com.m57.hermescontrol.data.model.SessionListResponse(
-                        sessions =
-                            listOf(
-                                com.m57.hermescontrol.data.model.SessionInfo(
-                                    id = "late",
-                                    message_count = 300,
-                                ),
-                            ),
-                    ),
-                )
+            installProjectTree(projectTreeReply(listOf("late" to 300)))
             viewModel.refreshSessions()
             advanceUntilIdle()
 
@@ -5844,23 +5866,20 @@ class ChatViewModelTest {
     fun railFailureKeepsLastGoodRowsAndSaysWhy() =
         runTest {
             val (viewModel, sessionId) = createViewModelWithSession()
-            coEvery { mockApi.getSessions(any(), any(), any(), any(), any(), null) } returns
-                GatewayResponse.success(
-                    com.m57.hermescontrol.data.model.SessionListResponse(
-                        sessions =
-                            listOf(
-                                com.m57.hermescontrol.data.model.SessionInfo(id = sessionId, message_count = 1),
-                            ),
-                        total = 1,
-                    ),
-                )
+            installProjectTree(projectTreeReply(listOf(sessionId to 1)))
             viewModel.refreshSessions()
             advanceUntilIdle()
             assertEquals(1, viewModel.uiState.value.sessions.size)
 
-            coEvery {
-                mockApi.getSessions(any(), any(), any(), any(), any(), any())
-            } returns GatewayResponse.error(500, "boom")
+            transport.onRequest = { method, _, _ ->
+                if (method == WsMethods.PROJECTS_TREE) {
+                    CompletableDeferred<Any?>().apply {
+                        completeExceptionally(IllegalStateException("boom"))
+                    }
+                } else {
+                    CompletableDeferred(mapOf("ok" to true))
+                }
+            }
             viewModel.refreshSessions()
             advanceUntilIdle()
 
@@ -5869,33 +5888,14 @@ class ChatViewModelTest {
             assertEquals(1, viewModel.uiState.value.sessions.size, "last-good rows survive")
             val status = viewModel.uiState.value.railStatus
             assertTrue(status is RailLoadStatus.Unavailable, "failure must be visible, got $status")
-            assertEquals("HTTP 500", (status as RailLoadStatus.Unavailable).reason)
-        }
-
-    @Test
-    fun railUnauthorizedAsksForSignIn() =
-        runTest {
-            val (viewModel, _) = createViewModelWithSession()
-            coEvery {
-                mockApi.getSessions(any(), any(), any(), any(), any(), any())
-            } returns GatewayResponse.error(401, "no_cookie")
-
-            viewModel.refreshSessions()
-            advanceUntilIdle()
-
-            val status = viewModel.uiState.value.railStatus
-            assertTrue(status is RailLoadStatus.Unavailable, "401 must be visible, got $status")
-            assertTrue((status as RailLoadStatus.Unavailable).needsSignIn, "401 must ask for sign-in")
+            assertEquals("boom", (status as RailLoadStatus.Unavailable).reason)
         }
 
     @Test
     fun railEmptySuccessIsEmptyNotAFailure() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            coEvery { mockApi.getSessions(any(), any(), any(), any(), any(), null) } returns
-                GatewayResponse.success(
-                    com.m57.hermescontrol.data.model.SessionListResponse(sessions = emptyList()),
-                )
+            installProjectTree(projectTreeReply())
 
             viewModel.refreshSessions()
             advanceUntilIdle()

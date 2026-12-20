@@ -53,7 +53,6 @@ data class SessionsUiState(
     val loadedSessionIds: Set<String> = emptySet(),
     val serverOffset: Int = 0,
     val paginationExhausted: Boolean = false,
-    val pinnedSessionIds: List<String> = emptyList(),
     val total: Int = 0,
     val errorMessage: String? = null,
     val stats: SessionStats = SessionStats(),
@@ -88,7 +87,6 @@ private fun com.m57.hermescontrol.data.model.SessionListResponse.nextOffset(requ
     if (limit > 0) offset + limit else requestOffset + sessions.size
 
 class SessionsViewModel(
-    private val pinStore: SessionPinStore = AuthManagerSessionPinStore(),
     /** Bumped whenever the shared connection is rebuilt; a search started under an older value is stale. */
     private val connectionGeneration: () -> Long = { GatewayConnection.generation },
     /** Which profile a call is running under; a change mid-flight makes the answer stale. */
@@ -104,11 +102,14 @@ class SessionsViewModel(
     private val api: ApiProvider = DefaultApiProvider,
     private val source: Sessions = DefaultSessions(api.api()),
 ) : ViewModel(), ToastHost {
-    private val _uiState =
-        MutableStateFlow(
-            SessionsUiState(pinnedSessionIds = pinStore.load()),
-        )
+    private val _uiState = MutableStateFlow(SessionsUiState())
     val uiState: StateFlow<SessionsUiState> = _uiState.asStateFlow()
+
+    private val pinWriter =
+        SessionPinWriter(
+            fetchSnapshot = { sessionId, profile -> source.getSessionMutationSnapshot(sessionId, profile) },
+            renameSession = { sessionId, body -> source.renameSession(sessionId, body) },
+        )
 
     private var loadJob: Job? = null
     private var loadMoreJob: Job? = null
@@ -134,18 +135,16 @@ class SessionsViewModel(
             startedAt != connectionGeneration() ||
             startedProfileId != selectedProfileId()
 
-    /** Fence pre-mutation pages and pin hydration, including cancellation-resistant calls. */
+    /** Fence pre-mutation pages, including cancellation-resistant calls. */
 
     private fun fencePendingSessionLoads() {
         loadGeneration += 1
         loadJob?.cancel()
         loadMoreJob?.cancel()
-        hydratePinsJob?.cancel()
         _uiState.update { it.copy(isLoading = false, isLoadingMore = false) }
     }
 
     private var statsJob: Job? = null
-    private var hydratePinsJob: Job? = null
     private var liveTrackingJob: Job? = null
     private var liveSnapshotJob: Job? = null
     private var liveTrackingGeneration = 0L
@@ -176,7 +175,6 @@ class SessionsViewModel(
         loadJob = null
         loadMoreJob?.cancel()
         loadMoreJob = null
-        hydratePinsJob?.cancel()
         searchJob?.cancel()
         val query = _uiState.value.searchQuery
         _uiState.update {
@@ -232,12 +230,7 @@ class SessionsViewModel(
                         it.copy(
                             isLoading = false,
                             isLoadingMore = false,
-                            sessions =
-                                mergeSessionPage(
-                                    previous = it.sessions,
-                                    incoming = incoming,
-                                    pinnedSessionIds = it.pinnedSessionIds,
-                                ),
+                            sessions = incoming,
                             loadedSessionIds = incoming.mapTo(mutableSetOf()) { it.id },
                             serverOffset = nextOffset,
                             paginationExhausted = incoming.isEmpty() || nextOffset <= 0,
@@ -245,7 +238,6 @@ class SessionsViewModel(
                             selectedIds = emptySet(),
                         )
                     }
-                    hydrateMissingPinnedSessions()
                 },
                 onError = { errorMsg ->
                     if (generation != loadGeneration) return@safeLaunchLoad
@@ -297,7 +289,6 @@ class SessionsViewModel(
                                 total = data.total,
                             )
                         }
-                        if (generation == loadGeneration) hydrateMissingPinnedSessions()
                     }
 
                     is NetworkResult.Failure -> {
@@ -316,50 +307,16 @@ class SessionsViewModel(
     // ── Pinned sessions ──────────────────────────────────────────────────
 
     fun toggleSessionPin(session: SessionInfo) {
-        hydratePinsJob?.cancel()
-        val state = _uiState.value
-        val pinId = session.pinId()
-        val updatedPins =
-            if (state.pinnedSessionIds.contains(pinId)) {
-                state.pinnedSessionIds - pinId
-            } else {
-                state.pinnedSessionIds + pinId
-            }
-        pinStore.save(updatedPins)
-        _uiState.update {
-            it.copy(
-                sessions = mergeSessionRows(it.sessions, listOf(session)),
-                pinnedSessionIds = updatedPins,
-            )
-        }
-    }
-
-    private fun hydrateMissingPinnedSessions() {
-        hydratePinsJob?.cancel()
-        val state = _uiState.value
-        val generation = loadGeneration
-        val section = state.section
-        val missingPinIds =
-            state.pinnedSessionIds.filter { pinId ->
-                state.sessions.none { it.matchesPin(pinId) }
-            }
-        if (missingPinIds.isEmpty()) return
-
-        hydratePinsJob =
-            viewModelScope.launch {
-                // A pin only names a lineage root, so its provenance is unknown until the
-                // session is fetched; drop the ones that belong to the other section.
-                val hydrated =
-                    hydratePinnedSessions(
-                        source = source,
-                        pinIds = missingPinIds,
-                    ).filter { it.inSection(section) }
-                if (hydrated.isNotEmpty() && generation == loadGeneration) {
+        viewModelScope.launch {
+            val profile = requireProfile()
+            when (val outcome = pinWriter.setPinned(session.id, session.pinned != true, profile)) {
+                PinWriteOutcome.Committed -> loadSessions()
+                is PinWriteOutcome.Failed ->
                     _uiState.update {
-                        it.copy(sessions = mergeSessionRows(it.sessions, hydrated))
+                        it.copy(toastMessage = "Pin failed: ${outcome.reason}")
                     }
-                }
             }
+        }
     }
 
     // ── Search (server-backed FTS5) ──────────────────────────────────
@@ -671,22 +628,11 @@ class SessionsViewModel(
                 is NetworkResult.Success -> {
                     fencePendingSessionLoads()
                     deletedSearchIds += sessionId
-                    val state = _uiState.value
-                    val updatedPins =
-                        remainingPinsAfterDeleting(
-                            pinnedSessionIds = state.pinnedSessionIds,
-                            sessions = state.sessions,
-                            deletedSessionIds = setOf(sessionId),
-                        )
-                    if (updatedPins != state.pinnedSessionIds) {
-                        pinStore.save(updatedPins)
-                    }
                     _uiState.update {
                         it.copy(
                             deletingSessionIds = it.deletingSessionIds - sessionId,
                             sessions = it.sessions.filter { s -> s.id != sessionId },
                             loadedSessionIds = it.loadedSessionIds - sessionId,
-                            pinnedSessionIds = updatedPins,
                             searchResults = it.searchResults.filter { it.session_id != sessionId },
                             total = (it.total - 1).coerceAtLeast(0),
                             toastMessage = "Session deleted",
@@ -844,21 +790,11 @@ class SessionsViewModel(
             when (result) {
                 is NetworkResult.Success -> {
                     val deletedCount = result.data.deleted
-                    val state = _uiState.value
                     fencePendingSessionLoads()
                     // A count alone cannot identify which rows survived a partial response.
                     val complete = result.data.ok && deletedCount == ids.size
                     val deletedIds = if (complete) ids.toSet() else emptySet()
                     deletedSearchIds += deletedIds
-                    val updatedPins =
-                        remainingPinsAfterDeleting(
-                            pinnedSessionIds = state.pinnedSessionIds,
-                            sessions = state.sessions,
-                            deletedSessionIds = deletedIds,
-                        )
-                    if (updatedPins != state.pinnedSessionIds) {
-                        pinStore.save(updatedPins)
-                    }
                     val toastMsg =
                         when {
                             !result.data.ok -> "Deletion was not confirmed; refreshing sessions"
@@ -873,7 +809,6 @@ class SessionsViewModel(
                             selectedIds = emptySet(),
                             sessions = it.sessions.filterNot { session -> session.id in deletedIds },
                             loadedSessionIds = it.loadedSessionIds - deletedIds,
-                            pinnedSessionIds = updatedPins,
                             searchResults =
                                 it.searchResults.filterNot { result ->
                                     result.session_id in deletedIds

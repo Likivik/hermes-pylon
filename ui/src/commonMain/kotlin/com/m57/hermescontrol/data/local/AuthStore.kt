@@ -119,15 +119,6 @@ interface AuthStore {
 
     fun savePinnedModels(pinned: List<PinnedModel>)
 
-    fun getPinnedSessionIds(profileId: String? = getSelectedProfileId()): List<String>
-
-    fun savePinnedSessionIds(
-        pinnedSessionIds: List<String>,
-        profileId: String? = getSelectedProfileId(),
-    )
-
-    fun clearPinnedSessionIds(profileId: String)
-
     // ── Appearance ──────────────────────────────────────────────────────
     fun getThemePreference(): ThemePreference
 

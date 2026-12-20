@@ -108,8 +108,6 @@ private fun stubChatViewModel(): ChatViewModel {
     val viewModel = mockk<ChatViewModel>(relaxed = true)
     every { viewModel.uiState } returns MutableStateFlow(uiState).asStateFlow()
     every { viewModel.streamingState } returns MutableStateFlow(StreamingState()).asStateFlow()
-    every { viewModel.pinnedSessionIds } returns MutableStateFlow(emptySet<String>()).asStateFlow()
     every { viewModel.railMeta } returns MutableStateFlow(emptyMap<String, RailMeta>()).asStateFlow()
-    every { viewModel.homeOrder } returns MutableStateFlow(emptyList<String>()).asStateFlow()
     return viewModel
 }

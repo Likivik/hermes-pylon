@@ -5,6 +5,8 @@ import com.m57.hermescontrol.data.model.ModelOptionsResponse
 import com.m57.hermescontrol.data.model.SessionInfo
 import com.m57.hermescontrol.data.model.SessionListResponse
 import com.m57.hermescontrol.data.model.SessionMessagesResponse
+import com.m57.hermescontrol.data.model.SessionMutationSnapshot
+import com.m57.hermescontrol.data.model.SessionRenameRequest
 
 /**
  * The slice of [HermesApi] the chat screen reads.
@@ -24,6 +26,16 @@ interface ChatApi {
     ): GatewayResponse<SessionListResponse>
 
     suspend fun getSession(sessionId: String): GatewayResponse<SessionInfo>
+
+    suspend fun getSessionMutationSnapshot(
+        sessionId: String,
+        profile: String? = null,
+    ): GatewayResponse<SessionMutationSnapshot>
+
+    suspend fun renameSession(
+        sessionId: String,
+        body: SessionRenameRequest,
+    ): GatewayResponse<Unit>
 
     suspend fun getSessionMessages(
         sessionId: String,

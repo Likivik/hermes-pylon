@@ -5,6 +5,7 @@ import com.m57.hermescontrol.data.model.ModelProvider
 import com.m57.hermescontrol.data.model.PinnedModel
 import com.m57.hermescontrol.data.ws.CommandCatalog
 import com.m57.hermescontrol.data.ws.ConnectionStatus
+import com.m57.hermescontrol.ui.chat.rail.ProjectRailRow
 import com.m57.hermescontrol.ui.chat.rail.RailLoadStatus
 import com.m57.hermescontrol.ui.common.SecureGatewayMediaRequest
 
@@ -48,6 +49,8 @@ data class TranscriptState(
 /** The session rail: its own fetch lifecycle, its own failure mode, its own picker. */
 data class RailState(
     val sessions: List<SessionUi> = emptyList(),
+    val rows: List<ProjectRailRow> = emptyList(),
+    val expandedProjectIds: Set<String> = emptySet(),
     val railRefreshing: Boolean = false,
     val railStatus: RailLoadStatus = RailLoadStatus.Loading,
     val showSessionPicker: Boolean = false,

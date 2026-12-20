@@ -206,8 +206,18 @@ class ChatSendPipelineCharacterizationTest {
             // Hold the attach open: the prompt must not be submitted while it is in flight.
             val gate = CompletableDeferred<Any?>()
             fakeTransport.onRequest = { method, _, _ ->
-                assertEquals(WsMethods.IMAGE_ATTACH_BYTES, method)
-                gate
+                when (method) {
+                    WsMethods.PROJECTS_TREE ->
+                        CompletableDeferred<Any?>(
+                            mapOf(
+                                "projects" to emptyList<Any>(),
+                                "active_id" to null,
+                                "scoped_session_ids" to emptyList<String>(),
+                            ),
+                        )
+                    WsMethods.IMAGE_ATTACH_BYTES -> gate
+                    else -> error("unexpected request: $method")
+                }
             }
             val vm = viewModelWithSession()
             vm.addAttachment(uri = "content://pic", name = "pic.png", mimeType = "image/png", size = 4)
@@ -251,7 +261,10 @@ class ChatSendPipelineCharacterizationTest {
             vm.sendMessage("still here")
             advanceUntilIdle()
 
-            assertTrue(fakeTransport.requests.isEmpty(), "no attach call for an unreadable file")
+            assertTrue(
+                fakeTransport.requests.none { it.method == WsMethods.IMAGE_ATTACH_BYTES },
+                "no attach call for an unreadable file",
+            )
             assertEquals("still here", fakeTransport.sentMessages.single().text)
         }
 }

@@ -11,4 +11,7 @@ object SessionPreferenceKeys {
 
     /** The remembered session for [profile]; unset profiles fall back to the launch profile. */
     fun lastSession(profile: String?): String = "last_session_" + (profile?.takeIf { it.isNotBlank() } ?: "default")
+
+    /** Per-profile project rail expansion toggles; server data is never persisted here. */
+    fun railExpanded(profile: String?): String = "rail_expanded_" + (profile?.takeIf { it.isNotBlank() } ?: "default")
 }

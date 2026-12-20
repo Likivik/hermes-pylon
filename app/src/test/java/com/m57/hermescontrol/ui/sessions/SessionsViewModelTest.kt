@@ -1,6 +1,5 @@
 package com.m57.hermescontrol.ui.sessions
 
-import com.m57.hermescontrol.data.local.InMemoryAuthStore
 import com.m57.hermescontrol.data.model.SessionInfo
 import com.m57.hermescontrol.data.model.SessionListResponse
 import com.m57.hermescontrol.data.remote.ApiProvider
@@ -35,7 +34,6 @@ class SessionsViewModelTest {
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
                 api = ApiProvider { mockApi },
-                pinStore = TestPinStore(),
                 selectedProfileId = { null },
                 connectionGeneration = { 0L },
                 ioDispatcher = testDispatcher,
@@ -102,13 +100,11 @@ class SessionsViewModelTest {
     }
 
     @Test
-    fun `load more dedupes churn without advancing by hydrated pins`() {
-        val pinStore = FakeSessionPinStore(listOf("lineage-pinned"))
+    fun `load more dedupes churn without advancing by extra rows`() {
         val vm =
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
                 api = ApiProvider { mockApi },
-                pinStore = pinStore,
                 ioDispatcher = testDispatcher,
                 selectedProfileId = { null },
                 connectionGeneration = { 0L },
@@ -120,9 +116,6 @@ class SessionsViewModelTest {
                     total = 3,
                 ),
             )
-        coEvery { mockApi.getSessionLatestDescendant("lineage-pinned") } returns
-            GatewayResponse.success(com.m57.hermescontrol.data.model.SessionLatestDescendantResponse("pinned-child"))
-        coEvery { mockApi.getSession("pinned-child") } returns GatewayResponse.success(SessionInfo("pinned-child"))
         coEvery { mockApi.getSessions(50, 2, "recent", null, "cron") } returns
             GatewayResponse.success(
                 SessionListResponse(
@@ -139,10 +132,10 @@ class SessionsViewModelTest {
 
         coVerify { mockApi.getSessions(50, 2, "recent", null, "cron") }
         assertEquals(
-            setOf("pinned-child", "recent-1", "recent-2", "recent-3"),
+            setOf("recent-1", "recent-2", "recent-3"),
             vm.uiState.value.sessions.map { it.id }.toSet(),
         )
-        assertEquals(4, vm.uiState.value.sessions.distinctBy { it.id }.size)
+        assertEquals(3, vm.uiState.value.sessions.distinctBy { it.id }.size)
         assertFalse(vm.uiState.value.hasMore)
     }
 
@@ -152,7 +145,6 @@ class SessionsViewModelTest {
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
                 api = ApiProvider { mockApi },
-                pinStore = FakeSessionPinStore(emptyList()),
                 ioDispatcher = testDispatcher,
                 selectedProfileId = { null },
                 connectionGeneration = { 0L },
@@ -191,7 +183,6 @@ class SessionsViewModelTest {
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
                 api = ApiProvider { mockApi },
-                pinStore = FakeSessionPinStore(emptyList()),
                 ioDispatcher = testDispatcher,
                 selectedProfileId = { null },
                 connectionGeneration = { 0L },
@@ -244,12 +235,11 @@ class SessionsViewModelTest {
     }
 
     @Test
-    fun `automation pagination advances on server rows not merged pin rows`() {
+    fun `automation pagination advances on server rows`() {
         val vm =
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
                 api = ApiProvider { mockApi },
-                pinStore = FakeSessionPinStore(listOf("lineage-pinned")),
                 ioDispatcher = testDispatcher,
                 selectedProfileId = { null },
                 connectionGeneration = { 0L },
@@ -268,17 +258,10 @@ class SessionsViewModelTest {
                     total = 3,
                 ),
             )
-        coEvery { mockApi.getSessionLatestDescendant("lineage-pinned") } returns
-            GatewayResponse.success(
-                com.m57.hermescontrol.data.model.SessionLatestDescendantResponse("cron_job-b_20260905_120000"),
-            )
-        coEvery { mockApi.getSession("cron_job-b_20260905_120000") } returns
-            GatewayResponse.success(SessionInfo("cron_job-b_20260905_120000", source = "cron"))
 
         vm.selectSection(HistorySection.AUTOMATIONS)
-        awaitState { !vm.uiState.value.isLoading && vm.uiState.value.sessions.size == 3 }
+        awaitState { !vm.uiState.value.isLoading && vm.uiState.value.sessions.size == 2 }
 
-        // Three rows are displayed, but only two came from the server window.
         assertEquals(2, vm.uiState.value.serverOffset)
         assertTrue(vm.uiState.value.hasMore)
 
@@ -288,7 +271,7 @@ class SessionsViewModelTest {
         coVerify { mockApi.getSessions(50, 2, "recent", "cron", null) }
         assertFalse(vm.uiState.value.hasMore)
         assertEquals(
-            listOf("job-a", "job-b"),
+            listOf("job-a"),
             automationGroups(vm.uiState.value.sessions).map { it.jobId }.sortedBy { it },
         )
     }
@@ -326,52 +309,6 @@ class SessionsViewModelTest {
         assertEquals(36, vm.uiState.value.serverOffset)
         assertEquals(36, vm.uiState.value.total)
         assertFalse(vm.uiState.value.hasMore)
-    }
-
-    @Test
-    fun `pins hydrate into their own section only`() {
-        val vm =
-            SessionsViewModel(
-                profileProvider = ProfileProvider { "default" },
-                api = ApiProvider { mockApi },
-                pinStore = FakeSessionPinStore(listOf("chat-pin", "cron-pin")),
-                ioDispatcher = testDispatcher,
-                selectedProfileId = { null },
-                connectionGeneration = { 0L },
-            )
-        coEvery { mockApi.getSessions(50, 0, "recent", null, "cron") } returns
-            GatewayResponse.success(SessionListResponse(sessions = listOf(SessionInfo("chat-1")), total = 1))
-        coEvery { mockApi.getSessions(50, 0, "recent", "cron", null) } returns
-            GatewayResponse.success(
-                SessionListResponse(
-                    sessions = listOf(SessionInfo("cron_job_20260905_100000", source = "cron")),
-                    total = 1,
-                ),
-            )
-        coEvery { mockApi.getSessionLatestDescendant("chat-pin") } returns
-            GatewayResponse.success(com.m57.hermescontrol.data.model.SessionLatestDescendantResponse("chat-pin"))
-        coEvery { mockApi.getSession("chat-pin") } returns GatewayResponse.success(SessionInfo("chat-pin"))
-        coEvery { mockApi.getSessionLatestDescendant("cron-pin") } returns
-            GatewayResponse.success(
-                com.m57.hermescontrol.data.model.SessionLatestDescendantResponse("cron_job_20260904_100000"),
-            )
-        coEvery { mockApi.getSession("cron_job_20260904_100000") } returns
-            GatewayResponse.success(SessionInfo("cron_job_20260904_100000", source = "cron"))
-
-        vm.loadSessions()
-        awaitState { vm.uiState.value.sessions.size == 2 }
-        assertEquals(
-            setOf("chat-pin", "chat-1"),
-            vm.uiState.value.sessions.map { it.id }.toSet(),
-        )
-
-        vm.selectSection(HistorySection.AUTOMATIONS)
-        awaitState { vm.uiState.value.sessions.size == 2 }
-        assertEquals(
-            setOf("cron_job_20260904_100000", "cron_job_20260905_100000"),
-            vm.uiState.value.sessions.map { it.id }.toSet(),
-        )
-        assertEquals(listOf("chat-pin", "cron-pin"), vm.uiState.value.pinnedSessionIds)
     }
 
     @Test
@@ -438,13 +375,11 @@ class SessionsViewModelTest {
     }
 
     @Test
-    fun `deleting a pinned automation run drops its row and pin`() {
-        val pinStore = FakeSessionPinStore(listOf("cron_job_20260905_100000"))
+    fun `deleting an automation run drops its row`() {
         val vm =
             SessionsViewModel(
                 profileProvider = ProfileProvider { "default" },
                 api = ApiProvider { mockApi },
-                pinStore = pinStore,
                 ioDispatcher = testDispatcher,
                 selectedProfileId = { null },
                 connectionGeneration = { 0L },
@@ -482,57 +417,7 @@ class SessionsViewModelTest {
         awaitState { vm.uiState.value.sessions.size == 1 }
 
         assertEquals(listOf("cron_job_20260905_110000"), vm.uiState.value.sessions.map { it.id })
-        assertEquals(emptyList<String>(), vm.uiState.value.pinnedSessionIds)
-        assertEquals(emptyList<String>(), pinStore.load())
         assertEquals(1, vm.uiState.value.total)
-    }
-
-    @Test
-    fun `pins are scoped to the profile that owns the view model`() {
-        val storeA = InMemoryAuthStore().apply { savePinnedSessionIds(listOf("pin-a"), "profile-a") }
-        val storeB = InMemoryAuthStore().apply { savePinnedSessionIds(listOf("pin-b"), "profile-b") }
-
-        val vmA =
-            SessionsViewModel(
-                profileProvider = ProfileProvider { "default" },
-                api = ApiProvider { mockApi },
-                pinStore = AuthManagerSessionPinStore("profile-a", store = storeA),
-                ioDispatcher = testDispatcher,
-                selectedProfileId = { null },
-                connectionGeneration = { 0L },
-            )
-        val vmB =
-            SessionsViewModel(
-                profileProvider = ProfileProvider { "default" },
-                api = ApiProvider { mockApi },
-                pinStore = AuthManagerSessionPinStore("profile-b", store = storeB),
-                ioDispatcher = testDispatcher,
-                selectedProfileId = { null },
-                connectionGeneration = { 0L },
-            )
-
-        assertEquals(listOf("pin-a"), vmA.uiState.value.pinnedSessionIds)
-        assertEquals(listOf("pin-b"), vmB.uiState.value.pinnedSessionIds)
-
-        vmB.toggleSessionPin(SessionInfo("cron_job_20260905_100000", source = "cron"))
-
-        // the write landed on the profile that owns B, and A's list is untouched
-        assertEquals(
-            listOf("pin-b", "cron_job_20260905_100000"),
-            storeB.getPinnedSessionIds("profile-b"),
-        )
-        assertEquals(listOf("pin-a"), storeA.getPinnedSessionIds("profile-a"))
-    }
-
-    /** A pin store with no global behind it. */
-    private class TestPinStore(
-        var saved: List<String> = emptyList(),
-    ) : com.m57.hermescontrol.ui.sessions.SessionPinStore {
-        override fun load(): List<String> = saved
-
-        override fun save(pinIds: List<String>) {
-            saved = pinIds
-        }
     }
 
     private fun awaitState(predicate: () -> Boolean) {
@@ -542,15 +427,5 @@ class SessionsViewModelTest {
             Thread.sleep(20)
         }
         throw AssertionError("Timed out waiting for ViewModel state")
-    }
-
-    private class FakeSessionPinStore(
-        private var pins: List<String>,
-    ) : SessionPinStore {
-        override fun load(): List<String> = pins
-
-        override fun save(pinIds: List<String>) {
-            pins = pinIds
-        }
     }
 }

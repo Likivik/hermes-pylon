@@ -75,7 +75,7 @@ def inventory_paths(routes: list[dict]) -> set[str]:
 
 def functions(source: str) -> list[tuple[str, str]]:
     """Split the client into (function name, body) blocks."""
-    blocks = re.split(r"\n    (?:private )?suspend fun ", "\n" + source)
+    blocks = re.split(r"\n    (?:(?:private|override|internal)\s+)?suspend fun ", "\n" + source)
     out: list[tuple[str, str]] = []
     for block in blocks[1:]:
         name = re.match(r"([A-Za-z0-9_]+)", block)
