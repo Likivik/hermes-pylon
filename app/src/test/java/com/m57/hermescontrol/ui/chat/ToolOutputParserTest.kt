@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-class ToolBubbleParsingTest {
+class ToolOutputParserTest {
     @Test
     fun processPreviewFallbackAndOmission() {
         listOf("process", "process_manage").forEach { tool ->

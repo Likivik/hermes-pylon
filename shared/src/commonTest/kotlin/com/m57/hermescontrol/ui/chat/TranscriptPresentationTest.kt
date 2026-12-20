@@ -3,7 +3,6 @@ package com.m57.hermescontrol.ui.chat
 import com.m57.hermescontrol.data.config.ChatItemVisibility
 import com.m57.hermescontrol.data.config.ChatPrefs
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -30,63 +29,37 @@ class TranscriptPresentationTest {
         streaming: Boolean = false,
     ) = ChatMessage(role = MessageRole.ASSISTANT, content = content, reasoningText = reasoning, isStreaming = streaming)
 
-    private fun tool(status: ToolStatus? = ToolStatus.COMPLETED) =
-        ChatMessage(role = MessageRole.TOOL, content = "{}", toolStatus = status)
-
     @Test
-    fun a_tool_call_is_hidden_when_finished_and_hidden_is_chosen() {
-        val p = presentationFor(tool(), prefs(tool = ChatItemVisibility.HIDDEN))
-        assertFalse(p.bubble, "a finished tool call must render nothing at all")
-        assertEquals(ToolMode.NONE, p.tool)
+    fun `tools are never rendered as message bubbles`() {
+        val tool = ChatMessage(role = MessageRole.TOOL, content = "{}", toolStatus = ToolStatus.COMPLETED)
+        assertFalse(presentationFor(tool, prefs()).bubble)
     }
 
     @Test
-    fun a_running_tool_keeps_one_line_when_hidden() {
-        val p = presentationFor(tool(ToolStatus.RUNNING), prefs(tool = ChatItemVisibility.HIDDEN))
-        assertTrue(p.bubble, "a running tool must not leave the user staring at silence")
-        assertEquals(ToolMode.PROGRESS, p.tool)
+    fun `an answer with content renders a bubble`() {
+        assertTrue(presentationFor(assistant(), prefs()).bubble)
     }
 
     @Test
-    fun collapsed_keeps_the_tool_card_unexpanded() {
-        val p = presentationFor(tool(), prefs(tool = ChatItemVisibility.COLLAPSED))
-        assertEquals(ToolMode.CARD, p.tool)
-        assertFalse(p.toolExpanded)
-    }
-
-    @Test
-    fun shown_expands_the_tool_card_without_a_tap() {
-        val p = presentationFor(tool(), prefs(tool = ChatItemVisibility.SHOWN))
-        assertEquals(ToolMode.CARD, p.tool)
-        assertTrue(p.toolExpanded)
-    }
-
-    @Test
-    fun reasoning_maps_to_a_fold() {
-        val message = assistant(reasoning = "thinking")
-        assertEquals(Fold.OPEN, presentationFor(message, prefs(reasoning = ChatItemVisibility.SHOWN)).reasoning)
-        assertEquals(Fold.FOLDED, presentationFor(message, prefs(reasoning = ChatItemVisibility.COLLAPSED)).reasoning)
-        assertEquals(Fold.NONE, presentationFor(message, prefs(reasoning = ChatItemVisibility.HIDDEN)).reasoning)
-    }
-
-    @Test
-    fun an_answer_with_only_hidden_reasoning_renders_nothing() {
+    fun `reasoning without answer text does not create an empty bubble`() {
         val onlyThinking = assistant(content = "", reasoning = "thinking")
-        val p = presentationFor(onlyThinking, prefs(reasoning = ChatItemVisibility.HIDDEN))
-        assertFalse(p.bubble, "a card with a timestamp, a copy button and no text is not an answer")
-    }
-
-    @Test
-    fun a_streaming_answer_still_shows_while_reasoning_is_hidden() {
-        val streaming = assistant(content = "", reasoning = "thinking", streaming = true)
-        assertTrue(
-            presentationFor(streaming, prefs(reasoning = ChatItemVisibility.HIDDEN)).bubble,
-            "the typing indicator is the only sign that work is happening",
+        assertFalse(
+            presentationFor(onlyThinking, prefs(reasoning = ChatItemVisibility.SHOWN)).bubble,
+            "the activity strip owns reasoning; an empty answer bubble is not an answer",
         )
     }
 
     @Test
-    fun system_messages_are_never_suppressed() {
+    fun `a streaming answer still shows while reasoning is hidden`() {
+        val streaming = assistant(content = "", reasoning = "thinking", streaming = true)
+        assertTrue(
+            presentationFor(streaming, prefs(reasoning = ChatItemVisibility.HIDDEN)).bubble,
+            "the streaming bubble is still the live answer surface",
+        )
+    }
+
+    @Test
+    fun `system messages are never suppressed`() {
         // Approvals arrive as SYSTEM. A visibility setting that could hide this would leave the agent
         // waiting on an answer nobody can see.
         val approval = ChatMessage(role = MessageRole.SYSTEM, content = "approve?")
@@ -96,8 +69,88 @@ class TranscriptPresentationTest {
     }
 
     @Test
-    fun user_messages_are_never_suppressed() {
+    fun `user messages are never suppressed`() {
         val user = ChatMessage(role = MessageRole.USER, content = "hi")
         assertTrue(presentationFor(user, prefs(tool = ChatItemVisibility.HIDDEN)).bubble)
+    }
+
+    @Test
+    fun `completed file changes survive hidden tools`() {
+        val activity =
+            TurnActivity(
+                key = "u1",
+                anchorKey = "t1",
+                phase = ActivityPhase.DONE,
+                turnStart = 0L,
+                steps = listOf(ActivityStep("t1", "patch", ToolStatus.COMPLETED, 1L)),
+                changes =
+                    listOf(
+                        FileChange(
+                            path = "src/A.kt",
+                            kind = FileChangeKind.MODIFIED,
+                            added = 1,
+                            removed = 1,
+                            stepKey = "t1",
+                            status = ToolStatus.COMPLETED,
+                        ),
+                    ),
+            )
+
+        val p = activityPresentationFor(activity, prefs(tool = ChatItemVisibility.HIDDEN))
+
+        assertTrue(p.showChanges)
+        assertTrue(p.showSummary)
+        assertFalse(p.defaultExpanded)
+    }
+
+    @Test
+    fun `failed-only file changes do not show a change summary`() {
+        val activity =
+            TurnActivity(
+                key = "u1",
+                anchorKey = "t1",
+                phase = ActivityPhase.DONE,
+                turnStart = 0L,
+                hasFailure = true,
+                steps = listOf(ActivityStep("t1", "patch", ToolStatus.FAILED, 1L)),
+                changes =
+                    listOf(
+                        FileChange(
+                            path = "src/A.kt",
+                            kind = FileChangeKind.MODIFIED,
+                            stepKey = "t1",
+                            status = ToolStatus.FAILED,
+                        ),
+                    ),
+            )
+
+        val p = activityPresentationFor(activity, prefs(tool = ChatItemVisibility.HIDDEN))
+
+        assertFalse(p.showChanges)
+    }
+
+    @Test
+    fun `running-only file changes do not count as completed changes`() {
+        val activity =
+            TurnActivity(
+                key = "u1",
+                anchorKey = "t1",
+                phase = ActivityPhase.TOOL_RUNNING,
+                turnStart = 0L,
+                steps = listOf(ActivityStep("t1", "patch", ToolStatus.RUNNING, 1L)),
+                changes =
+                    listOf(
+                        FileChange(
+                            path = "src/A.kt",
+                            kind = FileChangeKind.MODIFIED,
+                            stepKey = "t1",
+                            status = ToolStatus.RUNNING,
+                        ),
+                    ),
+            )
+
+        val p = activityPresentationFor(activity, prefs(tool = ChatItemVisibility.HIDDEN))
+
+        assertFalse(p.showChanges)
     }
 }

@@ -1,6 +1,7 @@
 package com.m57.hermescontrol.ui.chat.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,25 +21,30 @@ import com.m57.hermescontrol.data.ws.PrivilegedRequestBinding
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.chat_empty_subtitle
 import com.m57.hermescontrol.generated.resources.chat_empty_title
+import com.m57.hermescontrol.ui.chat.ActivityPhase
 import com.m57.hermescontrol.ui.chat.ChatBubble
 import com.m57.hermescontrol.ui.chat.ChatMessage
 import com.m57.hermescontrol.ui.chat.ChatTimelineEntry
 import com.m57.hermescontrol.ui.chat.ClarifyUi
 import com.m57.hermescontrol.ui.chat.ImageViewerModel
 import com.m57.hermescontrol.ui.chat.MessageRole
+import com.m57.hermescontrol.ui.chat.chatItemKind
 import com.m57.hermescontrol.ui.chat.chatTimelineEntries
 import com.m57.hermescontrol.ui.chat.contentType
 import com.m57.hermescontrol.ui.chat.messageRowKeys
 import com.m57.hermescontrol.ui.chat.presentationFor
+import com.m57.hermescontrol.ui.chat.turnActivities
 import com.m57.hermescontrol.ui.common.EmptyState
 import org.jetbrains.compose.resources.stringResource
 
-fun chatMessageContentType(message: ChatMessage): String =
-    when {
-        message.approvalInfo != null -> "approval"
-        message.clarifyInfo != null -> "clarify"
-        message.displayKind != null -> "system_event"
-        else -> message.role.name
+fun chatMessageContentType(
+    message: ChatMessage,
+    hiddenTool: Boolean = false,
+): String =
+    if (hiddenTool) {
+        "tool_activity_hidden"
+    } else {
+        message.chatItemKind().name.lowercase()
     }
 
 /**
@@ -103,6 +109,28 @@ fun ChatMessageList(
                     isLoadingOlder = isLoadingOlder,
                 )
             }
+        val activities =
+            remember(messages, streamingMessage, isThinking, chatPrefs) {
+                turnActivities(
+                    messages = messages,
+                    streamingMessage = streamingMessage,
+                    isThinking = isThinking,
+                    prefs = chatPrefs,
+                )
+            }
+        val activityByAnchor =
+            remember(activities) {
+                activities.mapNotNull { activity -> activity.anchorKey?.let { it to activity } }.toMap()
+            }
+        val hiddenToolKeys =
+            remember(activities, activityByAnchor) {
+                activities.flatMap { activity -> activity.steps.map { it.key } }.toSet() -
+                    activityByAnchor.keys
+            }
+        val typingActivity =
+            activities.lastOrNull()?.takeIf {
+                it.phase == ActivityPhase.THINKING && it.anchorKey == null
+            }
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -112,7 +140,7 @@ fun ChatMessageList(
             items(
                 items = entries,
                 key = { it.key },
-                contentType = { it.contentType() },
+                contentType = { it.contentType(hiddenToolKeys) },
             ) { entry ->
                 when (entry) {
                     ChatTimelineEntry.LoadingOlder -> {
@@ -132,64 +160,94 @@ fun ChatMessageList(
                                 currentSearchMatchIndex >= 0 &&
                                 currentSearchMatchIndex < searchMatchIndices.size &&
                                 searchMatchIndices[currentSearchMatchIndex] == index
-
                         val isLastMessage = index == messages.lastIndex
                         val isAssistant = message.role == MessageRole.ASSISTANT
+                        val activity = activityByAnchor[message.key]
 
-                        if (typingEffectEnabled && isLastMessage && isAssistant && message.isStreaming &&
-                            lastAnimatedMessageId != message.id
-                        ) {
-                            StreamingBubbleWithTypingEffect(
-                                streaming = message,
-                                typingDelayMs = typingEffectDelayMs,
-                                isDark = isDark,
-                                onAnimationComplete = {
-                                    onLastAnimatedMessageIdChange(message.id)
-                                },
-                            )
+                        if (message.key in hiddenToolKeys) {
+                            // The strip above owns this tool row; keep the item slot for row identity.
+                            Box(Modifier)
                         } else {
-                            ChatBubble(
-                                message = message,
-                                isDarkTheme = isDark,
-                                searchQuery = if (isSearchActive) searchQuery else "",
-                                isCurrentMatch = isCurrentMatch,
-                                onRespondApproval = onRespondApproval,
-                                onCancelApproval = onCancelApproval,
-                                onOpenAttachment = onOpenAttachment,
-                                openingAttachmentPath = openingAttachmentPath,
-                                onImageClick = onImageClick,
-                                // The item suppresses itself; the list keeps its length so keys, search
-                                // indices and the scroll count stay correct without knowing about this.
-                                presentation = presentationFor(message, chatPrefs),
-                                isFirstInGroup = index == 0 || messages[index - 1].role != message.role,
-                                isLastInGroup = index == messages.lastIndex || messages[index + 1].role != message.role,
-                            )
+                            Column {
+                                if (activity != null) {
+                                    ChatActivityStrip(activity = activity, prefs = chatPrefs)
+                                }
+                                val suppressBubble =
+                                    activity != null &&
+                                        (
+                                            message.role == MessageRole.TOOL ||
+                                                (isAssistant && message.content.isBlank() && !message.isStreaming)
+                                        )
+                                if (!suppressBubble) {
+                                    val presentation = presentationFor(message, chatPrefs)
+                                    if (typingEffectEnabled && isLastMessage && isAssistant && message.isStreaming &&
+                                        lastAnimatedMessageId != message.id
+                                    ) {
+                                        StreamingBubbleWithTypingEffect(
+                                            streaming = message,
+                                            typingDelayMs = typingEffectDelayMs,
+                                            isDark = isDark,
+                                            onAnimationComplete = {
+                                                onLastAnimatedMessageIdChange(message.id)
+                                            },
+                                        )
+                                    } else {
+                                        ChatBubble(
+                                            message = message,
+                                            isDarkTheme = isDark,
+                                            searchQuery = if (isSearchActive) searchQuery else "",
+                                            isCurrentMatch = isCurrentMatch,
+                                            onRespondApproval = onRespondApproval,
+                                            onCancelApproval = onCancelApproval,
+                                            onOpenAttachment = onOpenAttachment,
+                                            openingAttachmentPath = openingAttachmentPath,
+                                            onImageClick = onImageClick,
+                                            // The item suppresses itself; the list keeps its length so keys, search
+                                            // indices and the scroll count stay correct without knowing about this.
+                                            presentation = presentation,
+                                            isFirstInGroup = index == 0 || messages[index - 1].role != message.role,
+                                            isLastInGroup =
+                                                index == messages.lastIndex ||
+                                                    messages[index + 1].role != message.role,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
 
                     is ChatTimelineEntry.Streaming -> {
                         val streaming = entry.message
-                        if (typingEffectEnabled && streaming.isStreaming) {
-                            StreamingBubbleWithTypingEffect(
-                                streaming = streaming,
-                                typingDelayMs = typingEffectDelayMs,
-                                isDark = isDark,
-                            )
-                        } else {
-                            ChatBubble(
-                                message = streaming,
-                                isDarkTheme = isDark,
-                                searchQuery = "",
-                                isCurrentMatch = false,
-                                onOpenAttachment = onOpenAttachment,
-                                openingAttachmentPath = openingAttachmentPath,
-                                onImageClick = onImageClick,
-                                presentation = presentationFor(streaming, chatPrefs),
-                            )
+                        Column {
+                            activityByAnchor[streaming.key]?.let { activity ->
+                                ChatActivityStrip(activity = activity, prefs = chatPrefs)
+                            }
+                            if (typingEffectEnabled && streaming.isStreaming) {
+                                StreamingBubbleWithTypingEffect(
+                                    streaming = streaming,
+                                    typingDelayMs = typingEffectDelayMs,
+                                    isDark = isDark,
+                                )
+                            } else {
+                                ChatBubble(
+                                    message = streaming,
+                                    isDarkTheme = isDark,
+                                    searchQuery = "",
+                                    isCurrentMatch = false,
+                                    onOpenAttachment = onOpenAttachment,
+                                    openingAttachmentPath = openingAttachmentPath,
+                                    onImageClick = onImageClick,
+                                    presentation = presentationFor(streaming, chatPrefs),
+                                )
+                            }
                         }
                     }
 
-                    ChatTimelineEntry.Thinking -> TypingIndicator()
+                    ChatTimelineEntry.Thinking -> {
+                        typingActivity?.let { activity ->
+                            ChatActivityStrip(activity = activity, prefs = chatPrefs)
+                        }
+                    }
 
                     ChatTimelineEntry.Clarify -> {
                         ClarifyBubble(

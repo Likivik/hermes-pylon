@@ -53,7 +53,6 @@ enum class HermesIcon(val symbol: String, val glyph: String) {
     Download("download", "\uF090"),
     Edit("edit", "\uF097"),
     EmojiEvents("emoji_events", "\uEA23"),
-    Error("error", "\uF8B6"),
     ExpandLess("expand_less", "\uE5CE"),
     ExpandMore("expand_more", "\uE5CF"),
     Extension("extension", "\uE87B"),

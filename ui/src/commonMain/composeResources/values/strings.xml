@@ -1086,4 +1086,28 @@
     <string name="settings_chat_shows_state">Shown</string>
     <string name="settings_chat_collapsed_state">Collapsed</string>
     <string name="settings_chat_hidden_state">Hidden</string>
+    <!-- Turn activity strip -->
+    <string name="chat_activity_thinking">Thinking…</string>
+    <string name="chat_activity_running_command">Running command…</string>
+    <string name="chat_activity_running_tools">Running %1$d tools…</string>
+    <string name="chat_activity_with_duration">%1$s · %2$s</string>
+    <string name="chat_activity_writing">Writing…</string>
+    <string name="chat_activity_worked_for">Worked for %1$s · %2$d steps</string>
+    <string name="chat_activity_done_steps">Done · %1$d steps</string>
+    <string name="chat_activity_tool_failed">Tool failed · %1$d steps</string>
+    <string name="chat_activity_expand">Show activity details</string>
+    <string name="chat_activity_collapse">Hide activity details</string>
+    <string name="chat_activity_reasoning">Reasoning</string>
+    <string name="chat_activity_changes">Changes</string>
+    <string name="chat_activity_file_changed">%1$d file changed</string>
+    <string name="chat_activity_files_changed">%1$d files changed</string>
+    <string name="chat_activity_editing">Editing…</string>
+    <string name="chat_activity_editing_files">Editing %1$d files…</string>
+    <string name="chat_activity_edited">edited %1$d×</string>
+    <string name="chat_activity_file_modified">modified</string>
+    <string name="chat_activity_file_created">created</string>
+    <string name="chat_activity_file_deleted">deleted</string>
+    <string name="chat_activity_file_renamed">renamed</string>
+    <string name="chat_activity_file_written">written</string>
+    <string name="chat_activity_file_unknown">changed</string>
 </resources>
