@@ -86,12 +86,31 @@ data class PromptSubmitParams(
     val queued: Boolean? = null,
 )
 
+@Serializable
+data class InterruptParams(
+    @SerialName("session_id") val sessionId: String,
+    /**
+     * The turn generation to stop. Omitted when unknown — the gateway then interrupts whatever
+     * generation is current. A stale one is refused as `stale_generation`.
+     */
+    @SerialName("execution_generation") val executionGeneration: Int? = null,
+    /** A person's Stop holds the queued input; send-now omits it. */
+    @SerialName("hold_queue") val holdQueue: Boolean? = null,
+)
+
 /** Every typed gateway verb this client speaks. Add new verbs here, never as raw param maps. */
 object WsContracts {
     val promptSubmit =
         RpcEndpoint(
             method = WsMethods.PROMPT_SUBMIT,
             paramsSerializer = PromptSubmitParams.serializer(),
+            resultSerializer = JsonElement.serializer(),
+        )
+
+    val sessionInterrupt =
+        RpcEndpoint(
+            method = WsMethods.SESSION_INTERRUPT,
+            paramsSerializer = InterruptParams.serializer(),
             resultSerializer = JsonElement.serializer(),
         )
 
