@@ -61,6 +61,9 @@ class FakeChatTransport : ChatTransport {
     /** Ids handed back for redirected prompts, in order. */
     val redirectIds = mutableListOf<String>()
 
+    /** Execution generation carried by each redirect send, in order (null when unknown). */
+    val redirectGenerations = mutableListOf<Int?>()
+
     /** Ids handed back for connection-bound messages, in order. */
     val messageIds = mutableListOf<String>()
 
@@ -237,9 +240,11 @@ class FakeChatTransport : ChatTransport {
         binding: ConnectionBinding,
         sessionId: String,
         text: String,
+        executionGeneration: Int?,
         onSent: ((String) -> Unit)?,
     ): Boolean {
         redirects += SentMessage(sessionId, text, queued = false)
+        redirectGenerations += executionGeneration
         val id = nextMessageId()
         redirectIds += id
         onSent?.invoke(id)

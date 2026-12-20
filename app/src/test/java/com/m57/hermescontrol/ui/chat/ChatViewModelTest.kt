@@ -311,7 +311,9 @@ class ChatViewModelTest {
 
         // The create is the LAST send, so reqCount points at its id.
         val createId = transport.sendIds.last()
-        mockEventsFlow.emit(WsEvent.RpcResult(createId, mapOf("session_id" to "session-123")))
+        mockEventsFlow.emit(
+            WsEvent.RpcResult(createId, mapOf("session_id" to "session-123", "execution_generation" to 1)),
+        )
         advanceUntilIdle()
 
         // Sanity check: confirm the session was actually set
@@ -2476,6 +2478,97 @@ class ChatViewModelTest {
                 "the rejected correction was not resent: ${transport.sentMessages.map { it.text }}",
             )
             assertNull(viewModel.uiState.value.errorMessage)
+        }
+
+    @Test
+    fun testRedirectCarriesExecutionGeneration() =
+        runTest {
+            val (viewModel, _) = createViewModelWithSession()
+
+            viewModel.sendMessage("Hello Hermes")
+            advanceUntilIdle()
+
+            viewModel.sendMessage("Wait, correction")
+            advanceUntilIdle()
+
+            assertEquals(listOf<Int?>(1), transport.redirectGenerations)
+        }
+
+    @Test
+    fun testMidTurnSendWithoutGenerationUsesPlainPrompt() =
+        runTest {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+            mockConnectionStatus.value = ConnectionStatus.CONNECTED
+            mockEventsFlow.emit(WsEvent.GatewayReady(null))
+            advanceUntilIdle()
+            viewModel.createNewSession()
+            advanceUntilIdle()
+            val createId = transport.sendIds.last()
+            // A gateway that reports no turn generation: a redirect would be refused as
+            // invalid_params, so the send must go through prompt.submit instead.
+            mockEventsFlow.emit(WsEvent.RpcResult(createId, mapOf("session_id" to "session-123")))
+            advanceUntilIdle()
+
+            viewModel.sendMessage("Hello Hermes")
+            advanceUntilIdle()
+            viewModel.sendMessage("Wait, correction")
+            advanceUntilIdle()
+
+            assertTrue(transport.redirects.isEmpty(), "expected no steer, had ${transport.redirects.map { it.text }}")
+            assertTrue(
+                transport.sentMessages.any { it.text == "Wait, correction" },
+                "expected a plain prompt, had ${transport.sentMessages.map { it.text }}",
+            )
+        }
+
+    @Test
+    fun testRedirectInvalidParamsResendsAsPrompt() =
+        runTest {
+            val (viewModel, sessionId) = createViewModelWithSession()
+
+            viewModel.sendMessage("Hello Hermes")
+            advanceUntilIdle()
+            viewModel.sendMessage("Wait, correction")
+            advanceUntilIdle()
+            assertTrue(transport.redirects.any { it.text == "Wait, correction" })
+
+            // The gateway's canonical dispatcher answers 4001 invalid_params when a redirect
+            // contract mismatches (e.g. a stale turn generation). The text must be resent as a
+            // normal prompt, not dropped.
+            mockEventsFlow.emit(
+                WsEvent.RpcError(
+                    transport.redirectIds.last(),
+                    JsonRpcError(4001, "invalid_params"),
+                ),
+            )
+            advanceUntilIdle()
+
+            assertTrue(
+                transport.sentMessages.any { it.sessionId == sessionId && it.text == "Wait, correction" },
+                "the refused correction was not resent: ${transport.sentMessages.map { it.text }}",
+            )
+            assertNull(viewModel.uiState.value.errorMessage)
+        }
+
+    @Test
+    fun testPromptInvalidParamsSurfacesInsteadOfResending() =
+        runTest {
+            val (viewModel, _) = createViewModelWithSession()
+
+            viewModel.sendMessage("Hello Hermes")
+            advanceUntilIdle()
+
+            mockEventsFlow.emit(
+                WsEvent.RpcError(
+                    transport.messageIds.last(),
+                    JsonRpcError(4001, "invalid_params"),
+                ),
+            )
+            advanceUntilIdle()
+
+            assertEquals(1, transport.sentMessages.size, "a prompt refusal must never be resent automatically")
+            assertNotNull(viewModel.uiState.value.errorMessage)
         }
 
     @Test

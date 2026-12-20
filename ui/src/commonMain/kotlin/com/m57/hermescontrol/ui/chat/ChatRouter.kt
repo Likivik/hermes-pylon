@@ -377,6 +377,7 @@ internal fun ChatViewModel.handleRpcResult(
             sessionCreateJob?.cancel()
             sessionCreateJob = null
             runtimeSessionId = runtimeId
+            executionGeneration = (resultMap["execution_generation"] as? Number)?.toInt()
             uiStateMutable.update {
                 it.copy(
                     transcript = it.transcript.withInstalledSession(storageId = storageId),
@@ -408,6 +409,7 @@ internal fun ChatViewModel.handleRpcResult(
             val terminalBackend = (info?.get("terminal_backend") as? String)?.trim()
             clearPrivilegedControls()
             runtimeSessionId = newId
+            executionGeneration = (resultMap["execution_generation"] as? Number)?.toInt()
             uiStateMutable.update {
                 it.copy(
                     transcript =
@@ -504,6 +506,11 @@ internal fun ChatViewModel.handleRpcResult(
             // chat already holds to fire session.title on it.
             val preAckRuntimeId = runtimeSessionId
             runtimeSessionId = resultMap?.get("session_id") as? String
+            // The snapshot carries the turn generation a correction verb must echo back. A resume
+            // ack for a background utility (rename/delete) must not overwrite the visible session's.
+            if (!utilityResume) {
+                executionGeneration = (resultMap?.get("execution_generation") as? Number)?.toInt()
+            }
 
             // Parse the session-scoped snapshot returned by the backend.
             val infoMap = resultMap?.get("info") as? Map<*, *>
