@@ -7,6 +7,7 @@ import com.m57.hermescontrol.data.model.SessionFence
 import com.m57.hermescontrol.data.model.SessionInfo
 import com.m57.hermescontrol.data.model.SessionLatestDescendantResponse
 import com.m57.hermescontrol.data.model.SessionListResponse
+import com.m57.hermescontrol.data.model.SessionMutationSnapshot
 import com.m57.hermescontrol.data.model.SessionRenameRequest
 import com.m57.hermescontrol.data.model.SessionSearchResponse
 import com.m57.hermescontrol.data.model.SessionStatsResponse
@@ -22,6 +23,11 @@ interface Sessions {
     suspend fun getSessionLatestDescendant(sessionId: String): GatewayResponse<SessionLatestDescendantResponse>
 
     suspend fun getSession(sessionId: String): GatewayResponse<SessionInfo>
+
+    suspend fun getSessionMutationSnapshot(
+        sessionId: String,
+        profile: String? = null,
+    ): GatewayResponse<SessionMutationSnapshot>
 
     suspend fun searchSessions(
         q: String,

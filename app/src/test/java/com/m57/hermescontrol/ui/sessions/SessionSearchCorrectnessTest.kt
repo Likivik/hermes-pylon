@@ -2,7 +2,6 @@ package com.m57.hermescontrol.ui.sessions
 
 import com.m57.hermescontrol.data.model.BulkDeleteResponse
 import com.m57.hermescontrol.data.model.SessionInfo
-import com.m57.hermescontrol.data.model.SessionLatestDescendantResponse
 import com.m57.hermescontrol.data.model.SessionListResponse
 import com.m57.hermescontrol.data.model.SessionSearchResponse
 import com.m57.hermescontrol.data.model.SessionSearchResult
@@ -59,20 +58,11 @@ class SessionSearchCorrectnessTest {
     private fun viewModel() =
         SessionsViewModel(
             profileProvider = ProfileProvider { "default" },
-            pinStore = SearchReviewPinStore(),
             ioDispatcher = dispatcher,
             api = ApiProvider { servedApi },
             selectedProfileId = { currentProfileId },
             connectionGeneration = { generation },
         )
-
-    private class SearchReviewPinStore(private var pins: List<String> = emptyList()) : SessionPinStore {
-        override fun load() = pins
-
-        override fun save(pinIds: List<String>) {
-            pins = pinIds
-        }
-    }
 
     private fun hits(vararg ids: String) =
         GatewayResponse.success(
@@ -84,7 +74,7 @@ class SessionSearchCorrectnessTest {
         )
 
     @Test
-    fun `partial zero and unconfirmed bulk responses do not tombstone surviving hits or pins`() {
+    fun `partial zero and unconfirmed bulk responses do not tombstone surviving hits`() {
         for (response in listOf(
             BulkDeleteResponse(ok = true, deleted = 1),
             BulkDeleteResponse(ok = true, deleted = 0),
@@ -92,11 +82,9 @@ class SessionSearchCorrectnessTest {
         )) {
             coEvery { api.searchSessions(any(), any(), any(), any()) } returns hits("a", "b")
             coEvery { api.bulkDeleteSessions(any()) } returns GatewayResponse.success(response)
-            val pins = SearchReviewPinStore(listOf("a", "b"))
             val vm =
                 SessionsViewModel(
                     profileProvider = ProfileProvider { "default" },
-                    pinStore = pins,
                     ioDispatcher = dispatcher,
                     api = ApiProvider { servedApi },
                     selectedProfileId = { currentProfileId },
@@ -108,7 +96,6 @@ class SessionSearchCorrectnessTest {
             vm.confirmBulkDelete()
             dispatcher.scheduler.advanceUntilIdle()
             assertEquals(listOf("a", "b"), vm.uiState.value.searchResults.map { it.session_id })
-            assertEquals(listOf("a", "b"), pins.load())
             assertFalse(vm.uiState.value.isDeletingBulk)
             vm.setSearchQuery("again")
             dispatcher.scheduler.advanceUntilIdle()
@@ -233,59 +220,42 @@ class SessionSearchCorrectnessTest {
     }
 
     @Test
-    fun `mutation fences pending next page and pinned hydration`() {
-        for (hydrate in listOf(false, true)) {
-            coEvery { api.getSessions(any(), 0, any(), any(), any()) } returns
-                GatewayResponse.success(SessionListResponse(listOf(SessionInfo("base")), total = 2))
-            var page: Continuation<GatewayResponse<SessionListResponse>>? = null
-            var pin: Continuation<GatewayResponse<SessionInfo>>? = null
-            coEvery { api.getSessions(any(), match { it > 0 }, any(), any(), any()) } coAnswers {
-                suspendCoroutine { page = it }
-            }
-            coEvery { api.getSessionLatestDescendant("a") } returns
-                GatewayResponse.success(SessionLatestDescendantResponse("a"))
-            coEvery { api.getSession("a") } coAnswers { suspendCoroutine { pin = it } }
-            coEvery { api.deleteSession("a", any(), any()) } returns GatewayResponse.success(Unit)
-            val vm =
-                SessionsViewModel(
-                    profileProvider = ProfileProvider { "default" },
-                    pinStore = SearchReviewPinStore(if (hydrate) listOf("a") else emptyList()),
-                    ioDispatcher = dispatcher,
-                    api = ApiProvider { servedApi },
-                    selectedProfileId = { currentProfileId },
-                    connectionGeneration = { generation },
-                )
-            vm.loadSessions()
-            dispatcher.scheduler.advanceUntilIdle()
-            if (!hydrate) {
-                vm.loadMore()
-                dispatcher.scheduler.advanceUntilIdle()
-            }
-            vm.requestDeleteSession("a")
-            vm.confirmDeleteSession()
-            // Run to the suspension WITHOUT advancing the clock: the fence read sits inside a
-            // 5 s bound, and virtual time would fire it while we hold the latch.
-            dispatcher.scheduler.runCurrent()
-            pin?.resume(
-                GatewayResponse.success(SessionInfo("a", runtimeRevision = 1, runtimeGeneration = 1)),
-            )
-            dispatcher.scheduler.advanceUntilIdle()
-            if (hydrate) {
-                // pinned hydration's read was the same latch; the fence consumed it
-            } else {
-                page?.resume(
-                    GatewayResponse.success(
-                        SessionListResponse(
-                            listOf(SessionInfo("a", runtimeRevision = 1, runtimeGeneration = 1)),
-                            total = 2,
-                        ),
-                    ),
-                )
-            }
-            dispatcher.scheduler.advanceUntilIdle()
-            assertEquals(listOf("base"), vm.uiState.value.sessions.map { it.id })
-            assertFalse(vm.uiState.value.isLoadingMore)
+    fun `mutation fences pending next page`() {
+        coEvery { api.getSessions(any(), 0, any(), any(), any()) } returns
+            GatewayResponse.success(SessionListResponse(listOf(SessionInfo("base")), total = 2))
+        var page: Continuation<GatewayResponse<SessionListResponse>>? = null
+        coEvery { api.getSessions(any(), match { it > 0 }, any(), any(), any()) } coAnswers {
+            suspendCoroutine { page = it }
         }
+        coEvery { api.deleteSession("a", any(), any()) } returns GatewayResponse.success(Unit)
+        val vm =
+            SessionsViewModel(
+                profileProvider = ProfileProvider { "default" },
+                ioDispatcher = dispatcher,
+                api = ApiProvider { servedApi },
+                selectedProfileId = { currentProfileId },
+                connectionGeneration = { generation },
+            )
+        vm.loadSessions()
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.loadMore()
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.requestDeleteSession("a")
+        vm.confirmDeleteSession()
+        // Run to the suspension WITHOUT advancing the clock: the fence read sits inside a
+        // 5 s bound, and virtual time would fire it while we hold the latch.
+        dispatcher.scheduler.runCurrent()
+        page?.resume(
+            GatewayResponse.success(
+                SessionListResponse(
+                    listOf(SessionInfo("a", runtimeRevision = 1, runtimeGeneration = 1)),
+                    total = 2,
+                ),
+            ),
+        )
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf("base"), vm.uiState.value.sessions.map { it.id })
+        assertFalse(vm.uiState.value.isLoadingMore)
     }
 
     @Test

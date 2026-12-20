@@ -2,7 +2,6 @@ package com.m57.hermescontrol.ui.chat.rail
 
 import androidx.compose.ui.graphics.Color
 import com.m57.hermescontrol.theme.HermesAvatarPalette
-import com.m57.hermescontrol.ui.chat.SessionUi
 
 /** Title→emoji heuristic (auto-icon when no explicitly assigned icon). */
 private val EmojiGroups =
@@ -37,29 +36,64 @@ fun railColorFor(sessionId: String): Color {
     return HermesAvatarPalette[hash % HermesAvatarPalette.size]
 }
 
-/** Resolved display data for one rail cell (computed from model, not state). */
-data class RailItemDisplay(
-    val session: SessionUi,
+private val ProjectColorNames =
+    mapOf(
+        "blue" to Color(0xFF3B82F6),
+        "indigo" to Color(0xFF6366F1),
+        "violet" to Color(0xFF8B5CF6),
+        "purple" to Color(0xFFA855F7),
+        "pink" to Color(0xFFEC4899),
+        "red" to Color(0xFFEF4444),
+        "orange" to Color(0xFFF97316),
+        "amber" to Color(0xFFF59E0B),
+        "yellow" to Color(0xFFEAB308),
+        "green" to Color(0xFF22C55E),
+        "emerald" to Color(0xFF10B981),
+        "teal" to Color(0xFF14B8A6),
+        "cyan" to Color(0xFF06B6D4),
+        "gray" to Color(0xFF6B7280),
+        "grey" to Color(0xFF6B7280),
+    )
+
+/** Server project color → Compose color; null means unusable and the row stays neutral. */
+fun projectTint(token: String?): Color? {
+    val raw = token?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+    ProjectColorNames[raw]?.let { return it }
+    val hex = raw.removePrefix("#")
+    return when (hex.length) {
+        6 -> {
+            // inventory: intentional-ignore — a malformed hex token leaves the row neutral
+            runCatching { Color(("FF$hex").toLong(16)) }.getOrNull()
+        }
+        8 -> {
+            // inventory: intentional-ignore — a malformed hex token leaves the row neutral
+            runCatching { Color(hex.toLong(16)) }.getOrNull()
+        }
+        else -> null
+    }
+}
+
+data class RailSessionDisplay(
+    val id: String,
+    val title: String,
+    val icon: String,
     val active: Boolean,
     val pinned: Boolean,
     val stale: Boolean,
-    val icon: String,
-    val label: String,
     val avatarIsFallbackColor: Boolean,
-) {
-    /** Fresh (non-pinned, non-stale) items are drag-reorderable. */
-    val draggable: Boolean get() = !pinned && !stale
-}
+)
 
-fun RailUiModel.displayFor(session: SessionUi): RailItemDisplay {
-    val icon = railMeta[session.id]?.icon ?: heuristicEmoji(session.title)
-    return RailItemDisplay(
-        session = session,
-        active = session.id == currentSessionId,
-        pinned = session.id in pinnedSessionIds,
-        stale = session.isStale,
+fun RailUiModel.displayFor(row: ProjectRailRow.Session): RailSessionDisplay {
+    val session = row.session
+    val title = session.title?.trim()?.takeIf { it.isNotEmpty() } ?: "Untitled"
+    val icon = railMeta[session.id]?.icon ?: heuristicEmoji(title)
+    return RailSessionDisplay(
+        id = session.id,
+        title = title,
         icon = icon,
-        label = session.title.trim(),
+        active = row.active,
+        pinned = session.pinned == true,
+        stale = session.archived == true,
         avatarIsFallbackColor = icon.isEmpty(),
     )
 }

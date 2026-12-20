@@ -1,7 +1,6 @@
 package com.m57.hermescontrol.ui.chat.rail
 
 import com.m57.hermescontrol.ui.chat.RailMeta
-import com.m57.hermescontrol.ui.chat.SessionUi
 
 /**
  * Whether the rail has rows, and when it does not, **why**.
@@ -36,17 +35,9 @@ sealed interface RailLoadStatus {
  * exposes one StateFlow of this; the rail stays stateless and previewable.
  */
 data class RailUiModel(
-    val sessions: List<SessionUi> = emptyList(),
+    val rows: List<ProjectRailRow> = emptyList(),
     val currentSessionId: String? = null,
-    val pinnedSessionIds: Set<String> = emptySet(),
     val railMeta: Map<String, RailMeta> = emptyMap(),
-    /** Manual order (session ids), pinned + fresh + stale as last arranged. */
-    val order: List<String> = emptyList(),
-    /** Whether the archive (stale drawer) is open — owned by the VM so it survives process death. */
-    val archiveOpen: Boolean = false,
-    /** Reorder mode: long-press grabs & drags instead of opening the menu. */
-    val reordering: Boolean = false,
-    /** Rows plus the reason the rail is empty — see [RailLoadStatus]. */
     val status: RailLoadStatus = RailLoadStatus.Loading,
 )
 
@@ -60,13 +51,9 @@ sealed interface RailEvent {
 
     data class Edit(val sessionId: String) : RailEvent
 
-    /** Emitted on drop with the full desired order (pinned + fresh + stale). */
-    data class Reorder(val order: List<String>) : RailEvent
+    data class ToggleProject(val projectId: String) : RailEvent
 
-    /** Enter/exit reorder mode (long-press-drag grab instead of the menu). */
-    data object ToggleReorder : RailEvent
-
-    data class ArchiveToggle(val open: Boolean) : RailEvent
+    data class LoadMore(val projectId: String, val cursor: String) : RailEvent
 
     /** The rail is empty because the last refresh failed — retry it. */
     data object Retry : RailEvent

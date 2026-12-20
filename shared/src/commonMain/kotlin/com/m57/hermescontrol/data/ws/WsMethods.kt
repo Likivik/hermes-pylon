@@ -17,6 +17,10 @@ object WsMethods {
     const val SESSION_CLOSE = "session.close"
     const val SESSION_BRANCH = "session.branch"
 
+    // ── Projects ──────────────────────────────────────────────────────────
+    const val PROJECTS_TREE = "projects.tree"
+    const val PROJECTS_PROJECT_SESSIONS = "projects.project_sessions"
+
     // ── Interaction ───────────────────────────────────────────────────────
     const val PROMPT_SUBMIT = "prompt.submit"
     const val CLARIFY_RESPOND = "clarify.respond"

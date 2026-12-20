@@ -74,6 +74,7 @@ import com.m57.hermescontrol.data.model.SessionFence
 import com.m57.hermescontrol.data.model.SessionInfo
 import com.m57.hermescontrol.data.model.SessionLatestDescendantResponse
 import com.m57.hermescontrol.data.model.SessionListResponse
+import com.m57.hermescontrol.data.model.SessionMutationSnapshot
 import com.m57.hermescontrol.data.model.SessionRenameRequest
 import com.m57.hermescontrol.data.model.SessionSearchResponse
 import com.m57.hermescontrol.data.model.SessionStatsResponse
@@ -536,6 +537,11 @@ class DefaultSessions(private val api: HermesApi) : Sessions {
     ): GatewayResponse<SessionLatestDescendantResponse> = api.getSessionLatestDescendant(sessionId)
 
     override suspend fun getSession(sessionId: String): GatewayResponse<SessionInfo> = api.getSession(sessionId)
+
+    override suspend fun getSessionMutationSnapshot(
+        sessionId: String,
+        profile: String?,
+    ): GatewayResponse<SessionMutationSnapshot> = api.getSessionMutationSnapshot(sessionId, profile)
 
     override suspend fun searchSessions(
         q: String,

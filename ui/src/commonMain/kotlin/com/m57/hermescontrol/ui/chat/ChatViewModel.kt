@@ -29,6 +29,10 @@ import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.data.ws.JsonRpcError
 import com.m57.hermescontrol.data.ws.PrivilegedRequestBinding
+import com.m57.hermescontrol.data.ws.ProjectTree
+import com.m57.hermescontrol.data.ws.ProjectTreeClient
+import com.m57.hermescontrol.data.ws.ProjectTreeRepository
+import com.m57.hermescontrol.data.ws.ProjectTreeState
 import com.m57.hermescontrol.data.ws.ServerRequestBinding
 import com.m57.hermescontrol.data.ws.WsEvent
 import com.m57.hermescontrol.data.ws.WsMethods
@@ -52,10 +56,13 @@ import com.m57.hermescontrol.generated.resources.chat_model_switch_session_chang
 import com.m57.hermescontrol.generated.resources.chat_new_session_failed
 import com.m57.hermescontrol.generated.resources.chat_privileged_not_acknowledged
 import com.m57.hermescontrol.ui.chat.rail.RailLoadStatus
+import com.m57.hermescontrol.ui.chat.rail.defaultExpandedProjectIds
+import com.m57.hermescontrol.ui.chat.rail.projectRailRows
 import com.m57.hermescontrol.ui.chat.rail.railLoadStatusOf
 import com.m57.hermescontrol.ui.common.StringResolver
 import com.m57.hermescontrol.ui.profiles.ProfileProvider
-import com.m57.hermescontrol.ui.sessions.AUTOMATION_SOURCE
+import com.m57.hermescontrol.ui.sessions.PinWriteOutcome
+import com.m57.hermescontrol.ui.sessions.SessionPinWriter
 import com.m57.hermescontrol.util.HermesLog
 import com.m57.hermescontrol.util.isRunningUnderTest
 import com.m57.hermescontrol.util.nowMillis
@@ -104,11 +111,8 @@ private const val SESSION_CREATE_MAX_ATTEMPTS = 3
 
 private const val MAX_RETIRED_RESUME_REQUESTS = 64
 
-// ── Rail (REST) ───────────────────────────────────────────────────────────
+// ── Rail (project tree) ───────────────────────────────────────────────────
 
-/** Route caps `limit` at 100; see `hermes_cli/web_routers/sessions.py`. */
-private const val RAIL_PAGE_SIZE = 100
-private const val RAIL_MAX_PAGES = 3
 private const val RAIL_MIN_INTERVAL_MS = 10_000L
 private const val RAIL_BACKOFF_MAX_MS = 300_000L
 
@@ -321,6 +325,9 @@ class ChatViewModel(
     var initialSessionId: String? = null
 
     init {
+        viewModelScope.launch {
+            projectTreeRepository.state.collect { treeState -> applyProjectTreeState(treeState) }
+        }
         viewModelScope.launch(io) {
             // Switching the gateway profile re-scopes the listing: refresh the rail
             // at once instead of waiting for the next foreground or socket signal.
@@ -335,11 +342,13 @@ class ChatViewModel(
                     // would scope every request to a profile the new gateway may not have.
                     api.clearSelectedProfile()
                     api.currentProfileName()
+                    railExpansionInitialized = false
                     uiStateMutable.update {
                         it.copy(
-                            rail = it.rail.copy(sessions = emptyList(), railStatus = RailLoadStatus.Loading),
+                            rail = RailState(),
                         )
                     }
+                    projectTreeRepository.onProfileChanged()
                     requestRailRefresh(force = true)
                 }
         }
@@ -382,11 +391,13 @@ class ChatViewModel(
                     wsClient.connect()
                 }
                 resetConversationForProfileChange()
+                railExpansionInitialized = false
                 uiStateMutable.update { state ->
                     state.copy(
-                        rail = state.rail.copy(sessions = emptyList(), railStatus = RailLoadStatus.Loading),
+                        rail = RailState(),
                     )
                 }
+                projectTreeRepository.onProfileChanged()
                 requestRailRefresh(force = true)
                 // The new profile has its own history; resume its last session if it has one.
                 // With none, the pane stays empty and the rail is the way in.
@@ -1515,35 +1526,6 @@ class ChatViewModel(
     internal var sessionCreateJob: Job? = null
     private var statusPillJob: Job? = null
 
-    // ── Likivik patch: pinned sessions for the rail ──
-    // Eagerly initialize this before init{} can receive a fast gateway.ready.
-    // A lazy delegate here can be observed as unassigned during construction.
-    private val _pinnedSessionIds =
-        MutableStateFlow(
-            preferences.getStringSet("pinned"),
-        )
-    val pinnedSessionIds: StateFlow<Set<String>> = _pinnedSessionIds.asStateFlow()
-
-    // ── Likivik patch: persisted rail order (drag-to-reorder). Stored as a
-    // comma-joined id string because SharedPreferences StringSet ordering is
-    // not guaranteed. homeOrder holds the full displayed order (pinned +
-    // fresh + stale, as last set by the rail). ──
-    private val _homeOrder = MutableStateFlow(loadHomeOrder())
-    val homeOrder: StateFlow<List<String>> = _homeOrder.asStateFlow()
-
-    private fun loadHomeOrder(): List<String> =
-        (
-            preferences.getString("home_order")?.takeIf { it.isNotBlank() }
-                ?.split(',')?.filter { it.isNotEmpty() }
-        ) ?: emptyList()
-
-    /** Persist the rail's full displayed order (pinned + fresh + stale). */
-    fun setRailOrder(order: List<String>) {
-        val clean = order.filter { it.isNotBlank() }
-        preferences.putString("home_order", clean.joinToString(","))
-        _homeOrder.value = clean
-    }
-
     // ── Likivik patch: remember the last-open session so a fresh app launch
     // resumes it instead of blindly creating a new one each time. ──
     internal fun persistLastSession(id: String) {
@@ -1821,14 +1803,19 @@ class ChatViewModel(
     }
 
     fun togglePinSession(sessionId: String) {
-        val next =
-            if (sessionId in _pinnedSessionIds.value) {
-                _pinnedSessionIds.value - sessionId
-            } else {
-                _pinnedSessionIds.value + sessionId
+        val tree = projectTreeRepository.state.value.tree ?: return
+        val session = tree.findSession(sessionId) ?: return
+        val pinned = session.pinned != true
+        viewModelScope.launch(io) {
+            when (val outcome = sessionPinWriter.setPinned(sessionId, pinned, selectedProfileNow())) {
+                PinWriteOutcome.Committed -> projectTreeRepository.refresh(force = true)
+                is PinWriteOutcome.Failed ->
+                    HermesLog.w(
+                        TAG,
+                        "pin write failed (${outcome.code}: ${outcome.reason}, target=$sessionId)",
+                    )
             }
-        preferences.putStringSet("pinned", next)
-        _pinnedSessionIds.value = next
+        }
     }
 
     /**
@@ -1854,14 +1841,7 @@ class ChatViewModel(
         // only when that id belongs to a live runtime, 4023) — which is exactly
         // what the rail holds from session.list.
         sendDeleteSession(sessionId)
-        _pinnedSessionIds.value.let { pins ->
-            if (sessionId in pins) togglePinSession(sessionId)
-        }
-        uiStateMutable.update { state ->
-            state.copy(
-                rail = state.rail.copy(sessions = state.sessions.filter { it.id != sessionId }),
-            )
-        }
+        requestRailRefresh(force = true)
     }
 
     /**
@@ -1964,8 +1944,8 @@ class ChatViewModel(
 
     fun loadSessions() {
         // The RPC round-trip stays as the *trigger* — the rest of the app still expects
-        // this handshake — but its rows are ignored: the rail's rows come from REST,
-        // which carries `last_active` (see fetchRail).
+        // this handshake — but its rows are ignored: the rail's rows come from the
+        // server project tree.
         viewModelScope.launch(io) {
             wsClient.send(
                 WsMethods.SESSION_LIST,
@@ -1977,9 +1957,6 @@ class ChatViewModel(
 
     /**
      * User-triggered rail refresh (pull-to-refresh / the top-bar refresh icon).
-     * Re-lists sessions so the rail reflects SERVER truth — titles, deletions and
-     * ordering are owned by the gateway, and the rename/delete paths update the rail
-     * optimistically.
      */
     fun refreshSessions() {
         uiStateMutable.update {
@@ -1993,88 +1970,113 @@ class ChatViewModel(
     /** Foreground re-entry: refresh quietly — the user did not ask for a spinner. */
     fun onAppForegrounded() = requestRailRefresh(force = true)
 
-    private val chatRail: ChatRail by lazy {
-        ChatRail(
-            io = io,
-            now = { nowMillis() },
+    private val projectTreeClient by lazy {
+        ProjectTreeClient { method, params -> wsClient.request(method, params).await() }
+    }
+
+    private val projectTreeRepository by lazy {
+        ProjectTreeRepository(
+            fetchTree = { projectTreeClient.fetchTree() },
+            fetchProjectPage = { projectId, cursor -> projectTreeClient.fetchProjectPage(projectId, cursor) },
             launch = { block -> viewModelScope.launch(io) { block() } },
-            fetchPage = { offset, limit ->
-                safeApiCall {
-                    api.hermesApi.getSessions(
-                        limit = limit,
-                        offset = offset,
-                        order = "recent",
-                        excludeSources = AUTOMATION_SOURCE,
-                    )
-                }
-            },
-            selectSessions = ::railSessionsOf,
+            now = { nowMillis() },
             backoffMs = ::railBackoffMs,
-            write = ::applyRailUpdate,
-            pageSize = RAIL_PAGE_SIZE,
-            maxPages = RAIL_MAX_PAGES,
             minIntervalMs = RAIL_MIN_INTERVAL_MS,
+            profileKey = { selectedProfileNow() },
         )
     }
 
-    internal fun requestRailRefresh(force: Boolean) {
-        chatRail.request(force)
+    private val sessionPinWriter by lazy {
+        SessionPinWriter(
+            fetchSnapshot = { sessionId, profile -> api.hermesApi.getSessionMutationSnapshot(sessionId, profile) },
+            renameSession = { sessionId, body -> api.hermesApi.renameSession(sessionId, body) },
+        )
     }
 
-    private fun applyRailUpdate(update: ChatRailUpdate) {
-        when (update) {
-            is ChatRailUpdate.Loaded -> {
-                if (update.rows != update.sessions.size) {
-                    HermesLog.i("ChatVM", "rail hid ${update.rows - update.sessions.size} automation sessions")
-                }
-                HermesLog.i(
-                    "ChatVM",
-                    "rail refreshed: ${update.sessions.size} sessions in " +
-                        "${update.pages} page(s), ${update.elapsedMs}ms",
-                )
-                if (update.sessions.isEmpty()) {
-                    // A zero-row success used to be indistinguishable from a request that never
-                    // landed: the rail drew nothing in both cases. It now draws an explicit empty
-                    // strip, and this line is what tells an operator which one happened.
-                    HermesLog.i("ChatVM", "rail is empty: the listing succeeded with 0 rows")
-                }
-                uiStateMutable.update { state ->
-                    val newTitle = update.sessions.find { s -> s.id == state.currentSessionId }?.title
-                    val refreshed =
-                        state.copy(
-                            transcript = state.transcript.copy(chatTitle = newTitle ?: state.chatTitle),
-                            rail =
-                                state.rail.copy(
-                                    sessions = update.sessions,
-                                    railRefreshing = false,
-                                    railStatus = railLoadStatusOf(update.sessions.size, null),
-                                ),
-                        )
-                    // The rail is often the first place a session's server-side count lands; if the
-                    // resume path guessed "no older rows" before the count was known, this repairs it.
-                    val currentId = refreshed.currentSessionId
-                    val count = currentId?.let { id -> update.sessions.find { it.id == id }?.messageCount }
-                    if (currentId != null && count != null) {
-                        withHasOlderRepaired(refreshed, currentId, count)
-                    } else {
-                        refreshed
-                    }
-                }
-            }
+    private var railExpansionInitialized = false
 
-            is ChatRailUpdate.Failed -> {
-                val rows = uiStateMutable.value.sessions.size
-                val status = railLoadStatusOf(rows, update.error)
-                // Keep the last-good rows and record *why* they are missing: the rail renders the reason
-                // as a retry affordance instead of vanishing.
-                HermesLog.w(
-                    "ChatVM",
-                    "rail refresh failed (${update.error}); keeping $rows rows, " +
-                        "status=$status, next attempt in ${update.backoffMs / 1000}s",
-                )
-                uiStateMutable.update {
-                    it.copy(rail = it.rail.copy(railRefreshing = false, railStatus = status))
+    internal fun requestRailRefresh(force: Boolean) {
+        projectTreeRepository.refresh(force)
+    }
+
+    private fun applyProjectTreeState(treeState: ProjectTreeState) {
+        val current = uiStateMutable.value
+        val tree = treeState.tree
+        val profile = selectedProfileNow()
+        val expanded =
+            if (!railExpansionInitialized && tree != null) {
+                railExpansionInitialized = true
+                loadExpandedProjectIds(profile).ifEmpty {
+                    defaultExpandedProjectIds(tree, current.currentSessionId)
                 }
+            } else {
+                current.rail.expandedProjectIds
+            }
+        withTree(uiStateMutable, tree, expanded, treeState.refreshing, railLoadStatusOf(treeState.status))
+    }
+
+    private fun loadExpandedProjectIds(profile: String?): Set<String> =
+        preferences.getStringSet(SessionPreferenceKeys.railExpanded(profile))
+
+    fun toggleProjectExpanded(projectId: String) {
+        val tree = projectTreeRepository.state.value.tree ?: return
+        val current = uiStateMutable.value
+        val expanded =
+            if (projectId in current.rail.expandedProjectIds) {
+                current.rail.expandedProjectIds - projectId
+            } else {
+                current.rail.expandedProjectIds + projectId
+            }
+        preferences.putStringSet(SessionPreferenceKeys.railExpanded(selectedProfileNow()), expanded)
+        withTree(
+            uiStateMutable,
+            tree,
+            expanded,
+            current.rail.railRefreshing,
+            current.rail.railStatus,
+        )
+    }
+
+    fun loadMoreProject(
+        projectId: String,
+        cursor: String,
+    ) {
+        projectTreeRepository.loadProjectPage(projectId, cursor)
+    }
+
+    private fun withTree(
+        stateFlow: MutableStateFlow<ChatUiState>,
+        tree: ProjectTree?,
+        expanded: Set<String>,
+        refreshing: Boolean,
+        status: RailLoadStatus,
+    ) {
+        val sessions = tree?.flatSessions().orEmpty()
+        stateFlow.update { state ->
+            val newTitle = sessions.find { it.id == state.currentSessionId }?.title
+            val updated =
+                state.copy(
+                    transcript = state.transcript.copy(chatTitle = newTitle ?: state.chatTitle),
+                    rail =
+                        state.rail.copy(
+                            sessions = sessions,
+                            rows =
+                                if (tree != null) {
+                                    projectRailRows(tree, expanded, state.currentSessionId)
+                                } else {
+                                    emptyList()
+                                },
+                            expandedProjectIds = expanded,
+                            railRefreshing = refreshing,
+                            railStatus = status,
+                        ),
+                )
+            val currentId = updated.currentSessionId
+            val count = currentId?.let { id -> sessions.find { it.id == id }?.messageCount }
+            if (currentId != null && count != null) {
+                withHasOlderRepaired(updated, currentId, count)
+            } else {
+                updated
             }
         }
     }

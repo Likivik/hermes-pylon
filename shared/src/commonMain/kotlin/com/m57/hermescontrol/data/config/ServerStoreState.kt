@@ -21,7 +21,6 @@ data class ServerStoreState(
     val themePreset: ThemePreset = ThemePreset.DEFAULT,
     val connectionProfiles: List<GatewayInstance> = emptyList(),
     val selectedGatewayId: String? = null,
-    val pinnedSessionIdsByProfile: Map<String, List<String>> = emptyMap(),
     val pinnedModels: List<PinnedModel> = emptyList(),
     val wsAuthParam: String = "token",
     val typingEffectEnabled: Boolean = true,

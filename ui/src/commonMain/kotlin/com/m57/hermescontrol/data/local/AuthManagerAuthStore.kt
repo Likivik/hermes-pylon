@@ -111,15 +111,6 @@ internal object AuthManagerAuthStore : AuthStore {
 
     override fun savePinnedModels(pinned: List<PinnedModel>) = AuthManager.savePinnedModels(pinned)
 
-    override fun getPinnedSessionIds(profileId: String?): List<String> = AuthManager.getPinnedSessionIds(profileId)
-
-    override fun savePinnedSessionIds(
-        pinnedSessionIds: List<String>,
-        profileId: String?,
-    ) = AuthManager.savePinnedSessionIds(pinnedSessionIds, profileId)
-
-    override fun clearPinnedSessionIds(profileId: String) = AuthManager.clearPinnedSessionIds(profileId)
-
     override fun getThemePreference(): ThemePreference = AuthManager.getThemePreference()
 
     override fun setThemePreference(theme: ThemePreference) = AuthManager.setThemePreference(theme)

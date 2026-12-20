@@ -151,7 +151,6 @@ class SettingsViewModel(
         val updatedProfiles = store.getGatewayInstances().filter { it.id != profileId }
         store.saveGatewayInstances(updatedProfiles)
         store.setProfileToken(profileId, null)
-        store.clearPinnedSessionIds(profileId)
         // Never leave selection null (issue #478): if the deleted profile was selected,
         // fall back to the default profile instead of clearing selection.
         if (wasSelected) {

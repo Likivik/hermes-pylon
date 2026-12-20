@@ -79,6 +79,7 @@ import com.m57.hermescontrol.data.model.SessionInfo
 import com.m57.hermescontrol.data.model.SessionLatestDescendantResponse
 import com.m57.hermescontrol.data.model.SessionListResponse
 import com.m57.hermescontrol.data.model.SessionMessagesResponse
+import com.m57.hermescontrol.data.model.SessionMutationSnapshot
 import com.m57.hermescontrol.data.model.SessionRenameRequest
 import com.m57.hermescontrol.data.model.SessionSearchResponse
 import com.m57.hermescontrol.data.model.SessionStatsResponse
@@ -215,6 +216,12 @@ class HermesApi(
 
     override suspend fun getSession(sessionId: String): GatewayResponse<SessionInfo> = get(sessionPath(sessionId))
 
+    override suspend fun getSessionMutationSnapshot(
+        sessionId: String,
+        profile: String?,
+    ): GatewayResponse<SessionMutationSnapshot> =
+        get(queryPath("${sessionPath(sessionId)}/mutation-snapshot", "profile" to profile))
+
     suspend fun getSessionLatestDescendant(sessionId: String): GatewayResponse<SessionLatestDescendantResponse> =
         get("${sessionPath(sessionId)}/latest-descendant")
 
@@ -259,7 +266,7 @@ class HermesApi(
      * PATCH, not PUT `/rename`: the gateway exposes one mutation route per session
      * (`web_routers/sessions.py:933`) and it requires the fence carried in [body].
      */
-    suspend fun renameSession(
+    override suspend fun renameSession(
         sessionId: String,
         body: SessionRenameRequest,
     ): GatewayResponse<Unit> =

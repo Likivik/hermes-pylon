@@ -8,6 +8,8 @@ import com.m57.hermescontrol.data.model.SessionListResponse
 import com.m57.hermescontrol.data.model.SessionMessage
 import com.m57.hermescontrol.data.model.SessionMessagePagination
 import com.m57.hermescontrol.data.model.SessionMessagesResponse
+import com.m57.hermescontrol.data.model.SessionMutationSnapshot
+import com.m57.hermescontrol.data.model.SessionRenameRequest
 import com.m57.hermescontrol.data.remote.ChatApi
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import kotlinx.serialization.json.Json
@@ -81,6 +83,28 @@ class FixtureChatApi private constructor(
                 ?: return GatewayResponse.error(404, "session not found: $sessionId")
         return GatewayResponse.success(row.toSessionInfo())
     }
+
+    override suspend fun getSessionMutationSnapshot(
+        sessionId: String,
+        profile: String?,
+    ): GatewayResponse<SessionMutationSnapshot> {
+        val row =
+            snapshot.sessions.find { it.id == sessionId }
+                ?: return GatewayResponse.error(404, "session not found: $sessionId")
+        return GatewayResponse.success(
+            SessionMutationSnapshot(
+                sessionId = row.id,
+                exists = true,
+                runtimeRevision = 0,
+                runtimeGeneration = 0,
+            ),
+        )
+    }
+
+    override suspend fun renameSession(
+        sessionId: String,
+        body: SessionRenameRequest,
+    ): GatewayResponse<Unit> = GatewayResponse.success(Unit)
 
     override suspend fun getSessionMessages(
         sessionId: String,

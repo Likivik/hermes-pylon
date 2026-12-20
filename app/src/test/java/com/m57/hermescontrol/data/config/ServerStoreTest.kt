@@ -104,37 +104,13 @@ class ServerStoreTest {
     }
 
     @Test
-    fun `pinned session IDs persist by profile`() =
-        runTest {
-            val expected =
-                mapOf(
-                    "default" to listOf("root-a", "root-b"),
-                    "remote" to listOf("root-c"),
-                )
-            val output = ByteArrayOutputStream()
-
-            output.sink().buffer().use {
-                ServerStoreSerializer.writeTo(
-                    ServerStoreState(pinnedSessionIdsByProfile = expected),
-                    it,
-                )
-            }
-            val restored =
-                ServerStoreSerializer.readFrom(
-                    ByteArrayInputStream(output.toByteArray()).source().buffer(),
-                )
-
-            assertEquals(expected, restored.pinnedSessionIdsByProfile)
-        }
-
-    @Test
-    fun `legacy state defaults to no pinned sessions`() =
+    fun `legacy state defaults to no pinned models`() =
         runTest {
             val restored =
                 ServerStoreSerializer.readFrom(
                     ByteArrayInputStream("{\"host\":\"127.0.0.1\"}".toByteArray()).source().buffer(),
                 )
 
-            assertTrue(restored.pinnedSessionIdsByProfile.isEmpty())
+            assertTrue(restored.pinnedModels.isEmpty())
         }
 }
