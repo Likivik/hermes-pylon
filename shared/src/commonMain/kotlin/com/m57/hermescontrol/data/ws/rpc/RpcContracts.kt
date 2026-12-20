@@ -102,6 +102,34 @@ data class InterruptParams(
 internal fun RpcEndpoint<*, *>.paramFieldNames(): Set<String> =
     (0 until paramsSerializer.descriptor.elementsCount).map { paramsSerializer.descriptor.getElementName(it) }.toSet()
 
+/**
+ * Canonical approval answer. The gateway identifies the prompt by `prompt_id` from the
+ * `approval.request` event and requires the turn's `execution_generation`; a missing prompt or a
+ * stale generation is refused, never replayed.
+ */
+@Serializable
+data class ApprovalRespondParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("execution_generation") val executionGeneration: Int,
+    @SerialName("prompt_id") val promptId: String,
+    val choice: String,
+)
+
+/** Canonical clarify answer; same identity rule as approval, with a free-text `answer`. */
+@Serializable
+data class ClarifyRespondParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("execution_generation") val executionGeneration: Int,
+    @SerialName("prompt_id") val promptId: String,
+    val answer: String,
+)
+
+@Serializable
+data class PromptResponseResult(
+    val status: String,
+    @SerialName("prompt_id") val promptId: String? = null,
+)
+
 /** Every typed gateway verb this client speaks. Add new verbs here, never as raw param maps. */
 object WsContracts {
     val promptSubmit =
@@ -132,8 +160,23 @@ object WsContracts {
             resultSerializer = CorrectionAck.serializer(),
         )
 
+    val clarifyRespond =
+        RpcEndpoint(
+            method = WsMethods.CLARIFY_RESPOND,
+            paramsSerializer = ClarifyRespondParams.serializer(),
+            resultSerializer = PromptResponseResult.serializer(),
+        )
+
+    val approvalRespond =
+        RpcEndpoint(
+            method = WsMethods.APPROVAL_RESPOND,
+            paramsSerializer = ApprovalRespondParams.serializer(),
+            resultSerializer = PromptResponseResult.serializer(),
+        )
+
     /** Every declared endpoint; the contract-drift test walks this. */
-    val all: List<RpcEndpoint<*, *>> = listOf(promptSubmit, sessionInterrupt, sessionRedirect, sessionSteer)
+    val all: List<RpcEndpoint<*, *>> =
+        listOf(promptSubmit, sessionInterrupt, sessionRedirect, sessionSteer, clarifyRespond, approvalRespond)
 }
 
 // ── Refusals and the policy table ──────────────────────────────────────────────────────────────

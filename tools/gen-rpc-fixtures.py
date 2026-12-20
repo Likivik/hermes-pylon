@@ -22,7 +22,14 @@ OUT = (
     ROOT
     / "shared/src/commonTest/kotlin/com/m57/hermescontrol/data/ws/rpc/GeneratedGatewayContractFields.kt"
 )
-METHODS = ("prompt.submit", "session.interrupt", "session.redirect", "session.steer")
+METHODS = (
+    "prompt.submit",
+    "session.interrupt",
+    "session.redirect",
+    "session.steer",
+    "clarify.respond",
+    "approval.respond",
+)
 
 
 def find_site() -> pathlib.Path:
