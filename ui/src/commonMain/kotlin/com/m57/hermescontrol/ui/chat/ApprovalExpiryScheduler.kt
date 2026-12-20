@@ -60,4 +60,9 @@ internal class ApprovalExpiryScheduler(
         jobs.values.forEach(Job::cancel)
         jobs.clear()
     }
+
+    /** Cancel every timer whose binding matches; other live cards keep their expiry. */
+    fun cancelWhere(predicate: (PrivilegedRequestBinding) -> Boolean) {
+        jobs.keys.filter { predicate(it.binding) }.forEach { key -> jobs.remove(key)?.cancel() }
+    }
 }

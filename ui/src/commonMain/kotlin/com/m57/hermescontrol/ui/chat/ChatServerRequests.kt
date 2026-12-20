@@ -288,6 +288,7 @@ internal fun ChatViewModel.handleApprovalRequest(event: WsEvent.ApprovalRequest)
                                 binding.connectionGeneration,
                             )
                         },
+                    promptGeneration = event.promptGeneration,
                 ),
         )
     uiStateMutable.update { state ->
@@ -295,7 +296,34 @@ internal fun ChatViewModel.handleApprovalRequest(event: WsEvent.ApprovalRequest)
             transcript = state.transcript.copy(messages = state.messages + msg, isAgentTyping = false),
         )
     }
-    scheduleApprovalExpiry(msg.id, binding, event.timeoutSeconds)
+    // A canonical prompt without a deadline expires only when the gateway says so (approval.settled).
+    event.timeoutSeconds?.let { timeoutSeconds -> scheduleApprovalExpiry(msg.id, binding, timeoutSeconds) }
+}
+
+/** A canonical prompt left the gateway's pending table; withdraw its card so it cannot be answered. */
+internal fun ChatViewModel.handleApprovalSettled(event: WsEvent.ApprovalSettled) {
+    if (event.sourceProfileId != selectedGatewayId() || event.connectionGeneration == null) return
+    approvalExpiry.cancelWhere { binding -> binding.requestId == event.promptId }
+    uiStateMutable.update { state ->
+        state.copy(
+            transcript =
+                state.transcript.copy(
+                    messages =
+                        state.messages.map { message ->
+                            val info = message.approvalInfo
+                            val serverOwned = info?.serverRequestBinding != null
+                            if (!serverOwned &&
+                                info?.promptGeneration != null &&
+                                info.privilegedBinding.requestId == event.promptId
+                            ) {
+                                message.copy(approvalInfo = null)
+                            } else {
+                                message
+                            }
+                        },
+                ),
+        )
+    }
 }
 
 internal fun ChatViewModel.handleSudoRequest(event: WsEvent.SudoRequest) {

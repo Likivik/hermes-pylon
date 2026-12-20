@@ -194,7 +194,7 @@ fixtures if the script is not run.
 - Scope control: stages are ordered commits of the one PR; stage 1 is first so
   its fix is reviewable independently even though nothing merges separately.
 
-## 6. Stage 4b — canonical approval/clarify prompts (discovered 2026-12-20, not yet built)
+## 6. Stage 4b — canonical approval/clarify prompts (built 2026-12-20)
 
 The canonical gateway (`gateway/session_pending_controls.py`, `gateway/session_prompt_hooks.py`)
 publishes pending prompts as **events** whose payload is
@@ -222,3 +222,9 @@ Planned steps:
    (`WsContracts.approvalRespond` / `clarifyRespond`, already declared and drift-checked).
 4. Tests: parser canonical fixtures (with and without `timeout_s`), answer routing, refusal rows
    (`Surfaced`, never fallback).
+
+Status: steps 1-4 done. `prompt_id`/`execution_generation`/`timeout_s` are parsed (legacy frames
+without a timeout still reject), `approval.settled` / `clarify.settled` withdraw cards, and answers
+route to the typed canonical endpoints when a prompt carries a generation; server-frame prompts keep
+the response-frame path. Multi-question canonical batches are not part of the canonical payload
+(one prompt = one question), so the single-answer path covers them.

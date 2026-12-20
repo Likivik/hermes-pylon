@@ -22,6 +22,8 @@ data class ApprovalInfo(
     val privilegedBinding: PrivilegedRequestBinding,
     val serverRequestBinding: ServerRequestBinding? = null,
     val isSubmitting: Boolean = false,
+    /** Non-null for a canonical approval prompt; answers use `approval.respond` with this generation. */
+    val promptGeneration: Int? = null,
 )
 
 /**
