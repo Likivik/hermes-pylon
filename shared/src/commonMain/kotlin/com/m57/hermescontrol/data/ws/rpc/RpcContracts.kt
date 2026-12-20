@@ -22,7 +22,7 @@ import kotlinx.serialization.json.encodeToJsonElement
  */
 class RpcEndpoint<P, R>(
     val method: String,
-    private val paramsSerializer: KSerializer<P>,
+    internal val paramsSerializer: KSerializer<P>,
     private val resultSerializer: KSerializer<R>,
 ) {
     /**
@@ -98,6 +98,10 @@ data class InterruptParams(
     @SerialName("hold_queue") val holdQueue: Boolean? = null,
 )
 
+/** The wire keys an endpoint's params serializer can emit, for contract-drift checks. */
+internal fun RpcEndpoint<*, *>.paramFieldNames(): Set<String> =
+    (0 until paramsSerializer.descriptor.elementsCount).map { paramsSerializer.descriptor.getElementName(it) }.toSet()
+
 /** Every typed gateway verb this client speaks. Add new verbs here, never as raw param maps. */
 object WsContracts {
     val promptSubmit =
@@ -127,6 +131,9 @@ object WsContracts {
             paramsSerializer = CorrectionParams.serializer(),
             resultSerializer = CorrectionAck.serializer(),
         )
+
+    /** Every declared endpoint; the contract-drift test walks this. */
+    val all: List<RpcEndpoint<*, *>> = listOf(promptSubmit, sessionInterrupt, sessionRedirect, sessionSteer)
 }
 
 // ── Refusals and the policy table ──────────────────────────────────────────────────────────────

@@ -14,8 +14,11 @@ removed after a few seconds (text silently dropped).
   `CanonicalCorrectionParams(CanonicalControlParams)` where
   `CanonicalControlParams = {session_id, execution_generation: int (required)}` and
   `CanonicalCorrectionParams` adds `text: str (required)`.
-- Canonical dispatcher (`contracts/registry.py`, `canonical_param_problems`)
-  refuses **unknown and missing** keys with `4001 invalid_params`; value checks stay in handlers.
+- Canonical dispatcher (`contracts/registry.py`, `canonical_param_problems`) refuses unknown
+  keys with `4001 invalid_params`; for verbs that are also legacy shared methods it exempts
+  *missing* keys. `session.redirect` is one, so the refusal pylon saw came from the handler:
+  `gateway/session_busy_controls.py` `correct()` raises `AuthorityRefusal("invalid_params")`
+  when `execution_generation` is not an int (or unknown keys are present). Value checks stay in handlers.
 - Pylon sends `session.redirect` with `{session_id, text}` only
   (`HermesWsClient.kt:~1412 sendRedirectForConnection`, `HermesWsClient.kt:~1468 sendRedirect`,
   `ChatViewModel.kt:~3611` — three hand-rolled maps, all identical).
