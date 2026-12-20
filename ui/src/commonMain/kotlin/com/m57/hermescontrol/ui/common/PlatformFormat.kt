@@ -45,6 +45,23 @@ fun formatTwoDecimals(value: Double): String {
     return "$whole.${frac.toString().padStart(2, '0')}"
 }
 
+/**
+ * Elapsed time for a turn summary: `42s`, then `1m 05s`.
+ *
+ * The caller omits the duration when start/end are missing or equal; zero seconds is still a valid
+ * explicit value for the formatter.
+ */
+fun formatDuration(durationMs: Long): String {
+    val totalSeconds = (durationMs.coerceAtLeast(0L) / 1000L)
+    val minutes = totalSeconds / 60L
+    val seconds = totalSeconds % 60L
+    return if (minutes > 0L) {
+        "${minutes}m ${seconds.toString().padStart(2, '0')}s"
+    } else {
+        "${seconds}s"
+    }
+}
+
 /** One decimal, but a whole number keeps none: `272K`, not `272.0K`. */
 private fun compact(
     value: Long,

@@ -3,82 +3,68 @@ package com.m57.hermescontrol.ui.chat
 import com.m57.hermescontrol.data.config.ChatItemVisibility
 import com.m57.hermescontrol.data.config.ChatPrefs
 
-/** How a reasoning block is presented. [NONE] means it is not rendered at all. */
-enum class Fold { OPEN, FOLDED, NONE }
-
-/** How a tool call is presented. */
-enum class ToolMode {
-    /** Nothing at all. */
-    NONE,
-
-    /** One progress line, for a tool that is still running. */
-    PROGRESS,
-
-    /** The normal, tappable bubble. */
-    CARD,
-}
-
 /**
- * What one message should look like.
+ * What one message should look like in the transcript list.
  *
- * [bubble] is false when the message renders nothing. The item stays in the list on purpose: the list
- * keeps its length, so row keys, search match indices and the scroll controller's item count stay
- * correct without knowing this feature exists.
+ * [bubble] is false when the message renders nothing. The item stays in the list on purpose: the
+ * list keeps its length, so row keys, search match indices and the scroll controller's item count
+ * stay correct without knowing this feature exists.
  */
 data class MessagePresentation(
     val bubble: Boolean = true,
-    val reasoning: Fold = Fold.NONE,
-    val tool: ToolMode = ToolMode.NONE,
-    val toolExpanded: Boolean = false,
 )
 
 /**
- * The whole visibility policy, as one function so it can be tested as a table.
+ * Visibility for ordinary transcript rows.
  *
- * `SYSTEM` is never suppressed: approvals are `SystemBubble` on a `SYSTEM` message, and a setting
- * that could hide one would leave the agent waiting on an answer nobody can see.
+ * Tool rows and reasoning are no longer per-message cards; they live inside the turn activity strip
+ * and are governed by [activityPresentationFor]. This function therefore only answers whether a
+ * plain message bubble exists. `SYSTEM` is never suppressed: approvals arrive as `SystemBubble` on a
+ * `SYSTEM` message, and hiding one would leave the agent waiting on an answer nobody can see.
  */
+@Suppress("UNUSED_PARAMETER")
 fun presentationFor(
     message: ChatMessage,
     prefs: ChatPrefs,
 ): MessagePresentation =
     when (message.role) {
-        MessageRole.TOOL -> toolPresentation(message, prefs.toolVisibility)
-        MessageRole.ASSISTANT -> assistantPresentation(message, prefs.reasoningVisibility)
+        MessageRole.TOOL -> MessagePresentation(bubble = false)
+        MessageRole.ASSISTANT ->
+            MessagePresentation(bubble = message.content.isNotBlank() || message.isStreaming)
         MessageRole.SYSTEM, MessageRole.USER -> MessagePresentation(bubble = true)
     }
 
-private fun assistantPresentation(
-    message: ChatMessage,
-    visibility: ChatItemVisibility,
-): MessagePresentation {
-    val fold =
-        when (visibility) {
-            ChatItemVisibility.SHOWN -> Fold.OPEN
-            ChatItemVisibility.COLLAPSED -> Fold.FOLDED
-            ChatItemVisibility.HIDDEN -> Fold.NONE
-        }
-    val hasText = message.content.isNotBlank()
-    // An answer that is only hidden reasoning is not an answer: a card with a timestamp and a copy
-    // button around nothing. Streaming is the exception — the typing indicator is the only sign that
-    // work is happening.
-    val renders = hasText || message.isStreaming || fold != Fold.NONE
-    return MessagePresentation(bubble = renders, reasoning = fold)
+data class ActivityPresentation(
+    val showSummary: Boolean,
+    val defaultExpanded: Boolean,
+    val showReasoning: Boolean,
+    val showTools: Boolean,
+    val showChanges: Boolean,
+)
+
+/**
+ * Policy for the turn activity strip. It is separate from message presentation so the same
+ * reasoning/tool settings keep their meaning, but the strip is one disclosure instead of a card per
+ * item. Failures survive the hidden setting; a live phase always renders its line regardless.
+ */
+fun activityPresentationFor(
+    activity: TurnActivity,
+    prefs: ChatPrefs,
+): ActivityPresentation {
+    val hasReasoning = activity.reasoningText.isNotBlank()
+    val hasTools = activity.steps.isNotEmpty()
+    val showReasoning = hasReasoning && prefs.reasoningVisibility != ChatItemVisibility.HIDDEN
+    val showTools = hasTools && prefs.toolVisibility != ChatItemVisibility.HIDDEN
+    val showChanges = activity.changes.any { it.status == ToolStatus.COMPLETED }
+    val showSummary = showReasoning || showTools || activity.hasFailure || showChanges
+    val defaultExpanded =
+        (hasReasoning && prefs.reasoningVisibility == ChatItemVisibility.SHOWN) ||
+            (hasTools && prefs.toolVisibility == ChatItemVisibility.SHOWN)
+    return ActivityPresentation(
+        showSummary = showSummary,
+        defaultExpanded = defaultExpanded,
+        showReasoning = showReasoning,
+        showTools = showTools,
+        showChanges = showChanges,
+    )
 }
-
-private fun toolPresentation(
-    message: ChatMessage,
-    visibility: ChatItemVisibility,
-): MessagePresentation =
-    when (visibility) {
-        ChatItemVisibility.HIDDEN ->
-            if (message.toolStatus == ToolStatus.RUNNING) {
-                MessagePresentation(bubble = true, tool = ToolMode.PROGRESS)
-            } else {
-                MessagePresentation(bubble = false, tool = ToolMode.NONE)
-            }
-
-        ChatItemVisibility.COLLAPSED -> MessagePresentation(bubble = true, tool = ToolMode.CARD)
-        ChatItemVisibility.SHOWN ->
-            MessagePresentation(bubble = true, tool = ToolMode.CARD, toolExpanded = true)
-    }

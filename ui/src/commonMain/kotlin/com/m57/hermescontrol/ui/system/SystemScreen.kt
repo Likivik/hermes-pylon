@@ -211,7 +211,7 @@ private fun formatBytes(bytes: Long): String =
         else -> formatOneDecimal(bytes.toDouble() / (1024 * 1024 * 1024)) + " GB"
     }
 
-private fun formatDuration(totalSeconds: Double): String {
+private fun formatUptimeDuration(totalSeconds: Double): String {
     val days = (totalSeconds / 86400).toInt()
     val hours = ((totalSeconds % 86400) / 3600).toInt()
     val minutes = ((totalSeconds % 3600) / 60).toInt()
@@ -594,7 +594,7 @@ private fun LazyListScope.hostSection(
                     stats.uptime_seconds?.let { secs ->
                         InfoRow(
                             label = stringResource(Res.string.system_label_uptime),
-                            value = formatDuration(secs),
+                            value = formatUptimeDuration(secs),
                         )
                     }
 
