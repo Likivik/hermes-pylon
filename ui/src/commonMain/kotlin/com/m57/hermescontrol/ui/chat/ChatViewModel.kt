@@ -62,6 +62,7 @@ import com.m57.hermescontrol.util.HermesLog
 import com.m57.hermescontrol.util.isRunningUnderTest
 import com.m57.hermescontrol.util.nowMillis
 import com.m57.hermescontrol.util.synchronizedOn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -2943,7 +2944,7 @@ class ChatViewModel(
         val generation = clarify.promptGeneration ?: return false
         val profileId = clarify.sourceProfileId ?: return false
         val connection = wsClient.connectionBinding(profileId) ?: return false
-        return runCatching {
+        return try {
             wsClient.requestForConnection(
                 connection,
                 contract.method,
@@ -2956,7 +2957,12 @@ class ChatViewModel(
                     ),
                 ),
             ).await()
-        }.isSuccess
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false
+        }
     }
 
     fun respondToClarify(option: String) {
@@ -3206,7 +3212,7 @@ class ChatViewModel(
                         failureMessage = "Connection changed — approval was not sent"
                         false
                     } else {
-                        runCatching {
+                        try {
                             wsClient.requestForConnection(
                                 connection,
                                 contract.method,
@@ -3219,13 +3225,13 @@ class ChatViewModel(
                                     ),
                                 ),
                             ).await()
-                        }.fold(
-                            onSuccess = { true },
-                            onFailure = {
-                                failureMessage = it.message
-                                false
-                            },
-                        )
+                            true
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            failureMessage = failure.message
+                            false
+                        }
                     }
                 } else {
                     // The failure is surfaced to the user as `failureMessage`, so this one
