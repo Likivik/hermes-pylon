@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -32,6 +33,28 @@ class RpcContractsTest {
         assertFalse("execution_generation" in params, "null generation must not reach the wire")
         assertTrue("session_id" in params)
         assertTrue("text" in params)
+    }
+
+    @Test
+    fun every_typed_endpoint_sends_only_keys_the_gateway_contract_knows() {
+        val gateway = GeneratedGatewayContractFields.methods
+        for (endpoint in WsContracts.all) {
+            val known =
+                assertNotNull(
+                    gateway[endpoint.method],
+                    "${endpoint.method} is not in the gateway snapshot; run tools/gen-rpc-fixtures.py",
+                )
+            val unknown = endpoint.paramFieldNames() - known
+            assertTrue(unknown.isEmpty(), "${endpoint.method} sends keys the gateway refuses: $unknown")
+        }
+    }
+
+    @Test
+    fun the_gateway_snapshot_covers_every_typed_endpoint() {
+        assertEquals(
+            WsContracts.all.map { it.method }.toSet(),
+            GeneratedGatewayContractFields.methods.keys,
+        )
     }
 
     @Test
