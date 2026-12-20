@@ -36,6 +36,36 @@ class RpcContractsTest {
     }
 
     @Test
+    fun prompt_answers_name_the_prompt_and_the_turn_generation() {
+        val params =
+            WsContracts.clarifyRespond.encodeParams(
+                ClarifyRespondParams(
+                    sessionId = "sess-1",
+                    executionGeneration = 3,
+                    promptId = "prompt-7",
+                    answer = "yes",
+                ),
+            )
+        assertEquals(
+            setOf("session_id", "execution_generation", "prompt_id", "answer"),
+            params.keys,
+        )
+        assertEquals("prompt-7", (params["prompt_id"] as JsonPrimitive).content)
+        assertEquals(3, (params["execution_generation"] as JsonPrimitive).content.toInt())
+        val approval =
+            WsContracts.approvalRespond.encodeParams(
+                ApprovalRespondParams(
+                    sessionId = "sess-1",
+                    executionGeneration = 3,
+                    promptId = "prompt-7",
+                    choice = "once",
+                ),
+            )
+        assertEquals(setOf("session_id", "execution_generation", "prompt_id", "choice"), approval.keys)
+        assertEquals(WsMethods.APPROVAL_RESPOND, WsContracts.approvalRespond.method)
+    }
+
+    @Test
     fun every_typed_endpoint_sends_only_keys_the_gateway_contract_knows() {
         val gateway = GeneratedGatewayContractFields.methods
         for (endpoint in WsContracts.all) {

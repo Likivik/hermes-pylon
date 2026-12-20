@@ -193,3 +193,32 @@ fixtures if the script is not run.
 
 - Scope control: stages are ordered commits of the one PR; stage 1 is first so
   its fix is reviewable independently even though nothing merges separately.
+
+## 6. Stage 4b — canonical approval/clarify prompts (discovered 2026-12-20, not yet built)
+
+The canonical gateway (`gateway/session_pending_controls.py`, `gateway/session_prompt_hooks.py`)
+publishes pending prompts as **events** whose payload is
+`{kind, prompt_id, execution_generation, command|question, choices, timeout_s?}` and accepts answers
+only via `approval.respond {session_id, execution_generation, prompt_id, choice}` /
+`clarify.respond {session_id, execution_generation, prompt_id, answer}` → `{status, prompt_id}`.
+`sudo`/`secret`/native `clarify` server requests stay server→client frames (`PERSON_METHODS`,
+answered by a response frame or `clarify.lock {request_id, question_id, answer}`).
+
+Pylon today reads `approval.request` / `clarify.request` payloads expecting legacy `request_id` /
+`clarify_id` and a required `timeout_seconds`, has **zero** references to `prompt_id` or
+`execution_generation` on that path, and answers clarify with a polyglot key map
+(`clarify_id`, `request_id`, `response`, `answer`, `question_id`) that canonical refuses as
+extra keys. So a canonical prompt is currently dropped at the parser (`PrivilegedRequestRejected`)
+or refused on answer.
+
+Planned steps:
+1. EventParser: accept `prompt_id` (alias of `request_id`) and `timeout_s` (alias of
+   `timeout_seconds`, optional → no local expiry when absent) on `approval.request` / `clarify.request`;
+   carry `execution_generation` on the event.
+2. Binding: carry `promptId` + `promptGeneration` next to `serverRequestBinding`, so a prompt reached
+   by event answers with the canonical respond verb while a server-frame prompt answers with a
+   response frame.
+3. View model: route answers by binding kind; send the typed `PromptResponseParams` endpoints
+   (`WsContracts.approvalRespond` / `clarifyRespond`, already declared and drift-checked).
+4. Tests: parser canonical fixtures (with and without `timeout_s`), answer routing, refusal rows
+   (`Surfaced`, never fallback).
