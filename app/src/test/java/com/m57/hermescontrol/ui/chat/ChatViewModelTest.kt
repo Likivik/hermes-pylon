@@ -63,6 +63,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterEach
@@ -2478,6 +2479,18 @@ class ChatViewModelTest {
                 "the rejected correction was not resent: ${transport.sentMessages.map { it.text }}",
             )
             assertNull(viewModel.uiState.value.errorMessage)
+        }
+
+    @Test
+    fun testInterruptCarriesExecutionGeneration() =
+        runTest {
+            val (viewModel, _) = createViewModelWithSession()
+
+            viewModel.interruptSession()
+            advanceUntilIdle()
+
+            val call = transport.sends.last { it.method == WsMethods.SESSION_INTERRUPT }
+            assertEquals("1", (call.params["execution_generation"] as JsonPrimitive).content)
         }
 
     @Test

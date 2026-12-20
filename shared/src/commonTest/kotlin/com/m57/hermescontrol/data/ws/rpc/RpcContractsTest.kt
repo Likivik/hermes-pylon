@@ -47,6 +47,22 @@ class RpcContractsTest {
     }
 
     @Test
+    fun interrupt_params_carry_the_generation_only_when_known() {
+        val known =
+            WsContracts.sessionInterrupt.encodeParams(
+                InterruptParams(sessionId = "sess-1", executionGeneration = 4),
+            )
+        assertEquals("sess-1", (known["session_id"] as JsonPrimitive).content)
+        assertEquals(4, (known["execution_generation"] as JsonPrimitive).content.toInt())
+        assertFalse("hold_queue" in known)
+
+        val unknown =
+            WsContracts.sessionInterrupt.encodeParams(InterruptParams(sessionId = "sess-1"))
+        assertEquals(setOf("session_id"), unknown.keys)
+        assertEquals(WsMethods.SESSION_INTERRUPT, WsContracts.sessionInterrupt.method)
+    }
+
+    @Test
     fun a_correction_ack_decodes_from_the_wire_result() {
         val ack =
             WsContracts.sessionRedirect.decodeResult(

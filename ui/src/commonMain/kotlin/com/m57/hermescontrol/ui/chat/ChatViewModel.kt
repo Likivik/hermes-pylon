@@ -32,8 +32,10 @@ import com.m57.hermescontrol.data.ws.PrivilegedRequestBinding
 import com.m57.hermescontrol.data.ws.ServerRequestBinding
 import com.m57.hermescontrol.data.ws.WsEvent
 import com.m57.hermescontrol.data.ws.WsMethods
+import com.m57.hermescontrol.data.ws.rpc.InterruptParams
 import com.m57.hermescontrol.data.ws.rpc.RpcErrorPolicy
 import com.m57.hermescontrol.data.ws.rpc.RpcPolicyAction
+import com.m57.hermescontrol.data.ws.rpc.WsContracts
 import com.m57.hermescontrol.data.ws.toAny
 import com.m57.hermescontrol.data.ws.toJsonElement
 import com.m57.hermescontrol.generated.resources.Res
@@ -1492,9 +1494,13 @@ class ChatViewModel(
     fun interruptSession(onDispatched: (() -> Unit)? = null) {
         val sessionId = runtimeSessionId ?: return
         viewModelScope.launch(io) {
+            val contract = WsContracts.sessionInterrupt
             wsClient.send(
-                WsMethods.SESSION_INTERRUPT,
-                mapOf("session_id" to sessionId),
+                method = contract.method,
+                params =
+                    contract.encodeParams(
+                        InterruptParams(sessionId = sessionId, executionGeneration = executionGeneration),
+                    ),
                 onSent = { id ->
                     trackRequest(id, WsMethods.SESSION_INTERRUPT)
                     onDispatched?.invoke()
