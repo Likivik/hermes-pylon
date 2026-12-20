@@ -109,7 +109,9 @@ class ChatSendPipelineCharacterizationTest {
         vm.createNewSession()
         advanceUntilIdle()
         val createId = "req-id-${fakeTransport.sendCount}"
-        fakeTransport.eventFlow.emit(WsEvent.RpcResult(createId, mapOf("session_id" to "s-1")))
+        fakeTransport.eventFlow.emit(
+            WsEvent.RpcResult(createId, mapOf("session_id" to "s-1", "execution_generation" to 1)),
+        )
         advanceUntilIdle()
         check(vm.uiState.value.currentSessionId == "s-1") { "session not installed" }
         return vm

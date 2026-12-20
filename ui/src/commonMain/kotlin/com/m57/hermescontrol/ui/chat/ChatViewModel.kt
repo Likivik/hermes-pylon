@@ -32,6 +32,8 @@ import com.m57.hermescontrol.data.ws.PrivilegedRequestBinding
 import com.m57.hermescontrol.data.ws.ServerRequestBinding
 import com.m57.hermescontrol.data.ws.WsEvent
 import com.m57.hermescontrol.data.ws.WsMethods
+import com.m57.hermescontrol.data.ws.rpc.RpcErrorPolicy
+import com.m57.hermescontrol.data.ws.rpc.RpcPolicyAction
 import com.m57.hermescontrol.data.ws.toAny
 import com.m57.hermescontrol.data.ws.toJsonElement
 import com.m57.hermescontrol.generated.resources.Res
@@ -98,11 +100,6 @@ private const val SESSION_DELETE_TIMEOUT_MS = 10_000L
 /** Total `session.create` attempts, including the first, before giving up. */
 private const val SESSION_CREATE_MAX_ATTEMPTS = 3
 
-/**
- * Gateway error code for "agent does not support active-turn redirect"
- * (hermes-agent `tui_gateway/server.py`, `session.redirect` handler).
- */
-private const val REDIRECT_UNSUPPORTED_CODE = 4010
 private const val MAX_RETIRED_RESUME_REQUESTS = 64
 
 // ── Rail (REST) ───────────────────────────────────────────────────────────
@@ -232,6 +229,15 @@ class ChatViewModel(
 
     /** Runtime TUI session returned by session.resume; Desktop storage keeps the original ID. */
     internal var runtimeSessionId: String? = null
+
+    /**
+     * Latest turn generation for [runtimeSessionId], captured from the session snapshot the
+     * gateway returns on create/resume (`execution_generation`). The canonical contract for
+     * `session.redirect`/`session.steer` requires it. Null until the gateway has reported one: a
+     * redirect without it is refused as `invalid_params`, so the send path sends a plain prompt
+     * instead.
+     */
+    internal var executionGeneration: Int? = null
 
     private var conversationGeneration = 0L
     private var lastConnectionStatus: ConnectionStatus? = null
@@ -608,20 +614,22 @@ class ChatViewModel(
                 else -> error.toString()
             }
 
-        // A gateway whose running agent cannot steer an in-flight turn answers
-        // session.redirect with 4010. The user's text is already on screen but
-        // was never delivered, so resend it as a normal prompt rather than
-        // surfacing an error and losing the message (issue #710).
-        if (method == WsMethods.SESSION_REDIRECT) {
+        // A correction verb can be refused three ways that all mean "the gateway did not take the
+        // steer": 4010 (running agent cannot redirect), 4001 (canonical contract mismatch — e.g.
+        // the execution generation it requires changed or was missing) and 4000 (handler rejected
+        // the params). The user's text is already on screen but was never delivered, so the
+        // policy table says: resend it as a normal prompt instead of surfacing an error and losing
+        // the message (issue #710). This fallback is scoped to correction verbs only — a 4001 on
+        // prompt.submit or an approval is a real bug and must surface.
+        if (RpcErrorPolicy.actionFor(method, errorCode) == RpcPolicyAction.FallbackPrompt) {
             val sessionId = request.redirectSessionId
             val text = request.redirectText
             val connectionBinding = request.redirectConnectionBinding
-            if (errorCode == REDIRECT_UNSUPPORTED_CODE &&
-                sessionId != null &&
+            if (sessionId != null &&
                 !text.isNullOrBlank() &&
                 connectionBinding != null
             ) {
-                HermesLog.d(TAG, "session.redirect unsupported — resending as prompt.submit")
+                HermesLog.d(TAG, "$method refused ($errorCode) — resending as prompt.submit")
                 // ChatWsEventReducer.onRpcError already ran for this event and
                 // parked a generic error banner. The rejection is recoverable,
                 // so clear it — the user should see the resent turn, not a
@@ -863,13 +871,20 @@ class ChatViewModel(
             // the normal path. A backend that cannot redirect answers 4010;
             // handleRpcError re-sends the text as a normal prompt so the
             // typed message is never silently lost.
-            if (chooseDelivery(wasStreaming = wasStreaming, hasAttachments = attachments.isNotEmpty()) ==
+            // A redirect needs the turn's execution generation — the canonical gateway contract
+            // refuses the call without it (`invalid_params`). Until the gateway has reported one
+            // for this session, send a plain prompt: the gateway's busy-input policy queues it as
+            // the next turn, so the text still lands and nothing is lost.
+            val turnGeneration = executionGeneration
+            if (turnGeneration != null &&
+                chooseDelivery(wasStreaming = wasStreaming, hasAttachments = attachments.isNotEmpty()) ==
                 Delivery.Redirect
             ) {
                 wsClient.sendRedirectForConnection(
                     binding = dispatchConnection,
                     sessionId = agentSessionId,
                     text = fullText,
+                    executionGeneration = turnGeneration,
                     onSent = { id ->
                         trackRedirectRequest(id, agentSessionId, fullText, dispatchConnection)
                     },
@@ -1560,6 +1575,7 @@ class ChatViewModel(
         sessionCreateJob?.cancel()
         sessionCreateJob = null
         runtimeSessionId = null
+        executionGeneration = null
         streamingController.resetStreaming()
         streamingStateMutable.update { StreamingState() }
         ActiveSessionHolder.set(null, null)
@@ -1872,6 +1888,7 @@ class ChatViewModel(
         sessionCreateJob?.cancel()
         sessionCreateJob = null
         runtimeSessionId = null
+        executionGeneration = null
         ActiveSessionHolder.set(null)
         uiStateMutable.update { it.afterNewSession(setLoading) }
         streamingStateMutable.update { StreamingState() }
@@ -2456,6 +2473,7 @@ class ChatViewModel(
 
         // Reset streaming state before resuming the Desktop session.
         runtimeSessionId = null
+        executionGeneration = null
         streamingController.resetStreaming()
         uiStateMutable.update { state ->
             val title = state.sessions.find { s -> s.id == sessionId }?.title ?: "Hermes"

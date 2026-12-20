@@ -12,6 +12,9 @@ import com.m57.hermescontrol.data.remote.AuthPayloads
 import com.m57.hermescontrol.data.remote.HermesJson
 import com.m57.hermescontrol.data.remote.NetworkMonitor
 import com.m57.hermescontrol.data.session.ActiveSessionHolder
+import com.m57.hermescontrol.data.ws.rpc.CorrectionParams
+import com.m57.hermescontrol.data.ws.rpc.PromptSubmitParams
+import com.m57.hermescontrol.data.ws.rpc.WsContracts
 import com.m57.hermescontrol.util.HermesLog
 import com.m57.hermescontrol.util.VisibleForTesting
 import io.ktor.client.HttpClient
@@ -41,6 +44,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.concurrent.Volatile
@@ -961,7 +965,7 @@ object HermesWsClient {
     ): CompletableDeferred<Any?> =
         synchronized(connectionLock) {
             val deferred = CompletableDeferred<Any?>()
-            val runtimeSessionId = params["session_id"] as? String
+            val runtimeSessionId = wireString(params["session_id"])
             if (!appInForeground.get() ||
                 !connected.get() ||
                 webSocket !== binding.socket ||
@@ -1106,7 +1110,7 @@ object HermesWsClient {
         params: Map<String, Any>,
     ): ReplayAdmission? {
         if (method != WsMethods.SESSION_RESUME) return null
-        val sessionId = (params["session_id"] as? String)?.takeIf { it.isNotBlank() } ?: return null
+        val sessionId = wireString(params["session_id"])?.takeIf { it.isNotBlank() } ?: return null
         return synchronized(connectionLock) {
             val profileId = activeConnectionProfileId ?: return@synchronized null
             if (!connected.get() || activeConnectionGeneration < 0) return@synchronized null
@@ -1169,7 +1173,7 @@ object HermesWsClient {
         synchronized(connectionLock) {
             cancelBackgroundIdleCloseLocked()
             if (method == WsMethods.PROMPT_SUBMIT) {
-                pendingPromptSessions[id] = params["session_id"] as? String ?: ""
+                pendingPromptSessions[id] = wireString(params["session_id"]) ?: ""
                 pendingReply = true
             }
             val ws = webSocket
@@ -1367,14 +1371,17 @@ object HermesWsClient {
         onSent: ((String) -> Unit)? = null,
         queued: Boolean = false,
     ): String {
+        val contract = WsContracts.promptSubmit
         val params =
-            buildMap<String, Any> {
-                put("session_id", sessionId)
-                put("text", text)
-                if (queued) put("queued", true)
-            }
+            contract.encodeParams(
+                PromptSubmitParams(
+                    sessionId = sessionId,
+                    text = text,
+                    queued = queued.takeIf { it },
+                ),
+            )
         return send(
-            method = WsMethods.PROMPT_SUBMIT,
+            method = contract.method,
             params = params,
             onSent = onSent,
         )
@@ -1390,29 +1397,47 @@ object HermesWsClient {
         sessionId: String,
         text: String,
         onSent: ((String) -> Unit)? = null,
-    ): Boolean =
-        sendForConnection(
+    ): Boolean {
+        val contract = WsContracts.promptSubmit
+        return sendForConnection(
             binding = binding,
             runtimeSessionId = sessionId,
-            method = WsMethods.PROMPT_SUBMIT,
-            params = mapOf("session_id" to sessionId, "text" to text),
+            method = contract.method,
+            params = contract.encodeParams(PromptSubmitParams(sessionId = sessionId, text = text)),
             onSent = onSent,
         )
+    }
 
-    /** Send an active-turn redirect on the same immutable transport binding. */
+    /**
+     * Send an active-turn redirect on the same immutable transport binding.
+     *
+     * [executionGeneration] is the turn generation learned from the session snapshot/turn events;
+     * the gateway's canonical contract for redirect requires it. Pass null only when no generation
+     * is known — callers should then send a plain prompt instead.
+     */
     fun sendRedirectForConnection(
         binding: ConnectionBinding,
         sessionId: String,
         text: String,
+        executionGeneration: Int? = null,
         onSent: ((String) -> Unit)? = null,
-    ): Boolean =
-        sendForConnection(
+    ): Boolean {
+        val contract = WsContracts.sessionRedirect
+        return sendForConnection(
             binding = binding,
             runtimeSessionId = sessionId,
-            method = WsMethods.SESSION_REDIRECT,
-            params = mapOf("session_id" to sessionId, "text" to text),
+            method = contract.method,
+            params =
+                contract.encodeParams(
+                    CorrectionParams(
+                        sessionId = sessionId,
+                        text = text,
+                        executionGeneration = executionGeneration,
+                    ),
+                ),
             onSent = onSent,
         )
+    }
 
     private fun sendForConnection(
         binding: ConnectionBinding,
@@ -1455,22 +1480,41 @@ object HermesWsClient {
      * (backend `session.redirect`).
      *
      * Fire-and-forget. The backend either rewrites the live turn, queues the
-     * correction as the next turn, or rejects it with `4010` when the running
-     * agent cannot be redirected. The caller's ViewModel is responsible for
-     * falling back to [sendMessage] on `4010` so the typed text is never lost.
+     * correction as the next turn, or rejects it (`4010` unsupported, `4001` canonical contract
+     * mismatch). The caller's ViewModel is responsible for falling back to [sendMessage] on any
+     * correction refusal so the typed text is never lost (see `RpcErrorPolicy`).
      */
     fun sendRedirect(
         sessionId: String,
         text: String,
+        executionGeneration: Int? = null,
         onSent: ((String) -> Unit)? = null,
-    ): String =
-        send(
-            method = WsMethods.SESSION_REDIRECT,
-            params = mapOf("session_id" to sessionId, "text" to text),
+    ): String {
+        val contract = WsContracts.sessionRedirect
+        return send(
+            method = contract.method,
+            params =
+                contract.encodeParams(
+                    CorrectionParams(
+                        sessionId = sessionId,
+                        text = text,
+                        executionGeneration = executionGeneration,
+                    ),
+                ),
             onSent = onSent,
         )
+    }
 
     // ── Internal ─────────────────────────────────────────────────────────
+
+    /** A string param, whether the map was built with plain values or typed JSON elements. */
+    private fun wireString(value: Any?): String? =
+        when (value) {
+            is String -> value
+            is JsonPrimitive -> value.takeIf { it.isString }?.content
+            is JsonElement -> (value as? JsonPrimitive)?.takeIf { it.isString }?.content
+            else -> null
+        }
 
     private suspend fun openSocket(generation: Int) {
         if (generation != connectionGeneration.get()) return
@@ -1902,7 +1946,7 @@ object HermesWsClient {
 
                             @Suppress("UNCHECKED_CAST")
                             val params = openRequest["params"] as? Map<String, Any?> ?: return@forEach
-                            if (params["session_id"] != replaySessionId) return@forEach
+                            if (wireString(params["session_id"]) != replaySessionId) return@forEach
                             parsedEvents.tryEmit(
                                 SourcedWsEvent(
                                     event =

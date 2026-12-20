@@ -80,6 +80,7 @@ interface ChatTransport {
         binding: ConnectionBinding,
         sessionId: String,
         text: String,
+        executionGeneration: Int? = null,
         onSent: ((String) -> Unit)? = null,
     ): Boolean
 
@@ -170,8 +171,9 @@ object DefaultChatTransport : ChatTransport {
         binding: ConnectionBinding,
         sessionId: String,
         text: String,
+        executionGeneration: Int?,
         onSent: ((String) -> Unit)?,
-    ): Boolean = HermesWsClient.sendRedirectForConnection(binding, sessionId, text, onSent)
+    ): Boolean = HermesWsClient.sendRedirectForConnection(binding, sessionId, text, executionGeneration, onSent)
 
     override fun connectionBinding(expectedProfileId: String): ConnectionBinding? =
         HermesWsClient.connectionBinding(expectedProfileId)
