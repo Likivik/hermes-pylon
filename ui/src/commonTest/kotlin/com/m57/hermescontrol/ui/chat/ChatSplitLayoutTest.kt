@@ -7,7 +7,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.m57.hermescontrol.data.ws.ProjectTreeSession
 import com.m57.hermescontrol.theme.HermesControlTheme
+import com.m57.hermescontrol.ui.chat.rail.ProjectRailRow
 import com.m57.hermescontrol.ui.chat.rail.RailLoadStatus
 import com.m57.hermescontrol.ui.chat.rail.RailUiModel
 import kotlin.test.Test
@@ -27,7 +29,26 @@ import kotlin.test.assertTrue
 class ChatSplitLayoutTest {
     private val oneSession =
         RailUiModel(
-            sessions = listOf(SessionUi(id = "s1", title = "Probe")),
+            rows =
+                listOf(
+                    ProjectRailRow.Header(
+                        projectId = "p-1",
+                        label = "Probe",
+                        icon = null,
+                        count = 1,
+                        pinnedCount = 0,
+                        tint = "blue",
+                        collapsed = false,
+                        firstInGroup = true,
+                    ),
+                    ProjectRailRow.Session(
+                        projectId = "p-1",
+                        session = ProjectTreeSession(id = "s1", title = "Probe"),
+                        active = false,
+                        tint = "blue",
+                        lastInGroup = true,
+                    ),
+                ),
             status = RailLoadStatus.Ready,
         )
 

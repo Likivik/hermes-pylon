@@ -347,7 +347,6 @@ fun SessionsScreen(
                 key = "sessions-$gatewayInstanceId",
             ) {
                 SessionsViewModel(
-                    pinStore = AuthManagerSessionPinStore(gatewayInstanceId),
                     profileProvider = ProfileProvider { GatewayConnection.currentProfileName() },
                 )
             }
@@ -361,11 +360,8 @@ fun SessionsScreen(
     var expandedAutomationGroups by remember { mutableStateOf(emptySet<String>()) }
 
     val sessionSections =
-        remember(state.sessions, state.pinnedSessionIds) {
-            buildSessionSections(
-                sessions = state.sessions,
-                pinnedSessionIds = state.pinnedSessionIds,
-            )
+        remember(state.sessions) {
+            buildSessionSections(state.sessions)
         }
     val sessionsToDisplay = rememberSessionsToDisplay(state, sessionSections)
 
@@ -652,8 +648,7 @@ fun SessionsScreen(
                                                     isSelecting = state.isSelecting,
                                                     isSelected = session.id in state.selectedIds,
                                                     isDeleting = session.id in state.deletingSessionIds,
-                                                    isPinned =
-                                                        state.pinnedSessionIds.any(session::matchesPin),
+                                                    isPinned = session.pinned == true,
                                                     highlightBackground = primaryContainer,
                                                     highlightForeground = onPrimaryContainer,
                                                     onCardClick = {
@@ -834,7 +829,7 @@ fun SessionsScreen(
                                     isSelecting = state.isSelecting,
                                     isSelected = session.id in state.selectedIds,
                                     isDeleting = session.id in state.deletingSessionIds,
-                                    isPinned = state.pinnedSessionIds.any(session::matchesPin),
+                                    isPinned = session.pinned == true,
                                     highlightBackground = primaryContainer,
                                     highlightForeground = onPrimaryContainer,
                                     onCardClick = {

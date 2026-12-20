@@ -262,7 +262,11 @@ class SlashCommandDispatchRpcTest {
                 last?.content?.contains("not supported on mobile") == true,
                 "expected a 'not supported on mobile' message, got: ${last?.content}",
             )
-            assertEquals(0, fakeTransport.requests.size, "no RPC should fire for a blocklisted command")
+            assertEquals(
+                0,
+                fakeTransport.requests.count { it.method == WsMethods.COMMAND_DISPATCH },
+                "no RPC should fire for a blocklisted command",
+            )
         }
 
     @Test

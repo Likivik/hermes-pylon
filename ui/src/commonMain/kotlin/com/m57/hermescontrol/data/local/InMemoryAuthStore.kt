@@ -30,7 +30,6 @@ class InMemoryAuthStore : AuthStore {
     private var uiFont: UiFont = UiFont.ROBOTO
     private var profiles: List<GatewayInstance> = emptyList()
     private val tokens = mutableMapOf<String, String>()
-    private val pinnedSessions = mutableMapOf<String, List<String>>()
     private var pinnedModels: List<PinnedModel> = emptyList()
 
     private var baseUrl: String = defaultServerBaseUrl
@@ -157,20 +156,6 @@ class InMemoryAuthStore : AuthStore {
 
     override fun savePinnedModels(pinned: List<PinnedModel>) {
         pinnedModels = pinned
-    }
-
-    override fun getPinnedSessionIds(profileId: String?): List<String> =
-        pinnedSessions[profileId ?: _selectedGatewayIdFlow.value].orEmpty()
-
-    override fun savePinnedSessionIds(
-        pinnedSessionIds: List<String>,
-        profileId: String?,
-    ) {
-        pinnedSessions[profileId ?: _selectedGatewayIdFlow.value] = pinnedSessionIds
-    }
-
-    override fun clearPinnedSessionIds(profileId: String) {
-        pinnedSessions.remove(profileId)
     }
 
     override fun getThemePreference(): ThemePreference = themePreference

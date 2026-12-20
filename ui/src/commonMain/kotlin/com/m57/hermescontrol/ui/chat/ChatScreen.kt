@@ -371,24 +371,16 @@ fun ChatScreen(
         // Innermost handler, so back closes search before the drawer or the screen.
         CloseOnBackHandler(enabled = state.isSearchActive) { viewModel.clearSearch() }
         // Likivik patch: Telegram-style session rail on the leading edge.
-        val pinnedIds by viewModel.pinnedSessionIds.collectAsState()
         val railMeta by viewModel.railMeta.collectAsState()
-        val homeOrder by viewModel.homeOrder.collectAsStateWithLifecycle()
-        var archiveOpen by rememberSaveable { mutableStateOf(false) }
         var editingSessionId by remember { mutableStateOf<String?>(null) }
-        var reordering by rememberSaveable { mutableStateOf(false) }
         // The rail is not a wide-window affordance any more: it is composed at every width, phone
         // included. The rail occupies 78 dp (64 dp surface plus a 7 dp transparent gutter), so a
         // 360 dp phone keeps 282 dp of transcript.
         val railModel =
             RailUiModel(
-                sessions = state.sessions,
+                rows = state.rail.rows,
                 currentSessionId = state.currentSessionId,
-                pinnedSessionIds = pinnedIds,
                 railMeta = railMeta,
-                order = homeOrder,
-                archiveOpen = archiveOpen,
-                reordering = reordering,
                 status = state.railStatus,
             )
         val onRailEvent: (RailEvent) -> Unit = { event ->
@@ -397,11 +389,10 @@ fun ChatScreen(
                 is RailEvent.TogglePin -> viewModel.togglePinSession(event.sessionId)
                 is RailEvent.Delete -> viewModel.deleteActiveRailSession(event.sessionId)
                 is RailEvent.Edit -> editingSessionId = event.sessionId
-                is RailEvent.Reorder -> viewModel.setRailOrder(event.order)
-                is RailEvent.ToggleReorder -> reordering = !reordering
-                is RailEvent.ArchiveToggle -> archiveOpen = event.open
-                is RailEvent.Retry -> viewModel.refreshSessions()
-                is RailEvent.SignIn -> AuthSessionState.requireSignIn()
+                is RailEvent.ToggleProject -> viewModel.toggleProjectExpanded(event.projectId)
+                is RailEvent.LoadMore -> viewModel.loadMoreProject(event.projectId, event.cursor)
+                RailEvent.Retry -> viewModel.refreshSessions()
+                RailEvent.SignIn -> AuthSessionState.requireSignIn()
             }
         }
         Box(

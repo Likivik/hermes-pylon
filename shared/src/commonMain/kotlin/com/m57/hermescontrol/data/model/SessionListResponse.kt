@@ -32,6 +32,7 @@ data class SessionInfo(
     val model: String? = null,
     val _lineage_root_id: String? = null,
     val terminal_backend: String? = null,
+    val pinned: Boolean? = null,
     /** Optimistic-concurrency fence for session mutations (gateway `runtime_revision`). */
     @SerialName("runtime_revision")
     val runtimeRevision: Int? = null,
@@ -49,6 +50,15 @@ data class SessionStatsResponse(
 @Serializable
 data class SessionLatestDescendantResponse(
     val session_id: String,
+)
+
+@Serializable
+data class SessionMutationSnapshot(
+    @SerialName("session_id") val sessionId: String,
+    val exists: Boolean = false,
+    @SerialName("runtime_revision") val runtimeRevision: Int = 0,
+    @SerialName("runtime_generation") val runtimeGeneration: Int? = null,
+    @SerialName("project_id") val projectId: String? = null,
 )
 
 @Serializable

@@ -236,12 +236,6 @@ class SessionsLiveStatusViewModelTest {
 
     private fun testViewModel(source: SessionLiveStatusSource) =
         SessionsViewModel(
-            pinStore =
-                object : SessionPinStore {
-                    override fun load(): List<String> = emptyList()
-
-                    override fun save(pinIds: List<String>) = Unit
-                },
             ioDispatcher = dispatcher,
             liveStatusSource = source,
         )
