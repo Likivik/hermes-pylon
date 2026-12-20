@@ -35,8 +35,10 @@ Pylon today (grepped 2026-12-21):
   typed for corrections and prompt answers).
 - Every other send builds a raw `Map<String, Any>` at its call site; the drift test only walks the
   6 typed endpoints.
-- Inbound: `EventParser` handles ~36 event types with hand-rolled key reads; only the prompt events
+- Inbound: `EventParser` decodes 32 event types with hand-rolled key reads; only the prompt events
   (`approval.request` / `clarify.request` / settled/expire) carry contract-verified shapes.
+- Transport call sites: 35 across shared/ui; 6 of them go through typed params, the rest pass raw
+  maps or use the dedicated typed helpers.
 - Transport disciplines that must survive any refactor: fire-and-forget `send` (queued + retry on
   reconnect), awaited `request`, foreground-bound `requestForConnection` /
   `requestForProfileConnectionAwaited`, `privilegedRequest` (binding-validated, injected
@@ -123,9 +125,10 @@ only; prompt.submit resends only if no receipt event arrived).
 | auth.check / gateway.status | **unregistered**, never sent | delete the dead constants |
 | client.capabilities / client.activity | legacy | typed when hello/handshake work lands |
 
-Dead constants: ~31 of the 38 `WsMethods` entries are never sent (several belong to gateway surfaces
-pylon doesn't implement). Delete them with their verbs' migrations; keep the strings that event
-parsing or server frames reference.
+Dead constants (counted 2026-12-21): of the 38 `WsMethods` entries, 2 are referenced nowhere
+(`SESSION_HISTORY`, `SESSION_STATUS`); the rest are either passed to a send/request call (directly
+or through a typed endpoint) or matched in reply handling. Delete unreferenced constants with their
+verbs' migrations; keep the strings that event parsing or server frames reference.
 
 ## 3. Stages (one PR each)
 
@@ -142,7 +145,7 @@ parsing or server frames reference.
   `privilegedRequest` person fallbacks (surface an error instead); typed `clarify.lock`.
 - **Stage 5 — events.** Typed decoders + generated fixtures for prompt, snapshot/replay, and turn
   lifecycle events; drift test extended.
-- **Stage 6 — cleanup + retry chip.** Dead constants removed; optimistic-send state machine and
+- **Stage 6 — cleanup + retry chip.** Unreferenced constants removed; optimistic-send state machine and
   retry chip; policy table gains `retryable` rows.
 
 ## 4. Tests
