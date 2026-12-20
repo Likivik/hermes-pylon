@@ -165,10 +165,19 @@ object EventParser {
                                 multiSelect = question["multi_select"] as? Boolean ?: false,
                             )
                         }
-                WsEvent.ClarifyRequest(text, options, clarifyId, clarifySessionId, questionId, multiSelect, questions)
+                WsEvent.ClarifyRequest(
+                    text = text,
+                    options = options,
+                    clarifyId = clarifyId,
+                    sessionId = clarifySessionId,
+                    questionId = questionId,
+                    multiSelect = multiSelect,
+                    questions = questions,
+                    promptGeneration = promptGeneration(payload),
+                )
             }
 
-            "clarify.expire" -> {
+            "clarify.expire", "clarify.settled" -> {
                 val clarifyId = exactClarifyRequestId(payload) ?: return WsEvent.Unknown(rawJson)
                 val clarifySessionId = privilegedSessionId ?: return WsEvent.Unknown(rawJson)
                 WsEvent.ClarifyExpire(clarifyId, clarifySessionId)
@@ -221,9 +230,12 @@ object EventParser {
             }
 
             "approval.request" -> {
-                val requestId = privilegedRequestId(payload)
+                // Canonical prompts identify themselves by prompt_id + execution_generation and the
+                // deadline is optional (timeout_s); legacy frames use request_id + timeout_seconds.
+                val requestId = promptId(payload)
                 val timeoutSeconds = approvalTimeoutSeconds(payload)
-                if (requestId == null || timeoutSeconds == null || privilegedSessionId == null) {
+                val canonical = payload?.get("prompt_id") is String
+                if (requestId == null || privilegedSessionId == null || (!canonical && timeoutSeconds == null)) {
                     reject(eventType, sessionId)
                 } else {
                     val command = payload?.get("command") as? String
@@ -238,7 +250,17 @@ object EventParser {
                         sessionId = privilegedSessionId,
                         requestId = requestId,
                         timeoutSeconds = timeoutSeconds,
+                        promptGeneration = promptGeneration(payload),
                     )
+                }
+            }
+
+            "approval.settled" -> {
+                val promptId = promptId(payload)
+                if (promptId == null || privilegedSessionId == null) {
+                    WsEvent.Unknown(rawJson)
+                } else {
+                    WsEvent.ApprovalSettled(promptId, privilegedSessionId)
                 }
             }
 
@@ -295,14 +317,35 @@ object EventParser {
     private fun privilegedRequestId(payload: Map<String, Any?>?): String? =
         (payload?.get("request_id") as? String)?.takeIf { it.isNotBlank() }
 
-    /** Require one non-blank, non-conflicting clarification id across both aliases. */
+    /**
+     * Require one non-blank, non-conflicting prompt id across the aliases: canonical `prompt_id`
+     * and the legacy `clarify_id` / `request_id`. A non-string alias, or two aliases that name
+     * different prompts, rejects the frame.
+     */
     private fun exactClarifyRequestId(payload: Map<String, Any?>?): String? {
-        val clarifyId = payload?.get("clarify_id")?.let { it as? String ?: return null }
-        val requestId = payload?.get("request_id")?.let { it as? String ?: return null }
-        if (clarifyId.isNullOrBlank() && requestId.isNullOrBlank()) return null
-        if (clarifyId != null && requestId != null && clarifyId != requestId) return null
-        return (clarifyId ?: requestId)?.takeIf { it.isNotBlank() }
+        val ids = mutableListOf<String>()
+        for (key in listOf("prompt_id", "clarify_id", "request_id")) {
+            val raw = payload?.get(key) ?: continue
+            val value = raw as? String ?: return null
+            if (value.isNotBlank()) ids += value
+        }
+        if (ids.isEmpty() || ids.toSet().size > 1) return null
+        return ids.first()
     }
+
+    /** The canonical prompt id: `prompt_id` on prompt events, `request_id` on legacy frames. */
+    private fun promptId(payload: Map<String, Any?>?): String? {
+        val canonical = payload?.get("prompt_id")
+        val legacy = payload?.get("request_id")
+        if (canonical != null && canonical !is String) return null
+        if (legacy != null && legacy !is String) return null
+        return (canonical as? String)?.takeIf { it.isNotBlank() }
+            ?: (legacy as? String)?.takeIf { it.isNotBlank() }
+    }
+
+    /** The turn generation that canonical prompt events carry for their answer. */
+    private fun promptGeneration(payload: Map<String, Any?>?): Int? =
+        (payload?.get("execution_generation") as? Number)?.toInt()
 
     /** Require one non-blank runtime session, with no conflicting payload alias. */
     private fun exactPrivilegedSessionId(
@@ -321,7 +364,7 @@ object EventParser {
      * the server's own deadline.
      */
     private fun approvalTimeoutSeconds(payload: Map<String, Any?>?): Double? =
-        (payload?.get("timeout_seconds") as? Number)
+        ((payload?.get("timeout_seconds") ?: payload?.get("timeout_s")) as? Number)
             ?.toDouble()
             ?.takeIf { it.isFinite() && it > 0.0 }
 

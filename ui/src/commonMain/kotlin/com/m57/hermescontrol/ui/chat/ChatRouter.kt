@@ -135,6 +135,8 @@ internal fun ChatViewModel.handleWsEvent(event: WsEvent) {
 
         is WsEvent.ServerRequestCancelled -> handleServerRequestCancelled(event)
 
+        is WsEvent.ApprovalSettled -> handleApprovalSettled(event)
+
         is WsEvent.GatewayReady -> {
             handleGatewayReady()
         }

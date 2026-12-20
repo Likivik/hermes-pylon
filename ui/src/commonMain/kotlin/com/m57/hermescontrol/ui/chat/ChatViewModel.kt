@@ -32,6 +32,8 @@ import com.m57.hermescontrol.data.ws.PrivilegedRequestBinding
 import com.m57.hermescontrol.data.ws.ServerRequestBinding
 import com.m57.hermescontrol.data.ws.WsEvent
 import com.m57.hermescontrol.data.ws.WsMethods
+import com.m57.hermescontrol.data.ws.rpc.ApprovalRespondParams
+import com.m57.hermescontrol.data.ws.rpc.ClarifyRespondParams
 import com.m57.hermescontrol.data.ws.rpc.InterruptParams
 import com.m57.hermescontrol.data.ws.rpc.RpcErrorPolicy
 import com.m57.hermescontrol.data.ws.rpc.RpcPolicyAction
@@ -2896,6 +2898,14 @@ class ChatViewModel(
                 }
                 return@launch
             }
+            if (expected.promptGeneration != null) {
+                // A canonical prompt documents the empty answer as the skip.
+                if (!sendCanonicalClarifyAnswer(expected, runtimeId, "")) return@launch
+                if (replaceClarifyIfCurrent(expected, null)) {
+                    addSystemMessage("Clarify dismissed — no answer sent", persist = true)
+                }
+                return@launch
+            }
             val dismissedIds = mutableSetOf<String>()
             for (question in expected.resolvedQuestions) {
                 if (!clarifyRequestIsCurrent(expected, currentSessionId, runtimeId)) break
@@ -2920,6 +2930,33 @@ class ChatViewModel(
                 addSystemMessage("Clarify dismissed — no answer sent", persist = true)
             }
         }
+    }
+
+    /** Answer one canonical clarify prompt by prompt id and turn generation. */
+    private suspend fun sendCanonicalClarifyAnswer(
+        clarify: ClarifyUi,
+        sessionId: String,
+        answer: String,
+    ): Boolean {
+        val contract = WsContracts.clarifyRespond
+        val promptId = clarify.clarifyId ?: return false
+        val generation = clarify.promptGeneration ?: return false
+        val profileId = clarify.sourceProfileId ?: return false
+        val connection = wsClient.connectionBinding(profileId) ?: return false
+        return runCatching {
+            wsClient.requestForConnection(
+                connection,
+                contract.method,
+                contract.encodeParams(
+                    ClarifyRespondParams(
+                        sessionId = sessionId,
+                        executionGeneration = generation,
+                        promptId = promptId,
+                        answer = answer,
+                    ),
+                ),
+            ).await()
+        }.isSuccess
     }
 
     fun respondToClarify(option: String) {
@@ -2961,6 +2998,21 @@ class ChatViewModel(
                 if (!wsClient.respondToServerRequest(serverBinding, result)) return@launch
                 val displayAnswer = normalized.values.joinToString("\n")
                 val userMessage = ChatMessage(role = MessageRole.USER, content = displayAnswer)
+                if (replaceClarifyIfCurrent(expected, null)) {
+                    uiStateMutable.update {
+                        it.copy(
+                            transcript = it.transcript.copy(messages = it.messages + userMessage, isAgentTyping = true),
+                        )
+                    }
+                    repo.persistMessage(userMessage, sessionId, acceptedRevision)
+                }
+                return@launch
+            }
+            if (expected.promptGeneration != null) {
+                // Canonical clarify prompts carry one question; answer is the prompt's text.
+                val answer = normalized.values.first()
+                if (!sendCanonicalClarifyAnswer(expected, runtimeId, answer)) return@launch
+                val userMessage = ChatMessage(role = MessageRole.USER, content = answer)
                 if (replaceClarifyIfCurrent(expected, null)) {
                     uiStateMutable.update {
                         it.copy(
@@ -3130,22 +3182,51 @@ class ChatViewModel(
         if (!claimApprovalSubmission(messageId, binding)) return
 
         viewModelScope.launch(io) {
-            val serverBinding =
+            val approvalInfo =
                 uiStateMutable.value.messages.firstOrNull { it.id == messageId }
-                    ?.approvalInfo?.serverRequestBinding
+                    ?.approvalInfo
+            val serverBinding = approvalInfo?.serverRequestBinding
+            val promptGeneration = approvalInfo?.promptGeneration
             var failureMessage: String? = null
+            val choice = params["choice"] ?: if (method == WsMethods.APPROVAL_CANCEL) "deny" else "once"
             val accepted =
                 if (serverBinding != null) {
                     wsClient.respondToServerRequest(
                         serverBinding,
                         buildJsonObject {
-                            put(
-                                "choice",
-                                params["choice"] ?: if (method == WsMethods.APPROVAL_CANCEL) "deny" else "once",
-                            )
+                            put("choice", choice)
                             put("all", false)
                         },
                     ).also { if (!it) failureMessage = "Request was not accepted" }
+                } else if (promptGeneration != null) {
+                    // Canonical approval prompt: answer the prompt by id and generation.
+                    val contract = WsContracts.approvalRespond
+                    val connection = wsClient.connectionBinding(binding.profileId)
+                    if (connection == null) {
+                        failureMessage = "Connection changed — approval was not sent"
+                        false
+                    } else {
+                        runCatching {
+                            wsClient.requestForConnection(
+                                connection,
+                                contract.method,
+                                contract.encodeParams(
+                                    ApprovalRespondParams(
+                                        sessionId = binding.runtimeSessionId,
+                                        executionGeneration = promptGeneration,
+                                        promptId = binding.requestId,
+                                        choice = choice,
+                                    ),
+                                ),
+                            ).await()
+                        }.fold(
+                            onSuccess = { true },
+                            onFailure = {
+                                failureMessage = it.message
+                                false
+                            },
+                        )
+                    }
                 } else {
                     // The failure is surfaced to the user as `failureMessage`, so this one
                     // is handled rather than silent (inventory: handled).

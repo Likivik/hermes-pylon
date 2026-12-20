@@ -881,9 +881,91 @@ class EventParserPrivilegedTest {
         assertTrue(event is WsEvent.ApprovalRequest)
         val approval = event as WsEvent.ApprovalRequest
         assertEquals("req-abc", approval.requestId)
-        assertEquals(300.0, approval.timeoutSeconds, 0.0)
+        assertEquals(300.0, approval.timeoutSeconds ?: Double.NaN, 0.0)
         assertEquals("session-a", approval.sessionId)
         assertEquals(listOf("shell:rm"), approval.patternKeys)
+    }
+
+    @Test
+    fun canonicalApprovalPromptCarriesPromptIdGenerationAndOptionalTimeout() {
+        val withoutDeadline =
+            EventParser.parse(
+                privilegedEvent(
+                    "approval.request",
+                    mapOf(
+                        "kind" to "approval",
+                        "prompt_id" to "prompt-1",
+                        "execution_generation" to 3,
+                        "command" to "rm -rf /data",
+                        "choices" to listOf("once", "deny"),
+                    ),
+                ),
+            )
+        assertTrue(withoutDeadline is WsEvent.ApprovalRequest)
+        val event = withoutDeadline as WsEvent.ApprovalRequest
+        assertEquals("prompt-1", event.requestId)
+        assertEquals(3, event.promptGeneration)
+        assertEquals(null, event.timeoutSeconds)
+        assertEquals("session-a", event.sessionId)
+
+        val withDeadline =
+            EventParser.parse(
+                privilegedEvent(
+                    "approval.request",
+                    mapOf(
+                        "prompt_id" to "prompt-2",
+                        "execution_generation" to 4,
+                        "timeout_s" to 60,
+                    ),
+                ),
+            ) as WsEvent.ApprovalRequest
+        assertEquals(60.0, withDeadline.timeoutSeconds ?: Double.NaN, 0.0)
+    }
+
+    @Test
+    fun canonicalClarifyPromptCarriesPromptIdGenerationAndQuestion() {
+        val event =
+            EventParser.parse(
+                privilegedEvent(
+                    "clarify.request",
+                    mapOf(
+                        "kind" to "clarify",
+                        "prompt_id" to "prompt-9",
+                        "execution_generation" to 2,
+                        "question" to "Which branch?",
+                        "choices" to listOf("main", "dev"),
+                        "multi_select" to false,
+                    ),
+                ),
+            )
+        assertTrue(event is WsEvent.ClarifyRequest)
+        val clarify = event as WsEvent.ClarifyRequest
+        assertEquals("prompt-9", clarify.clarifyId)
+        assertEquals(2, clarify.promptGeneration)
+        assertEquals("Which branch?", clarify.text)
+        assertEquals(listOf("main", "dev"), clarify.options)
+    }
+
+    @Test
+    fun canonicalSettledEventsWithdrawPromptControls() {
+        assertEquals(
+            WsEvent.ApprovalSettled("prompt-1", "session-a"),
+            EventParser.parse(
+                privilegedEvent(
+                    "approval.settled",
+                    mapOf("prompt_id" to "prompt-1", "execution_generation" to 3),
+                ),
+            ),
+        )
+        assertEquals(
+            WsEvent.ClarifyExpire("prompt-9", "session-a"),
+            EventParser.parse(
+                privilegedEvent(
+                    "clarify.settled",
+                    mapOf("prompt_id" to "prompt-9", "execution_generation" to 2),
+                ),
+            ),
+        )
     }
 
     @Test

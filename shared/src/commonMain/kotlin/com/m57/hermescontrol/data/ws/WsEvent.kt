@@ -145,6 +145,12 @@ sealed class WsEvent {
         val connectionGeneration: Int? = null,
         val serverRequestId: String? = null,
         val lockedAnswers: Map<String, String> = emptyMap(),
+        /**
+         * Turn generation of a canonical `clarify.request` event. Non-null means the prompt is
+         * answered with the canonical `clarify.respond` (prompt id + generation), not the legacy
+         * polyglot request.
+         */
+        val promptGeneration: Int? = null,
     ) : WsEvent()
 
     data class ClarifyExpire(
@@ -211,10 +217,21 @@ sealed class WsEvent {
         val patternKeys: List<String>?,
         val sessionId: String?,
         val requestId: String,
-        val timeoutSeconds: Double,
+        /** Null when a canonical prompt carries no deadline; the gateway then sends `approval.settled`. */
+        val timeoutSeconds: Double? = null,
         val sourceProfileId: String? = null,
         val connectionGeneration: Int? = null,
         val serverRequestId: String? = null,
+        /** Turn generation of a canonical `approval.request` event; see [ClarifyRequest.promptGeneration]. */
+        val promptGeneration: Int? = null,
+    ) : WsEvent()
+
+    /** A canonical prompt left the gateway's pending table (resolved, expired, or superseded). */
+    data class ApprovalSettled(
+        val promptId: String,
+        val sessionId: String? = null,
+        val sourceProfileId: String? = null,
+        val connectionGeneration: Int? = null,
     ) : WsEvent()
 
     // ── Sudo / secret requests ─────────────────────────────────────────

@@ -140,8 +140,10 @@ object ChatWsEventReducer {
             // RpcResult is handled by the ViewModel (needs pending request context)
             is WsEvent.RpcResult -> ReducerResult(state = state, streamingState = streamingState)
 
-            // ApprovalRequest is handled by the ViewModel (needs active session + WS client)
-            is WsEvent.ApprovalRequest -> ReducerResult(state = state, streamingState = streamingState)
+            // ApprovalRequest / ApprovalSettled are handled by the ViewModel (needs active session + WS client)
+            is WsEvent.ApprovalRequest,
+            is WsEvent.ApprovalSettled,
+            -> ReducerResult(state = state, streamingState = streamingState)
 
             // SudoRequest / SecretRequest are handled by the ViewModel (issue #524)
             is WsEvent.SudoRequest -> ReducerResult(state = state, streamingState = streamingState)
@@ -648,6 +650,7 @@ object ChatWsEventReducer {
                                             }
                                         },
                                     lockedAnswers = event.lockedAnswers,
+                                    promptGeneration = event.promptGeneration,
                                 ),
                         ),
                 ),

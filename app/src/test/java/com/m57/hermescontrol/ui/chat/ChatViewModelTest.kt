@@ -4209,6 +4209,73 @@ class ChatViewModelTest {
         connectionGeneration = generation,
     )
 
+    // ── Canonical prompt events (prompt_id + execution_generation) ──────────
+
+    @Test
+    fun canonicalApprovalPromptAnswersByPromptIdAndGeneration() =
+        runTest {
+            val (viewModel, _) = createViewModelWithSession()
+
+            mockEventsFlow.emit(
+                WsEvent.ApprovalRequest(
+                    command = "rm -rf /data",
+                    description = "The agent wants to execute: rm -rf /data",
+                    patternKeys = listOf("shell:rm"),
+                    sessionId = "session-123",
+                    requestId = "prompt-1",
+                    timeoutSeconds = null,
+                    sourceProfileId = "profile-a",
+                    connectionGeneration = 7,
+                    promptGeneration = 3,
+                ),
+            )
+            advanceUntilIdle()
+
+            viewModel.respondToApproval("approve")
+            advanceUntilIdle()
+
+            assertTrue(transport.privilegedRequests.isEmpty())
+            val call = transport.requests.last()
+            assertEquals(WsMethods.APPROVAL_RESPOND, call.method)
+            assertEquals("session-123", (call.params["session_id"] as JsonPrimitive).content)
+            assertEquals(3, (call.params["execution_generation"] as JsonPrimitive).content.toInt())
+            assertEquals("prompt-1", (call.params["prompt_id"] as JsonPrimitive).content)
+            assertEquals("once", (call.params["choice"] as JsonPrimitive).content)
+            assertFalse("request_id" in call.params)
+        }
+
+    @Test
+    fun canonicalClarifyPromptAnswersByPromptIdAndGeneration() =
+        runTest {
+            val (viewModel, sessionId) = createViewModelWithSession()
+            transport.onRequest = { _, _, _ -> CompletableDeferred(mapOf("status" to "resolved")) }
+
+            mockEventsFlow.emit(
+                WsEvent.ClarifyRequest(
+                    text = "Which branch?",
+                    options = listOf("main", "dev"),
+                    clarifyId = "prompt-9",
+                    sessionId = sessionId,
+                    sourceProfileId = "profile-a",
+                    connectionGeneration = 7,
+                    promptGeneration = 2,
+                ),
+            )
+            advanceUntilIdle()
+
+            viewModel.respondToClarify("main")
+            advanceUntilIdle()
+
+            assertTrue(transport.clarifyAnswers.isEmpty())
+            assertNull(viewModel.uiState.value.clarifyRequest)
+            val call = transport.requests.last()
+            assertEquals(WsMethods.CLARIFY_RESPOND, call.method)
+            assertEquals(sessionId, (call.params["session_id"] as JsonPrimitive).content)
+            assertEquals(2, (call.params["execution_generation"] as JsonPrimitive).content.toInt())
+            assertEquals("prompt-9", (call.params["prompt_id"] as JsonPrimitive).content)
+            assertEquals("main", (call.params["answer"] as JsonPrimitive).content)
+        }
+
     // ── Gateway server-request regressions ─────────────────────────────────
 
     @Test
