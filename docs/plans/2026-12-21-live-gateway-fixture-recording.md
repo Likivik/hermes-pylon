@@ -36,6 +36,37 @@ only — the gateway image is never modified; recording only exercises its endpo
   hashes) with a documented allowlist; envelope gains `"recorded": true` +
   `"recordedFrom": {"version","commit"}`. Unit-test the normalizer.
 
+### R0.5 — supported-server range declaration
+A generated `SupportedServers` object in `shared` (not `ui` — WS and HTTP both consume
+it) carrying `MIN_SERVER_VERSION`, `TESTED_THROUGH_VERSION`, `TESTED_COMMIT`, generated
+from the recorded fixtures' `recordedFrom` provenance in the same generation step that
+writes `GeneratedHttpFixtures.kt`. Never hand-typed — generated constants cannot drift.
+Initially: floor = tested version `0.23.6`, commit `a6d60eda`.
+
+- **Version source:** the server's self-reported `version`+`commit` from `/api/health`
+  (post-auth, which is how pylon already connects). Packaging metadata is documented as
+  untrustworthy — both container and nix env report `0.0.0`. The WS `gateway.ready`
+  frame does NOT currently carry a version field (verified against the fixture: payload
+  keys are skin / change_events / replay_epoch / heartbeat / session_authority /
+  reply_surface / skin_etag / skin_profile / profile_skins / resumed_handshake /
+  future_gateway_field); if the gateway adds one, prefer it for the WS path so one
+  source serves both transports.
+- **Connect-time decision matrix:** below floor → refuse with an actionable message
+  ("server X, pylon supports ≥ Y"); within tested range → silent; above tested-through →
+  connect + warn once (never brick against unseen future servers); unknown/unparseable
+  → warn, don't block. The comparator is semver-aware but tolerant: unparseable strings
+  degrade to the unknown branch instead of erroring (`0.0.0` is the field proof that
+  strict parsing misfires).
+- **Enforcement stays capability-based:** the version string is a coarse preflight only;
+  real guards are drift tests and route/verb probes. Explicitly stated so nobody later
+  "hardens" this into a hard gate.
+- **CI guard:** `gen-rpc-fixtures.py http-fixtures --check` (or a sibling
+  `check_supported_range.py`) fails if the declared range doesn't match the recorded
+  fixtures' provenance — widening support must be an evidenced change.
+- **UI (small, optional):** one diagnostics line with server version + support status.
+- **Tests:** comparator unit tests (below/within/above/unknown/unparseable) and a
+  decision-matrix test for the connect-time policy.
+
 ### R1 — HTTP recording + reconciliation
 - Seed deterministic state via `deploy/test/seed.py` (documented order); use a fixed
   tiny upload payload for `files.upload`/`upload-stream`; fresh container per recording
@@ -64,3 +95,7 @@ only — the gateway image is never modified; recording only exercises its endpo
   stale gradle daemons first. One PR per stage; poll checks → CLEAN → squash merge.
 - Disk is at 76% — one fresh container layer is fine; do not accumulate images.
 - Recording is manual; CI drift tests stay hermetic.
+- The verification pod from the R0 check (`pylon-test`) should be torn down after use
+  with `bash deploy/test/pod.sh down` — recording (R1) has not started, and a long-lived
+  pod accumulates mutated state; the plan already mandates a fresh container per
+  recording run.
