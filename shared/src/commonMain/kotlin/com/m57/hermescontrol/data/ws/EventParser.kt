@@ -5,6 +5,10 @@ package com.m57.hermescontrol.data.ws
 import com.m57.hermescontrol.data.ws.rpc.EventPayloads
 import com.m57.hermescontrol.data.ws.rpc.ServerFrames
 import com.m57.hermescontrol.util.HermesLog
+import com.m57.hermescontrol.util.LogRedaction
+import com.m57.hermescontrol.util.LogSeverity
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 
 /**
  * Converts raw [JsonRpcResponse] objects into typed [WsEvent] instances.
@@ -17,6 +21,19 @@ import com.m57.hermescontrol.util.HermesLog
  */
 object EventParser {
     private const val TAG = "EventParser"
+    private const val MAX_TRACKED_UNKNOWN_TYPES = 64
+    private const val MAX_SAFE_EVENT_TYPE_LENGTH = 64
+
+    private val unknownWarningLock = SynchronizedObject()
+    private val warnedUnknownTypes = mutableSetOf<String>()
+
+    /**
+     * Test hook: forget which unknown event types have already been reported so a
+     * test can assert on the first warning for a type it reuses.
+     */
+    internal fun resetUnknownEventWarnings() {
+        synchronized(unknownWarningLock) { warnedUnknownTypes.clear() }
+    }
 
     fun parse(
         response: JsonRpcResponse,
@@ -49,8 +66,17 @@ object EventParser {
 
         // ── Notification / event (no id, has method) ─────────────────────
         @Suppress("UNCHECKED_CAST")
-        val params = response.params?.toAny() as? Map<String, Any?> ?: return WsEvent.Unknown(rawJson)
-        val eventType = params["type"] as? String ?: return WsEvent.Unknown(rawJson)
+        val params = response.params?.toAny() as? Map<String, Any?>
+        if (params == null) {
+            reportUnknownEventType(null)
+            return WsEvent.Unknown(rawJson)
+        }
+        val rawEventType = params["type"]
+        val eventType = rawEventType as? String
+        if (eventType == null) {
+            reportUnknownEventType(rawEventType)
+            return WsEvent.Unknown(rawJson)
+        }
 
         @Suppress("UNCHECKED_CAST")
         val payload = params["payload"] as? Map<String, Any?>
@@ -310,11 +336,77 @@ object EventParser {
             }
 
             else -> {
-                HermesLog.w(TAG, "Unknown WebSocket event type")
+                reportUnknownEventType(eventType)
                 WsEvent.Unknown(rawJson)
             }
         }
     }
+
+    /**
+     * Reports an unhandled or non-string event shape once per distinct type, instead of
+     * once per frame. The gateway emits a burst of a new notification type before
+     * the client learns it; warning on every frame turns one contract gap into
+     * console spam (and hides real errors). The message stays stable and the raw
+     * type travels as a structured, redacted attribute.
+     */
+    private fun reportUnknownEventType(rawType: Any?) {
+        val label = describeEventType(rawType)
+        val shouldLog =
+            synchronized(unknownWarningLock) {
+                when {
+                    label in warnedUnknownTypes -> false
+                    warnedUnknownTypes.size >= MAX_TRACKED_UNKNOWN_TYPES -> false
+                    else -> {
+                        warnedUnknownTypes += label
+                        true
+                    }
+                }
+            }
+        if (!shouldLog) return
+        HermesLog.record(
+            severity = LogSeverity.WARN,
+            component = TAG,
+            message = "Unknown WebSocket event type",
+            attributes = mapOf("event_type" to label),
+        )
+    }
+
+    /**
+     * A log-safe label for `params.type`. Event names are echoed only when they
+     * look like an event name (`[A-Za-z0-9_.:-]{1,64}`); anything else could carry
+     * user content, tokens or newlines, so it is reduced to [LogRedaction.mask].
+     * Numbers/booleans are safe to echo; collections are reduced to a shape tag.
+     */
+    private fun describeEventType(rawType: Any?): String =
+        when (rawType) {
+            null -> "<missing>"
+            is String ->
+                when {
+                    rawType.isEmpty() -> "<empty>"
+                    isSafeEventType(rawType) -> rawType
+                    else -> LogRedaction.mask(rawType)
+                }
+            is Boolean -> rawType.toString()
+            is Number -> {
+                val value = rawType.toDouble()
+                if (value.isFinite() && value % 1.0 == 0.0) value.toLong().toString() else rawType.toString().take(24)
+            }
+            is Map<*, *> -> "<object>"
+            is List<*> -> "<array>"
+            else -> "<non-string>"
+        }
+
+    private fun isSafeEventType(candidate: String): Boolean =
+        candidate.length <= MAX_SAFE_EVENT_TYPE_LENGTH &&
+            candidate.all { char ->
+                char in 'a'..'z' ||
+                    char in 'A'..'Z' ||
+                    char in '0'..'9' ||
+                    char == '.' ||
+                    char == '_' ||
+                    char == ':' ||
+                    char == '-'
+            }
 
     /**
      * The opaque request id every privileged frame must carry. Blank, missing,

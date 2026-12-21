@@ -144,6 +144,8 @@ fun main() {
         // `enableBrowserWindowInsets` makes the browser report its chrome and the on-screen
         // keyboard as insets, so the shell can shrink instead of hiding the composer behind
         // the keyboard. Desktop browsers report zero, so the layout there is unchanged.
+        // Compose is the single owner of web root geometry: index.html only observes
+        // visualViewport for IME focus hygiene and never resizes body or dispatches resize.
         ComposeViewport(
             viewportContainer = document.body!!,
             configure = { enableBrowserWindowInsets = true },

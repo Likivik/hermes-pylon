@@ -17,6 +17,9 @@ Environment:
   PROXY_LOG            path for one JSON line per request; default: one under
                        $XDG_STATE_HOME/pylon (or ~/.local/state/pylon); set to
                        `off` to disable
+  SERVE_LOG            path for the server's own stderr (startup refusal, tracebacks,
+                       request lines); default: one under $XDG_STATE_HOME/pylon (or
+                       ~/.local/state/pylon); set to `off` to disable
 
 This server is deliberately host-agnostic: it binds localhost and is configured only by
 environment variables. How localhost reaches a phone or another machine — tailscale serve,
@@ -62,6 +65,12 @@ BIND = os.environ.get("BIND", "127.0.0.1")
 _DISABLED_LOG_VALUES = {"off", "0", "none", "false"}
 
 
+# Client error tap: the shell POSTs a redaction-safe summary here. It is answered locally and
+# never proxied upstream — the gateway knows nothing about it.
+CLIENT_ERROR_PATH = "/__pylon/client-error"
+CLIENT_ERROR_MAX_BODY = 16 * 1024
+
+
 def resolve_proxy_log() -> str | None:
     """Where the request log goes, or None when switched off.
 
@@ -81,7 +90,79 @@ def resolve_proxy_log() -> str | None:
     return os.path.join(state, "pylon", "dev-server-requests.log")
 
 
+def resolve_serve_log() -> str | None:
+    """Where the server's own stderr is captured, or None when switched off.
+
+    Defaults beside the request log. Appended, not truncated: the interesting lines are
+    usually from the run that just failed, and a second server started from the same
+    shell must not erase why the first one refused to start.
+    """
+    raw = os.environ.get("SERVE_LOG")
+    if raw is not None:
+        value = raw.strip()
+        if value.lower() in _DISABLED_LOG_VALUES or not value:
+            return None
+        return value
+    state = os.environ.get("XDG_STATE_HOME") or os.path.join(
+        os.path.expanduser("~"), ".local", "state"
+    )
+    return os.path.join(state, "pylon", "dev-server.log")
+
+
+def install_stderr_capture(path: str | None) -> None:
+    """Mirror stderr into `path` for the rest of this process's life.
+
+    Called before `main()` so the startup refusal (missing DIST_ROOT, a busy port and its
+    traceback) is in the file, not only on a terminal that may already be gone.
+    """
+    if not path:
+        return
+    try:
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        capture = open(path, "a", encoding="utf-8", buffering=1)
+    except OSError as error:
+        sys.stderr.write(f"dev-server: cannot open stderr log {path}: {error}\n")
+        return
+
+    original = sys.stderr
+
+    class _Tee:
+        encoding = getattr(original, "encoding", "utf-8")
+        errors = getattr(original, "errors", "replace")
+
+        def write(self, data: str) -> int:
+            try:
+                original.write(data)
+            except Exception:  # noqa: BLE001 - a broken terminal must not break the server
+                pass
+            try:
+                capture.write(data)
+                capture.flush()
+            except Exception:  # noqa: BLE001
+                pass
+            return len(data)
+
+        def flush(self) -> None:
+            for stream in (original, capture):
+                try:
+                    stream.flush()
+                except Exception:  # noqa: BLE001
+                    pass
+
+        def isatty(self) -> bool:
+            return bool(getattr(original, "isatty", lambda: False)())
+
+        def fileno(self) -> int:
+            return original.fileno()
+
+        def writable(self) -> bool:
+            return True
+
+    sys.stderr = _Tee()
+
+
 PROXY_LOG = resolve_proxy_log()
+SERVE_LOG = resolve_serve_log()
 _LOG_LOCK = threading.Lock()
 
 # Paths the app expects to reach the backend on its own origin. Measured from the built bundle:
@@ -274,7 +355,70 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().send_head()
 
     def do_POST(self) -> None:
-        self._proxy()
+        if self.path.split("?", 1)[0] == CLIENT_ERROR_PATH:
+            self._client_error()
+        else:
+            self._proxy()
+
+    def _client_error(self) -> None:
+        """Accept one redaction-safe client error summary; never proxy it upstream.
+
+        The body is bounded and must be a JSON object. One JSON line lands in the
+        request log (kind=client-error) so a failure the browser saw can be joined
+        with the requests around it. Answers 204 with no body; anything else is 400.
+        """
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if length <= 0:
+            self.send_error(400, "missing or invalid Content-Length")
+            return
+        if length > CLIENT_ERROR_MAX_BODY:
+            # Drain a bounded prefix so a client still writing can reach the 400, then
+            # close: unread bytes would desync the next request on a keep-alive socket.
+            try:
+                self.rfile.read(CLIENT_ERROR_MAX_BODY + 1)
+            except OSError:
+                pass
+            self.close_connection = True
+            self.send_error(400, "client-error body too large")
+            return
+        raw = self.rfile.read(length)
+        try:
+            payload = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self.send_error(400, "client-error body is not valid JSON")
+            return
+        if not isinstance(payload, dict):
+            self.send_error(400, "client-error body must be a JSON object")
+            return
+
+        # Flatten to bounded scalars so one POST cannot blow up the log line.
+        summary: dict[str, object] = {}
+        for key, value in payload.items():
+            if not isinstance(key, str) or len(summary) >= 16:
+                continue
+            name = key[:64]
+            if isinstance(value, str):
+                summary[name] = value[:2048]
+            elif isinstance(value, bool) or value is None:
+                summary[name] = value
+            elif isinstance(value, (int, float)):
+                summary[name] = value
+        client_kind = summary.pop("kind", None)
+        client_ts = summary.pop("ts", None)
+        # Reserved keyword names in log_event: a payload must not collide with them.
+        summary.pop("client_kind", None)
+        summary.pop("client_ts", None)
+        log_event(
+            kind="client-error",
+            client_kind=client_kind,
+            client_ts=client_ts,
+            **summary,
+        )
+        self.send_response(204)
+        self.end_headers()
 
     do_PUT = do_POST
     do_DELETE = do_POST
@@ -409,6 +553,10 @@ class Server(socketserver.ThreadingTCPServer):
 
 def main() -> int:
     port = int(os.environ.get("PORT", "8080"))
+    if SERVE_LOG:
+        print(f"dev-server: stderr log {SERVE_LOG}")
+    else:
+        print("dev-server: stderr log off")
     if not os.path.isdir(DIST_ROOT):
         sys.stderr.write(f"dev-server: DIST_ROOT {DIST_ROOT} does not exist\n")
         return 2
@@ -430,4 +578,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    # Before main(): the capture must already be live when DIST_ROOT is refused or the
+    # bind fails, so the reason survives on disk rather than only in the terminal.
+    install_stderr_capture(SERVE_LOG)
     sys.exit(main())

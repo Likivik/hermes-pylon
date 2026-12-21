@@ -141,6 +141,11 @@ kotlin {
     // the WasmNodeJsRootPlugin is applied to the root, which any module with a
     // `wasmJs` block triggers, so no second call is needed here.
     wasmJs {
+        // Chrome warns "The WebAssembly exception handling 'try' instruction is
+        // deprecated and should no longer be used" — emit `try_table` instead.
+        compilerOptions {
+            freeCompilerArgs.add("-Xwasm-use-new-exception-proposal")
+        }
         browser {
             // `binaries.executable()` is the CMP plugin's switch for a
             // webpack-bundled Skiko runtime; without it

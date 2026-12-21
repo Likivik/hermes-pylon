@@ -1,6 +1,155 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <!-- Client error tap. Runs before anything else in the page so failures during
+         shell boot and after the boot overlay is gone are both recorded. The ring
+         buffer is bounded; the summary POST carries no cookies, no localStorage and
+         no credentials, redacts query/assignment values named ticket/token/key/
+         secret/password, and caps message and stack length. -->
+    <script>
+      (function () {
+        var ENDPOINT = "/__pylon/client-error";
+        var MAX_BUFFER = 20;
+        var MAX_MESSAGE = 400;
+        var MAX_STACK = 1200;
+        var MAX_FIELD = 200;
+        var MAX_POSTS = 12;
+        var REDACT_KEYS = "ticket|token|key|secret|password|access_token|refresh_token|api_key";
+        var ring = [];
+        var posts = 0;
+        var nativeFetch = typeof window.fetch === "function" ? window.fetch.bind(window) : null;
+
+        function redact(text) {
+          var s = String(text == null ? "" : text);
+          // Query-style secrets, e.g. ?ticket=abc or &token=xyz.
+          s = s.replace(
+            new RegExp("([?&;\\s])((?:" + REDACT_KEYS + ")=)([^&#\\s\"'`]*)", "gi"),
+            "$1$2[redacted]"
+          );
+          // Assignment-style secrets anywhere in a message, e.g. token=xyz or password: abc.
+          s = s.replace(
+            new RegExp("\\b(" + REDACT_KEYS + ")\\s*[:=]\\s*([^\\s,;&\"'`]+)", "gi"),
+            "$1=[redacted]"
+          );
+          return s;
+        }
+
+        function clip(value, limit) {
+          var s = redact(value);
+          if (s.length > limit) s = s.slice(0, limit) + "…[truncated]";
+          return s;
+        }
+
+        function pageSummary() {
+          try {
+            return location.origin + location.pathname;
+          } catch (e) {
+            return "";
+          }
+        }
+
+        function report(entry) {
+          if (!nativeFetch || posts >= MAX_POSTS) return;
+          posts++;
+          try {
+            nativeFetch(ENDPOINT, {
+              method: "POST",
+              credentials: "omit",
+              cache: "no-store",
+              keepalive: true,
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(entry)
+            }).catch(function () {
+              // A failed report must never become the next error.
+            });
+          } catch (e) {
+            // Reporting must never break the page it is observing.
+          }
+        }
+
+        // kind: "error" | "unhandledrejection" | "console.error" | "resource-error" | "boot-failure"
+        function record(kind, message, stack, source) {
+          var entry = {
+            kind: String(kind || "error"),
+            message: clip(message, MAX_MESSAGE),
+            stack: clip(stack || "", MAX_STACK),
+            source: clip(source || "", MAX_FIELD),
+            page: clip(pageSummary(), MAX_FIELD),
+            ts: Date.now()
+          };
+          ring.push(entry);
+          if (ring.length > MAX_BUFFER) ring.shift();
+          report(entry);
+          return entry;
+        }
+
+        window.__pylonClientErrors = ring;
+        window.__pylonClientError = record;
+
+        // Resource errors (script/link/img) do not bubble, hence capture: true. Script
+        // errors also arrive here; the boot overlay's own listener handles the pixels.
+        window.addEventListener("error", function (event) {
+          try {
+            var target = event.target;
+            if (target && target !== window && target.tagName) {
+              record(
+                "resource-error",
+                target.tagName + " failed to load: " + (target.src || target.href || ""),
+                "",
+                ""
+              );
+              return;
+            }
+            var err = event.error || null;
+            var message = event.message || (err && err.message) || "error";
+            var stack = err && err.stack ? err.stack : "";
+            var source = (event.filename || "") +
+              (event.lineno ? ":" + event.lineno + (event.colno ? ":" + event.colno : "") : "");
+            record("error", message, stack, source);
+          } catch (e) {
+            // never break the error path
+          }
+        }, true);
+
+        window.addEventListener("unhandledrejection", function (event) {
+          try {
+            var reason = event.reason;
+            var message = reason && reason.message ? reason.message : String(reason);
+            var stack = reason && reason.stack ? reason.stack : "";
+            record("unhandledrejection", message, stack, "");
+          } catch (e) {
+            // never break the error path
+          }
+        });
+
+        if (typeof console !== "undefined" && typeof console.error === "function") {
+          var nativeConsoleError = console.error.bind(console);
+          console.error = function () {
+            try {
+              var parts = [];
+              for (var i = 0; i < arguments.length; i++) {
+                var arg = arguments[i];
+                if (arg && arg.stack) {
+                  parts.push(String(arg.message || arg) + "\n" + arg.stack);
+                } else if (typeof arg === "string") {
+                  parts.push(arg);
+                } else {
+                  try {
+                    parts.push(JSON.stringify(arg));
+                  } catch (e2) {
+                    parts.push(String(arg));
+                  }
+                }
+              }
+              record("console.error", parts.join(" "), "", "");
+            } catch (e3) {
+              // never break console.error
+            }
+            return nativeConsoleError.apply(null, arguments);
+          };
+        }
+      }());
+    </script>
     <!-- tools/dev-server/serve.py replaces the token below with a marker script. Without the marker,
          the guard proves the point instead of assuming it: it asks /api/status and speaks up only when
          the answer is HTML — the signature of a plain static server answering an API route. A real
@@ -40,7 +189,7 @@
       }());
     </script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Pylon</title>
     <meta name="theme-color" content="#7C5CFF" />
     <meta name="description" content="Control panel for Hermes Agent" />
@@ -173,6 +322,42 @@
             margin-top: 10px;
         }
 
+        /* Fatal errors after the boot overlay is gone. The app's canvas may be dead or
+           black by then, so the message is painted on a fixed layer above it rather
+           than leaving a silent black page. */
+        #pylon-error {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            display: grid;
+            place-content: center;
+            justify-items: center;
+            gap: 12px;
+            padding: 24px;
+            text-align: center;
+            background: #0c0b11;
+            color: #cfc9d6;
+            font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+            overflow: auto;
+        }
+
+        #pylon-error .pylon-error-title {
+            color: #e65f5a;
+            font: 600 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+
+        #pylon-error .pylon-error-event {
+            max-width: 60ch;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        #pylon-error .pylon-error-hint {
+            max-width: 48ch;
+            color: #8a8498;
+            font: 12px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+
     </style>
 </head>
 <body>
@@ -300,8 +485,43 @@
         // above it; DOMContentLoaded marks it done.
         stage('shell', 'shell');
 
+        // Persistent surface for fatal errors once the boot overlay is gone. Without
+        // it `fail` mutated a detached node and the page sat as silent black.
+        var surfaceEvents = null;
+        function showErrorSurface(text) {
+          var surface = document.getElementById('pylon-error');
+          if (!surface) {
+            surface = document.createElement('div');
+            surface.id = 'pylon-error';
+            surface.setAttribute('role', 'alert');
+            var title = document.createElement('div');
+            title.className = 'pylon-error-title';
+            title.textContent = 'Pylon hit an error';
+            surface.appendChild(title);
+            surfaceEvents = document.createElement('div');
+            surfaceEvents.className = 'pylon-error-events';
+            surface.appendChild(surfaceEvents);
+            var hintNode = document.createElement('div');
+            hintNode.className = 'pylon-error-hint';
+            hintNode.textContent = 'Reload the page. If it keeps happening, check the dashboard URL and its logs.';
+            surface.appendChild(hintNode);
+            document.body.appendChild(surface);
+          }
+          var line = document.createElement('div');
+          line.className = 'pylon-error-event';
+          line.textContent = text;
+          surfaceEvents.appendChild(line);
+          while (surfaceEvents.children.length > 6) surfaceEvents.removeChild(surfaceEvents.firstChild);
+        }
+
         function fail(detail) {
-          if (!boot) return;
+          var text = String(detail || 'unknown error');
+          // Boot overlay already removed (or never mounted): paint the persistent
+          // surface so errors before AND after dismissal are visible.
+          if (!boot || !boot.isConnected) {
+            showErrorSurface(text);
+            return;
+          }
           boot.className = 'failed';
           // textContent, not innerHTML: the detail is an arbitrary error message.
           boot.textContent = '';
@@ -312,7 +532,7 @@
             boot.appendChild(node);
           }
           line('name', 'Pylon for Hermes');
-          line('hint', String(detail || 'unknown error'));
+          line('hint', text);
           line('hint', 'Reload the page. If it keeps happening, check the dashboard URL and its logs.');
         }
         window.__bootFail = fail;
@@ -439,7 +659,9 @@
           dismissed = true;
           boot.className = 'leaving';
           setTimeout(function () {
-            if (boot) boot.remove();
+            // A failure that landed during the fade must stay on screen: only remove
+            // the overlay when it has not been marked failed in the meantime.
+            if (boot && !boot.classList.contains('failed')) boot.remove();
           }, 200);
         }
         window.__pylonReady = function () {
@@ -498,6 +720,9 @@
             if (ticks > 16) dismiss();
           } else if (ticks > 240) {
             clearInterval(timer);
+            if (window.__pylonClientError) {
+              window.__pylonClientError('boot-failure', 'the app did not start within 120 s', '', '');
+            }
             fail('the app did not start within 120 s');
           }
         }, 500);
@@ -578,15 +803,23 @@
     </script>
     <script>window.__bootlog && window.__bootlog('module script tag executed (module graph may still be loading)');</script>
 <script>
-        /* A mobile keyboard shrinks the *visual* viewport but not a 100%-height body, and
-           `overflow: hidden` means nothing scrolls either — so a focused field ends up
-           behind the keyboard with no way to reach it. Sizing the body to the visual
-           viewport makes Compose lay out in the space that is actually visible, which
-           moves dialogs and the composer up instead of hiding them. */
+        /* Compose owns web root geometry: ComposeViewport reads the window size and,
+           with enableBrowserWindowInsets (Main.kt), reports browser chrome and the
+           on-screen keyboard as insets consumed by safeDrawingPadding(). The shell
+           must not resize the root itself or dispatch synthetic `resize` events:
+           writing body height and firing resize from visualViewport callbacks ran
+           synchronously during Compose's measure pass and crashed with
+           "updateRootConstraints called while measuring".
+
+           The one job left here is IME focus hygiene. When the keyboard is dismissed
+           by its own hide key, focus never moves and the DOM input stays active, so
+           a tap on the same field fires no focus event and the IME stays shut. Blur
+           it on keyboard-close; this touches focus only, never layout. */
         (function () {
             var vv = window.visualViewport;
             if (!vv) return;
             var current = -1;
+            var pending = false;
             /** The element the IME would target: Compose Web drives a real DOM input. */
             function activeTextElement() {
                 var el = document.activeElement;
@@ -595,7 +828,8 @@
                 if (tag === "input" || tag === "textarea") return el;
                 return el.isContentEditable ? el : null;
             }
-            function sync() {
+            function observe() {
+                pending = false;
                 var h = Math.round(vv.height);
                 if (h === current) return;
                 // 120px is the "keyboard is up" threshold: browser chrome collapsing moves
@@ -604,24 +838,21 @@
                 var keyboardWasOpen = current >= 0 && current < window.innerHeight - 120;
                 current = h;
                 if (keyboardWasOpen && !keyboardOpen) {
-                    // The keyboard was dismissed by its own hide key, so focus never moved
-                    // and the DOM input is still active — a tap on the same field then
-                    // fires no focus event and the IME stays shut until the user focuses
-                    // something else first. Blur it here so the next tap refocuses.
                     var el = activeTextElement();
                     if (el) el.blur();
                 }
-                document.body.style.height = h + "px";
-                // Compose Web sizes its canvas from a *window* resize signal. Changing the
-                // container height alone fires nothing, so the layout kept its old size and
-                // the keyboard still covered the field. Bubbling a synthetic resize makes
-                // Compose lay out again inside the space that is actually visible.
-                window.dispatchEvent(new Event("resize"));
             }
-            vv.addEventListener("resize", sync);
-            vv.addEventListener("scroll", sync);
-            window.addEventListener("orientationchange", sync);
-            sync();
+            // Coalesce viewport events into one rAF callback instead of running in the
+            // event itself; the callback still only moves focus and never dispatches resize.
+            function schedule() {
+                if (pending) return;
+                pending = true;
+                requestAnimationFrame(observe);
+            }
+            vv.addEventListener("resize", schedule);
+            vv.addEventListener("scroll", schedule);
+            window.addEventListener("orientationchange", schedule);
+            schedule();
         })();
     </script>
 </body>
