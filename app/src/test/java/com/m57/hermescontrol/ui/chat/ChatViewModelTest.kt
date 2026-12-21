@@ -4886,7 +4886,9 @@ class ChatViewModelTest {
 
             assertEquals(
                 listOf("approval-old"),
-                transport.requests.map { (it.params["prompt_id"] as JsonPrimitive).content },
+                transport.requests.filter {
+                    it.method == WsMethods.APPROVAL_RESPOND
+                }.map { (it.params["prompt_id"] as JsonPrimitive).content },
             )
             val pending = viewModel.uiState.value.messages.filter { it.approvalInfo != null }
             assertTrue(requireNotNull(pending.first { it.id == older.id }.approvalInfo).isSubmitting)
@@ -4917,7 +4919,9 @@ class ChatViewModelTest {
 
             assertEquals(
                 listOf("approval-old"),
-                transport.requests.map { (it.params["prompt_id"] as JsonPrimitive).content },
+                transport.requests.filter {
+                    it.method == WsMethods.APPROVAL_RESPOND
+                }.map { (it.params["prompt_id"] as JsonPrimitive).content },
             )
             val cards = viewModel.uiState.value.messages.filter { it.approvalInfo != null }
             assertFalse(cards.any { it.approvalInfo!!.isSubmitting })

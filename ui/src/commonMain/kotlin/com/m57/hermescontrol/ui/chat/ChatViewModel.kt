@@ -3447,7 +3447,7 @@ class ChatViewModel(
                 claimed.serverRequestBinding?.let {
                     wsClient.respondToServerRequest(
                         it,
-                        ServerFrames.valueResult(params["password"].orEmpty()),
+                        ServerFrames.valueResult(value),
                     )
                 } ?: false
             if (accepted) {
@@ -3504,7 +3504,7 @@ class ChatViewModel(
                 claimed.serverRequestBinding?.let {
                     wsClient.respondToServerRequest(
                         it,
-                        ServerFrames.valueResult(params["value"].orEmpty()),
+                        ServerFrames.valueResult(value),
                     )
                 } ?: false
             if (accepted) {

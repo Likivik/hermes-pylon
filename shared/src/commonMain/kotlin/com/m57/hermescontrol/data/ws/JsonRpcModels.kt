@@ -81,7 +81,13 @@ fun Any?.toContractElement(): JsonElement =
             }
         }
         is String -> JsonPrimitive(this)
-        is Map<*, *> -> JsonObject(entries.associate { entry -> entry.key.toString() to entry.value.toContractElement() })
+        is Map<*, *> ->
+            JsonObject(
+                entries.associate {
+                        entry ->
+                    entry.key.toString() to entry.value.toContractElement()
+                },
+            )
         is List<*> -> JsonArray(map { it.toContractElement() })
         else -> JsonPrimitive(this.toString())
     }

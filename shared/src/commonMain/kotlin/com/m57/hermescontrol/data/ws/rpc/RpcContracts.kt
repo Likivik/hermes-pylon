@@ -2,6 +2,7 @@ package com.m57.hermescontrol.data.ws.rpc
 
 import com.m57.hermescontrol.data.remote.HermesJson
 import com.m57.hermescontrol.data.ws.WsMethods
+import com.m57.hermescontrol.data.ws.toContractElement
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

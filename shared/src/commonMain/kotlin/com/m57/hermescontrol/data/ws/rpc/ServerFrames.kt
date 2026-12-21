@@ -34,7 +34,7 @@ data class ClarifyQuestionFrame(
 
 @Serializable
 data class ClarifyFrame(
-    @SerialName("session_id") val sessionId: String = "",
+    @SerialName("session_id") override val sessionId: String = "",
     val questions: List<ClarifyQuestionFrame> = emptyList(),
     val answers: Map<String, String?>? = null,
     val owner: String? = null,
@@ -54,7 +54,7 @@ data class ClarifyFrame(
 
 @Serializable
 data class ApprovalFrame(
-    @SerialName("session_id") val sessionId: String = "",
+    @SerialName("session_id") override val sessionId: String = "",
     @SerialName("request_id") val requestId: String? = null,
     @SerialName("prompt_id") val promptId: String? = null,
     val command: String? = null,
@@ -84,7 +84,7 @@ data class ApprovalFrame(
 
 @Serializable
 data class SudoFrame(
-    @SerialName("session_id") val sessionId: String = "",
+    @SerialName("session_id") override val sessionId: String = "",
     val command: String = "",
 ) : ServerFrame {
     override val method: String get() = "sudo"
@@ -92,7 +92,7 @@ data class SudoFrame(
 
 @Serializable
 data class SecretFrame(
-    @SerialName("session_id") val sessionId: String = "",
+    @SerialName("session_id") override val sessionId: String = "",
     @SerialName("env_var") val envVar: String? = null,
     val prompt: String? = null,
     val metadata: Map<String, JsonElement>? = null,
@@ -102,7 +102,7 @@ data class SecretFrame(
 
 @Serializable
 data class VaultUnlockFrame(
-    @SerialName("session_id") val sessionId: String = "",
+    @SerialName("session_id") override val sessionId: String = "",
     val backend: String? = null,
     @SerialName("display_name") val displayName: String? = null,
     val title: String? = null,
@@ -116,7 +116,7 @@ data class VaultUnlockFrame(
 
 @Serializable
 data class VaultSaveLoginFrame(
-    @SerialName("session_id") val sessionId: String = "",
+    @SerialName("session_id") override val sessionId: String = "",
     val origin: String? = null,
     val site: String? = null,
     val title: String? = null,
@@ -128,7 +128,7 @@ data class VaultSaveLoginFrame(
 
 @Serializable
 data class VaultCodeFrame(
-    @SerialName("session_id") val sessionId: String = "",
+    @SerialName("session_id") override val sessionId: String = "",
     val site: String? = null,
     val hint: String? = null,
     val title: String? = null,
