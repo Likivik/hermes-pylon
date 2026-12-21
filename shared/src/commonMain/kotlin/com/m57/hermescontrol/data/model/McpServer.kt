@@ -38,10 +38,7 @@ data class McpServerToolInfo(
     val schemaChars: Int? = null,
 )
 
-@Serializable
-data class McpServerToggleRequest(
-    val enabled: Boolean,
-)
+typealias McpServerToggleRequest = ToggleRequest
 
 @Serializable
 data class AddMcpServerRequest(

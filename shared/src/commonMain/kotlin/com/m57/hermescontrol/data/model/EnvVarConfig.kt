@@ -31,8 +31,5 @@ data class EnvVarUpdate(
     val profile: String? = null,
 )
 
-@Serializable
-data class EnvVarDeleteRequest(
-    val key: String,
-    val profile: String? = null,
-)
+/** Same wire shape as [EnvVarRevealRequest]; kept as an alias for call-site clarity. */
+typealias EnvVarDeleteRequest = EnvVarRevealRequest
