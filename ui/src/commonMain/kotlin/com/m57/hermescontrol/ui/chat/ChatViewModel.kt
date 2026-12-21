@@ -2377,6 +2377,7 @@ class ChatViewModel(
                 val result = wsClient.edge.request(WsContracts.configSet, params).await()
                 // Typed decode with a lenient fallback: a legacy/partial ack (or a gateway that
                 // answers only `ok`) must not turn a successful switch into a decode failure.
+                // inventory: handled — lenient typed decode, falls back to map parsing below
                 val decoded =
                     runCatching { WsContracts.configSet.decodeResult(result) }.getOrNull()
                 if (decoded?.confirmRequired == true) {

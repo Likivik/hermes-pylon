@@ -377,6 +377,7 @@ internal fun ChatViewModel.handleRpcResult(
             // Prefer the typed canonical snapshot; partial/legacy acks (e.g. a bare
             // `{session_id, execution_generation}`) fall back to the map parse.
             val snapshot =
+                // inventory: handled — typed decode with legacy map fallback below
                 runCatching { WsContracts.sessionCreate.decodeResult(result) }.getOrNull()
             val runtimeId = snapshot?.sessionId ?: resultMap?.get("session_id") as? String ?: return
             val storageId =
@@ -480,6 +481,7 @@ internal fun ChatViewModel.handleRpcResult(
             // Typed decode when a full canonical snapshot arrives; legacy/partial acks (the
             // `resumed`/`session_key` fields, utility resumes) fall back to the map parse below.
             val snapshot =
+                // inventory: handled — typed decode with legacy map fallback below
                 runCatching { WsContracts.sessionResume.decodeResult(result) }.getOrNull()
             val requestedSessionId = request.resumeSessionId
             val selectedSessionId = uiStateMutable.value.currentSessionId
