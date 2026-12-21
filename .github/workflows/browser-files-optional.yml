@@ -31,7 +31,7 @@ jobs:
       - name: Start the seeded pod
         env:
           PYLON_TEST_DIST: ${{ github.workspace }}/ui/build/dist/wasmJs/developmentExecutable
-          PYLON_TEST_IMAGE: docker.io/nousresearch/hermes-agent@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
+          PYLON_TEST_IMAGE: docker.io/nousresearch/hermes-agent@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
           # The pod registers this password; the browser check signs in with the same secret.
           # Without it here, pod.sh invents a random one and every sign-in is a 401.
           PYLON_TEST_PASSWORD: ${{ secrets.PYLON_TEST_PASSWORD }}

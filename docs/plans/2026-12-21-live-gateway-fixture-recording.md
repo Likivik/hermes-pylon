@@ -7,10 +7,10 @@ only — the gateway image is never modified; recording only exercises its endpo
 ## Verified facts (2026-12-21, live on this host)
 
 - `deploy/test/pod.sh` boots a fresh rootless pod from the CI-pinned digest
-  `docker.io/nousresearch/hermes-agent@sha256:0baca7f8…` (same digest as
+  `docker.io/nousresearch/hermes-agent@sha256:9e2becbb…` (same digest as
   `.github/workflows/browser-files-optional.yml`); gateway answers on
   `http://127.0.0.1:19119/api/health`.
-- `GET /api/health` → `{"ok":true,"version":"0.23.6","commit":"a6d60eda…","auth_required":true}`.
+- `GET /api/health` → `{"ok":true,"version":"1.0.8","commit":"a6a70598…","auth_required":true}` (test pod bumped to the latest digest 2026-12-21; the previous CI pin reported 0.23.6 — the version drift this plan exists to catch).
 - **The earlier "OpenAPI is HTML" finding was wrong** — it was an unauthenticated
   fallback. After `POST /auth/password-login` (`{"provider":"basic","username":…,"password":…}`
   + session cookies), `GET /openapi.json` returns a real schema: 358 paths,
@@ -41,7 +41,7 @@ A generated `SupportedServers` object in `shared` (not `ui` — WS and HTTP both
 it) carrying `MIN_SERVER_VERSION`, `TESTED_THROUGH_VERSION`, `TESTED_COMMIT`, generated
 from the recorded fixtures' `recordedFrom` provenance in the same generation step that
 writes `GeneratedHttpFixtures.kt`. Never hand-typed — generated constants cannot drift.
-Initially: floor = tested version `0.23.6`, commit `a6d60eda`.
+Initially: floor = tested version `1.0.8`, commit `a6a70598`.
 
 - **Version source:** the server's self-reported `version`+`commit` from `/api/health`
   (post-auth, which is how pylon already connects). Packaging metadata is documented as
