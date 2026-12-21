@@ -1,0 +1,23 @@
+{
+  "id": "cron.jobs.get",
+  "method": "GET",
+  "path_template": "/api/cron/jobs/{job_id}",
+  "request": "GET /api/cron/jobs/job_1",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "object",
+  "body": {
+    "id": "job_1",
+    "name": "backup",
+    "schedule": "0 3 * * *",
+    "state": "active",
+    "enabled": true,
+    "prompt": "Run the nightly backup",
+    "deliver": "local",
+    "repeat": {
+      "times": null,
+      "completed": 0
+    }
+  }
+}

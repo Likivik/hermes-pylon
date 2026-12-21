@@ -1,0 +1,13 @@
+{
+  "id": "files.upload-stream",
+  "method": "POST",
+  "path_template": "/api/files/upload-stream",
+  "request": "POST /api/files/upload-stream",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "object",
+  "body": {
+    "ok": true
+  }
+}

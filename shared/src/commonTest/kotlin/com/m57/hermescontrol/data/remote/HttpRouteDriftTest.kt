@@ -1,6 +1,11 @@
 package com.m57.hermescontrol.data.remote
 
+import com.m57.hermescontrol.data.model.CreateCronJobRequest
+import com.m57.hermescontrol.data.model.ManagedDirectoryCreate
+import com.m57.hermescontrol.data.model.ManagedFileDelete
+import com.m57.hermescontrol.data.model.ManagedFileUpload
 import com.m57.hermescontrol.data.model.SessionFence
+import com.m57.hermescontrol.data.model.UpdateCronJobRequest
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.ContentType
@@ -14,6 +19,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNamingStrategy
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,13 +29,15 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Drift and coverage gate for the typed sessions HTTP routes ([SessionsRoutes]).
+ * Drift and coverage gate for the typed HTTP routes ([SessionsRoutes], [CronRoutes],
+ * [FilesRoutes]).
  *
- * Every declared route must be exercised by at least one checked-in fixture, and every sessions
- * fixture must be claimed by a route. Each case then proves three things against the recorded
- * envelope: the route's verb and path template match the fixture metadata, the request line from
- * a typed [HermesApi] call is byte-identical to the recorded request, and (for successful typed
- * results) the fixture's wire keys are a subset of the DTO's serialized keys.
+ * Every declared route must be exercised by at least one checked-in fixture, and every
+ * sessions/cron/files fixture must be claimed by a route. Each case then proves three things
+ * against the recorded envelope: the route's verb and path template match the fixture metadata,
+ * the request line from a typed [HermesApi] call is byte-identical to the recorded request, and
+ * (for successful typed results) the fixture's wire keys are a subset of the DTO's serialized
+ * keys.
  */
 class HttpRouteDriftTest {
     private val baseUrl = ServerEndpoint.parse("https://gw.example/").baseUrl
@@ -120,23 +128,123 @@ class HttpRouteDriftTest {
                     )
                 },
             ),
+            Case(
+                route = CronRoutes.list,
+                fixtureId = "cron.jobs.list",
+                call = { api -> api.getCronJobs() },
+            ),
+            Case(
+                route = CronRoutes.get,
+                fixtureId = "cron.jobs.get",
+                call = { api -> api.getCronJob("job_1") },
+            ),
+            Case(
+                route = CronRoutes.create,
+                fixtureId = "cron.jobs.create",
+                call = { api ->
+                    api.createCronJob(CreateCronJobRequest(name = "backup", schedule = "0 3 * * *"))
+                },
+            ),
+            Case(
+                route = CronRoutes.update,
+                fixtureId = "cron.jobs.update",
+                call = { api ->
+                    api.updateCronJob(
+                        "job_1",
+                        UpdateCronJobRequest(updates = mapOf("enabled" to JsonPrimitive(false))),
+                    )
+                },
+            ),
+            Case(
+                route = CronRoutes.pause,
+                fixtureId = "cron.jobs.pause",
+                call = { api -> api.pauseCronJob("job_1") },
+            ),
+            Case(
+                route = CronRoutes.resume,
+                fixtureId = "cron.jobs.resume",
+                call = { api -> api.resumeCronJob("job_1") },
+            ),
+            Case(
+                route = CronRoutes.trigger,
+                fixtureId = "cron.jobs.trigger",
+                call = { api -> api.triggerCronJob("job_1") },
+            ),
+            Case(
+                route = CronRoutes.delete,
+                fixtureId = "cron.jobs.delete",
+                call = { api -> api.deleteCronJob("job_1") },
+            ),
+            Case(
+                route = FilesRoutes.list,
+                fixtureId = "files.list",
+                call = { api -> api.listManagedFiles() },
+            ),
+            Case(
+                route = FilesRoutes.read,
+                fixtureId = "files.read",
+                call = { api -> api.readManagedFile("/x") },
+            ),
+            Case(
+                route = FilesRoutes.download,
+                fixtureId = "files.download",
+                call = { api -> api.downloadManagedFile("/x.bin") },
+            ),
+            Case(
+                route = FilesRoutes.upload,
+                fixtureId = "files.upload",
+                call = { api ->
+                    api.uploadManagedFile(
+                        ManagedFileUpload(path = "/x", data_url = "data:text/plain,hi"),
+                    )
+                },
+            ),
+            Case(
+                route = FilesRoutes.uploadStream,
+                fixtureId = "files.upload-stream",
+                call = { api ->
+                    api.uploadManagedFileStream(
+                        path = "docs/a.txt",
+                        overwrite = true,
+                        fileName = "a.txt",
+                        content = "hello-upload".encodeToByteArray(),
+                    )
+                },
+            ),
+            Case(
+                route = FilesRoutes.mkdir,
+                fixtureId = "files.mkdir",
+                call = { api -> api.createManagedDirectory(ManagedDirectoryCreate(path = "/d")) },
+            ),
+            Case(
+                route = FilesRoutes.delete,
+                fixtureId = "files.delete",
+                call = { api -> api.deleteManagedFile(ManagedFileDelete(path = "/x")) },
+            ),
         )
 
+    private val typedDomains = listOf("sessions.", "cron.", "files.")
+
     @Test
-    fun every_typed_sessions_route_and_fixture_is_covered_exactly_once() {
-        val sessionFixtures = GeneratedHttpFixtures.entries.filter { it.id.startsWith("sessions.") }
+    fun every_typed_route_and_fixture_is_covered_exactly_once() {
+        val typedFixtures =
+            GeneratedHttpFixtures.entries.filter {
+                    entry ->
+                typedDomains.any { entry.id.startsWith(it) }
+            }
         assertEquals(
-            sessionFixtures.map { it.id }.toSet(),
+            typedFixtures.map { it.id }.toSet(),
             cases.map { it.fixtureId }.toSet(),
-            "every sessions fixture must be claimed by a typed-route case",
+            "every typed fixture must be claimed by a typed-route case",
         )
-        assertEquals(sessionFixtures.size, cases.size, "duplicate fixture coverage")
+        assertEquals(typedFixtures.size, cases.size, "duplicate fixture coverage")
+        val allRoutes = SessionsRoutes.all + CronRoutes.all + FilesRoutes.all
         assertEquals(
-            SessionsRoutes.all.toSet(),
+            allRoutes.toSet(),
             cases.map { it.route }.toSet(),
             "every declared typed route must be exercised by a fixture",
         )
-        assertEquals(SessionsRoutes.all.size, SessionsRoutes.all.toSet().size, "duplicate route declarations")
+        assertEquals(allRoutes.size, allRoutes.toSet().size, "duplicate route declarations")
     }
 
     @Test

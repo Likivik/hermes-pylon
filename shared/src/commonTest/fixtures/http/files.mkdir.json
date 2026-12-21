@@ -1,0 +1,14 @@
+{
+  "id": "files.mkdir",
+  "method": "POST",
+  "path_template": "/api/files/mkdir",
+  "request": "POST /api/files/mkdir",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "object",
+  "body": {
+    "ok": true,
+    "path": "/d"
+  }
+}

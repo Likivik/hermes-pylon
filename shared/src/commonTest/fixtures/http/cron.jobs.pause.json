@@ -1,0 +1,11 @@
+{
+  "id": "cron.jobs.pause",
+  "method": "POST",
+  "path_template": "/api/cron/jobs/{job_id}/pause",
+  "request": "POST /api/cron/jobs/job_1/pause",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "any",
+  "body": ""
+}
