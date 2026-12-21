@@ -147,6 +147,7 @@ class HermesApi(
     private val baseUrl: ServerBaseUrl,
 ) : ChatApi {
     private val executor = HttpExecutor(client, baseUrl)
+    private val sessions = SessionsDomain(executor)
 
     /**
      * Password login — the one call the app makes before it has a session.
@@ -173,7 +174,8 @@ class HermesApi(
 
     suspend fun getSkills(): GatewayResponse<List<Skill>> = executor.get("api/skills")
 
-    // ── sessions ──────────────────────────────────────────────────────────
+    // ── sessions (delegated to [SessionsDomain]) ───────────────────────────
+
     override suspend fun getSessions(
         limit: Int,
         offset: Int,
@@ -182,45 +184,24 @@ class HermesApi(
         excludeSources: String?,
         profile: String?,
     ): GatewayResponse<SessionListResponse> =
-        executor.get(
-            queryPath(
-                "api/sessions",
-                "limit" to limit.toString(),
-                "offset" to offset.toString(),
-                "order" to order,
-                "source" to source,
-                "exclude_sources" to excludeSources,
-                "profile" to profile,
-            ),
-        )
+        sessions.getSessions(limit, offset, order, source, excludeSources, profile)
 
-    override suspend fun getSession(sessionId: String): GatewayResponse<SessionInfo> =
-        executor.get(sessionPath(sessionId))
+    override suspend fun getSession(sessionId: String): GatewayResponse<SessionInfo> = sessions.getSession(sessionId)
 
     override suspend fun getSessionMutationSnapshot(
         sessionId: String,
         profile: String?,
-    ): GatewayResponse<SessionMutationSnapshot> =
-        executor.get(queryPath("${sessionPath(sessionId)}/mutation-snapshot", "profile" to profile))
+    ): GatewayResponse<SessionMutationSnapshot> = sessions.getSessionMutationSnapshot(sessionId, profile)
 
     suspend fun getSessionLatestDescendant(sessionId: String): GatewayResponse<SessionLatestDescendantResponse> =
-        executor.get("${sessionPath(sessionId)}/latest-descendant")
+        sessions.getSessionLatestDescendant(sessionId)
 
     suspend fun searchSessions(
         q: String,
         profile: String? = null,
         source: String? = null,
         excludeSources: String? = null,
-    ): GatewayResponse<SessionSearchResponse> =
-        executor.get(
-            queryPath(
-                "api/sessions/search",
-                "q" to q,
-                "profile" to profile,
-                "source" to source,
-                "exclude_sources" to excludeSources,
-            ),
-        )
+    ): GatewayResponse<SessionSearchResponse> = sessions.searchSessions(q, profile, source, excludeSources)
 
     override suspend fun getSessionMessages(
         sessionId: String,
@@ -229,47 +210,20 @@ class HermesApi(
         includeCompacted: Boolean?,
         order: String?,
     ): GatewayResponse<SessionMessagesResponse> =
-        executor.get(
-            queryPath(
-                "${sessionPath(sessionId)}/messages",
-                "limit" to limit?.toString(),
-                "offset" to offset.toString(),
-                "include_compacted" to includeCompacted?.toString(),
-                "order" to order,
-            ),
-        )
+        sessions.getSessionMessages(sessionId, limit, offset, includeCompacted, order)
 
-    suspend fun getSessionStats(): GatewayResponse<SessionStatsResponse> = executor.get("api/sessions/stats")
+    suspend fun getSessionStats(): GatewayResponse<SessionStatsResponse> = sessions.getSessionStats()
 
-    /**
-     * Rename or flag a session.
-     *
-     * PATCH, not PUT `/rename`: the gateway exposes one mutation route per session
-     * (`web_routers/sessions.py:933`) and it requires the fence carried in [body].
-     */
     override suspend fun renameSession(
         sessionId: String,
         body: SessionRenameRequest,
-    ): GatewayResponse<Unit> = executor.patchUnit(sessionPath(sessionId), body)
+    ): GatewayResponse<Unit> = sessions.renameSession(sessionId, body)
 
-    /**
-     * Delete one session. The fence travels as query parameters on this route
-     * (`web_routers/sessions.py:853`); without it the gateway answers 409.
-     */
     suspend fun deleteSession(
         sessionId: String,
         fence: SessionFence,
         profile: String? = null,
-    ): GatewayResponse<Unit> =
-        executor.deleteUnit(
-            queryPath(
-                sessionPath(sessionId),
-                "profile" to profile,
-                "request_id" to fence.requestId,
-                "expected_revision" to fence.revision?.toString(),
-                "expected_generation" to fence.generation?.toString(),
-            ),
-        )
+    ): GatewayResponse<Unit> = sessions.deleteSession(sessionId, fence, profile)
 
     /**
      * The profile this gateway process serves: `current` when the gateway reports it,
@@ -282,10 +236,10 @@ class HermesApi(
         return body.current ?: body.active
     }
 
-    suspend fun pruneSessions(body: PruneRequest): GatewayResponse<Unit> = executor.postUnit("api/sessions/prune", body)
+    suspend fun pruneSessions(body: PruneRequest): GatewayResponse<Unit> = sessions.pruneSessions(body)
 
     suspend fun bulkDeleteSessions(request: BulkDeleteRequest): GatewayResponse<BulkDeleteResponse> =
-        executor.post("api/sessions/bulk-delete", request)
+        sessions.bulkDeleteSessions(request)
 
     // ── cron jobs ─────────────────────────────────────────────────────────
     suspend fun getCronJobs(): GatewayResponse<List<CronJob>> = executor.get("api/cron/jobs")
@@ -812,15 +766,6 @@ class HermesApi(
     /** Retrofit `@HTTP(method = "DELETE", hasBody = true)`. */
     suspend fun deleteManagedFile(body: ManagedFileDelete): GatewayResponse<ManagedFileActionResponse> =
         executor.delete("api/files", body)
-
-    // ── internals ─
-
-    /**
-     * Session IDs are generated with `/` in them (issue #468). [resolve] appends
-     * the path without re-encoding, so those slashes survive — the same thing
-     * Retrofit's `@Path(encoded = true)` did.
-     */
-    private fun sessionPath(sessionId: String): String = "api/sessions/$sessionId"
 }
 
 /**

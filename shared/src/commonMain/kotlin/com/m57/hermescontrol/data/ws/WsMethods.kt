@@ -5,8 +5,6 @@ object WsMethods {
     // ── Session ───────────────────────────────────────────────────────────
     const val SESSION_LIST = "session.list"
     const val SESSION_ACTIVE_LIST = "session.active_list"
-    const val SESSION_STATUS = "session.status"
-    const val SESSION_HISTORY = "session.history"
     const val SESSION_RESUME = "session.resume"
     const val SESSION_CREATE = "session.create"
     const val SESSION_INTERRUPT = "session.interrupt"
@@ -31,11 +29,10 @@ object WsMethods {
     // ── Typed privileged cancellation (hermes-agent a77692158) ────────────
     // An explicit user Cancel is its own gateway verb, acknowledged with
     // {"status": "cancelled"}. It is never a silent dialog dismissal and never
-    // an approval choice.
+    // an approval choice. `approval.cancel` and `secret.cancel` are unregistered
+    // on the target gateway and were removed (cancel = frame-path deny).
 
-    const val APPROVAL_CANCEL = "approval.cancel"
     const val SUDO_CANCEL = "sudo.cancel"
-    const val SECRET_CANCEL = "secret.cancel"
 
     /** Inline WebSocket read-loop ping, bypasses server thread pool dispatch. */
     const val GATEWAY_PING = "gateway.ping"
