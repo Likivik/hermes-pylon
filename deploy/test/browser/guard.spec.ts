@@ -116,6 +116,7 @@ test("the dev server is accepted", async ({ page }) => {
           ...process.env,
           DIST_ROOT: dist,
           PYLON_PROXY_TARGET: `http://127.0.0.1:${gatewayPort}`,
+          PYLON_ALLOW_STALE_DIST: "1",
           PORT: String(port),
           BIND: "127.0.0.1",
         },

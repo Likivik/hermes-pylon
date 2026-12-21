@@ -32,6 +32,13 @@ Every setting is an environment variable. There are no command-line flags.
 | `PORT` | `8080` | Listen port |
 | `BIND` | `127.0.0.1` | Listen address |
 | `PROXY_LOG` | `$XDG_STATE_HOME/pylon/dev-server-requests.log` (`~/.local/state/pylon/…`) | One JSON line per request; truncated on start; `off` disables it |
+| `PYLON_SOURCE_ROOT` | repo containing `serve.py` | Checkout whose web source digest the build stamp must match |
+| `PYLON_ALLOW_STALE_DIST` | unset | Explicit override for containers with no checkout, or an intentional old bundle |
+
+The web build writes `build-stamp.json` next to `ui.js` with the commit, dirty flag, build time and
+a digest of the web source inputs. `serve.py` refuses to start when the stamp is missing or the
+source digest no longer matches, so an old bundle cannot silently win. `PYLON_ALLOW_STALE_DIST=1`
+is the only way past it — the test pod sets it because only `/srv` and `serve.py` are mounted there.
 
 ## The boundary
 

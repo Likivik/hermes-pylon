@@ -108,9 +108,11 @@ up() {
     # It must also forward /api, /auth and the websocket to the gateway Webapp: a bare static
     # server leaves the app dialling its own origin and failing, so nothing can assert a
     # connected socket. See tools/dev-server/serve.py.
+    # No checkout is mounted in the container, so the stamp cannot be compared here.
     podman run -d --pod "$POD" --name "${POD}-dist" \
         -e DIST_ROOT=/srv \
         -e PYLON_PROXY_TARGET=http://127.0.0.1:9119 \
+        -e PYLON_ALLOW_STALE_DIST=1 \
         -e BIND=0.0.0.0 \
         -v "$DIST:/srv:ro,Z" \
         -v "$HERE/../../tools/dev-server/serve.py:/opt/serve.py:ro,Z" \

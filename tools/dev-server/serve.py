@@ -20,6 +20,11 @@ Environment:
   SERVE_LOG            path for the server's own stderr (startup refusal, tracebacks,
                        request lines); default: one under $XDG_STATE_HOME/pylon (or
                        ~/.local/state/pylon); set to `off` to disable
+  PYLON_SOURCE_ROOT    checkout whose web source digest the build stamp must match
+                       (default: the repo containing this file)
+  PYLON_ALLOW_STALE_DIST
+                       set to 1 only when there is no checkout to compare with
+                       (the test container) or an old bundle is intentional
 
 This server is deliberately host-agnostic: it binds localhost and is configured only by
 environment variables. How localhost reaches a phone or another machine — tailscale serve,
@@ -36,6 +41,7 @@ import os
 import re
 import socket
 import socketserver
+import subprocess
 import sys
 import threading
 import time
@@ -49,6 +55,27 @@ DIST_ROOT = os.environ.get("DIST_ROOT", "/srv")
 SERVED_PATH = "/__pylon/served"
 HASHED_WASM = re.compile(r"[0-9a-f]{20}\.wasm")
 
+# A browser bundle is a build of one checkout, not a directory that happens to exist. The web build
+# writes this stamp next to ui.js; startup compares it with the checkout that owns this file.
+# The container bind-mounts only serve.py and /srv, so it has no source to compare with and must set
+# the explicit override rather than silently serving a build nobody can identify.
+BUILD_STAMP = "build-stamp.json"
+ALLOW_STALE_ENV = "PYLON_ALLOW_STALE_DIST"
+DEFAULT_SOURCE_ROOT = os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+)
+# Files and trees that produce the browser bundle. The digest is the freshness identity: it
+# survives a jj commit id rewrite, and it changes when any actual web source changes.
+SOURCE_FILES = (
+    "build.gradle.kts",
+    "settings.gradle.kts",
+    "gradle.properties",
+    "gradle/libs.versions.toml",
+    "ui/build.gradle.kts",
+    "shared/build.gradle.kts",
+)
+SOURCE_DIRS = ("ui/src", "shared/src")
+
 
 def hashed_wasm(ui_js: str) -> list[str]:
     """The wasm files `ui.js` actually references.
@@ -58,6 +85,111 @@ def hashed_wasm(ui_js: str) -> list[str]:
     server for files nobody has.
     """
     return sorted(set(HASHED_WASM.findall(ui_js)))
+
+
+def read_build_stamp(dist_root: str) -> dict[str, object] | None:
+    """The stamp written by the web build, or None when it is missing or unreadable."""
+    try:
+        with open(os.path.join(dist_root, BUILD_STAMP), encoding="utf-8") as fh:
+            payload = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def source_digest(source_root: str) -> str:
+    """SHA-256 over the browser bundle's source inputs, order-stable across platforms."""
+    entries: list[str] = []
+    for rel in SOURCE_FILES:
+        if os.path.isfile(os.path.join(source_root, rel)):
+            entries.append(rel)
+    for rel_dir in SOURCE_DIRS:
+        base = os.path.join(source_root, rel_dir)
+        if not os.path.isdir(base):
+            continue
+        for dirpath, dirnames, filenames in os.walk(base):
+            dirnames.sort()
+            for filename in sorted(filenames):
+                path = os.path.join(dirpath, filename)
+                entries.append(os.path.relpath(path, source_root).replace(os.sep, "/"))
+    digest = hashlib.sha256()
+    for rel in sorted(set(entries)):
+        digest.update(rel.encode("utf-8"))
+        digest.update(b"\0")
+        with open(os.path.join(source_root, *rel.split("/")), "rb") as fh:
+            while chunk := fh.read(1024 * 1024):
+                digest.update(chunk)
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def source_state(source_root: str) -> tuple[str, bool] | None:
+    """The checkout identity the bundle must match: (commit, dirty). None if it cannot be read.
+
+    A jj workspace has no uncommitted state: every edit creates a new working-copy commit, so
+    its commit id is the snapshot. A plain git checkout uses HEAD plus the dirty flag.
+    """
+    if os.path.isdir(os.path.join(source_root, ".jj")):
+        try:
+            result = subprocess.run(
+                ["jj", "log", "-r", "@", "--no-graph", "-T", "commit_id"],
+                cwd=source_root,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except OSError:
+            return None
+        commit = result.stdout.strip()
+        if result.returncode != 0 or not commit:
+            return None
+        return commit, False
+    try:
+        head = subprocess.run(
+            ["git", "-C", source_root, "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        status = subprocess.run(
+            ["git", "-C", source_root, "status", "--porcelain"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return None
+    if head.returncode != 0 or status.returncode != 0:
+        return None
+    commit = head.stdout.strip()
+    if not commit:
+        return None
+    return commit, bool(status.stdout.strip())
+
+
+def freshness_problem(dist_root: str, source_root: str) -> str | None:
+    """Why this dist must not be served from this checkout, or None when it is current."""
+    stamp = read_build_stamp(dist_root)
+    if stamp is None:
+        return f"no readable {BUILD_STAMP} in {dist_root} — rebuild the web bundle"
+    state = source_state(source_root)
+    if state is None:
+        return (
+            f"cannot determine source state at {source_root} — mount the checkout, "
+            f"set PYLON_SOURCE_ROOT, or explicitly set {ALLOW_STALE_ENV}=1"
+        )
+    expected = str(stamp.get("source_sha256") or "")
+    if not expected:
+        return f"{BUILD_STAMP} has no source_sha256 — rebuild the web bundle"
+    actual = source_digest(source_root)
+    if actual != expected:
+        return (
+            f"{BUILD_STAMP} source_sha256 {expected[:12] or '?'} does not match "
+            f"source {actual[:12]} — rebuild the web bundle"
+        )
+    return None
+
+
 TARGET = urllib.parse.urlsplit(os.environ.get("PYLON_PROXY_TARGET", "http://127.0.0.1:9119"))
 TARGET_HOST = TARGET.hostname or "127.0.0.1"
 TARGET_PORT = TARGET.port or 80
@@ -306,6 +438,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         """
         ui_js = os.path.join(DIST_ROOT, "ui.js")
         payload: dict[str, object] = {"dist": os.path.abspath(DIST_ROOT)}
+        stamp = read_build_stamp(DIST_ROOT)
+        if stamp is not None:
+            payload["build"] = {
+                "commit": stamp.get("commit"),
+                "dirty": stamp.get("dirty"),
+                "source_sha256": stamp.get("source_sha256"),
+                "built_at": stamp.get("built_at"),
+            }
         status = 200
         if not os.path.isfile(ui_js):
             status = 500
@@ -560,6 +700,26 @@ def main() -> int:
     if not os.path.isdir(DIST_ROOT):
         sys.stderr.write(f"dev-server: DIST_ROOT {DIST_ROOT} does not exist\n")
         return 2
+    source_root = os.environ.get("PYLON_SOURCE_ROOT") or DEFAULT_SOURCE_ROOT
+    problem = freshness_problem(DIST_ROOT, source_root)
+    allow_stale = os.environ.get(ALLOW_STALE_ENV, "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+    if problem is not None:
+        if allow_stale:
+            sys.stderr.write(
+                f"dev-server: WARNING stale dist allowed by {ALLOW_STALE_ENV}: {problem}\n"
+            )
+        else:
+            sys.stderr.write(
+                f"dev-server: refusing stale dist: {problem}\n"
+                f"dev-server: rebuild with current source, or set {ALLOW_STALE_ENV}=1 "
+                "to override explicitly\n"
+            )
+            return 3
     print(f"dev-server: serving {DIST_ROOT} on {BIND}:{port}, proxying to {TARGET_HOST}:{TARGET_PORT}")
     if PROXY_LOG:
         # One run, one file: each start truncates, so the log always describes this session.
@@ -578,6 +738,10 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--source-digest":
+        root = sys.argv[2] if len(sys.argv) > 2 else DEFAULT_SOURCE_ROOT
+        print(source_digest(root))
+        sys.exit(0)
     # Before main(): the capture must already be live when DIST_ROOT is refused or the
     # bind fails, so the reason survives on disk rather than only in the terminal.
     install_stderr_capture(SERVE_LOG)

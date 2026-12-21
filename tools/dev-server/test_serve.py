@@ -26,6 +26,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROXY = os.path.join(HERE, "serve.py")
+REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
 
 WASM_NAME = "41203548298c4f07bacb.wasm"
 GATEWAY_MARKER = "GATEWAY-ANSWERED"
@@ -75,6 +76,48 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
+def current_source_state():
+    if os.path.isdir(os.path.join(REPO_ROOT, ".jj")):
+        commit = subprocess.check_output(
+            ["jj", "log", "-r", "@", "--no-graph", "-T", "commit_id"],
+            cwd=REPO_ROOT,
+            text=True,
+        ).strip()
+        return commit, False
+    head = subprocess.check_output(
+        ["git", "-C", REPO_ROOT, "rev-parse", "HEAD"], text=True
+    ).strip()
+    dirty = bool(
+        subprocess.check_output(
+            ["git", "-C", REPO_ROOT, "status", "--porcelain"],
+            text=True,
+        ).strip()
+    )
+    return head, dirty
+
+
+def current_source_digest():
+    return subprocess.check_output(
+        [sys.executable, PROXY, "--source-digest", REPO_ROOT], text=True
+    ).strip()
+
+
+def write_build_stamp(dist, commit=None, dirty=None, source_sha256=None):
+    head, current_dirty = current_source_state()
+    with open(os.path.join(dist, "build-stamp.json"), "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "commit": commit if commit is not None else head,
+                "dirty": current_dirty if dirty is None else dirty,
+                "source_sha256": (
+                    source_sha256 if source_sha256 is not None else current_source_digest()
+                ),
+                "built_at": "2026-12-21T00:00:00Z",
+            },
+            fh,
+        )
+
+
 class DevServerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -92,6 +135,7 @@ class DevServerTest(unittest.TestCase):
             )
         with open(os.path.join(cls.dist, WASM_NAME), "wb") as fh:
             fh.write(b"\x00asm")
+        write_build_stamp(cls.dist)
 
         cls.gateway_port = free_port()
         cls.gateway = http.server.ThreadingHTTPServer(
@@ -169,6 +213,9 @@ class DevServerTest(unittest.TestCase):
         self.assertEqual([WASM_NAME], data["wasm"], "locateFile literals must not be reported")
         self.assertEqual(64, len(data["ui_js_sha256"]))
         self.assertIn("index_mtime", data)
+        self.assertEqual(current_source_digest(), data["build"]["source_sha256"])
+        self.assertIn("commit", data["build"])
+        self.assertIn("dirty", data["build"])
 
     def test_hashed_wasm_ignores_plain_loader_names(self):
         import importlib.util
@@ -501,6 +548,7 @@ class ProxyLogDefaultTest(unittest.TestCase):
             PORT=str(port),
             BIND="127.0.0.1",
             SERVE_LOG="off",
+            PYLON_ALLOW_STALE_DIST="1",
         )
         env.update(env_overrides)
         proc = subprocess.Popen(
@@ -615,6 +663,8 @@ class ServeLogTest(unittest.TestCase):
             PORT=str(free_port()),
             BIND="127.0.0.1",
             PROXY_LOG="off",
+            # This suite tests log capture, not freshness: its temp dists carry no stamp.
+            PYLON_ALLOW_STALE_DIST="1",
         )
         env.update(overrides)
         return env
@@ -677,6 +727,108 @@ class ServeLogTest(unittest.TestCase):
         self._spawn(self._env(root, DIST_ROOT=dist, PORT=str(port), SERVE_LOG="off"))
         wait_for_port(port)
         self.assertFalse(os.path.exists(os.path.join(root, "pylon", "dev-server.log")))
+
+
+class BuildFreshnessTest(unittest.TestCase):
+    """A server that starts from an old dist is worse than no server.
+
+    The old bundle looks fine in the browser and hides a whole merge. The gate is the build
+    stamp: its source digest is compared with the checkout that owns serve.py. The
+    explicit override is for the container, where source is not mounted.
+    """
+
+    def _dist(self):
+        dist = tempfile.mkdtemp(prefix="pylon-fresh-")
+        self.addCleanup(shutil.rmtree, dist, True)
+        with open(os.path.join(dist, "index.html"), "w", encoding="utf-8") as fh:
+            fh.write("<!doctype html><title>Pylon</title>")
+        with open(os.path.join(dist, "ui.js"), "w", encoding="utf-8") as fh:
+            fh.write(f'var w="{WASM_NAME}";')
+        with open(os.path.join(dist, WASM_NAME), "wb") as fh:
+            fh.write(b"\x00asm")
+        return dist
+
+    def _spawn(self, dist, **overrides):
+        port = free_port()
+        env = dict(os.environ)
+        for name in ("PYLON_ALLOW_STALE_DIST", "PYLON_SOURCE_ROOT"):
+            env.pop(name, None)
+        env.update(
+            DIST_ROOT=dist,
+            PYLON_PROXY_TARGET="http://127.0.0.1:9",
+            PORT=str(port),
+            BIND="127.0.0.1",
+            PROXY_LOG="off",
+        )
+        env.update(overrides)
+        proc = subprocess.Popen(
+            [sys.executable, PROXY],
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        return proc, port
+
+    def _assert_refused(self, dist, **overrides):
+        proc, _port = self._spawn(dist, **overrides)
+        try:
+            _out, err = proc.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.terminate()
+            proc.wait(timeout=5)
+            self.fail("server started from a dist that does not match the source")
+        self.assertNotEqual(0, proc.returncode, "a stale dist must not start serve.py")
+        self.assertIn("refus", err.lower(), err)
+        return err
+
+    def _assert_started(self, dist, **overrides):
+        proc, port = self._spawn(dist, **overrides)
+        try:
+            deadline = time.time() + 10
+            while time.time() < deadline:
+                if proc.poll() is not None:
+                    _out, err = proc.communicate()
+                    self.fail(f"server exited early: {err}")
+                try:
+                    with socket.create_connection(("127.0.0.1", port), timeout=0.4):
+                        return
+                except OSError:
+                    time.sleep(0.1)
+            self.fail("matching build stamp did not start the server")
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                proc.wait(timeout=5)
+            if proc.stdout is not None:
+                proc.stdout.close()
+            if proc.stderr is not None:
+                proc.stderr.close()
+
+    def test_missing_build_stamp_refuses_to_start(self):
+        err = self._assert_refused(self._dist())
+        self.assertIn("build-stamp", err)
+
+    def test_wrong_source_digest_in_build_stamp_refuses_to_start(self):
+        dist = self._dist()
+        write_build_stamp(dist, source_sha256="0" * 64)
+        err = self._assert_refused(dist)
+        self.assertIn("source_sha256", err)
+
+    def test_stamp_without_source_digest_refuses_to_start(self):
+        dist = self._dist()
+        with open(os.path.join(dist, "build-stamp.json"), "w", encoding="utf-8") as fh:
+            json.dump({"commit": current_source_state()[0], "dirty": False}, fh)
+        err = self._assert_refused(dist)
+        self.assertIn("source_sha256", err)
+
+    def test_matching_build_stamp_starts(self):
+        dist = self._dist()
+        write_build_stamp(dist)
+        self._assert_started(dist)
+
+    def test_explicit_override_allows_a_stale_dist(self):
+        self._assert_started(self._dist(), PYLON_ALLOW_STALE_DIST="1")
 
 
 if __name__ == "__main__":
