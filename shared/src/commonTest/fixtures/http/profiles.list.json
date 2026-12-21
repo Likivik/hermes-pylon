@@ -1,0 +1,61 @@
+{
+  "id": "profiles.list",
+  "method": "GET",
+  "path_template": "/api/profiles",
+  "request": "GET /api/profiles",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "object",
+  "body": {
+    "profiles": [
+      {
+        "name": "default",
+        "path": "/home/hermes/.hermes",
+        "is_default": true,
+        "model": "gpt-4o",
+        "provider": "openai",
+        "has_env": true,
+        "skill_count": 12,
+        "gateway_running": true,
+        "description": "Default profile",
+        "display_name": "Hermes",
+        "description_auto": false,
+        "ui_meta": {
+          "hermes-bots": {
+            "title": "Hermes",
+            "description": "Main assistant",
+            "avatar": {
+              "shape": "circle",
+              "color": "#3366ff",
+              "icon": "bot"
+            },
+            "hidden": false
+          }
+        },
+        "canonical_session": {
+          "id": "session-default",
+          "resolved_id": "session-abc",
+          "last_active": 1718449200
+        },
+        "last_session": {
+          "id": "session-abc",
+          "last_active": 1718449200
+        },
+        "worker_session": {
+          "id": "session-worker",
+          "last_active": 1718440000
+        }
+      },
+      {
+        "name": "work",
+        "is_default": false,
+        "provider": "anthropic",
+        "model": "claude-sonnet",
+        "skill_count": 3,
+        "gateway_running": false
+      }
+    ],
+    "bot_mode_protocol": true
+  }
+}

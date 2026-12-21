@@ -1,0 +1,13 @@
+{
+  "id": "sessions.latest-descendant",
+  "method": "GET",
+  "path_template": "/api/sessions/{session_id}/latest-descendant",
+  "request": "GET /api/sessions/session-abc/latest-descendant",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "object",
+  "body": {
+    "session_id": "session-abc"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "sessions.get",
+  "method": "GET",
+  "path_template": "/api/sessions/{session_id}",
+  "request": "GET /api/sessions/session-abc",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "mockwebserver",
+  "shape": "object",
+  "body": {
+    "id": "session-abc",
+    "title": "Chat about APIs",
+    "created_at": "2026-06-15T10:00:00Z",
+    "message_count": 42,
+    "status": "active",
+    "preview": "Last message preview here",
+    "started_at": 1718445600.0,
+    "last_active": 1718449200.0,
+    "source": "telegram",
+    "parent_session_id": null,
+    "display_name": "API chat",
+    "model": "gpt-4o",
+    "_lineage_root_id": "session-root",
+    "terminal_backend": "ssh",
+    "pinned": true,
+    "runtime_revision": 4,
+    "runtime_generation": 2
+  }
+}

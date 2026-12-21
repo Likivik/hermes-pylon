@@ -16,6 +16,7 @@ import com.m57.hermescontrol.data.model.SessionInfo
 import com.m57.hermescontrol.data.session.ActiveSessionHolder
 import com.m57.hermescontrol.data.ws.WsEvent
 import com.m57.hermescontrol.data.ws.WsMethods
+import com.m57.hermescontrol.data.ws.rpc.WsContracts
 import com.m57.hermescontrol.util.HermesLog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
@@ -372,14 +373,24 @@ internal fun ChatViewModel.handleRpcResult(
                 HermesLog.d(TAG, "Ignoring session.create result from a superseded attempt")
                 return
             }
-            val resultMap = result as? Map<String, Any?> ?: return
-            val runtimeId = resultMap["session_id"] as? String ?: return
-            val storageId = resultMap["stored_session_id"] as? String ?: runtimeId
+            val resultMap = result as? Map<String, Any?>
+            // Prefer the typed canonical snapshot; partial/legacy acks (e.g. a bare
+            // `{session_id, execution_generation}`) fall back to the map parse.
+            val snapshot =
+                // inventory: handled — typed decode with legacy map fallback below
+                runCatching { WsContracts.sessionCreate.decodeResult(result) }.getOrNull()
+            val runtimeId = snapshot?.sessionId ?: resultMap?.get("session_id") as? String ?: return
+            val storageId =
+                snapshot?.storedSessionId?.takeIf { it.isNotBlank() }
+                    ?: resultMap?.get("stored_session_id") as? String
+                    ?: runtimeId
             // The request is answered — stand the retry deadline down.
             sessionCreateJob?.cancel()
             sessionCreateJob = null
             runtimeSessionId = runtimeId
-            executionGeneration = (resultMap["execution_generation"] as? Number)?.toInt()
+            executionGeneration =
+                snapshot?.executionGeneration
+                    ?: (resultMap?.get("execution_generation") as? Number)?.toInt()
             uiStateMutable.update {
                 it.copy(
                     transcript = it.transcript.withInstalledSession(storageId = storageId),
@@ -467,6 +478,11 @@ internal fun ChatViewModel.handleRpcResult(
                 return
             }
             val resultMap = result as? Map<String, Any?>
+            // Typed decode when a full canonical snapshot arrives; legacy/partial acks (the
+            // `resumed`/`session_key` fields, utility resumes) fall back to the map parse below.
+            val snapshot =
+                // inventory: handled — typed decode with legacy map fallback below
+                runCatching { WsContracts.sessionResume.decodeResult(result) }.getOrNull()
             val requestedSessionId = request.resumeSessionId
             val selectedSessionId = uiStateMutable.value.currentSessionId
             // Delete recovery: session.delete was refused (4023) because the
@@ -507,19 +523,23 @@ internal fun ChatViewModel.handleRpcResult(
             // fast-path) may ack WITHOUT session_id — we need the id the
             // chat already holds to fire session.title on it.
             val preAckRuntimeId = runtimeSessionId
-            runtimeSessionId = resultMap?.get("session_id") as? String
+            runtimeSessionId = snapshot?.sessionId ?: resultMap?.get("session_id") as? String
             // The snapshot carries the turn generation a correction verb must echo back. A resume
             // ack for a background utility (rename/delete) must not overwrite the visible session's.
             if (!utilityResume) {
-                executionGeneration = (resultMap?.get("execution_generation") as? Number)?.toInt()
+                executionGeneration =
+                    snapshot?.executionGeneration
+                        ?: (resultMap?.get("execution_generation") as? Number)?.toInt()
             }
 
             // Parse the session-scoped snapshot returned by the backend.
             val infoMap = resultMap?.get("info") as? Map<*, *>
-            val model = infoMap?.get("model") as? String
-            val provider = infoMap?.get("provider") as? String
-            val reasoningEffort = infoMap?.get("reasoning_effort") as? String
-            val terminalBackend = infoMap?.get("terminal_backend") as? String
+            val model = snapshot?.info?.model ?: infoMap?.get("model") as? String
+            val provider = snapshot?.info?.provider ?: infoMap?.get("provider") as? String
+            val reasoningEffort =
+                snapshot?.info?.reasoningEffort ?: infoMap?.get("reasoning_effort") as? String
+            val terminalBackend =
+                snapshot?.info?.terminalBackend ?: infoMap?.get("terminal_backend") as? String
             val usage = infoMap?.get("usage") as? Map<*, *>
 
             // B8 (Jun 20 2026, kanban t_session_resume): do NOT reload

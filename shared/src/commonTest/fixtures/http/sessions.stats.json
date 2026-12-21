@@ -1,0 +1,14 @@
+{
+  "id": "sessions.stats",
+  "method": "GET",
+  "path_template": "/api/sessions/stats",
+  "request": "GET /api/sessions/stats",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "object",
+  "body": {
+    "total": 12,
+    "messages": 345
+  }
+}

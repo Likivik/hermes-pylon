@@ -1,0 +1,16 @@
+{
+  "id": "sessions.mutation-snapshot",
+  "method": "GET",
+  "path_template": "/api/sessions/{session_id}/mutation-snapshot",
+  "request": "GET /api/sessions/session-abc/mutation-snapshot?profile=default",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "object",
+  "body": {
+    "session_id": "session-abc",
+    "exists": true,
+    "runtime_revision": 4,
+    "runtime_generation": 2
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "sessions.messages.unauthorized",
+  "method": "GET",
+  "path_template": "/api/sessions/{session_id}/messages",
+  "request": "GET /api/sessions/session-abc/messages?offset=0",
+  "status": 401,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "object",
+  "body": {
+    "detail": "Unauthorized"
+  }
+}

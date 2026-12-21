@@ -1,5 +1,7 @@
 package com.m57.hermescontrol.data.remote
 
+import com.m57.hermescontrol.data.edge.GatewayError
+import com.m57.hermescontrol.data.edge.GatewayResult
 import com.m57.hermescontrol.data.model.AchievementsResponse
 import com.m57.hermescontrol.data.model.ActionResponse
 import com.m57.hermescontrol.data.model.ActionStatusResponse
@@ -170,7 +172,9 @@ class HermesApi(
      * worse than failing, so it carries its own.
      *
      * It must never travel through `safeApiCall`: there a 401 means "session expired" and forces a sign-out,
-     * while for login a 401 means "wrong password".
+     * while for login a 401 means "wrong password". The 401 fork is caller-classified: this response's
+     * [GatewayResponse.error] is a `GatewayError.Refused(401, ...)`, and
+     * [GatewayResponse.authFailure] with [HttpAuthContext.Login] says [HttpAuthFailure.WrongPassword].
      */
     suspend fun loginWithPassword(
         jsonBody: String,
@@ -1099,6 +1103,14 @@ class GatewayResponse<out T>(
 ) {
     val isSuccessful: Boolean get() = code in 200..299
 
+    /**
+     * Typed classification of a failure; null when successful.
+     *
+     * The raw [failureText] stays available through [errorBody] for legacy callers, but policy
+     * (retry, 401 fork) reads this value instead of re-parsing strings.
+     */
+    val error: GatewayError? = if (code in 200..299) null else httpGatewayError(code, failureText)
+
     fun body(): T? = value
 
     fun errorBody(): String? = failureText
@@ -1115,4 +1127,13 @@ class GatewayResponse<out T>(
             failureText: String? = null,
         ): GatewayResponse<T> = GatewayResponse(code, null, failureText)
     }
+}
+
+/** Compatibility adapter: a [GatewayResponse] as the shared typed outcome. */
+fun <T> GatewayResponse<T>.toGatewayResult(): GatewayResult<T> {
+    if (!isSuccessful) {
+        return GatewayResult.Failure(error ?: httpGatewayError(code, errorBody()))
+    }
+    @Suppress("UNCHECKED_CAST")
+    return GatewayResult.Success(body() as T)
 }

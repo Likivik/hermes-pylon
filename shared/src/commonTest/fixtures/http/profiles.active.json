@@ -1,0 +1,13 @@
+{
+  "id": "profiles.active",
+  "method": "GET",
+  "path_template": "/api/profiles/active",
+  "request": "GET /api/profiles/active",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "object",
+  "body": {
+    "active": "default"
+  }
+}

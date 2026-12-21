@@ -131,6 +131,137 @@ class RpcContractsTest {
     }
 
     @Test
+    fun a_session_create_result_decodes_the_canonical_snapshot() {
+        val result =
+            mapOf(
+                "session_id" to "runtime-1",
+                "stored_session_id" to "stored-1",
+                "messages" to
+                    listOf(
+                        mapOf(
+                            "role" to "assistant",
+                            "text" to "hello",
+                            "reasoning" to "because",
+                            "row_id" to 3.0,
+                        ),
+                    ),
+                "message_count" to 1.0,
+                "running" to false,
+                "authority_epoch" to 2.0,
+                "replay_epoch" to "epoch-2",
+                "last_sequence" to 7.0,
+                "subscription_id" to "sub-1",
+                "revision" to 4.0,
+                "execution_generation" to 5.0,
+                "pending" to
+                    listOf(
+                        mapOf(
+                            "admission_id" to "adm-1",
+                            "ref" to mapOf("profile_id" to "default", "session_id" to "stored-1"),
+                            "sequence" to 1.0,
+                            "status" to "queued",
+                            "outcome" to null,
+                            "authority_epoch" to 2.0,
+                            "execution_generation" to null,
+                            "input_id" to "input-1",
+                            "text" to "later",
+                        ),
+                    ),
+                "prompts" to emptyList<Any>(),
+                "info" to
+                    mapOf(
+                        "desktop_protocol" to "hermes-gateway-v1",
+                        "model" to "gpt-5.6-sol",
+                        "provider" to "openai-codex",
+                        "usage" to mapOf("context_used" to 44_000.0, "context_max" to 272_000.0),
+                        "mcp_servers" to listOf(mapOf("name" to "fs", "status" to "ready", "tool_count" to 2.0)),
+                    ),
+                "future_unknown_key" to "ignored",
+            )
+
+        val snapshot = assertNotNull(WsContracts.sessionCreate.decodeResult(result))
+
+        assertEquals("runtime-1", snapshot.sessionId)
+        assertEquals("stored-1", snapshot.storedSessionId)
+        assertEquals(1, snapshot.messageCount)
+        assertEquals(5, snapshot.executionGeneration)
+        assertEquals("because", snapshot.messages.single().reasoning)
+        assertEquals(3, snapshot.messages.single().rowId)
+        val pending = snapshot.pending.single()
+        assertEquals("adm-1", pending.admissionId)
+        assertNull(pending.outcome)
+        assertNull(pending.executionGeneration)
+        assertEquals("gpt-5.6-sol", snapshot.info.model)
+        assertEquals("openai-codex", snapshot.info.provider)
+        assertEquals(44_000, snapshot.info.usage?.contextUsed)
+        assertEquals(2, snapshot.info.mcpServers?.single()?.toolCount)
+    }
+
+    @Test
+    fun a_session_list_result_decodes_rows_with_explicit_nulls() {
+        val result =
+            mapOf(
+                "sessions" to
+                    listOf(
+                        mapOf(
+                            "session_id" to "runtime-1",
+                            "id" to "stored-1",
+                            "title" to "Chat",
+                            "source" to null,
+                            "started_at" to null,
+                            "message_count" to 2.0,
+                            "running" to false,
+                            "model" to "gpt-5",
+                        ),
+                    ),
+                "scope" to "live",
+            )
+
+        val list = assertNotNull(WsContracts.sessionList.decodeResult(result))
+
+        assertEquals("live", list.scope)
+        assertNull(list.nextCursor)
+        val row = list.sessions.single()
+        assertEquals("runtime-1", row.sessionId)
+        assertEquals("stored-1", row.id)
+        assertEquals(2, row.messageCount)
+        assertNull(row.source)
+        assertNull(row.startedAt)
+    }
+
+    @Test
+    fun a_config_set_result_decodes_confirmation_and_model_switch_fields() {
+        val confirmation =
+            assertNotNull(
+                WsContracts.configSet.decodeResult(
+                    mapOf(
+                        "confirm_required" to true,
+                        "confirm_message" to "This model costs more.",
+                    ),
+                ),
+            )
+        assertTrue(confirmation.confirmRequired == true)
+        assertEquals("This model costs more.", confirmation.confirmMessage)
+
+        val switched =
+            assertNotNull(
+                WsContracts.configSet.decodeResult(
+                    mapOf(
+                        "key" to "model",
+                        "value" to "gpt-expensive",
+                        "provider" to "openai",
+                        "model" to "gpt-expensive",
+                        "ok" to true,
+                    ),
+                ),
+            )
+        assertEquals("model", switched.key)
+        assertEquals("gpt-expensive", (switched.value as JsonPrimitive).content)
+        assertEquals("openai", switched.provider)
+        assertEquals("gpt-expensive", switched.model)
+    }
+
+    @Test
     fun every_correction_refusal_falls_back_to_a_plain_prompt() {
         for (method in listOf(WsMethods.SESSION_REDIRECT, WsMethods.SESSION_STEER)) {
             for (code in listOf(

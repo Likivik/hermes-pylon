@@ -1,5 +1,7 @@
 package com.m57.hermescontrol.data.remote
 
+import com.m57.hermescontrol.data.edge.GatewayError
+import com.m57.hermescontrol.data.local.AuthSessionState
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
@@ -71,6 +73,31 @@ class LoginCallTest {
 
             assertEquals(401, result.code)
             assertFalse(result.isSuccessful)
+            assertEquals(GatewayError.Refused(401, "invalid password", "invalid password"), result.error)
+            assertEquals(HttpAuthFailure.WrongPassword, result.authFailure(HttpAuthContext.Login))
+        }
+
+    @Test
+    fun aFailedLoginDoesNotTriggerTheSessionExpiredSignOutPath() =
+        runTest {
+            AuthSessionState.resetForTest()
+            try {
+                val engine =
+                    MockEngine {
+                        respond(
+                            content = """{"detail":"invalid password"}""",
+                            status = HttpStatusCode.Unauthorized,
+                            headers = headersOf("Content-Type", "application/json"),
+                        )
+                    }
+
+                val result = api(engine).loginWithPassword("""{"password":"nope"}""")
+
+                assertFalse(result.isSuccessful)
+                assertFalse(AuthSessionState.signInRequired.value, "wrong password must not latch session expiry")
+            } finally {
+                AuthSessionState.resetForTest()
+            }
         }
 
     @Test

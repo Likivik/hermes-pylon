@@ -1,0 +1,30 @@
+{
+  "id": "sessions.messages",
+  "method": "GET",
+  "path_template": "/api/sessions/{session_id}/messages",
+  "request": "GET /api/sessions/2026/abc/messages?limit=50&offset=0",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "mockwebserver",
+  "shape": "object",
+  "body": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Hello Hermes",
+        "timestamp": "1718000000"
+      },
+      {
+        "role": "assistant",
+        "content": "Hi! How can I help?",
+        "timestamp": "1718000010"
+      },
+      {
+        "role": "tool",
+        "content": "Result: 42",
+        "timestamp": "1718000020",
+        "type": "tool_execution"
+      }
+    ]
+  }
+}

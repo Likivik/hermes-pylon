@@ -51,9 +51,29 @@ private fun Any?.toElement(): JsonElement? =
         null -> null
         is JsonElement -> this
         is Boolean -> JsonPrimitive(this)
-        is Number -> JsonPrimitive(this)
+        is Number -> {
+            // `JsonElement.toAny()` turns every whole number into a Double; JSON integer fields
+            // decode from `8`, not `8.0`, so normalize integral floating values back to Long.
+            val double = toDouble()
+            if (
+                (this is Double || this is Float) &&
+                double.isFinite() &&
+                double % 1.0 == 0.0 &&
+                double >= Long.MIN_VALUE &&
+                double <= Long.MAX_VALUE
+            ) {
+                JsonPrimitive(double.toLong())
+            } else {
+                JsonPrimitive(this)
+            }
+        }
         is String -> JsonPrimitive(this)
-        is Map<*, *> -> JsonObject(mapNotNull { (k, v) -> v?.toElement()?.let { k.toString() to it } }.toMap())
+        // Preserve explicit nulls: required-but-nullable contract fields must decode as present.
+        is Map<*, *> -> {
+            val fields: Map<String, JsonElement> =
+                entries.associate { entry -> entry.key.toString() to (entry.value.toElement() ?: JsonNull) }
+            JsonObject(fields)
+        }
         is List<*> -> JsonArray(map { it.toElement() ?: JsonNull })
         else -> JsonPrimitive(this.toString())
     }
@@ -212,28 +232,28 @@ object WsContracts {
         RpcEndpoint(
             method = WsMethods.SESSION_RESUME,
             paramsSerializer = SessionResumeParams.serializer(),
-            resultSerializer = JsonElement.serializer(),
+            resultSerializer = CanonicalSnapshot.serializer(),
         )
 
     val sessionCreate =
         RpcEndpoint(
             method = WsMethods.SESSION_CREATE,
             paramsSerializer = SessionCreateParams.serializer(),
-            resultSerializer = JsonElement.serializer(),
+            resultSerializer = CanonicalSnapshot.serializer(),
         )
 
     val sessionList =
         RpcEndpoint(
             method = WsMethods.SESSION_LIST,
             paramsSerializer = SessionListParams.serializer(),
-            resultSerializer = JsonElement.serializer(),
+            resultSerializer = CanonicalListResult.serializer(),
         )
 
     val configSet =
         RpcEndpoint(
             method = WsMethods.CONFIG_SET,
             paramsSerializer = ConfigSetParams.serializer(),
-            resultSerializer = JsonElement.serializer(),
+            resultSerializer = ConfigSetResult.serializer(),
         )
 
     /** Every declared endpoint; the contract-drift test walks this. */

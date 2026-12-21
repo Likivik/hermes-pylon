@@ -278,6 +278,11 @@ jobs:
       - name: Gateway WS audit
         run: python3 tools/gen-rpc-fixtures.py audit
 
+      # The committed HTTP fixture snapshot must match the checked-in envelopes. Needs no gateway
+      # env, so unlike the WS gen step it runs unconditionally.
+      - name: Gateway HTTP fixtures
+        run: python3 tools/gen-rpc-fixtures.py http-fixtures --check
+
       # A radius belongs in theme/Shapes.kt: five tokens, one owner. Literal radii drifted to 2, 6,
       # 10, 20 and 26 dp, so two cards that were meant to match did not.
       - name: Check corner radius tokens
