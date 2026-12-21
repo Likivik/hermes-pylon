@@ -1,0 +1,20 @@
+{
+  "id": "files.read",
+  "method": "GET",
+  "path_template": "/api/files/read",
+  "request": "GET /api/files/read?path=%2Fx",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "object",
+  "body": {
+    "name": "x",
+    "path": "/x",
+    "size": 2,
+    "mime_type": "text/plain",
+    "data_url": "data:text/plain;base64,aGk=",
+    "root": "/",
+    "locked_root": null,
+    "can_change_path": true
+  }
+}

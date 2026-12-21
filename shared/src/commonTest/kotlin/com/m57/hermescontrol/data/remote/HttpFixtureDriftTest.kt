@@ -1,6 +1,14 @@
 package com.m57.hermescontrol.data.remote
 
 import com.m57.hermescontrol.data.model.ActiveProfileResponse
+import com.m57.hermescontrol.data.model.CreateCronJobRequest
+import com.m57.hermescontrol.data.model.CronJob
+import com.m57.hermescontrol.data.model.ManagedDirectoryCreate
+import com.m57.hermescontrol.data.model.ManagedFileActionResponse
+import com.m57.hermescontrol.data.model.ManagedFileDelete
+import com.m57.hermescontrol.data.model.ManagedFileRead
+import com.m57.hermescontrol.data.model.ManagedFileUpload
+import com.m57.hermescontrol.data.model.ManagedFilesListResponse
 import com.m57.hermescontrol.data.model.ModelInfoResponse
 import com.m57.hermescontrol.data.model.ModelOptionsResponse
 import com.m57.hermescontrol.data.model.ProfilesResponse
@@ -13,6 +21,7 @@ import com.m57.hermescontrol.data.model.SessionMutationSnapshot
 import com.m57.hermescontrol.data.model.SessionSearchResponse
 import com.m57.hermescontrol.data.model.SessionStatsResponse
 import com.m57.hermescontrol.data.model.StatusResponse
+import com.m57.hermescontrol.data.model.UpdateCronJobRequest
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.ContentType
@@ -22,11 +31,13 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNamingStrategy
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -161,6 +172,84 @@ class HttpFixtureDriftTest {
                 ),
             "sessions.messages.unauthorized" to
                 Spec(call = { api -> api.getSessionMessages("session-abc") }),
+            "cron.jobs.list" to
+                Spec(
+                    serializer = ListSerializer(CronJob.serializer()),
+                    call = { api -> api.getCronJobs() },
+                ),
+            "cron.jobs.get" to
+                Spec(
+                    serializer = CronJob.serializer(),
+                    call = { api -> api.getCronJob("job_1") },
+                ),
+            "cron.jobs.create" to
+                Spec(
+                    serializer = CronJob.serializer(),
+                    call = { api ->
+                        api.createCronJob(CreateCronJobRequest(name = "backup", schedule = "0 3 * * *"))
+                    },
+                ),
+            "cron.jobs.update" to
+                Spec(
+                    serializer = CronJob.serializer(),
+                    call = { api ->
+                        api.updateCronJob(
+                            "job_1",
+                            UpdateCronJobRequest(updates = mapOf("enabled" to JsonPrimitive(false))),
+                        )
+                    },
+                ),
+            "cron.jobs.pause" to
+                Spec(call = { api -> api.pauseCronJob("job_1") }),
+            "cron.jobs.resume" to
+                Spec(call = { api -> api.resumeCronJob("job_1") }),
+            "cron.jobs.trigger" to
+                Spec(call = { api -> api.triggerCronJob("job_1") }),
+            "cron.jobs.delete" to
+                Spec(call = { api -> api.deleteCronJob("job_1") }),
+            "files.list" to
+                Spec(
+                    serializer = ManagedFilesListResponse.serializer(),
+                    call = { api -> api.listManagedFiles() },
+                ),
+            "files.read" to
+                Spec(
+                    serializer = ManagedFileRead.serializer(),
+                    call = { api -> api.readManagedFile("/x") },
+                ),
+            "files.download" to
+                Spec(call = { api -> api.downloadManagedFile("/x.bin") }),
+            "files.upload" to
+                Spec(
+                    serializer = ManagedFileActionResponse.serializer(),
+                    call = { api ->
+                        api.uploadManagedFile(
+                            ManagedFileUpload(path = "/x", data_url = "data:text/plain,hi"),
+                        )
+                    },
+                ),
+            "files.upload-stream" to
+                Spec(
+                    serializer = ManagedFileActionResponse.serializer(),
+                    call = { api ->
+                        api.uploadManagedFileStream(
+                            path = "docs/a.txt",
+                            overwrite = true,
+                            fileName = "a.txt",
+                            content = "hello-upload".encodeToByteArray(),
+                        )
+                    },
+                ),
+            "files.mkdir" to
+                Spec(
+                    serializer = ManagedFileActionResponse.serializer(),
+                    call = { api -> api.createManagedDirectory(ManagedDirectoryCreate(path = "/d")) },
+                ),
+            "files.delete" to
+                Spec(
+                    serializer = ManagedFileActionResponse.serializer(),
+                    call = { api -> api.deleteManagedFile(ManagedFileDelete(path = "/x")) },
+                ),
         )
 
     @Test

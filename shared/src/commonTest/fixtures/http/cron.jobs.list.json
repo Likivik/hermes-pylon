@@ -1,0 +1,20 @@
+{
+  "id": "cron.jobs.list",
+  "method": "GET",
+  "path_template": "/api/cron/jobs",
+  "request": "GET /api/cron/jobs",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "list",
+  "body": [
+    {
+      "id": "job_1",
+      "name": "backup",
+      "schedule": "* * * * *",
+      "state": "active",
+      "last_run_status": null,
+      "next_run": null
+    }
+  ]
+}

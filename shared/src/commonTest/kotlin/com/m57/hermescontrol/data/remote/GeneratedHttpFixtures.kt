@@ -46,6 +46,283 @@ internal object GeneratedHttpFixtures {
                 body = "",
             ),
             Entry(
+                id = "cron.jobs.create",
+                method = "POST",
+                pathTemplate = "/api/cron/jobs",
+                request = "POST /api/cron/jobs",
+                status = 200,
+                gatewayVersion = "synthetic",
+                source = "inline-test",
+                shape = "object",
+                body =
+                    """
+                    {
+                      "id": "job_1",
+                      "name": "backup",
+                      "schedule": "0 3 * * *",
+                      "state": "active",
+                      "enabled": true
+                    }
+                    """.trimIndent(),
+            ),
+            Entry(
+                id = "cron.jobs.delete",
+                method = "DELETE",
+                pathTemplate = "/api/cron/jobs/{job_id}",
+                request = "DELETE /api/cron/jobs/job_1",
+                status = 200,
+                gatewayVersion = "synthetic",
+                source = "inline-test",
+                shape = "any",
+                body = "",
+            ),
+            Entry(
+                id = "cron.jobs.get",
+                method = "GET",
+                pathTemplate = "/api/cron/jobs/{job_id}",
+                request = "GET /api/cron/jobs/job_1",
+                status = 200,
+                gatewayVersion = "synthetic",
+                source = "inline-test",
+                shape = "object",
+                body =
+                    """
+                    {
+                      "id": "job_1",
+                      "name": "backup",
+                      "schedule": "0 3 * * *",
+                      "state": "active",
+                      "enabled": true,
+                      "prompt": "Run the nightly backup",
+                      "deliver": "local",
+                      "repeat": {
+                        "times": null,
+                        "completed": 0
+                      }
+                    }
+                    """.trimIndent(),
+            ),
+            Entry(
+                id = "cron.jobs.list",
+                method = "GET",
+                pathTemplate = "/api/cron/jobs",
+                request = "GET /api/cron/jobs",
+                status = 200,
+                gatewayVersion = "synthetic",
+                source = "inline-test",
+                shape = "list",
+                body =
+                    """
+                    [
+                      {
+                        "id": "job_1",
+                        "name": "backup",
+                        "schedule": "* * * * *",
+                        "state": "active",
+                        "last_run_status": null,
+                        "next_run": null
+                      }
+                    ]
+                    """.trimIndent(),
+            ),
+            Entry(
+                id = "cron.jobs.pause",
+                method = "POST",
+                pathTemplate = "/api/cron/jobs/{job_id}/pause",
+                request = "POST /api/cron/jobs/job_1/pause",
+                status = 200,
+                gatewayVersion = "synthetic",
+                source = "inline-test",
+                shape = "any",
+                body = "",
+            ),
+            Entry(
+                id = "cron.jobs.resume",
+                method = "POST",
+                pathTemplate = "/api/cron/jobs/{job_id}/resume",
+                request = "POST /api/cron/jobs/job_1/resume",
+                status = 200,
+                gatewayVersion = "synthetic",
+                source = "inline-test",
+                shape = "any",
+                body = "",
+            ),
+            Entry(
+                id = "cron.jobs.trigger",
+                method = "POST",
+                pathTemplate = "/api/cron/jobs/{job_id}/trigger",
+                request = "POST /api/cron/jobs/job_1/trigger",
+                status = 200,
+                gatewayVersion = "synthetic",
+                source = "inline-test",
+                shape = "any",
+                body = "",
+            ),
+            Entry(
+                id = "cron.jobs.update",
+                method = "PUT",
+                pathTemplate = "/api/cron/jobs/{job_id}",
+                request = "PUT /api/cron/jobs/job_1",
+                status = 200,
+                gatewayVersion = "synthetic",
+                source = "inline-test",
+                shape = "object",
+                body =
+                    """
+                    {
+                      "id": "job_1",
+                      "name": "backup",
+                      "schedule": "0 3 * * *",
+                      "state": "paused",
+                      "enabled": false
+                    }
+                    """.trimIndent(),
+            ),
+            Entry(
+                id = "files.delete",
+                method = "DELETE",
+                pathTemplate = "/api/files",
+                request = "DELETE /api/files",
+                status = 200,
+                gatewayVersion = "synthetic",
+                source = "inline-test",
+                shape = "object",
+                body =
+                    """
+                    {
+                      "ok": true,
+                      "path": "/x"
+                    }
+                    """.trimIndent(),
+            ),
+            Entry(
+                id = "files.download",
+                method = "GET",
+                pathTemplate = "/api/files/download",
+                request = "GET /api/files/download?path=%2Fx.bin",
+                status = 200,
+                gatewayVersion = "synthetic",
+                source = "inline-test",
+                shape = "any",
+                body =
+                    """
+                    {
+                      "bytes": "aGk="
+                    }
+                    """.trimIndent(),
+            ),
+            Entry(
+                id = "files.list",
+                method = "GET",
+                pathTemplate = "/api/files",
+                request = "GET /api/files",
+                status = 200,
+                gatewayVersion = "synthetic",
+                source = "inline-test",
+                shape = "object",
+                body =
+                    """
+                    {
+                      "path": "/",
+                      "parent": null,
+                      "root": "/",
+                      "locked_root": null,
+                      "can_change_path": true,
+                      "entries": [
+                        {
+                          "name": "docs",
+                          "path": "/docs",
+                          "is_directory": true,
+                          "size": null,
+                          "mtime": 1718449200.5,
+                          "mime_type": null
+                        },
+                        {
+                          "name": "notes.txt",
+                          "path": "/notes.txt",
+                          "is_directory": false,
+                          "size": 12,
+                          "mtime": 1718449200.0,
+                          "mime_type": "text/plain"
+                        }
+                      ]
+                    }
+                    """.trimIndent(),
+            ),
+            Entry(
+                id = "files.mkdir",
+                method = "POST",
+                pathTemplate = "/api/files/mkdir",
+                request = "POST /api/files/mkdir",
+                status = 200,
+                gatewayVersion = "synthetic",
+                source = "inline-test",
+                shape = "object",
+                body =
+                    """
+                    {
+                      "ok": true,
+                      "path": "/d"
+                    }
+                    """.trimIndent(),
+            ),
+            Entry(
+                id = "files.read",
+                method = "GET",
+                pathTemplate = "/api/files/read",
+                request = "GET /api/files/read?path=%2Fx",
+                status = 200,
+                gatewayVersion = "synthetic",
+                source = "inline-test",
+                shape = "object",
+                body =
+                    """
+                    {
+                      "name": "x",
+                      "path": "/x",
+                      "size": 2,
+                      "mime_type": "text/plain",
+                      "data_url": "data:text/plain;base64,aGk=",
+                      "root": "/",
+                      "locked_root": null,
+                      "can_change_path": true
+                    }
+                    """.trimIndent(),
+            ),
+            Entry(
+                id = "files.upload",
+                method = "POST",
+                pathTemplate = "/api/files/upload",
+                request = "POST /api/files/upload",
+                status = 200,
+                gatewayVersion = "synthetic",
+                source = "inline-test",
+                shape = "object",
+                body =
+                    """
+                    {
+                      "ok": true,
+                      "path": "/x"
+                    }
+                    """.trimIndent(),
+            ),
+            Entry(
+                id = "files.upload-stream",
+                method = "POST",
+                pathTemplate = "/api/files/upload-stream",
+                request = "POST /api/files/upload-stream",
+                status = 200,
+                gatewayVersion = "synthetic",
+                source = "inline-test",
+                shape = "object",
+                body =
+                    """
+                    {
+                      "ok": true
+                    }
+                    """.trimIndent(),
+            ),
+            Entry(
                 id = "model.info",
                 method = "GET",
                 pathTemplate = "/api/model/info",

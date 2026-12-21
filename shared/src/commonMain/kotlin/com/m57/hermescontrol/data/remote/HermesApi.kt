@@ -114,11 +114,6 @@ import com.m57.hermescontrol.data.model.WebhookToggleSubscriptionRequest
 import com.m57.hermescontrol.data.model.WebhooksResponse
 import com.m57.hermescontrol.data.model.WebhooksToggleRequest
 import io.ktor.client.HttpClient
-import io.ktor.client.request.forms.MultiPartFormDataContent
-import io.ktor.client.request.forms.formData
-import io.ktor.http.ContentType
-import io.ktor.http.Headers
-import io.ktor.http.HttpHeaders
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -148,6 +143,8 @@ class HermesApi(
 ) : ChatApi {
     private val executor = HttpExecutor(client, baseUrl)
     private val sessions = SessionsDomain(executor)
+    private val cron = CronDomain(executor)
+    private val files = FilesDomain(executor)
 
     /**
      * Password login — the one call the app makes before it has a session.
@@ -241,30 +238,29 @@ class HermesApi(
     suspend fun bulkDeleteSessions(request: BulkDeleteRequest): GatewayResponse<BulkDeleteResponse> =
         sessions.bulkDeleteSessions(request)
 
-    // ── cron jobs ─────────────────────────────────────────────────────────
-    suspend fun getCronJobs(): GatewayResponse<List<CronJob>> = executor.get("api/cron/jobs")
+    // ── cron jobs (delegated to [CronDomain]) ──────────────────────────────
+    suspend fun getCronJobs(): GatewayResponse<List<CronJob>> = cron.getCronJobs()
 
-    suspend fun getCronJob(id: String): GatewayResponse<CronJob> = executor.get("api/cron/jobs/$id")
+    suspend fun getCronJob(id: String): GatewayResponse<CronJob> = cron.getCronJob(id)
 
-    suspend fun createCronJob(body: CreateCronJobRequest): GatewayResponse<CronJob> =
-        executor.post("api/cron/jobs", body)
+    suspend fun createCronJob(body: CreateCronJobRequest): GatewayResponse<CronJob> = cron.createCronJob(body)
 
     suspend fun updateCronJob(
         id: String,
         body: UpdateCronJobRequest,
-    ): GatewayResponse<CronJob> = executor.put("api/cron/jobs/$id", body)
+    ): GatewayResponse<CronJob> = cron.updateCronJob(id, body)
 
     /**
      * The pause/resume/trigger/delete family answers 200 with an **empty** body,
      * which the pinned cases mock exactly; nothing is parsed.
      */
-    suspend fun pauseCronJob(id: String): GatewayResponse<Unit> = executor.postUnit("api/cron/jobs/$id/pause")
+    suspend fun pauseCronJob(id: String): GatewayResponse<Unit> = cron.pauseCronJob(id)
 
-    suspend fun resumeCronJob(id: String): GatewayResponse<Unit> = executor.postUnit("api/cron/jobs/$id/resume")
+    suspend fun resumeCronJob(id: String): GatewayResponse<Unit> = cron.resumeCronJob(id)
 
-    suspend fun triggerCronJob(id: String): GatewayResponse<Unit> = executor.postUnit("api/cron/jobs/$id/trigger")
+    suspend fun triggerCronJob(id: String): GatewayResponse<Unit> = cron.triggerCronJob(id)
 
-    suspend fun deleteCronJob(id: String): GatewayResponse<Unit> = executor.deleteUnit("api/cron/jobs/$id")
+    suspend fun deleteCronJob(id: String): GatewayResponse<Unit> = cron.deleteCronJob(id)
 
     // ── skills ────────────────────────────────────────────────────────────
     suspend fun getSkillContent(name: String): GatewayResponse<SkillContentResponse> =
@@ -702,12 +698,11 @@ class HermesApi(
     ): GatewayResponse<ActionStatusResponse> =
         executor.get(queryPath("api/actions/$name/status", "lines" to lines.toString()))
 
-    // ── managed files ─────────────────────────────────────────────────────
+    // ── managed files (delegated to [FilesDomain]) ─────────────────────────
     suspend fun listManagedFiles(path: String? = null): GatewayResponse<ManagedFilesListResponse> =
-        executor.get(queryPath("api/files", "path" to path))
+        files.listManagedFiles(path)
 
-    suspend fun readManagedFile(path: String): GatewayResponse<ManagedFileRead> =
-        executor.get(queryPath("api/files/read", "path" to path))
+    suspend fun readManagedFile(path: String): GatewayResponse<ManagedFileRead> = files.readManagedFile(path)
 
     /**
      * Streaming download. Like [downloadBackup] this returns raw bytes — the
@@ -716,21 +711,15 @@ class HermesApi(
      * is buffered in memory; console clients should switch to `bodyAsChannel()`
      * for multi-hundred-MB media.
      */
-    suspend fun downloadManagedFile(path: String): GatewayResponse<ByteArray> =
-        executor.getBytes(queryPath("api/files/download", "path" to path))
+    suspend fun downloadManagedFile(path: String): GatewayResponse<ByteArray> = files.downloadManagedFile(path)
 
     suspend fun uploadManagedFile(body: ManagedFileUpload): GatewayResponse<ManagedFileActionResponse> =
-        executor.post("api/files/upload", body)
+        files.uploadManagedFile(body)
 
     /**
      * Multipart upload, mirroring `@Multipart` with `@Part("path")`,
-     * `@Part("overwrite")` and the file part.
-     *
-     * The Retrofit types were JVM-only (`okhttp3.RequestBody`,
-     * `okhttp3.MultipartBody.Part`), so the multiplatform port takes the bytes
-     * directly. That buffers the whole file; a streaming variant would pass an
-     * `InputProvider` over a channel instead. `io.ktor.client.request.forms`
-     * ships inside ktor-client-core, so no extra dependency is involved.
+     * `@Part("overwrite")` and the file part. The Retrofit types were JVM-only,
+     * so the multiplatform port takes the bytes directly; see [FilesRoutes.uploadStream].
      */
     suspend fun uploadManagedFileStream(
         path: String,
@@ -739,33 +728,22 @@ class HermesApi(
         content: ByteArray,
         mimeType: String? = null,
     ): GatewayResponse<ManagedFileActionResponse> =
-        executor.postMultipart(
-            "api/files/upload-stream",
-            MultiPartFormDataContent(
-                formData {
-                    append("path", path)
-                    append("overwrite", overwrite.toString())
-                    append(
-                        "file",
-                        content,
-                        Headers.build {
-                            append(
-                                HttpHeaders.ContentType,
-                                mimeType ?: ContentType.Application.OctetStream.toString(),
-                            )
-                            append(HttpHeaders.ContentDisposition, "filename=\"$fileName\"")
-                        },
-                    )
-                },
+        files.uploadManagedFileStream(
+            ManagedFileStreamUpload(
+                path = path,
+                overwrite = overwrite,
+                fileName = fileName,
+                content = content,
+                mimeType = mimeType,
             ),
         )
 
     suspend fun createManagedDirectory(body: ManagedDirectoryCreate): GatewayResponse<ManagedFileActionResponse> =
-        executor.post("api/files/mkdir", body)
+        files.createManagedDirectory(body)
 
     /** Retrofit `@HTTP(method = "DELETE", hasBody = true)`. */
     suspend fun deleteManagedFile(body: ManagedFileDelete): GatewayResponse<ManagedFileActionResponse> =
-        executor.delete("api/files", body)
+        files.deleteManagedFile(body)
 }
 
 /**

@@ -2,6 +2,7 @@ package com.m57.hermescontrol.data.remote
 
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.timeout
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.delete
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.get
@@ -45,11 +46,19 @@ internal class HttpExecutor(
         request: P,
     ): GatewayResponse<R> {
         val path = url(route.path(request))
+        val body = route.body(request)
         val response =
             when (route.verb) {
                 HttpVerb.GET -> client.get(path)
-                HttpVerb.DELETE -> client.delete(path)
+                HttpVerb.POST -> client.post(path) { attachBody(body) }
+                HttpVerb.PUT -> client.put(path) { attachBody(body) }
+                HttpVerb.PATCH -> client.patch(path) { attachBody(body) }
+                HttpVerb.DELETE -> client.delete(path) { attachBody(body) }
             }
+        if (route.resultKind == HttpResultKind.BYTES) {
+            @Suppress("UNCHECKED_CAST")
+            return bytes(response) as GatewayResponse<R>
+        }
         val serializer = route.resultSerializer
         if (serializer == null) {
             @Suppress("UNCHECKED_CAST")
@@ -57,6 +66,24 @@ internal class HttpExecutor(
         }
         return decodeSerialized(response, serializer)
     }
+
+    private fun HttpRequestBuilder.attachBody(body: HttpBody?) {
+        when (body) {
+            null -> Unit
+            is HttpBody.Json<*> -> {
+                contentType(ContentType.Application.Json)
+                setBody(body.encode())
+            }
+            is HttpBody.Multipart -> setBody(body.content)
+        }
+    }
+
+    private suspend fun bytes(response: HttpResponse): GatewayResponse<ByteArray> =
+        if (response.status.isSuccess()) {
+            GatewayResponse(response.status.value, response.bodyAsBytes(), null)
+        } else {
+            GatewayResponse(response.status.value, null, response.bodyAsText())
+        }
 
     internal suspend inline fun <reified T> get(path: String): GatewayResponse<T> = decode(client.get(url(path)))
 
@@ -186,14 +213,7 @@ internal class HttpExecutor(
         return empty(response)
     }
 
-    internal suspend fun getBytes(path: String): GatewayResponse<ByteArray> {
-        val response = client.get(url(path))
-        return if (response.status.isSuccess()) {
-            GatewayResponse(response.status.value, response.bodyAsBytes(), null)
-        } else {
-            GatewayResponse(response.status.value, null, response.bodyAsText())
-        }
-    }
+    internal suspend fun getBytes(path: String): GatewayResponse<ByteArray> = bytes(client.get(url(path)))
 
     /**
      * Status codes become values; deserialization failures propagate.

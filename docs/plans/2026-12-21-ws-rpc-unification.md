@@ -196,7 +196,7 @@ One `HermesApi` today → domain files, each carrying its typed routes:
 - **P5 — HTTP executor + typed errors** *(single HttpExecutor for every HermesApi call — #462)*.  All 64 raw `client.*` calls routed through one executor;
   `GatewayResponse.failureText` parsed into `GatewayError.Refused`; `safeApiCall` switched to the
   shared taxonomy (decision 10: the caller classifies 401s).
-- **P6 — HTTP typed routes** *(typed GatewayError mapping + 401 fork — #461; typed sessions HttpRoute descriptors + sessions domain split with drift test — #463; files/cron domains and remaining HermesApi domains remain)*.  `HttpRoute<P, R>` descriptors per domain with result keys checked
+- **P6 — HTTP typed routes** *(typed GatewayError mapping + 401 fork — #461; typed sessions HttpRoute descriptors + sessions domain split with drift test — #463; typed cron/files HttpRoute descriptors + domain splits with drift test; remaining HermesApi domains remain)*.  `HttpRoute<P, R>` descriptors per domain with result keys checked
   against the P1 snapshot; biggest domains first (sessions, files, cron). `HermesApi` is split
   lazily here: a domain's functions move into their file as their routes get typed — no standalone
   full-split PR.

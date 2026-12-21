@@ -1,0 +1,17 @@
+{
+  "id": "cron.jobs.update",
+  "method": "PUT",
+  "path_template": "/api/cron/jobs/{job_id}",
+  "request": "PUT /api/cron/jobs/job_1",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "object",
+  "body": {
+    "id": "job_1",
+    "name": "backup",
+    "schedule": "0 3 * * *",
+    "state": "paused",
+    "enabled": false
+  }
+}

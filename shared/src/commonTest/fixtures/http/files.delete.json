@@ -1,0 +1,14 @@
+{
+  "id": "files.delete",
+  "method": "DELETE",
+  "path_template": "/api/files",
+  "request": "DELETE /api/files",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "object",
+  "body": {
+    "ok": true,
+    "path": "/x"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "files.upload",
+  "method": "POST",
+  "path_template": "/api/files/upload",
+  "request": "POST /api/files/upload",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "object",
+  "body": {
+    "ok": true,
+    "path": "/x"
+  }
+}

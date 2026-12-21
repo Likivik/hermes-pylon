@@ -1,0 +1,35 @@
+{
+  "id": "files.list",
+  "method": "GET",
+  "path_template": "/api/files",
+  "request": "GET /api/files",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "object",
+  "body": {
+    "path": "/",
+    "parent": null,
+    "root": "/",
+    "locked_root": null,
+    "can_change_path": true,
+    "entries": [
+      {
+        "name": "docs",
+        "path": "/docs",
+        "is_directory": true,
+        "size": null,
+        "mtime": 1718449200.5,
+        "mime_type": null
+      },
+      {
+        "name": "notes.txt",
+        "path": "/notes.txt",
+        "is_directory": false,
+        "size": 12,
+        "mtime": 1718449200.0,
+        "mime_type": "text/plain"
+      }
+    ]
+  }
+}
