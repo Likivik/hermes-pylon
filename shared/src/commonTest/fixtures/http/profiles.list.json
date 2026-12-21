@@ -4,58 +4,55 @@
   "path_template": "/api/profiles",
   "request": "GET /api/profiles",
   "status": 200,
-  "gateway_version": "synthetic",
-  "source": "inline-test",
+  "gateway_version": "1.0.8",
+  "source": "recorded",
   "shape": "object",
   "body": {
     "profiles": [
       {
         "name": "default",
-        "path": "/home/hermes/.hermes",
+        "path": "/opt/data",
         "is_default": true,
-        "model": "gpt-4o",
-        "provider": "openai",
+        "model": "stub-1",
+        "provider": "custom:stub",
         "has_env": true,
-        "skill_count": 12,
+        "skill_count": 0,
         "gateway_running": true,
-        "description": "Default profile",
-        "display_name": "Hermes",
+        "description": "",
         "description_auto": false,
-        "ui_meta": {
-          "hermes-bots": {
-            "title": "Hermes",
-            "description": "Main assistant",
-            "avatar": {
-              "shape": "circle",
-              "color": "#3366ff",
-              "icon": "bot"
-            },
-            "hidden": false
-          }
-        },
-        "canonical_session": {
-          "id": "session-default",
-          "resolved_id": "session-abc",
-          "last_active": 1718449200
-        },
-        "last_session": {
-          "id": "session-abc",
-          "last_active": 1718449200
-        },
-        "worker_session": {
-          "id": "session-worker",
-          "last_active": 1718440000
-        }
+        "display_name": "",
+        "bot_title": "",
+        "ui_meta": {},
+        "distribution_name": null,
+        "distribution_version": null,
+        "distribution_source": null,
+        "has_alias": false
       },
       {
-        "name": "work",
+        "name": "seed-bot",
+        "path": "/opt/data/profiles/seed-bot",
         "is_default": false,
-        "provider": "anthropic",
-        "model": "claude-sonnet",
-        "skill_count": 3,
-        "gateway_running": false
+        "model": "stub-1",
+        "provider": "custom:stub",
+        "has_env": true,
+        "skill_count": 0,
+        "gateway_running": true,
+        "description": "",
+        "description_auto": false,
+        "display_name": "",
+        "bot_title": "",
+        "ui_meta": {},
+        "distribution_name": null,
+        "distribution_version": null,
+        "distribution_source": null,
+        "has_alias": true
       }
     ],
-    "bot_mode_protocol": true
+    "unfinished_deletes": []
+  },
+  "recorded": true,
+  "recordedFrom": {
+    "version": "1.0.8",
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d"
   }
 }

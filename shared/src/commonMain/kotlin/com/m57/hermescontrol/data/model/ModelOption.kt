@@ -4,6 +4,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ModelOptionsResponse(
     val providers: List<ModelProvider>,
+    val model: String? = null,
+    val provider: String? = null,
 )
 
 @Serializable

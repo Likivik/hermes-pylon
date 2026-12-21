@@ -4,10 +4,18 @@
   "path_template": "/api/sessions/{session_id}/messages",
   "request": "GET /api/sessions/session-abc/messages?offset=0",
   "status": 401,
-  "gateway_version": "synthetic",
-  "source": "inline-test",
+  "gateway_version": "1.0.8",
+  "source": "recorded",
   "shape": "object",
   "body": {
-    "detail": "Unauthorized"
+    "error": "unauthenticated",
+    "detail": "Unauthorized",
+    "reason": "no_cookie",
+    "login_url": "/login"
+  },
+  "recorded": true,
+  "recordedFrom": {
+    "version": "1.0.8",
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d"
   }
 }

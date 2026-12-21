@@ -4,22 +4,139 @@
   "path_template": "/api/status",
   "request": "GET /api/status",
   "status": 200,
-  "gateway_version": "synthetic",
-  "source": "mockwebserver",
+  "gateway_version": "1.0.8",
+  "source": "recorded",
   "shape": "object",
   "body": {
-    "version": "1.2.3",
+    "version": "1.0.8",
+    "release_date": "2026.9.24",
+    "import_keep_host": 1,
+    "import_operations": 1,
+    "profile_import": 1,
+    "config_version": 60,
+    "latest_config_version": 60,
+    "can_update_hermes": false,
     "gateway_running": true,
-    "active_sessions": 4,
-    "auth_required": true,
+    "gateway_state": "running",
     "gateway_platforms": {
-      "telegram": {
-        "state": "connected"
+      "api_server": {
+        "state": "connected",
+        "error_code": null,
+        "error_message": null,
+        "updated_at": "2026-01-01T00:00:00Z",
+        "needs_attention": false,
+        "retrying_since": null,
+        "listener_base": "http://127.0.0.1:8642",
+        "metrics": {
+          "host": "0.0.0.0",
+          "port": 8642,
+          "active_runs": 0,
+          "stored_runs": 0,
+          "last_request_at": null,
+          "last_heartbeat": "2026-01-01T00:00:00Z",
+          "metrics_today": {
+            "day": "2026-01-01T00:00:00Z",
+            "requests": 0,
+            "messages": 0,
+            "tokens": 0,
+            "latency_p95_ms": null
+          }
+        }
       },
-      "discord": {
-        "state": "error",
-        "error_code": "AUTH_FAILED"
+      "webhook": {
+        "state": "connected",
+        "error_code": null,
+        "error_message": null,
+        "updated_at": "2026-01-01T00:00:00Z",
+        "needs_attention": false,
+        "retrying_since": null,
+        "listener_base": "http://127.0.0.1:8644"
       }
-    }
+    },
+    "gateway_exit_reason": null,
+    "gateway_updated_at": "2026-01-01T00:00:00Z",
+    "gateway_heartbeat_stale_s": null,
+    "gateway_shared_with": [
+      "default",
+      "seed-bot"
+    ],
+    "active_agents": 0,
+    "gateway_busy": false,
+    "gateway_drainable": true,
+    "restart_drain_timeout": 0.0,
+    "active_sessions": 0,
+    "auth_required": true,
+    "auth_providers": [
+      "basic"
+    ],
+    "auth_flows": [
+      "cookie",
+      "native_pkce"
+    ],
+    "peer_access": 0,
+    "nous_session_valid": "unknown",
+    "install_id": "scrubbed-id-1",
+    "config_unset": [
+      "personalities",
+      "agent.personalities"
+    ],
+    "config_file_tooling": true,
+    "real_browser_profile": false,
+    "real_browser_profile_blocker": "no_default_browser",
+    "fs_rename": true,
+    "components": {
+      "gateway": {
+        "status": "ok",
+        "state": "running"
+      },
+      "dashboard": {
+        "status": "ok",
+        "recent_unhandled_errors": 0,
+        "last_error_at": null,
+        "selftest": "unknown"
+      },
+      "storage": {
+        "status": "ok"
+      },
+      "platforms": {
+        "status": "ok",
+        "configured": 0,
+        "connected": 0
+      }
+    },
+    "overall": "ok",
+    "memory": {
+      "pressure": "ok",
+      "gateway_rss_mb": 0,
+      "system_total_mb": 0,
+      "system_available_mb": 0,
+      "swap_used_mb": 0,
+      "sampled_at": "2026-01-01T00:00:00Z",
+      "last_boot_unclean": false,
+      "last_boot_suspected_oom": false,
+      "last_boot_watchdog_exit": false,
+      "last_boot_memory_starved": false,
+      "last_boot_oom_kill": null,
+      "boot_id": "scrubbed-id-2"
+    },
+    "disk": {
+      "pressure": "ok",
+      "total_mb": 440201,
+      "free_mb": 0,
+      "used_percent": 0.0
+    },
+    "profiles": [
+      "default",
+      "seed-bot"
+    ],
+    "parked_profiles": [],
+    "isolated_profile": null,
+    "gateway_mode": "multiplex",
+    "multiplex_standalone_reason": null
+  },
+  "recorded": true,
+  "recordedFrom": {
+    "version": "1.0.8",
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d"
   }
 }

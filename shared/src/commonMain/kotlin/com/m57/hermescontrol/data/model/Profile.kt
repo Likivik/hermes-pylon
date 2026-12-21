@@ -12,6 +12,7 @@ private const val TAG = "ProfileInfo"
 data class ProfilesResponse(
     val profiles: List<ProfileInfo>,
     val bot_mode_protocol: Boolean? = null,
+    val unfinished_deletes: JsonElement? = null,
 )
 
 @Serializable

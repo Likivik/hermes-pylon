@@ -4,19 +4,15 @@
   "path_template": "/api/sessions/search",
   "request": "GET /api/sessions/search?q=hello",
   "status": 200,
-  "gateway_version": "synthetic",
-  "source": "mockwebserver",
+  "gateway_version": "1.0.8",
+  "source": "recorded",
   "shape": "object",
   "body": {
-    "results": [
-      {
-        "session_id": "sess-abc",
-        "snippet": "…matched text…",
-        "role": "user",
-        "source": "telegram",
-        "model": "gpt-4o",
-        "session_started": 1718000000
-      }
-    ]
+    "results": []
+  },
+  "recorded": true,
+  "recordedFrom": {
+    "version": "1.0.8",
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d"
   }
 }

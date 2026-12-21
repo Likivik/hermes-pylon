@@ -118,6 +118,8 @@ Initially: floor = tested version `1.0.8`, commit `a6a70598`.
 - Acceptance: recorded set committed, hermetic `http-fixtures --check` still green,
   drift tests pass against the recorded set.
 
+R1 evidence: recording run on a fresh 1.0.8 pod (digest `9e2becbb…`, volume seeded via `deploy/test/seed.py`) replayed 33/33 fixtures status-clean; recorded envelopes committed with provenance (`recorded`, `recordedFrom{version:1.0.8, commit:a6a70598}`); login fixture moved to 200 (pylon login is status-only); recorder paths moved under `/opt/data/seed/`, cron create carries `prompt`. DTOs gained fields the live responses exposed (`SessionInfo.model_config/system_prompt/system_prompt_hash`, lenient boolean `pinned`, cron/profile/model/status extras).
+
 ### R2 — WS frame recording (separate PR)
 - Python `websockets` script: login → connect → gateway ready → resume → prompt →
   approval/clarify frame capture; event-order-normalizing; validate P7 typed

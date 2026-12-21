@@ -15,6 +15,8 @@ import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
 data class SessionMessagesResponse(
+    val session_id: String? = null,
+    val profile: String? = null,
     val messages: List<SessionMessage>,
     val pagination: SessionMessagePagination? = null,
 )
@@ -26,6 +28,8 @@ data class SessionMessagePagination(
     val order: String? = null,
     val returned: Int = 0,
     val total: Int? = null,
+    val has_more: Boolean? = null,
+    val next_cursor: String? = null,
 )
 
 @Serializable

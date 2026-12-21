@@ -4,10 +4,16 @@
   "path_template": "/api/profiles/active",
   "request": "GET /api/profiles/active",
   "status": 200,
-  "gateway_version": "synthetic",
-  "source": "inline-test",
+  "gateway_version": "1.0.8",
+  "source": "recorded",
   "shape": "object",
   "body": {
-    "active": "default"
+    "active": "default",
+    "current": "default"
+  },
+  "recorded": true,
+  "recordedFrom": {
+    "version": "1.0.8",
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d"
   }
 }

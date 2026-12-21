@@ -4,10 +4,20 @@
   "path_template": "/api/sessions/{session_id}/latest-descendant",
   "request": "GET /api/sessions/session-abc/latest-descendant",
   "status": 200,
-  "gateway_version": "synthetic",
-  "source": "inline-test",
+  "gateway_version": "1.0.8",
+  "source": "recorded",
   "shape": "object",
   "body": {
-    "session_id": "session-abc"
+    "requested_session_id": "scrubbed-id-1",
+    "session_id": "scrubbed-id-1",
+    "path": [
+      "local-scrubbed"
+    ],
+    "changed": false
+  },
+  "recorded": true,
+  "recordedFrom": {
+    "version": "1.0.8",
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d"
   }
 }

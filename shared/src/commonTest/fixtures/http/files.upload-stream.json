@@ -4,10 +4,27 @@
   "path_template": "/api/files/upload-stream",
   "request": "POST /api/files/upload-stream",
   "status": 200,
-  "gateway_version": "synthetic",
-  "source": "inline-test",
+  "gateway_version": "1.0.8",
+  "source": "recorded",
   "shape": "object",
   "body": {
-    "ok": true
+    "ok": true,
+    "entry": {
+      "name": "stream.txt",
+      "path": "/opt/data/seed/stream.txt",
+      "is_directory": false,
+      "size": 12,
+      "mtime": 0.0,
+      "mime_type": "text/plain"
+    },
+    "path": "/opt/data/seed/stream.txt",
+    "root": "/opt/data",
+    "locked_root": "/opt/data",
+    "can_change_path": false
+  },
+  "recorded": true,
+  "recordedFrom": {
+    "version": "1.0.8",
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d"
   }
 }
