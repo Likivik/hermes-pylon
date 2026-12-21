@@ -15,6 +15,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.decodeFromString
 
 /**
@@ -34,6 +35,28 @@ internal class HttpExecutor(
 ) {
     @PublishedApi
     internal fun url(path: String): String = baseUrl.resolve(path).toString()
+
+    /**
+     * Route through a typed descriptor: the descriptor owns the verb, path construction and
+     * result serializer, so a route call site never builds a raw path or picks a decoder.
+     */
+    internal suspend fun <P, R> execute(
+        route: HttpRoute<P, R>,
+        request: P,
+    ): GatewayResponse<R> {
+        val path = url(route.path(request))
+        val response =
+            when (route.verb) {
+                HttpVerb.GET -> client.get(path)
+                HttpVerb.DELETE -> client.delete(path)
+            }
+        val serializer = route.resultSerializer
+        if (serializer == null) {
+            @Suppress("UNCHECKED_CAST")
+            return empty(response) as GatewayResponse<R>
+        }
+        return decodeSerialized(response, serializer)
+    }
 
     internal suspend inline fun <reified T> get(path: String): GatewayResponse<T> = decode(client.get(url(path)))
 
@@ -195,6 +218,24 @@ internal class HttpExecutor(
             return GatewayResponse(response.status.value, null, null)
         }
         return GatewayResponse(response.status.value, HermesJson.instance.decodeFromString<T>(text), null)
+    }
+
+    /**
+     * Same contract as [decode], with the serializer supplied by a typed route descriptor rather
+     * than reified at the call site.
+     */
+    internal suspend fun <T> decodeSerialized(
+        response: HttpResponse,
+        serializer: KSerializer<T>,
+    ): GatewayResponse<T> {
+        if (!response.status.isSuccess()) {
+            return GatewayResponse(response.status.value, null, response.bodyAsText())
+        }
+        val text = response.bodyAsText()
+        if (text.isBlank()) {
+            return GatewayResponse(response.status.value, null, null)
+        }
+        return GatewayResponse(response.status.value, HermesJson.instance.decodeFromString(serializer, text), null)
     }
 
     /** For endpoints typed `Response<Unit>`, where the body is not read. */
