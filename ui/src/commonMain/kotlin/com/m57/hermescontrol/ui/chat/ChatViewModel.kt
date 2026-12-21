@@ -40,6 +40,7 @@ import com.m57.hermescontrol.data.ws.WsEvent
 import com.m57.hermescontrol.data.ws.WsMethods
 import com.m57.hermescontrol.data.ws.rpc.ApprovalRespondParams
 import com.m57.hermescontrol.data.ws.rpc.ClarifyRespondParams
+import com.m57.hermescontrol.data.ws.rpc.ConfigSetParams
 import com.m57.hermescontrol.data.ws.rpc.InterruptParams
 import com.m57.hermescontrol.data.ws.rpc.SessionCreateParams
 import com.m57.hermescontrol.data.ws.rpc.SessionListParams
@@ -91,6 +92,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.put
@@ -2364,17 +2366,15 @@ class ChatViewModel(
 
         viewModelScope.launch(io) {
             val params =
-                mutableMapOf<String, Any>(
-                    "session_id" to sessionId,
-                    "key" to "model",
-                    "value" to spec,
+                ConfigSetParams(
+                    key = "model",
+                    value = JsonPrimitive(spec),
+                    sessionId = sessionId,
+                    confirmExpensiveModel = confirmExpensive.takeIf { it },
                 )
-            if (confirmExpensive) {
-                params["confirm_expensive_model"] = true
-            }
 
             try {
-                val result = wsClient.request(WsMethods.CONFIG_SET, params).await()
+                val result = wsClient.edge.request(WsContracts.configSet, params).await()
                 val resultMap = result as? Map<*, *>
                 if (resultMap?.get("confirm_required") == true) {
                     val message =
@@ -2449,15 +2449,14 @@ class ChatViewModel(
         val sessionId = runtimeSessionId ?: return
         if (level == null) return // null = model default, no need to send WS
         viewModelScope.launch(io) {
-            wsClient.send(
-                WsMethods.CONFIG_SET,
-                mapOf(
-                    "key" to "reasoning",
-                    "value" to level,
-                    "session_id" to sessionId,
+            wsClient.edge.fireAndForget(
+                WsContracts.configSet,
+                ConfigSetParams(
+                    key = "reasoning",
+                    value = JsonPrimitive(level),
+                    sessionId = sessionId,
                 ),
-                onSent = { id -> trackRequest(id, WsMethods.CONFIG_SET) },
-            )
+            ) { id -> trackRequest(id, WsMethods.CONFIG_SET) }
         }
     }
 

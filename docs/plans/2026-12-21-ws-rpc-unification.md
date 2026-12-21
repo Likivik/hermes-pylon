@@ -188,7 +188,7 @@ One `HermesApi` today → domain files, each carrying its typed routes:
 - **P2 — `GatewayEdge` + error taxonomy** *(in review)*.  `GatewayError`/`GatewayResult`/`GatewayPolicy` in
   `data/edge/`; WS refusal mapping switched onto it; the edge delegates to the four existing
   transport paths and the 6 typed verbs go through it. One pure rename-and-route PR, not two.
-- **P3 — WS read verbs** *(in progress: session resume/create/list typed — #459; results still `JsonElement`)*.  session.list/info/resume/create, config.get/set, events.since: typed
+- **P3 — WS read verbs** *(in progress: session resume/create/list + config.set typed — #459/#460; results still `JsonElement`)*.  session.list/info/resume/create, config.get/set, events.since: typed
   params + results, fixtures for result shapes.
 - **P4 — WS mutations + dead fallbacks.** delete/archive/branch/title/status/active_list/usage;
   remove the unregistered `approval.cancel` / sudo / secret bare-RPC fallbacks (surface an error

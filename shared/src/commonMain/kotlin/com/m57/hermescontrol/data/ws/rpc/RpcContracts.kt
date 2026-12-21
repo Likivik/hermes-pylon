@@ -107,6 +107,19 @@ data class SessionListParams(
     val profile: String? = null,
 )
 
+/** `config.set`: one typed envelope for every per-session/global setting write. */
+@Serializable
+data class ConfigSetParams(
+    val key: String,
+    /** Values vary by key (model spec string, reasoning level, booleans); JSON type is the contract. */
+    val value: JsonElement,
+    @SerialName("session_id") val sessionId: String? = null,
+    /** Only present when true: the user accepted an expensive-model warning. */
+    @SerialName("confirm_expensive_model") val confirmExpensiveModel: Boolean? = null,
+    val profile: String? = null,
+    val scope: String? = null,
+)
+
 @Serializable
 data class InterruptParams(
     @SerialName("session_id") val sessionId: String,
@@ -216,6 +229,13 @@ object WsContracts {
             resultSerializer = JsonElement.serializer(),
         )
 
+    val configSet =
+        RpcEndpoint(
+            method = WsMethods.CONFIG_SET,
+            paramsSerializer = ConfigSetParams.serializer(),
+            resultSerializer = JsonElement.serializer(),
+        )
+
     /** Every declared endpoint; the contract-drift test walks this. */
     val all: List<RpcEndpoint<*, *>> =
         listOf(
@@ -228,6 +248,7 @@ object WsContracts {
             sessionResume,
             sessionCreate,
             sessionList,
+            configSet,
         )
 }
 

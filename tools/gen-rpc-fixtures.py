@@ -43,6 +43,7 @@ METHODS = (
     "session.resume",
     "session.create",
     "session.list",
+    "config.set",
 )
 
 
