@@ -259,6 +259,33 @@ class FakeChatTransport : ChatTransport {
         return bindingIsCurrent
     }
 
+    override fun edgeSend(
+        method: String,
+        params: Map<String, Any>,
+        onSent: ((String) -> Unit)?,
+    ): String = send(method, params, onSent)
+
+    override fun edgeRequest(
+        method: String,
+        params: Map<String, Any>,
+        timeoutMs: Long,
+    ): CompletableDeferred<Any?> = request(method, params, timeoutMs)
+
+    override fun edgeRequestForConnection(
+        binding: ConnectionBinding,
+        method: String,
+        params: Map<String, Any>,
+        timeoutMs: Long,
+    ): CompletableDeferred<Any?> = requestForConnection(binding, method, params, timeoutMs)
+
+    override fun edgeRespondToServerRequest(
+        binding: ServerRequestBinding,
+        result: JsonElement,
+    ): Boolean = respondToServerRequest(binding, result)
+
+    override fun edgeConnectionBinding(expectedProfileId: String): ConnectionBinding? =
+        connectionBinding(expectedProfileId)
+
     override fun rejectAllPending(error: HermesWsClient.HermesRpcException) = Unit
 }
 
