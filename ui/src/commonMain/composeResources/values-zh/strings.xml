@@ -1055,4 +1055,5 @@
     <string name="settings_chat_shows_state">显示</string>
     <string name="settings_chat_collapsed_state">折叠</string>
     <string name="settings_chat_hidden_state">隐藏</string>
+    <string name="chat_prompt_not_delivered_retry">未送达 — 重试</string>
 </resources>

@@ -37,6 +37,21 @@ data class ToolOutputRiskData(
     val redacted: Boolean,
 )
 
+/**
+ * Optimistic delivery state for a user prompt.
+ *
+ * [PENDING] until the gateway acknowledges the send (admission result or a turn
+ * receipt event), then terminal. A retryable refusal with no receipt keeps the
+ * bubble and offers [REFUSED_RETRYABLE]; a newer send or session change
+ * supersedes it.
+ */
+enum class PromptDeliveryState {
+    PENDING,
+    ACKNOWLEDGED,
+    REFUSED_RETRYABLE,
+    SUPERSEDED,
+}
+
 data class ChatMessage(
     val id: String = Uuid.random().toString(),
     /**
@@ -86,6 +101,8 @@ data class ChatMessage(
     val progressPreview: String? = null,
     /** Backend timeline classification. Non-null values are never rendered as user input. */
     val displayKind: String? = null,
+    /** Optimistic-send delivery state for a user prompt; null once settled. Transient — not persisted. */
+    val promptDelivery: PromptDeliveryState? = null,
 )
 
 /**

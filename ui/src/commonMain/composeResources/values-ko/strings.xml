@@ -1055,4 +1055,5 @@
     <string name="settings_chat_shows_state">표시</string>
     <string name="settings_chat_collapsed_state">접힘</string>
     <string name="settings_chat_hidden_state">숨김</string>
+    <string name="chat_prompt_not_delivered_retry">전송되지 않음 — 다시 시도</string>
 </resources>

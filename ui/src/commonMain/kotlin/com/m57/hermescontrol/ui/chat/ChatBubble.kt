@@ -70,6 +70,7 @@ import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.ws.PrivilegedRequestBinding
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.chat_privileged_cancel
+import com.m57.hermescontrol.generated.resources.chat_prompt_not_delivered_retry
 import com.m57.hermescontrol.generated.resources.content_desc_copy
 import com.m57.hermescontrol.theme.HermesStatusColors
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
@@ -96,6 +97,7 @@ fun ChatBubble(
     isCurrentMatch: Boolean = false,
     onRespondApproval: (String, PrivilegedRequestBinding, String) -> Unit = { _, _, _ -> },
     onCancelApproval: (String, PrivilegedRequestBinding) -> Unit = { _, _ -> },
+    onRetryPrompt: (String) -> Unit = {},
     onOpenAttachment: (Attachment) -> Unit = {},
     openingAttachmentPath: String? = null,
     onImageClick: (ImageViewerModel) -> Unit = {},
@@ -125,6 +127,7 @@ fun ChatBubble(
                         message = message,
                         searchQuery = searchQuery,
                         isCurrentMatch = isCurrentMatch,
+                        onRetryPrompt = onRetryPrompt,
                         onOpenAttachment = onOpenAttachment,
                         openingAttachmentPath = openingAttachmentPath,
                         onImageClick = onImageClick,
@@ -169,6 +172,7 @@ private fun UserBubble(
     message: ChatMessage,
     searchQuery: String = "",
     isCurrentMatch: Boolean = false,
+    onRetryPrompt: (String) -> Unit = {},
     onOpenAttachment: (Attachment) -> Unit = {},
     openingAttachmentPath: String? = null,
     onImageClick: (ImageViewerModel) -> Unit = {},
@@ -231,8 +235,9 @@ private fun UserBubble(
         // On-color: the scheme's own onPrimaryContainer — no guessing. Verified
         // pairs: Default dark 9.58:1, light 6.36:1; follows presets/dynamic.
         val userBubbleTextColor = MaterialTheme.colorScheme.onPrimaryContainer
-        Box {
-            Surface(
+        Column(horizontalAlignment = Alignment.End) {
+            Box {
+                Surface(
                 modifier =
                     Modifier
                         .bubbleMaxWidth()
@@ -418,6 +423,17 @@ private fun UserBubble(
                             )
                         }
                     }
+                }
+            }
+            if (message.promptDelivery == PromptDeliveryState.REFUSED_RETRYABLE) {
+                TextButton(
+                    onClick = { onRetryPrompt(message.id) },
+                    modifier = Modifier.testTag("chat_prompt_retry_chip"),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.chat_prompt_not_delivered_retry),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
                 }
             }
         }

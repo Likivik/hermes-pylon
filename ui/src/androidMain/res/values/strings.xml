@@ -1061,4 +1061,5 @@
     <string name="subagent_status_failed">Failed</string>
     <string name="settings_chat_reset">Reset chat settings</string>
     <string name="settings_chat_preview">Your messages will look like this.</string>
+    <string name="chat_prompt_not_delivered_retry">Not delivered — retry</string>
 </resources>

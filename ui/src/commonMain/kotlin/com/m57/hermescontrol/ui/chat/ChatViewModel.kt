@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.AppEnvironment
 import com.m57.hermescontrol.data.edge.GatewayAction
+import com.m57.hermescontrol.data.edge.GatewayError
 import com.m57.hermescontrol.data.edge.GatewayPolicy
 import com.m57.hermescontrol.data.local.AuthDefaults
 import com.m57.hermescontrol.data.local.AuthSessionState
@@ -245,6 +246,7 @@ class ChatViewModel(
     internal val pendingRequests = mutableMapOf<String, PendingRpcRequest>()
     private val resumeRequestLock = Any()
     private val retiredResumeRequests = LinkedHashSet<String>()
+    internal val promptTracker = PromptDeliveryTracker()
 
     /** Runtime TUI session returned by session.resume; Desktop storage keeps the original ID. */
     internal var runtimeSessionId: String? = null
@@ -676,6 +678,34 @@ class ChatViewModel(
             }
         }
 
+        // A prompt refusal is retryable only for a transient gateway refusal and
+        // only when no receipt (admission result / turn event) settled the attempt.
+        // Keep the user's bubble and offer a chip instead of the generic banner.
+        if (method == WsMethods.PROMPT_SUBMIT) {
+            when (val refusal = promptTracker.refuse(id, retryable = isRetryablePromptRefusal(errorCode))) {
+                is PromptRefusal.Retryable -> {
+                    updatePromptDelivery(refusal.prompt.messageId, PromptDeliveryState.REFUSED_RETRYABLE)
+                    uiStateMutable.update {
+                        it.copy(
+                            transcript = it.transcript.copy(isLoading = false, errorMessage = null),
+                        )
+                    }
+                    return
+                }
+
+                PromptRefusal.AlreadySettled -> {
+                    uiStateMutable.update {
+                        it.copy(
+                            transcript = it.transcript.copy(isLoading = false, errorMessage = null),
+                        )
+                    }
+                    return
+                }
+
+                PromptRefusal.NotTracked, PromptRefusal.Surfaced -> Unit
+            }
+        }
+
         // Surface error in UI (these are server-pushed RpcError for
         // fire-and-forget RPCs — awaited RPCs handle their own failure
         // via the HermesWsClient.request() deferred).
@@ -915,12 +945,46 @@ class ChatViewModel(
                     },
                 )
             } else {
+                supersedeRefusedPrompts(agentSessionId)
                 wsClient.sendMessageForConnection(
                     binding = dispatchConnection,
                     sessionId = agentSessionId,
                     text = fullText,
-                    onSent = { id -> trackRequest(id, WsMethods.PROMPT_SUBMIT) },
+                    onSent = { id ->
+                        trackRequest(id, WsMethods.PROMPT_SUBMIT)
+                        promptTracker.track(userMessage.id, id, agentSessionId, fullText, dispatchConnection)
+                    },
                 )
+            }
+        }
+        return true
+    }
+
+    /**
+     * Resend a prompt that was refused with a retryable refusal and no receipt.
+     *
+     * The resend uses the same `session_id` and text as the original attempt —
+     * byte-identical params. Returns false when the message has no retryable
+     * refusal outstanding (already acknowledged, surfaced or superseded).
+     */
+    fun retryPrompt(messageId: String): Boolean {
+        val prompt = promptTracker.beginRetry(messageId) ?: return false
+        updatePromptDelivery(messageId, null)
+        val binding = wsClient.connectionBinding(selectedGatewayId()) ?: prompt.connectionBinding
+        viewModelScope.launch(io) {
+            val sent =
+                wsClient.sendMessageForConnection(
+                    binding = binding,
+                    sessionId = prompt.sessionId,
+                    text = prompt.text,
+                    onSent = { id ->
+                        promptTracker.retrySent(messageId, id)
+                        trackRequest(id, WsMethods.PROMPT_SUBMIT)
+                    },
+                )
+            if (!sent) {
+                promptTracker.retrySendFailed(messageId)
+                updatePromptDelivery(messageId, PromptDeliveryState.REFUSED_RETRYABLE)
             }
         }
         return true
@@ -1560,6 +1624,7 @@ class ChatViewModel(
      */
     private fun resetConversationForProfileChange() {
         clearPrivilegedControls()
+        promptTracker.clear()
         invalidateHistoryRefresh()
         uiStateMutable.value.currentSessionId?.let(repo::invalidateReplacementWrites)
         conversationGeneration++
@@ -1869,6 +1934,7 @@ class ChatViewModel(
         onDispatched: (() -> Unit)? = null,
     ) {
         clearPrivilegedControls()
+        promptTracker.clear()
         invalidateHistoryRefresh()
         uiStateMutable.value.currentSessionId?.let(repo::invalidateReplacementWrites)
         conversationGeneration++
@@ -2471,6 +2537,7 @@ class ChatViewModel(
         if (sessionId == uiStateMutable.value.currentSessionId) return
 
         clearPrivilegedControls()
+        promptTracker.clear()
         invalidateHistoryRefresh()
         uiStateMutable.value.currentSessionId?.let(repo::invalidateReplacementWrites)
         conversationGeneration++
@@ -3687,6 +3754,55 @@ class ChatViewModel(
         method: String,
     ) {
         pendingRequests[id] = PendingRpcRequest(method)
+    }
+
+    private fun updatePromptDelivery(
+        messageId: String,
+        state: PromptDeliveryState?,
+    ) {
+        uiStateMutable.update { current ->
+            current.copy(
+                transcript =
+                    current.transcript.copy(
+                        messages =
+                            current.messages.map { message ->
+                                if (message.id == messageId) message.copy(promptDelivery = state) else message
+                            },
+                    ),
+            )
+        }
+    }
+
+    private fun supersedeRefusedPrompts(sessionId: String) {
+        for (messageId in promptTracker.supersedeSession(sessionId)) {
+            updatePromptDelivery(messageId, null)
+        }
+    }
+
+    internal fun handlePromptReceipt(sessionId: String) {
+        for (messageId in promptTracker.receipt(sessionId)) {
+            updatePromptDelivery(messageId, null)
+        }
+    }
+
+    internal fun handlePromptAcknowledged(requestId: String) {
+        promptTracker.acknowledge(requestId)?.let { messageId ->
+            updatePromptDelivery(messageId, null)
+        }
+    }
+
+    private fun isRetryablePromptRefusal(code: Int?): Boolean {
+        if (code == null) return false
+        val retryable =
+            code == 429 ||
+                code in 500..599 ||
+                code in 5000..5999 ||
+                code == -32603 ||
+                code in -32099..-32000
+        return GatewayPolicy.actionFor(
+            WsMethods.PROMPT_SUBMIT,
+            GatewayError.Refused(code = code, message = "", retryable = retryable),
+        ) == GatewayAction.RetryIdempotent
     }
 
     /**
