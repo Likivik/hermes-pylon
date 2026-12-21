@@ -126,10 +126,10 @@ class SessionLiveStatusSourceTest {
 
             val source =
                 HermesSessionLiveStatusSource(
-                    boundRpcRequest = { connection, method, params ->
+                    boundRpcRequest = { connection, endpoint, params ->
                         capturedConnection = connection
-                        capturedMethod = method
-                        capturedParams = params
+                        capturedMethod = endpoint.method
+                        capturedParams = endpoint.encodeParams(params)
                         mapOf(
                             "sessions" to
                                 listOf(

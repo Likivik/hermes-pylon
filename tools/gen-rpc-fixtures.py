@@ -65,6 +65,11 @@ METHODS = (
     "session.create",
     "session.list",
     "config.set",
+    "session.delete",
+    "session.branch",
+    "session.title",
+    "session.close",
+    "session.active_list",
 )
 
 
@@ -96,7 +101,7 @@ def cmd_gen(args: argparse.Namespace) -> int:
     site = args.site or find_site()
     if site is None:
         raise SystemExit("pass --site")
-    canonical, _legacy = load_registry(site)
+    canonical, legacy = load_registry(site)
     try:
         version = importlib.metadata.version("hermes-agent")
     except importlib.metadata.PackageNotFoundError:
@@ -113,7 +118,12 @@ def cmd_gen(args: argparse.Namespace) -> int:
         "        mapOf(",
     ]
     for name in METHODS:
-        params = canonical[name].params
+        # Target registry is wherever the installed gateway registers the verb: canonical first,
+        # then the legacy registry (e.g. session.delete/branch/title/close/active_list).
+        contract = canonical.get(name) or legacy.get(name)
+        if contract is None:
+            raise SystemExit(f"{name} is not registered in the installed gateway")
+        params = contract.params
         keys = sorted(params.model_fields)
         # Wrapped exactly as ktlint formats it, so a regeneration is a no-op on disk.
         lines.append(f'            "{name}" to')

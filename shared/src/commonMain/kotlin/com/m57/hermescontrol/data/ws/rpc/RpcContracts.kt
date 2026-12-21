@@ -140,6 +140,42 @@ data class ConfigSetParams(
     val scope: String? = null,
 )
 
+// ── Legacy session mutations ──────────────────────────────────────────────
+// The installed gateway registers these in the legacy registry (not the canonical one), so their
+// params models are the legacy shapes: required ids plus optional fields, extra keys tolerated.
+
+@Serializable
+data class SessionDeleteParams(
+    @SerialName("session_id") val sessionId: String,
+    val profile: String? = null,
+)
+
+@Serializable
+data class SessionBranchParams(
+    @SerialName("session_id") val sessionId: String,
+    val name: String? = null,
+    val profile: String? = null,
+)
+
+@Serializable
+data class SessionTitleParams(
+    @SerialName("session_id") val sessionId: String,
+    val title: String? = null,
+    val profile: String? = null,
+)
+
+@Serializable
+data class SessionCloseParams(
+    @SerialName("session_id") val sessionId: String,
+    val profile: String? = null,
+)
+
+@Serializable
+data class SessionActiveListParams(
+    @SerialName("current_session_id") val currentSessionId: String? = null,
+    val profile: String? = null,
+)
+
 @Serializable
 data class InterruptParams(
     @SerialName("session_id") val sessionId: String,
@@ -256,6 +292,41 @@ object WsContracts {
             resultSerializer = ConfigSetResult.serializer(),
         )
 
+    val sessionDelete =
+        RpcEndpoint(
+            method = WsMethods.SESSION_DELETE,
+            paramsSerializer = SessionDeleteParams.serializer(),
+            resultSerializer = JsonElement.serializer(),
+        )
+
+    val sessionBranch =
+        RpcEndpoint(
+            method = WsMethods.SESSION_BRANCH,
+            paramsSerializer = SessionBranchParams.serializer(),
+            resultSerializer = JsonElement.serializer(),
+        )
+
+    val sessionTitle =
+        RpcEndpoint(
+            method = WsMethods.SESSION_TITLE,
+            paramsSerializer = SessionTitleParams.serializer(),
+            resultSerializer = JsonElement.serializer(),
+        )
+
+    val sessionClose =
+        RpcEndpoint(
+            method = WsMethods.SESSION_CLOSE,
+            paramsSerializer = SessionCloseParams.serializer(),
+            resultSerializer = JsonElement.serializer(),
+        )
+
+    val sessionActiveList =
+        RpcEndpoint(
+            method = WsMethods.SESSION_ACTIVE_LIST,
+            paramsSerializer = SessionActiveListParams.serializer(),
+            resultSerializer = JsonElement.serializer(),
+        )
+
     /** Every declared endpoint; the contract-drift test walks this. */
     val all: List<RpcEndpoint<*, *>> =
         listOf(
@@ -269,6 +340,11 @@ object WsContracts {
             sessionCreate,
             sessionList,
             configSet,
+            sessionDelete,
+            sessionBranch,
+            sessionTitle,
+            sessionClose,
+            sessionActiveList,
         )
 }
 

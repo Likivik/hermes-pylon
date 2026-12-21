@@ -138,5 +138,35 @@ internal object GeneratedGatewayContractFields {
                     "session_id",
                     "value",
                 ),
+            "session.delete" to
+                setOf(
+                    "profile",
+                    "session_id",
+                ),
+            "session.branch" to
+                setOf(
+                    "count",
+                    "idempotency_key",
+                    "name",
+                    "profile",
+                    "session_id",
+                ),
+            "session.title" to
+                setOf(
+                    "profile",
+                    "session_id",
+                    "title",
+                    "voice_chat",
+                ),
+            "session.close" to
+                setOf(
+                    "profile",
+                    "session_id",
+                ),
+            "session.active_list" to
+                setOf(
+                    "current_session_id",
+                    "profile",
+                ),
         )
 }
