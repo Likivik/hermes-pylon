@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.data.remote
 
+import com.m57.hermescontrol.data.edge.GatewayError
 import com.m57.hermescontrol.data.model.AgentPluginInstallBody
 import com.m57.hermescontrol.data.model.BulkDeleteRequest
 import com.m57.hermescontrol.data.model.ConfigUpdateRequest
@@ -149,6 +150,7 @@ class HermesApiTest {
             assertEquals(401, response.code)
             assertNull(response.body())
             assertNotNull(response.errorBody())
+            assertEquals(GatewayError.Refused(401, "nope", "nope"), response.error)
         }
 
     @Test

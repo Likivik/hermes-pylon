@@ -1,11 +1,11 @@
 package com.m57.hermescontrol.data.remote
 
+import com.m57.hermescontrol.data.edge.GatewayError
 import com.m57.hermescontrol.data.local.AuthSessionState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.io.IOException
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.SerializationException
 import kotlin.random.Random
 
 /**
@@ -30,6 +30,8 @@ sealed interface NetworkError {
     data class Http(
         val code: Int,
         override val message: String,
+        /** Set for the login path's 401 ([HttpAuthFailure.WrongPassword]); authenticated 401s are [AuthExpired]. */
+        val authFailure: HttpAuthFailure? = null,
     ) : NetworkError
 
     data class Connection(
@@ -50,37 +52,8 @@ sealed interface NetworkError {
 fun mapHttpError(
     code: Int,
     errorBody: String? = null,
-): NetworkError {
-    if (code == 401) {
-        return NetworkError.AuthExpired()
-    }
-    // Try to parse FastAPI-style error detail from response body
-    val detail =
-        if (errorBody != null) {
-            try {
-                val parsed = HermesJson.instance.parseToJsonElement(errorBody).jsonObject
-                parsed["detail"]?.jsonPrimitive?.content
-            } catch (_: Exception) {
-                null
-            }
-        } else {
-            null
-        }
-
-    val message =
-        detail ?: when (code) {
-            400 -> "Bad Request (HTTP 400): The server could not understand the request."
-            403 -> "Forbidden (HTTP 403): You do not have permission to access this resource."
-            404 -> "Not Found (HTTP 404): The requested resource could not be found."
-            405 -> "Method Not Allowed (HTTP 405)."
-            408 -> "Request Timeout (HTTP 408): The server timed out waiting for the request."
-            409 -> "Conflict (HTTP 409): The request conflicts with current server state."
-            429 -> "Too Many Requests (HTTP 429): Rate limit exceeded."
-            in 500..599 -> "Server Error (HTTP $code): The server encountered an error."
-            else -> "HTTP Error $code: Unexpected server response."
-        }
-    return NetworkError.Http(code, message)
-}
+    context: HttpAuthContext = HttpAuthContext.Authenticated,
+): NetworkError = httpGatewayError(code, errorBody).toNetworkError(context)
 
 /**
  * Contract: consulted **only** from the `IOException` branch of [safeApiCall]. HTTP status
@@ -123,20 +96,15 @@ suspend inline fun <reified T> safeApiCall(
                     NetworkResult.Success(null as T)
                 }
             } else {
-                val code = response.code
-                // Read error body for detail message
-                val errorBody =
-                    try {
-                        response.errorBody()
-                    } catch (_: Exception) {
-                        null
-                    }
-                if ((code in 500..599 || code == 429) && attempt < retries) {
+                val refused =
+                    response.error as? GatewayError.Refused
+                        ?: httpGatewayError(response.code, response.errorBody())
+                if (refused.retryable && attempt < retries) {
                     val backoff = jitteredBackoff(500L * (1 shl attempt))
                     delay(backoff)
                     continue
                 }
-                val error = mapHttpError(code, errorBody)
+                val error = refused.toNetworkError(HttpAuthContext.Authenticated)
                 if (reportAuthExpiry && error is NetworkError.AuthExpired) {
                     // A renewable credential gets one more attempt before the session is
                     // declared over. Without this, a rotated or expired bearer token signs the
@@ -154,15 +122,21 @@ suspend inline fun <reified T> safeApiCall(
         } catch (e: IOException) {
             lastException = e
             if (attempt == retries || !isRetryable(e)) {
+                val unavailable =
+                    e.toGatewayError() as? GatewayError.Unavailable ?: GatewayError.Unavailable(
+                        "Unknown connection error",
+                    )
                 return NetworkResult.Failure(
-                    NetworkError.Connection(
-                        "Network connection failure: ${e.message ?: "Unknown connection error"}",
-                        e,
-                    ),
+                    unavailable.toNetworkError(HttpAuthContext.Authenticated, e),
                 )
             }
             val backoff = jitteredBackoff(500L * (1 shl attempt))
             delay(backoff)
+        } catch (e: SerializationException) {
+            val malformed = e.toGatewayError() as? GatewayError.Malformed ?: GatewayError.Malformed(e.message.orEmpty())
+            return NetworkResult.Failure(
+                malformed.toNetworkError(HttpAuthContext.Authenticated, e),
+            )
         } catch (e: Exception) {
             return NetworkResult.Failure(
                 NetworkError.Unknown(
