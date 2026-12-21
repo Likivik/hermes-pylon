@@ -86,6 +86,27 @@ data class PromptSubmitParams(
     val queued: Boolean? = null,
 )
 
+/** Session reads and lifecycle: `session.resume`, `session.list`, `session.create`. */
+@Serializable
+data class SessionResumeParams(
+    @SerialName("session_id") val sessionId: String,
+    /** Skip the transcript when the caller only needs the runtime id or a rename ack. */
+    @SerialName("omit_messages") val omitMessages: Boolean? = null,
+    val profile: String? = null,
+)
+
+@Serializable
+data class SessionCreateParams(
+    /** Origin hint; the desktop app identifies itself. */
+    val source: String? = null,
+    val profile: String? = null,
+)
+
+@Serializable
+data class SessionListParams(
+    val profile: String? = null,
+)
+
 @Serializable
 data class InterruptParams(
     @SerialName("session_id") val sessionId: String,
@@ -174,9 +195,40 @@ object WsContracts {
             resultSerializer = PromptResponseResult.serializer(),
         )
 
+    val sessionResume =
+        RpcEndpoint(
+            method = WsMethods.SESSION_RESUME,
+            paramsSerializer = SessionResumeParams.serializer(),
+            resultSerializer = JsonElement.serializer(),
+        )
+
+    val sessionCreate =
+        RpcEndpoint(
+            method = WsMethods.SESSION_CREATE,
+            paramsSerializer = SessionCreateParams.serializer(),
+            resultSerializer = JsonElement.serializer(),
+        )
+
+    val sessionList =
+        RpcEndpoint(
+            method = WsMethods.SESSION_LIST,
+            paramsSerializer = SessionListParams.serializer(),
+            resultSerializer = JsonElement.serializer(),
+        )
+
     /** Every declared endpoint; the contract-drift test walks this. */
     val all: List<RpcEndpoint<*, *>> =
-        listOf(promptSubmit, sessionInterrupt, sessionRedirect, sessionSteer, clarifyRespond, approvalRespond)
+        listOf(
+            promptSubmit,
+            sessionInterrupt,
+            sessionRedirect,
+            sessionSteer,
+            clarifyRespond,
+            approvalRespond,
+            sessionResume,
+            sessionCreate,
+            sessionList,
+        )
 }
 
 // ── Refusals and the policy table ──────────────────────────────────────────────────────────────

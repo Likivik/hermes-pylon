@@ -2985,7 +2985,9 @@ class ChatViewModelTest {
                     ),
                 )
             transport.onSend = { method, params ->
-                if (method == WsMethods.SESSION_RESUME && params["session_id"] == "session-root") {
+                if (method == WsMethods.SESSION_RESUME &&
+                    (params["session_id"] as? JsonPrimitive)?.content == "session-root"
+                ) {
                     resumeRequestId
                 } else {
                     transport.nextSendId()
@@ -3107,7 +3109,7 @@ class ChatViewModelTest {
 
             val resumeRequestId = "resume-room"
             transport.onSend = { method, params ->
-                if (method == WsMethods.SESSION_RESUME && params["session_id"] == "room") {
+                if (method == WsMethods.SESSION_RESUME && (params["session_id"] as? JsonPrimitive)?.content == "room") {
                     resumeRequestId
                 } else {
                     transport.nextSendId()
@@ -3142,7 +3144,7 @@ class ChatViewModelTest {
 
             val resumeRequestId = "resume-bare"
             transport.onSend = { method, params ->
-                if (method == WsMethods.SESSION_RESUME && params["session_id"] == "bare") {
+                if (method == WsMethods.SESSION_RESUME && (params["session_id"] as? JsonPrimitive)?.content == "bare") {
                     resumeRequestId
                 } else {
                     transport.nextSendId()
@@ -3172,7 +3174,7 @@ class ChatViewModelTest {
 
             val resumeRequestId = "resume-late"
             transport.onSend = { method, params ->
-                if (method == WsMethods.SESSION_RESUME && params["session_id"] == "late") {
+                if (method == WsMethods.SESSION_RESUME && (params["session_id"] as? JsonPrimitive)?.content == "late") {
                     resumeRequestId
                 } else {
                     transport.nextSendId()
@@ -3203,7 +3205,11 @@ class ChatViewModelTest {
         runTest {
             val (viewModel, _) = createViewModelWithSession()
             transport.onSend = { method, params ->
-                if (method == WsMethods.SESSION_RESUME) "resume-${params["session_id"]}" else transport.nextSendId()
+                if (method == WsMethods.SESSION_RESUME) {
+                    "resume-${(params["session_id"] as? JsonPrimitive)?.content}"
+                } else {
+                    transport.nextSendId()
+                }
             }
 
             viewModel.switchSession("session-a")
@@ -3372,7 +3378,9 @@ class ChatViewModelTest {
             }
             val resumeRequestId = "resume-pagination"
             transport.onSend = { method, params ->
-                if (method == WsMethods.SESSION_RESUME && params["session_id"] == "session-root") {
+                if (method == WsMethods.SESSION_RESUME &&
+                    (params["session_id"] as? JsonPrimitive)?.content == "session-root"
+                ) {
                     resumeRequestId
                 } else {
                     transport.nextSendId()
