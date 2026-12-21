@@ -10,27 +10,39 @@ Subcommands:
              does not register.
   http-probe fetch <base-url>/openapi.json from a live gateway and report the schema shape.
              Writes nothing unless --out is given.
+  http-fixtures regenerate/check GeneratedHttpFixtures.kt from the committed fixture JSON files.
+  record     log in to a live gateway, replay every committed HTTP fixture, normalize the
+             responses (tools/fixture_normalize.py) and write staged envelopes to --out.
+             Refuses to write into the committed fixture directory.
 
 Usage:
   tools/gen-rpc-fixtures.py [gen] [--site /path/to/site-packages]
   tools/gen-rpc-fixtures.py audit [--site ...] [--strict]
   tools/gen-rpc-fixtures.py http-probe --base-url http://127.0.0.1:9119 [--out file.json]
+  tools/gen-rpc-fixtures.py record --base-url http://127.0.0.1:19119 \
+      --user seed --password PW --out /tmp/r0-staging [--image-digest sha256:...] [--dry-run]
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
 import difflib
 import glob
+import http.cookiejar
 import importlib.metadata
 import json
 import pathlib
 import re
 import sys
+import urllib.error
+import urllib.parse
 import urllib.request
 from typing import NoReturn
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import fixture_normalize  # noqa: E402
 OUT = (
     ROOT
     / "shared/src/commonTest/kotlin/com/m57/hermescontrol/data/ws/rpc/GeneratedGatewayContractFields.kt"
@@ -414,6 +426,425 @@ def cmd_http_fixtures(args: argparse.Namespace) -> int:
     return 0
 
 
+MULTIPART_BOUNDARY = "----pylon-fixture-boundary"
+FIXTURE_REQUEST_BODIES: dict[str, dict] = {
+    "cron.jobs.create": {"name": "backup", "schedule": "0 3 * * *"},
+    "cron.jobs.update": {"updates": {"enabled": False}},
+    "files.upload": {
+        "path": "/x",
+        "data_url": "data:text/plain;base64,aGk=",
+        "overwrite": True,
+    },
+    "files.mkdir": {"path": "/d"},
+    "files.delete": {"path": "/x"},
+}
+TINY_UPLOAD_BYTES = b"hello-upload"
+
+
+def _json_bytes(payload: dict) -> bytes:
+    return json.dumps(payload).encode("utf-8")
+
+
+def _multipart_upload_stream() -> bytes:
+    parts: list[bytes] = []
+
+    def field(name: str, value: str) -> None:
+        parts.append(
+            f"--{MULTIPART_BOUNDARY}\r\n"
+            f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
+            f"{value}\r\n".encode("utf-8")
+        )
+
+    field("path", "docs/a.txt")
+    field("overwrite", "true")
+    parts.append(
+        f"--{MULTIPART_BOUNDARY}\r\n"
+        'Content-Disposition: form-data; name="file"; filename="a.txt"\r\n'
+        "Content-Type: text/plain\r\n\r\n".encode("utf-8")
+        + TINY_UPLOAD_BYTES
+        + b"\r\n"
+    )
+    parts.append(f"--{MULTIPART_BOUNDARY}--\r\n".encode("utf-8"))
+    return b"".join(parts)
+
+
+class _Gateway:
+    """Cookie-jar HTTP client: one authenticated opener and one anonymous opener."""
+
+    def __init__(self, base_url: str, timeout: float) -> None:
+        self.base_url = base_url.rstrip("/")
+        self.timeout = timeout
+        self.jar = http.cookiejar.CookieJar()
+        self.authed = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
+        self.anonymous = urllib.request.build_opener()
+
+    def login(self, user: str, password: str) -> None:
+        status, raw, _ = self.send(
+            "POST",
+            "/auth/password-login",
+            body=_json_bytes({"provider": "basic", "username": user, "password": password}),
+            content_type="application/json",
+            authed=True,
+        )
+        if status >= 300:
+            raise SystemExit(f"record: login failed: {status} {raw.decode(errors='replace')[:200]}")
+        if not self.jar:
+            raise SystemExit("record: login returned no session cookies")
+
+    def send(
+        self,
+        method: str,
+        path_with_query: str,
+        *,
+        body: bytes | None = None,
+        content_type: str | None = None,
+        authed: bool = True,
+        headers: dict[str, str] | None = None,
+    ) -> tuple[int, bytes, str | None]:
+        url = self.base_url + path_with_query
+        request = urllib.request.Request(url, data=body, method=method)
+        if content_type:
+            request.add_header("content-type", content_type)
+        for name, value in (headers or {}).items():
+            request.add_header(name, value)
+        opener = self.authed if authed else self.anonymous
+        try:
+            with opener.open(request, timeout=self.timeout) as response:
+                return (
+                    response.status,
+                    response.read(),
+                    response.headers.get("content-type"),
+                )
+        except urllib.error.HTTPError as error:
+            return error.code, error.read(), error.headers.get("content-type")
+
+    def get_json(self, path: str, *, authed: bool = True) -> tuple[int, object]:
+        status, raw, _ = self.send("GET", path, authed=authed)
+        try:
+            return status, json.loads(raw) if raw else None
+        except json.JSONDecodeError:
+            return status, raw.decode(errors="replace")
+
+
+class _ReplayState:
+    """Seeded state aliases for fixture request paths.
+
+    Fixtures carry synthetic ids (`session-abc`, `job_1`, `/x`). Before replay we read
+    the seeded pod through the gateway itself and resolve each alias to a real object:
+    sessions from `GET /api/sessions`, cron jobs from `GET /api/cron/jobs`, files from
+    the `/opt/data/seed` directory created by `deploy/test/seed.py`. A temporary `/x`
+    file is uploaded so `files.delete` has something to delete, and a throwaway cron
+    job is created if no `weekly-report` seed job survives.
+    """
+
+    def __init__(self, gateway: _Gateway) -> None:
+        self.gateway = gateway
+        self.session_id = ""
+        self.session_revision = 1
+        self.session_generation = 1
+        self.cron_job_id = ""
+        self.cron_delete_job_id = ""
+        self.file_read_path = "/opt/data/seed/notes.md"
+        self.file_download_path = "/opt/data/seed/diagram.png"
+        self.notes: list[str] = []
+
+    def prepare(self) -> "_ReplayState":
+        self._prepare_sessions()
+        self._prepare_cron()
+        self._prepare_files()
+        return self
+
+    def _prepare_sessions(self) -> None:
+        status, body = self.gateway.get_json("/api/sessions?limit=100&offset=0&order=recent")
+        rows = body.get("sessions", []) if status == 200 and isinstance(body, dict) else []
+        if not rows:
+            self.notes.append("sessions: no seeded sessions (run seed.py sessions)")
+            return
+        chosen = next((row for row in rows if row.get("message_count")), rows[0])
+        self.session_id = str(chosen.get("id", ""))
+        snapshot_path = (
+            f"/api/sessions/{urllib.parse.quote(self.session_id, safe='/')}"
+            "/mutation-snapshot?profile=default"
+        )
+        snap_status, snap = self.gateway.get_json(snapshot_path)
+        if snap_status == 200 and isinstance(snap, dict):
+            self.session_revision = int(snap.get("runtime_revision") or 1)
+            self.session_generation = int(snap.get("runtime_generation") or 1)
+        self.notes.append(
+            f"sessions: using {self.session_id} "
+            f"(revision {self.session_revision}, generation {self.session_generation})"
+        )
+
+    def _prepare_cron(self) -> None:
+        status, body = self.gateway.get_json("/api/cron/jobs")
+        rows = body if status == 200 and isinstance(body, list) else []
+        by_name = {
+            row.get("name"): str(row.get("id"))
+            for row in rows
+            if isinstance(row, dict) and row.get("name") and row.get("id")
+        }
+        self.cron_job_id = by_name.get("daily-digest") or (str(rows[0].get("id")) if rows else "")
+        self.cron_delete_job_id = by_name.get("weekly-report") or ""
+        if not self.cron_delete_job_id:
+            create_status, created, _ = self.gateway.send(
+                "POST",
+                "/api/cron/jobs",
+                body=_json_bytes(FIXTURE_REQUEST_BODIES["cron.jobs.create"]),
+                content_type="application/json",
+            )
+            try:
+                created_body = json.loads(created) if created else None
+            except json.JSONDecodeError:
+                created_body = None
+            if create_status < 300 and isinstance(created_body, dict) and created_body.get("id"):
+                self.cron_delete_job_id = str(created_body["id"])
+                self.notes.append(f"cron: created throwaway delete target {self.cron_delete_job_id}")
+            else:
+                self.notes.append(f"cron: could not create delete target ({create_status})")
+        if self.cron_job_id:
+            self.notes.append(
+                f"cron: using {self.cron_job_id} for read/update; "
+                f"delete target {self.cron_delete_job_id or '(none)'}"
+            )
+
+    def _prepare_files(self) -> None:
+        status, body = self.gateway.get_json("/api/files?path=/opt/data/seed")
+        if status == 200 and isinstance(body, dict):
+            files = {
+                entry.get("name"): entry.get("path")
+                for entry in body.get("entries", [])
+                if isinstance(entry, dict) and not entry.get("is_directory") and entry.get("path")
+            }
+            if files.get("notes.md"):
+                self.file_read_path = str(files["notes.md"])
+            else:
+                self.file_read_path = str(next(iter(files.values()), self.file_read_path))
+            if files.get("diagram.png"):
+                self.file_download_path = str(files["diagram.png"])
+            else:
+                self.file_download_path = str(next(iter(files.values()), self.file_download_path))
+        self.notes.append(
+            f"files: read={self.file_read_path}, download={self.file_download_path}"
+        )
+        # `files.delete` sorts before `files.upload`; give it a real `/x` to remove.
+        upload = {"path": "/x", "data_url": "data:text/plain;base64,aGk=", "overwrite": True}
+        upload_status, _, _ = self.gateway.send(
+            "POST", "/api/files/upload", body=_json_bytes(upload), content_type="application/json"
+        )
+        self.notes.append(f"files: pre-created /x for delete fixture (HTTP {upload_status})")
+
+
+def _session_path(state: _ReplayState, suffix: str = "") -> str:
+    session_id = state.session_id or "session-abc"
+    return f"/api/sessions/{urllib.parse.quote(session_id, safe='/')}{suffix}"
+
+
+def _build_replay_request(
+    fixture: dict,
+    state: _ReplayState,
+    user: str,
+    password: str,
+) -> dict:
+    fid = fixture["id"]
+    request = {
+        "method": fixture["method"],
+        "path": fixture["request"].split(" ", 1)[1],
+        "body": None,
+        "content_type": None,
+        "authed": True,
+    }
+    if not request["path"].startswith("/"):
+        request["path"] = "/" + request["path"]
+
+    if fid == "auth.password-login.ok":
+        request.update(
+            method="POST",
+            path="/auth/password-login",
+            body=_json_bytes({"provider": "basic", "username": user, "password": password}),
+            content_type="application/json",
+            authed=False,
+        )
+        return request
+    if fid == "auth.password-login.invalid":
+        request.update(
+            method="POST",
+            path="/auth/password-login",
+            body=_json_bytes({"provider": "basic", "username": user, "password": password + "-wrong"}),
+            content_type="application/json",
+            authed=False,
+        )
+        return request
+    if fid == "sessions.messages.unauthorized":
+        request.update(
+            method="GET",
+            path=_session_path(state, "/messages?offset=0"),
+            authed=False,
+        )
+        return request
+    if fid == "sessions.get":
+        request.update(method="GET", path=_session_path(state))
+        return request
+    if fid == "sessions.messages":
+        request.update(method="GET", path=_session_path(state, "/messages?limit=50&offset=0"))
+        return request
+    if fid == "sessions.messages.tool-content":
+        request.update(method="GET", path=_session_path(state, "/messages?limit=50&offset=0"))
+        return request
+    if fid == "sessions.messages.compacted":
+        request.update(
+            method="GET",
+            path=_session_path(state, "/messages?limit=50&offset=0&include_compacted=true&order=latest"),
+        )
+        return request
+    if fid == "sessions.mutation-snapshot":
+        request.update(method="GET", path=_session_path(state, "/mutation-snapshot?profile=default"))
+        return request
+    if fid == "sessions.latest-descendant":
+        request.update(method="GET", path=_session_path(state, "/latest-descendant"))
+        return request
+    if fid == "sessions.deleted-conflict":
+        # A deliberately stale fence guarantees the 409 without deleting the seed session.
+        request.update(
+            method="DELETE",
+            path=_session_path(
+                state,
+                f"?profile=default&request_id=req-9"
+                f"&expected_revision={state.session_revision + 1}"
+                f"&expected_generation={state.session_generation}",
+            ),
+        )
+        return request
+    if fid in ("cron.jobs.get", "cron.jobs.update", "cron.jobs.pause", "cron.jobs.resume", "cron.jobs.trigger"):
+        job_id = state.cron_job_id or "job_1"
+        suffix = {
+            "cron.jobs.get": "",
+            "cron.jobs.update": "",
+            "cron.jobs.pause": "/pause",
+            "cron.jobs.resume": "/resume",
+            "cron.jobs.trigger": "/trigger",
+        }[fid]
+        request["path"] = f"/api/cron/jobs/{job_id}{suffix}"
+        if fid == "cron.jobs.update":
+            request.update(
+                method="PUT",
+                body=_json_bytes(FIXTURE_REQUEST_BODIES[fid]),
+                content_type="application/json",
+            )
+        return request
+    if fid == "cron.jobs.delete":
+        job_id = state.cron_delete_job_id or "job_1"
+        request.update(method="DELETE", path=f"/api/cron/jobs/{job_id}")
+        return request
+    if fid == "cron.jobs.create":
+        request.update(
+            method="POST",
+            body=_json_bytes(FIXTURE_REQUEST_BODIES[fid]),
+            content_type="application/json",
+        )
+        return request
+    if fid == "files.read":
+        request["path"] = "/api/files/read?" + urllib.parse.urlencode({"path": state.file_read_path})
+        return request
+    if fid == "files.download":
+        request["path"] = "/api/files/download?" + urllib.parse.urlencode(
+            {"path": state.file_download_path}
+        )
+        return request
+    if fid == "files.upload-stream":
+        request.update(
+            method="POST",
+            body=_multipart_upload_stream(),
+            content_type=f"multipart/form-data; boundary={MULTIPART_BOUNDARY}",
+        )
+        return request
+    if fid in FIXTURE_REQUEST_BODIES:
+        request.update(
+            body=_json_bytes(FIXTURE_REQUEST_BODIES[fid]),
+            content_type="application/json",
+        )
+        return request
+    return request
+
+
+def cmd_record(args: argparse.Namespace) -> int:
+    entries = _load_http_fixtures()
+    out = args.out.resolve() if args.out else None
+    if not args.dry_run:
+        if out is None:
+            raise SystemExit("record: --out is required unless --dry-run")
+        fixture_dir = HTTP_FIXTURE_DIR.resolve()
+        if out == fixture_dir or fixture_dir in out.parents:
+            raise SystemExit(
+                "record: --out must not be the committed fixture directory "
+                f"({HTTP_FIXTURE_DIR}); stage recordings elsewhere"
+            )
+        out.mkdir(parents=True, exist_ok=True)
+
+    if args.dry_run:
+        state = _ReplayState(_Gateway(args.base_url, args.timeout))
+        state.session_id = "<seeded-session>"
+        state.cron_job_id = "<seeded-cron-job>"
+        state.cron_delete_job_id = "<throwaway-cron-job>"
+        print("record: dry run (no network, no files written)")
+    else:
+        gateway = _Gateway(args.base_url, args.timeout)
+        health_status, health = gateway.get_json("/api/health", authed=False)
+        if health_status != 200 or not isinstance(health, dict):
+            raise SystemExit(f"record: GET /api/health -> {health_status}")
+        recorded_from = {
+            "version": health.get("version"),
+            "commit": health.get("commit"),
+            "imageDigest": args.image_digest,
+        }
+        gateway.login(args.user, args.password)
+        state = _ReplayState(gateway).prepare()
+        for note in state.notes:
+            print(f"record: state {note}")
+
+    results: list[tuple[str, bool, str]] = []
+    for fixture in entries:
+        fid = fixture["id"]
+        spec = _build_replay_request(fixture, state, args.user, args.password)
+        if args.dry_run:
+            body_note = f" ({len(spec['body'])}B body)" if spec["body"] else ""
+            auth_note = "" if spec["authed"] else " [anonymous]"
+            print(f"record: plan {fid}: {spec['method']} {spec['path']}{body_note}{auth_note}")
+            results.append((fid, True, "planned"))
+            continue
+        try:
+            status, raw, content_type = gateway.send(
+                spec["method"],
+                spec["path"],
+                body=spec["body"],
+                content_type=spec["content_type"],
+                authed=spec["authed"],
+            )
+        except Exception as exc:  # noqa: BLE001 — one broken route must not hide the rest
+            results.append((fid, False, f"request failed: {type(exc).__name__}: {exc}"))
+            continue
+        body = fixture_normalize.decode_response(raw, content_type, status)
+        envelope = fixture_normalize.build_envelope(
+            fixture,
+            status=status,
+            body=body,
+            recorded_from=recorded_from,
+        )
+        (out / f"{fid}.json").write_text(fixture_normalize.envelope_json(envelope))
+        expected = fixture["status"]
+        clean = status == expected
+        reason = "ok" if clean else f"expected HTTP {expected}, got {status}"
+        results.append((fid, clean, reason))
+
+    clean_count = sum(1 for _, ok, _ in results if ok)
+    failed = [(fid, reason) for fid, ok, reason in results if not ok]
+    if not args.dry_run:
+        print(f"record: staged {len(results)} envelopes in {out}")
+    print(f"record: {clean_count}/{len(results)} clean, {len(failed)} failed")
+    for fid, reason in failed:
+        print(f"record: FAIL {fid}: {reason}")
+    return 0 if not failed else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="command")
@@ -428,6 +859,14 @@ def main() -> int:
     probe.add_argument("--out", type=pathlib.Path)
     http_fixtures = sub.add_parser("http-fixtures")
     http_fixtures.add_argument("--check", action="store_true")
+    record = sub.add_parser("record")
+    record.add_argument("--base-url", required=True)
+    record.add_argument("--user", default="seed")
+    record.add_argument("--password", required=True)
+    record.add_argument("--out", type=pathlib.Path)
+    record.add_argument("--image-digest", default=None)
+    record.add_argument("--timeout", type=float, default=15.0)
+    record.add_argument("--dry-run", action="store_true")
 
     args = ap.parse_args()
     if args.command in (None, "gen"):
@@ -440,6 +879,8 @@ def main() -> int:
         return cmd_http_probe(args)
     if args.command == "http-fixtures":
         return cmd_http_fixtures(args)
+    if args.command == "record":
+        return cmd_record(args)
     ap.print_help()
     return 2
 

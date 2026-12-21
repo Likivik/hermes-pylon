@@ -20,21 +20,59 @@ only — the gateway image is never modified; recording only exercises its endpo
   unproven** (nix env `v5dbgpbxr…` reports `0.0.0` too). Parity must be established by
   comparing `/api/health` version+commit between the nix-env gateway and the container
   gateway before trusting container recordings as deployment truth.
+- **Parity divergence (checked 2026-12-22):** the nix-env gateway (deployment target)
+  reports `version=1.0.6`, `commit=bfc3c81caa2837c53baa6930c3c9a458b1c0acc0`, while the
+  CI container digest `docker.io/nousresearch/hermes-agent@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0`
+  reports `version=1.0.8`, `commit=a6a705983d77be85fa50121eb5f7768f4f6c321d`. They
+  differ. Per the R0 decision below, recordings are taken from the container (the pod
+  harness / CI path) and both versions are recorded here; the nix env stays the
+  deployment target until it is bumped.
+- **Fixture vocabulary (inspected all 33 committed files, 2026-12-22):** every fixture
+  has exactly the 9 required envelope keys (`id`, `method`, `path_template`, `request`,
+  `status`, `gateway_version`, `source`, `shape`, `body`). There are no optional
+  `query` / `request_body` / `headers` fields: the query string is embedded in
+  `request`, non-GET request bodies are not stored in the fixture at all (the recorder
+  synthesizes them in `tools/gen-rpc-fixtures.py`, mirroring the specs in
+  `HttpFixtureDriftTest`), `files.upload-stream` is a multipart upload with a tiny
+  deterministic payload, and `files.download` bodies are represented as
+  `{"bytes": "<base64>"}`. Error fixtures carry FastAPI `{"detail": ...}` bodies.
+- **Recording evidence (2026-12-22, fresh pod from the 1.0.8 digest, seeded via
+  `deploy/test/seed.py`):** `record` replayed all 33 fixtures: 28 status-clean, 5 failed:
+  `auth.password-login.ok` (expected 204, live returns 200 `{"ok":true,"next":"/"}`, no
+  body); `cron.jobs.create` (expected 200, live 400 `"agent cron jobs require a
+  prompt, skill, or script"` — the fixture/spec body has only name+schedule);
+  `files.upload` and `files.mkdir` (expected 200, live 403 `"Path outside managed files
+  root"` — fixture paths `/x` and `/d` are outside the locked managed root `/opt/data`);
+  `files.delete` (expected 200, live 404 because its `/x` target cannot be pre-created
+  with the same synthetic path). Staged envelopes carry `recorded: true` and
+  `recordedFrom: {"version","commit","imageDigest"}`; they are not committed in R0 and
+  the 9-key validator in `gen-rpc-fixtures.py` will need a provenance allowance in R1.
+  Seeding order note: `profiles` restarts the gateway, so `seed.py` run in one shot can
+  lose the `sessions` domain to a connection reset; wait for `/api/health` `ok:true`
+  and run `seed.py sessions` after the restart.
 
 ## Stages
 
 ### R0 — version parity + recording harness (this PR)
-- Boot the nix-env gateway locally (free port), query `/api/health`, compare
-  version+commit against the container digest. If they differ, the plan records from the
-  nix env as primary and treats the container as the CI path only.
+- Parity checked: the nix-env gateway (deployment target) and the CI container digest
+  differ (1.0.6/`bfc3c81c` vs 1.0.8/`a6a70598`); see Verified facts. Recording targets the
+  container (the pod harness / CI path) and both versions are recorded explicitly.
 - Add `record` mode to `tools/gen-rpc-fixtures.py`:
-  `record --base-url URL --user seed --password … --out <staging-dir>`.
-  Logs in (password-login + cookies), replays every committed fixture request in
-  committed order, writes normalized envelopes to staging (never overwrites committed
-  fixtures directly).
-- Normalizer: keep shape/keys, scrub volatile fields (ids, timestamps, usage counters,
-  hashes) with a documented allowlist; envelope gains `"recorded": true` +
-  `"recordedFrom": {"version","commit"}`. Unit-test the normalizer.
+  `record --base-url URL --user seed --password … --out <staging-dir> [--image-digest …] [--dry-run]`.
+  Logs in (password-login + cookies), resolves seeded state aliases (sessions, cron jobs,
+  files under `/opt/data/seed`; fresh sessions are discovered via `GET /api/sessions`;
+  uses a stale revision fence for the 409 delete fixture), replays every committed
+  fixture in sorted order, and writes normalized envelopes to staging (refuses to write
+  into the committed fixture directory).
+- Normalizer (`tools/fixture_normalize.py`, stdlib-only, unit-tested in
+  `tools/test_fixture_normalize.py`): keeps shape/keys/types, scrubs volatile fields
+  (ids, timestamps, usage counters, hashes/etags, revision/generation) with a documented
+  scrub list; envelope gains `"recorded": true` + `"recordedFrom": {"version","commit","imageDigest"}`
+  and stamps `gateway_version` from `/api/health`. Staged recordings are not committed in
+  R0; R1 reconciles them against the 33 committed fixtures.
+- Note: committed fixtures carry no request bodies; the recorder synthesizes the
+  non-GET bodies in code (documented in `FIXTURE_REQUEST_BODIES` and per-fixture
+  builders).
 
 ### R0.5 — supported-server range declaration
 A generated `SupportedServers` object in `shared` (not `ui` — WS and HTTP both consume
