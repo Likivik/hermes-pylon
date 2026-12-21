@@ -40,6 +40,9 @@ METHODS = (
     "session.steer",
     "clarify.respond",
     "approval.respond",
+    "session.resume",
+    "session.create",
+    "session.list",
 )
 
 

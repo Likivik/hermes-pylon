@@ -35,6 +35,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -239,7 +240,10 @@ class SessionRenameTest {
             advanceUntilIdle()
 
             // 1. Resume carries the queued rename.
-            verifySent(WsMethods.SESSION_RESUME, mapOf("session_id" to "stored-bg", "omit_messages" to true))
+            verifySent(
+                WsMethods.SESSION_RESUME,
+                mapOf("session_id" to JsonPrimitive("stored-bg"), "omit_messages" to JsonPrimitive(true)),
+            )
 
             // 2. Ack reports both ids: session_id = the live runtime sid,
             //    session_key = the STORED id.
@@ -297,7 +301,10 @@ class SessionRenameTest {
 
             // Even the CURRENT session resumes first — the gateway may have
             // reaped its detached runtime, and a bare session.title would 4001.
-            verifySent(WsMethods.SESSION_RESUME, mapOf("session_id" to "session-123", "omit_messages" to true))
+            verifySent(
+                WsMethods.SESSION_RESUME,
+                mapOf("session_id" to JsonPrimitive("session-123"), "omit_messages" to JsonPrimitive(true)),
+            )
 
             fakeTransport.eventFlow.emit(
                 WsEvent.RpcResult(
@@ -441,7 +448,10 @@ class SessionRenameTest {
             runCurrent()
 
             // 1. Resume the STORED id purely to learn its runtime sid.
-            verifySent(WsMethods.SESSION_RESUME, mapOf("session_id" to "stored-bg", "omit_messages" to true))
+            verifySent(
+                WsMethods.SESSION_RESUME,
+                mapOf("session_id" to JsonPrimitive("stored-bg"), "omit_messages" to JsonPrimitive(true)),
+            )
             fakeTransport.eventFlow.emit(
                 WsEvent.RpcResult("res-1", mapOf("session_id" to "runtime-a1b2")),
             )

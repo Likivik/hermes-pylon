@@ -41,6 +41,9 @@ import com.m57.hermescontrol.data.ws.WsMethods
 import com.m57.hermescontrol.data.ws.rpc.ApprovalRespondParams
 import com.m57.hermescontrol.data.ws.rpc.ClarifyRespondParams
 import com.m57.hermescontrol.data.ws.rpc.InterruptParams
+import com.m57.hermescontrol.data.ws.rpc.SessionCreateParams
+import com.m57.hermescontrol.data.ws.rpc.SessionListParams
+import com.m57.hermescontrol.data.ws.rpc.SessionResumeParams
 import com.m57.hermescontrol.data.ws.rpc.WsContracts
 import com.m57.hermescontrol.data.ws.toAny
 import com.m57.hermescontrol.data.ws.toJsonElement
@@ -557,11 +560,10 @@ class ChatViewModel(
             val resumeFence = captureResumeFence(currentId)
             viewModelScope.launch(io) {
                 if (resumeFence != null && isResumeFenceCurrent(resumeFence)) {
-                    wsClient.send(
-                        WsMethods.SESSION_RESUME,
-                        mapOf("session_id" to currentId, "omit_messages" to true),
-                        onSent = { id -> trackResumeRequest(id, resumeFence) },
-                    )
+                    wsClient.edge.fireAndForget(
+                        WsContracts.sessionResume,
+                        SessionResumeParams(sessionId = currentId, omitMessages = true),
+                    ) { id -> trackResumeRequest(id, resumeFence) }
                 }
             }
             loadSessionMessages(currentId)
@@ -1630,20 +1632,19 @@ class ChatViewModel(
         // re-registered; the ack then fires the title by the stable
         // session_key (storage id).
         val renameResumeFence = captureResumeFence(sessionId)
-        wsClient.send(
-            WsMethods.SESSION_RESUME,
-            mapOf("session_id" to sessionId, "omit_messages" to true),
-            onSent = { id ->
-                pendingRequests[id] =
-                    PendingRpcRequest(
-                        method = WsMethods.SESSION_RESUME,
-                        resumeSessionId = sessionId,
-                        resumeFence = renameResumeFence,
-                        pendingRenameTitle = title,
-                        pendingRenameIcon = icon,
-                    )
-            },
-        )
+        wsClient.edge.fireAndForget(
+            WsContracts.sessionResume,
+            SessionResumeParams(sessionId = sessionId, omitMessages = true),
+        ) { id ->
+            pendingRequests[id] =
+                PendingRpcRequest(
+                    method = WsMethods.SESSION_RESUME,
+                    resumeSessionId = sessionId,
+                    resumeFence = renameResumeFence,
+                    pendingRenameTitle = title,
+                    pendingRenameIcon = icon,
+                )
+        }
         // Reflect immediately in the local session list.
         uiStateMutable.update { state ->
             state.copy(
@@ -1694,20 +1695,19 @@ class ChatViewModel(
      */
     private fun startCloseThenDelete(storedId: String) {
         val closeResumeFence = captureResumeFence(storedId)
-        wsClient.send(
-            WsMethods.SESSION_RESUME,
-            mapOf("session_id" to storedId, "omit_messages" to true),
-            onSent = { id ->
-                pendingRequests[id] =
-                    PendingRpcRequest(
-                        method = WsMethods.SESSION_RESUME,
-                        resumeSessionId = storedId,
-                        resumeFence = closeResumeFence,
-                        deleteSessionId = storedId,
-                        closeAfterResume = true,
-                    )
-            },
-        )
+        wsClient.edge.fireAndForget(
+            WsContracts.sessionResume,
+            SessionResumeParams(sessionId = storedId, omitMessages = true),
+        ) { id ->
+            pendingRequests[id] =
+                PendingRpcRequest(
+                    method = WsMethods.SESSION_RESUME,
+                    resumeSessionId = storedId,
+                    resumeFence = closeResumeFence,
+                    deleteSessionId = storedId,
+                    closeAfterResume = true,
+                )
+        }
     }
 
     internal fun sendCloseSession(
@@ -1893,14 +1893,13 @@ class ChatViewModel(
         onDispatched: (() -> Unit)? = null,
     ) {
         viewModelScope.launch(io) {
-            wsClient.send(
-                WsMethods.SESSION_CREATE,
-                params = mapOf("source" to "desktop"),
-                onSent = { id ->
-                    trackCreateRequest(id, generation)
-                    onDispatched?.invoke()
-                },
-            )
+            wsClient.edge.fireAndForget(
+                WsContracts.sessionCreate,
+                SessionCreateParams(source = "desktop"),
+            ) { id ->
+                trackCreateRequest(id, generation)
+                onDispatched?.invoke()
+            }
         }
 
         // Historical behavior: unit tests never armed the safety timer. Keep
@@ -1945,10 +1944,10 @@ class ChatViewModel(
         // this handshake — but its rows are ignored: the rail's rows come from the
         // server project tree.
         viewModelScope.launch(io) {
-            wsClient.send(
-                WsMethods.SESSION_LIST,
-                onSent = { id -> trackRequest(id, WsMethods.SESSION_LIST) },
-            )
+            wsClient.edge.fireAndForget(
+                WsContracts.sessionList,
+                SessionListParams(),
+            ) { id -> trackRequest(id, WsMethods.SESSION_LIST) }
         }
         requestRailRefresh(force = false)
     }
@@ -2504,11 +2503,10 @@ class ChatViewModel(
             // Resume the selected desktop session, then load its complete transcript.
             launch(io) {
                 if (resumeFence != null && isResumeFenceCurrent(resumeFence)) {
-                    wsClient.send(
-                        WsMethods.SESSION_RESUME,
-                        mapOf("session_id" to sessionId, "omit_messages" to true),
-                        onSent = { id -> trackResumeRequest(id, resumeFence) },
-                    )
+                    wsClient.edge.fireAndForget(
+                        WsContracts.sessionResume,
+                        SessionResumeParams(sessionId = sessionId, omitMessages = true),
+                    ) { id -> trackResumeRequest(id, resumeFence) }
                 }
             }
             loadSessionMessages(sessionId)
