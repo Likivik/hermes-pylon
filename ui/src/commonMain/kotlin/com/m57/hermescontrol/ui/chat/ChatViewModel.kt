@@ -2375,10 +2375,13 @@ class ChatViewModel(
 
             try {
                 val result = wsClient.edge.request(WsContracts.configSet, params).await()
-                val resultMap = result as? Map<*, *>
-                if (resultMap?.get("confirm_required") == true) {
+                // Typed decode with a lenient fallback: a legacy/partial ack (or a gateway that
+                // answers only `ok`) must not turn a successful switch into a decode failure.
+                val decoded =
+                    runCatching { WsContracts.configSet.decodeResult(result) }.getOrNull()
+                if (decoded?.confirmRequired == true) {
                     val message =
-                        (resultMap["confirm_message"] as? String)
+                        decoded.confirmMessage
                             ?.takeIf { it.isNotBlank() }
                             ?: resolver.get(Res.string.chat_model_confirm_default_message)
                     uiStateMutable.update {
@@ -2399,8 +2402,8 @@ class ChatViewModel(
                     return@launch
                 }
 
-                val provider = resultMap?.get("provider") as? String
-                val model = resultMap?.get("model") as? String
+                val provider = decoded?.provider
+                val model = decoded?.model
                 val confirmedLabel =
                     if (!provider.isNullOrBlank() && !model.isNullOrBlank()) {
                         "$provider/$model"
