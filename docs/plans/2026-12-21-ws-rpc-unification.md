@@ -203,7 +203,7 @@ One `HermesApi` today → domain files, each carrying its typed routes:
 - **P7 — frames + snapshot/replay events** *(typed ServerFrames + snapshot/replay payload decoders with fixtures — #462)*.  Typed server frames; typed decoders + fixtures for
   snapshot/replay events only — prompt events are already typed; turn-lifecycle typing is deferred
   until `EventParser` shows actual misparses (highest complexity, lowest evidence).
-- **P8 — drift CI + retry chip + cleanup** *(in progress: HTTP fixture drift already in CI (#461), four unreferenced WsMethods constants removed, duplicated DTO prune and retry chip remain)*.  HTTP snapshot drift test in CI, duplicated DTO prune,
+- **P8 — drift CI + retry chip + cleanup** *(in progress: HTTP fixture drift already in CI (#461), four unreferenced WsMethods constants removed, duplicated DTO prune remains)*. Retry chip (prompt send tracker, receipt-gated byte-identical resend, UI chip) landed in #464.  HTTP snapshot drift test in CI, duplicated DTO prune,
   unreferenced constants removed, optimistic-send state machine + retry chip with `retryable` rows.
 
 Process rules for this plan: create the PR with `gh pr merge --auto --squash` immediately (no CI
