@@ -762,8 +762,8 @@ class ChatViewModelTest {
 
             val branchSent = transport.sends.firstOrNull { it.method == WsMethods.SESSION_BRANCH }
             assertNotNull(branchSent, "session.branch should be dispatched for /fork")
-            assertEquals(sessionId, branchSent!!.params["session_id"])
-            assertEquals("my-fork", branchSent.params["name"])
+            assertEquals(sessionId, (branchSent!!.params["session_id"] as JsonPrimitive).content)
+            assertEquals("my-fork", (branchSent.params["name"] as JsonPrimitive).content)
         }
 
     @Test
@@ -776,7 +776,7 @@ class ChatViewModelTest {
 
             val branchSent = transport.sends.firstOrNull { it.method == WsMethods.SESSION_BRANCH }
             assertNotNull(branchSent, "session.branch should be dispatched for /fork")
-            assertEquals(sessionId, branchSent!!.params["session_id"])
+            assertEquals(sessionId, (branchSent!!.params["session_id"] as JsonPrimitive).content)
             assertFalse(branchSent.params.containsKey("name"), "name param should be omitted when no title given")
         }
 
@@ -4159,20 +4159,13 @@ class ChatViewModelTest {
     // dropped rather than surfaced with controls that would resolve some other
     // request.
 
-    /** Privileged frames the view model sent. The fake records every one; this only picks the answer. */
-    private fun capturePrivileged(
-        result: CompletableDeferred<Any?> = CompletableDeferred<Any?>(mapOf("status" to "ok")),
-    ): List<FakeChatTransport.PrivilegedCall> {
-        transport.onPrivilegedRequest = { _, _, _ -> result }
-        return transport.privilegedRequests
-    }
-
     private fun approvalRequest(
         requestId: String = "approval-1",
         sessionId: String? = "session-123",
         profileId: String? = "profile-a",
         generation: Int? = 7,
         timeoutSeconds: Double = 300.0,
+        promptGeneration: Int? = null,
     ) = WsEvent.ApprovalRequest(
         command = "rm -rf /data",
         description = "The agent wants to execute: rm -rf /data",
@@ -4182,6 +4175,7 @@ class ChatViewModelTest {
         timeoutSeconds = timeoutSeconds,
         sourceProfileId = profileId,
         connectionGeneration = generation,
+        promptGeneration = promptGeneration,
     )
 
     private fun sudoRequest(
@@ -4696,37 +4690,33 @@ class ChatViewModelTest {
         }
 
     @Test
-    fun respondToApproval_approveSendsOnceOnTheBoundRequest() =
+    fun respondToApproval_withoutFrameOrGenerationSurfacesErrorAndSendsNothingBare() =
         runTest {
-            val (viewModel, sessionId) = createViewModelWithSession()
-            val calls = capturePrivileged()
+            val (viewModel, _) = createViewModelWithSession()
 
             mockEventsFlow.emit(approvalRequest())
             runCurrent()
             viewModel.respondToApproval("approve")
             runCurrent()
 
-            assertEquals(1, calls.size)
-            assertEquals(WsMethods.APPROVAL_RESPOND, calls[0].method)
-            assertEquals(mapOf("choice" to "once"), calls[0].params)
-            assertEquals("approval-1", calls[0].binding.requestId)
-            assertEquals(sessionId, calls[0].binding.runtimeSessionId)
-            assertEquals("profile-a", calls[0].binding.profileId)
-            assertEquals(7, calls[0].binding.connectionGeneration)
+            assertTrue(transport.privilegedRequests.isEmpty(), "approval is never a bare privileged RPC")
+            assertNotNull(viewModel.approvalMessage(), "an unanswered approval stays live")
+            assertEquals(PRIVILEGED_FAILURE_TEXT, viewModel.uiState.value.errorMessage)
         }
 
     @Test
     fun respondToApproval_denySendsDeny() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val calls = capturePrivileged()
+            transport.onRespondToServerRequest = true
 
-            mockEventsFlow.emit(approvalRequest())
+            mockEventsFlow.emit(serverRequest("wire-approval-deny", "approval"))
             runCurrent()
             viewModel.respondToApproval("deny")
             runCurrent()
 
-            assertEquals(listOf(mapOf("choice" to "deny")), calls.map { it.params })
+            assertTrue(transport.serverResponses.single().result.toString().contains("\"choice\":\"deny\""))
+            assertTrue(transport.privilegedRequests.isEmpty())
         }
 
     /** A phone cannot show what a standing allow would later authorize. */
@@ -4734,16 +4724,16 @@ class ChatViewModelTest {
     fun respondToApproval_refusesSessionAndAlwaysChoices() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val calls = capturePrivileged()
+            transport.onRespondToServerRequest = true
 
-            mockEventsFlow.emit(approvalRequest())
+            mockEventsFlow.emit(serverRequest("wire-approval-refuse", "approval"))
             runCurrent()
             viewModel.respondToApproval("session")
             viewModel.respondToApproval("always")
             viewModel.respondToApproval("once")
             runCurrent()
 
-            assertTrue(calls.isEmpty(), "no standing allow may reach the gateway")
+            assertTrue(transport.serverResponses.isEmpty(), "no standing allow may reach the gateway")
             assertNotNull(viewModel.approvalMessage(), "controls stay live")
         }
 
@@ -4752,9 +4742,9 @@ class ChatViewModelTest {
         runTest {
             val (viewModel, _) = createViewModelWithSession()
             val ack = CompletableDeferred<Any?>()
-            capturePrivileged(ack)
+            transport.onRequest = { _, _, _ -> ack }
 
-            mockEventsFlow.emit(approvalRequest())
+            mockEventsFlow.emit(approvalRequest(promptGeneration = 3))
             runCurrent()
             viewModel.respondToApproval("approve")
             runCurrent()
@@ -4773,9 +4763,9 @@ class ChatViewModelTest {
             val (viewModel, _) = createViewModelWithSession()
             val rejected = CompletableDeferred<Any?>()
             rejected.completeExceptionally(IllegalStateException("no longer active"))
-            capturePrivileged(rejected)
+            transport.onRequest = { _, _, _ -> rejected }
 
-            mockEventsFlow.emit(approvalRequest())
+            mockEventsFlow.emit(approvalRequest(promptGeneration = 3))
             runCurrent()
             viewModel.respondToApproval("approve")
             runCurrent()
@@ -4785,21 +4775,36 @@ class ChatViewModelTest {
         }
 
     @Test
-    fun cancelApproval_sendsTypedCancelNotAChoice() =
+    fun cancelApproval_answersThePromptFrameWithDeny() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val calls = capturePrivileged()
+            transport.onRespondToServerRequest = true
+
+            mockEventsFlow.emit(serverRequest("wire-approval-cancel", "approval"))
+            runCurrent()
+            viewModel.cancelApproval()
+            runCurrent()
+
+            val response = transport.serverResponses.single()
+            assertEquals("wire-approval-cancel", response.binding.requestId)
+            assertTrue(response.result.toString().contains("\"choice\":\"deny\""))
+            assertTrue(transport.privilegedRequests.isEmpty())
+            assertNull(viewModel.approvalMessage())
+        }
+
+    @Test
+    fun cancelApproval_withoutFrameOrGenerationSurfacesErrorAndSendsNothingBare() =
+        runTest {
+            val (viewModel, _) = createViewModelWithSession()
 
             mockEventsFlow.emit(approvalRequest())
             runCurrent()
             viewModel.cancelApproval()
             runCurrent()
 
-            assertEquals(1, calls.size)
-            assertEquals(WsMethods.APPROVAL_CANCEL, calls[0].method)
-            assertTrue(calls[0].params.isEmpty(), "cancel carries no choice")
-            assertEquals("approval-1", calls[0].binding.requestId)
-            assertNull(viewModel.approvalMessage())
+            assertTrue(transport.privilegedRequests.isEmpty(), "approval.cancel is not an RPC")
+            assertNotNull(viewModel.approvalMessage(), "an unanswered approval stays live")
+            assertEquals(PRIVILEGED_FAILURE_TEXT, viewModel.uiState.value.errorMessage)
         }
 
     @Test
@@ -4844,13 +4849,13 @@ class ChatViewModelTest {
         runTest {
             val (viewModel, _) = createViewModelWithSession()
             val ack = CompletableDeferred<Any?>()
-            capturePrivileged(ack)
-            mockEventsFlow.emit(approvalRequest(requestId = "reused", timeoutSeconds = 10.0))
+            transport.onRequest = { _, _, _ -> ack }
+            mockEventsFlow.emit(approvalRequest(requestId = "reused", timeoutSeconds = 10.0, promptGeneration = 3))
             runCurrent()
             val old = requireNotNull(viewModel.approvalMessage())
             viewModel.respondToApproval(old.id, old.approvalInfo!!.privilegedBinding, "approve")
             runCurrent()
-            mockEventsFlow.emit(approvalRequest(requestId = "reused", timeoutSeconds = 20.0))
+            mockEventsFlow.emit(approvalRequest(requestId = "reused", timeoutSeconds = 20.0, promptGeneration = 3))
             runCurrent()
             ack.complete(mapOf("status" to "ok"))
             runCurrent()
@@ -4866,10 +4871,10 @@ class ChatViewModelTest {
         runTest {
             val (viewModel, _) = createViewModelWithSession()
             val ack = CompletableDeferred<Any?>()
-            val calls = capturePrivileged(ack)
-            mockEventsFlow.emit(approvalRequest(requestId = "approval-old"))
+            transport.onRequest = { _, _, _ -> ack }
+            mockEventsFlow.emit(approvalRequest(requestId = "approval-old", promptGeneration = 3))
             runCurrent()
-            mockEventsFlow.emit(approvalRequest(requestId = "approval-new"))
+            mockEventsFlow.emit(approvalRequest(requestId = "approval-new", promptGeneration = 3))
             runCurrent()
             val cards = viewModel.uiState.value.messages.filter { it.approvalInfo != null }
             val older = cards.first()
@@ -4879,7 +4884,12 @@ class ChatViewModelTest {
             viewModel.respondToApproval(older.id, olderBinding, "deny")
             runCurrent()
 
-            assertEquals(listOf("approval-old"), calls.map { it.binding.requestId })
+            assertEquals(
+                listOf("approval-old"),
+                transport.requests.filter {
+                    it.method == WsMethods.APPROVAL_RESPOND
+                }.map { (it.params["prompt_id"] as JsonPrimitive).content },
+            )
             val pending = viewModel.uiState.value.messages.filter { it.approvalInfo != null }
             assertTrue(requireNotNull(pending.first { it.id == older.id }.approvalInfo).isSubmitting)
             assertFalse(requireNotNull(pending.first { it.id != older.id }.approvalInfo).isSubmitting)
@@ -4895,20 +4905,24 @@ class ChatViewModelTest {
         runTest {
             val (viewModel, _) = createViewModelWithSession()
             val rejected = CompletableDeferred<Any?>()
-            val calls = capturePrivileged(rejected)
-            mockEventsFlow.emit(approvalRequest(requestId = "approval-old"))
+            rejected.completeExceptionally(IllegalStateException("not acknowledged"))
+            transport.onRequest = { _, _, _ -> rejected }
+            mockEventsFlow.emit(approvalRequest(requestId = "approval-old", promptGeneration = 3))
             runCurrent()
-            mockEventsFlow.emit(approvalRequest(requestId = "approval-new"))
+            mockEventsFlow.emit(approvalRequest(requestId = "approval-new", promptGeneration = 3))
             runCurrent()
             val older = viewModel.uiState.value.messages.first { it.approvalInfo != null }
             val binding = older.approvalInfo!!.privilegedBinding
 
             viewModel.cancelApproval(older.id, binding)
             runCurrent()
-            rejected.completeExceptionally(IllegalStateException("not acknowledged"))
-            runCurrent()
 
-            assertEquals(listOf("approval-old"), calls.map { it.binding.requestId })
+            assertEquals(
+                listOf("approval-old"),
+                transport.requests.filter {
+                    it.method == WsMethods.APPROVAL_RESPOND
+                }.map { (it.params["prompt_id"] as JsonPrimitive).content },
+            )
             val cards = viewModel.uiState.value.messages.filter { it.approvalInfo != null }
             assertFalse(cards.any { it.approvalInfo!!.isSubmitting })
             assertEquals("not acknowledged", viewModel.uiState.value.errorMessage)
@@ -4944,31 +4958,32 @@ class ChatViewModelTest {
         }
 
     @Test
-    fun testRespondToSudo_sendsRpc() =
+    fun testRespondToSudo_answersThePromptFrame() =
         runTest {
             val (viewModel, sessionId) = createViewModelWithSession()
-            val calls = capturePrivileged()
+            transport.onRespondToServerRequest = true
 
-            mockEventsFlow.emit(sudoRequest())
+            mockEventsFlow.emit(serverRequest("wire-sudo", "sudo"))
             advanceUntilIdle()
             viewModel.respondToSudo("hunter2")
             advanceUntilIdle()
 
-            assertEquals(1, calls.size)
-            assertEquals(WsMethods.SUDO_RESPOND, calls[0].method)
-            assertEquals(mapOf("password" to "hunter2"), calls[0].params)
-            assertEquals("sudo-1", calls[0].binding.requestId)
-            assertEquals(sessionId, calls[0].binding.runtimeSessionId)
-            assertEquals(7, calls[0].binding.connectionGeneration)
+            val response = transport.serverResponses.single()
+            assertEquals("wire-sudo", response.binding.requestId)
+            assertEquals(sessionId, response.binding.runtimeSessionId)
+            assertEquals(7, response.binding.connectionGeneration)
+            assertEquals("hunter2", response.result.jsonObject["value"]!!.jsonPrimitive.content)
+            assertTrue(transport.privilegedRequests.isEmpty())
+            assertNull(viewModel.uiState.value.sudoPrompt)
         }
 
     @Test
     fun testRespondToSudo_clearsPrompt() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            capturePrivileged()
+            transport.onRespondToServerRequest = true
 
-            mockEventsFlow.emit(sudoRequest())
+            mockEventsFlow.emit(serverRequest("wire-sudo", "sudo"))
             advanceUntilIdle()
             assertNotNull(viewModel.uiState.value.sudoPrompt)
 
@@ -4979,32 +4994,26 @@ class ChatViewModelTest {
         }
 
     @Test
-    fun respondToSudo_keepsPromptUntilTheGatewayAcks() =
+    fun respondToSudo_withoutFrameSurfacesErrorAndNeverSendsBareRpc() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val ack = CompletableDeferred<Any?>()
-            capturePrivileged(ack)
 
             mockEventsFlow.emit(sudoRequest())
             advanceUntilIdle()
             viewModel.respondToSudo("hunter2")
             advanceUntilIdle()
 
-            assertNotNull(viewModel.uiState.value.sudoPrompt, "prompt survives an unacknowledged send")
-
-            ack.complete(mapOf("status" to "ok"))
-            advanceUntilIdle()
-
-            assertNull(viewModel.uiState.value.sudoPrompt)
+            assertTrue(transport.privilegedRequests.isEmpty(), "sudo is never a bare privileged RPC")
+            assertNotNull(viewModel.uiState.value.sudoPrompt, "the prompt stays up")
+            assertEquals(PRIVILEGED_FAILURE_TEXT, viewModel.uiState.value.errorMessage)
         }
 
     @Test
     fun sudoSubmission_doubleSendAndCancelDispatchExactlyOnce() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val ack = CompletableDeferred<Any?>()
-            val calls = capturePrivileged(ack)
-            mockEventsFlow.emit(sudoRequest())
+            transport.onRespondToServerRequest = true
+            mockEventsFlow.emit(serverRequest("wire-sudo", "sudo"))
             advanceUntilIdle()
 
             viewModel.respondToSudo("hunter2")
@@ -5012,8 +5021,9 @@ class ChatViewModelTest {
             viewModel.cancelSudo()
             runCurrent()
 
-            assertEquals(listOf(WsMethods.SUDO_RESPOND), calls.map { it.method })
-            assertTrue(viewModel.uiState.value.sudoPrompt!!.isSubmitting)
+            assertEquals(1, transport.serverResponses.size)
+            assertTrue(transport.privilegedRequests.isEmpty())
+            assertNull(viewModel.uiState.value.sudoPrompt)
         }
 
     /** A gateway error string could echo the submitted value; `errorMessage` is durable UI state. */
@@ -5021,11 +5031,9 @@ class ChatViewModelTest {
     fun respondToSudo_failureNeverSurfacesTheGatewayString() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val rejected = CompletableDeferred<Any?>()
-            rejected.completeExceptionally(IllegalStateException("rejected value hunter2"))
-            capturePrivileged(rejected)
+            transport.onRespondToServerRequest = false
 
-            mockEventsFlow.emit(sudoRequest())
+            mockEventsFlow.emit(serverRequest("wire-sudo-fail", "sudo"))
             advanceUntilIdle()
             viewModel.respondToSudo("hunter2")
             advanceUntilIdle()
@@ -5038,37 +5046,39 @@ class ChatViewModelTest {
             )
             assertNotNull(viewModel.uiState.value.sudoPrompt)
             assertFalse(viewModel.uiState.value.sudoPrompt!!.isSubmitting)
+            assertTrue(transport.privilegedRequests.isEmpty())
         }
 
     @Test
     fun respondToSudo_ignoresABlankPassword() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val calls = capturePrivileged()
+            transport.onRespondToServerRequest = true
 
-            mockEventsFlow.emit(sudoRequest())
+            mockEventsFlow.emit(serverRequest("wire-sudo", "sudo"))
             advanceUntilIdle()
             viewModel.respondToSudo("   ")
             advanceUntilIdle()
 
-            assertTrue(calls.isEmpty())
+            assertTrue(transport.serverResponses.isEmpty())
             assertNotNull(viewModel.uiState.value.sudoPrompt)
         }
 
     @Test
-    fun cancelSudo_sendsTypedCancel() =
+    fun cancelSudo_answersThePromptFrameWithEmptyValue() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val calls = capturePrivileged()
+            transport.onRespondToServerRequest = true
 
-            mockEventsFlow.emit(sudoRequest())
+            mockEventsFlow.emit(serverRequest("wire-sudo-cancel", "sudo"))
             advanceUntilIdle()
             viewModel.cancelSudo()
             advanceUntilIdle()
 
-            assertEquals(listOf(WsMethods.SUDO_CANCEL), calls.map { it.method })
-            assertTrue(calls[0].params.isEmpty())
-            assertEquals("sudo-1", calls[0].binding.requestId)
+            val response = transport.serverResponses.single()
+            assertEquals("wire-sudo-cancel", response.binding.requestId)
+            assertEquals("", response.result.jsonObject["value"]!!.jsonPrimitive.content)
+            assertTrue(transport.privilegedRequests.isEmpty())
             assertNull(viewModel.uiState.value.sudoPrompt)
         }
 
@@ -5077,14 +5087,14 @@ class ChatViewModelTest {
     fun dismissSudo_isANoOp() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val calls = capturePrivileged()
+            transport.onRespondToServerRequest = true
 
-            mockEventsFlow.emit(sudoRequest())
+            mockEventsFlow.emit(serverRequest("wire-sudo", "sudo"))
             advanceUntilIdle()
             viewModel.dismissSudo()
             advanceUntilIdle()
 
-            assertTrue(calls.isEmpty())
+            assertTrue(transport.serverResponses.isEmpty())
             assertNotNull(viewModel.uiState.value.sudoPrompt)
         }
 
@@ -5154,30 +5164,30 @@ class ChatViewModelTest {
         }
 
     @Test
-    fun testRespondToSecret_sendsRpc() =
+    fun testRespondToSecret_answersThePromptFrame() =
         runTest {
             val (viewModel, sessionId) = createViewModelWithSession()
-            val calls = capturePrivileged()
+            transport.onRespondToServerRequest = true
 
-            mockEventsFlow.emit(secretRequest())
+            mockEventsFlow.emit(serverRequest("wire-secret", "secret"))
             advanceUntilIdle()
             viewModel.respondToSecret("super-secret-token")
             advanceUntilIdle()
 
-            assertEquals(1, calls.size)
-            assertEquals(WsMethods.SECRET_RESPOND, calls[0].method)
-            assertEquals(mapOf("value" to "super-secret-token"), calls[0].params)
-            assertEquals("secret-1", calls[0].binding.requestId)
-            assertEquals(sessionId, calls[0].binding.runtimeSessionId)
+            val response = transport.serverResponses.single()
+            assertEquals("wire-secret", response.binding.requestId)
+            assertEquals(sessionId, response.binding.runtimeSessionId)
+            assertEquals("super-secret-token", response.result.jsonObject["value"]!!.jsonPrimitive.content)
+            assertTrue(transport.privilegedRequests.isEmpty())
         }
 
     @Test
     fun testRespondToSecret_clearsPrompt() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            capturePrivileged()
+            transport.onRespondToServerRequest = true
 
-            mockEventsFlow.emit(secretRequest())
+            mockEventsFlow.emit(serverRequest("wire-secret", "secret"))
             advanceUntilIdle()
             assertNotNull(viewModel.uiState.value.secretPrompt)
 
@@ -5188,12 +5198,26 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun respondToSecret_withoutFrameSurfacesErrorAndNeverSendsBareRpc() =
+        runTest {
+            val (viewModel, _) = createViewModelWithSession()
+
+            mockEventsFlow.emit(secretRequest())
+            advanceUntilIdle()
+            viewModel.respondToSecret("super-secret-token")
+            advanceUntilIdle()
+
+            assertTrue(transport.privilegedRequests.isEmpty(), "secret is never a bare privileged RPC")
+            assertNotNull(viewModel.uiState.value.secretPrompt, "the prompt stays up")
+            assertEquals(PRIVILEGED_FAILURE_TEXT, viewModel.uiState.value.errorMessage)
+        }
+
+    @Test
     fun secretSubmission_doubleSendAndCancelDispatchExactlyOnceThenAckClears() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val ack = CompletableDeferred<Any?>()
-            val calls = capturePrivileged(ack)
-            mockEventsFlow.emit(secretRequest())
+            transport.onRespondToServerRequest = true
+            mockEventsFlow.emit(serverRequest("wire-secret", "secret"))
             advanceUntilIdle()
 
             viewModel.respondToSecret("super-secret-token")
@@ -5201,10 +5225,8 @@ class ChatViewModelTest {
             viewModel.respondToSecret("other")
             runCurrent()
 
-            assertEquals(listOf(WsMethods.SECRET_RESPOND), calls.map { it.method })
-            assertTrue(viewModel.uiState.value.secretPrompt!!.isSubmitting)
-            ack.complete(mapOf("status" to "ok"))
-            runCurrent()
+            assertEquals(1, transport.serverResponses.size)
+            assertTrue(transport.privilegedRequests.isEmpty())
             assertNull(viewModel.uiState.value.secretPrompt)
         }
 
@@ -5212,11 +5234,9 @@ class ChatViewModelTest {
     fun respondToSecret_failureNeverSurfacesTheGatewayString() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val rejected = CompletableDeferred<Any?>()
-            rejected.completeExceptionally(IllegalStateException("rejected super-secret-token"))
-            capturePrivileged(rejected)
+            transport.onRespondToServerRequest = false
 
-            mockEventsFlow.emit(secretRequest())
+            mockEventsFlow.emit(serverRequest("wire-secret-fail", "secret"))
             advanceUntilIdle()
             viewModel.respondToSecret("super-secret-token")
             advanceUntilIdle()
@@ -5229,21 +5249,24 @@ class ChatViewModelTest {
             )
             assertNotNull(viewModel.uiState.value.secretPrompt)
             assertFalse(viewModel.uiState.value.secretPrompt!!.isSubmitting)
+            assertTrue(transport.privilegedRequests.isEmpty())
         }
 
     @Test
-    fun cancelSecret_sendsTypedCancel() =
+    fun cancelSecret_answersThePromptFrameWithEmptyValue() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val calls = capturePrivileged()
+            transport.onRespondToServerRequest = true
 
-            mockEventsFlow.emit(secretRequest())
+            mockEventsFlow.emit(serverRequest("wire-secret-cancel", "secret"))
             advanceUntilIdle()
             viewModel.cancelSecret()
             advanceUntilIdle()
 
-            assertEquals(listOf(WsMethods.SECRET_CANCEL), calls.map { it.method })
-            assertTrue(calls[0].params.isEmpty())
+            val response = transport.serverResponses.single()
+            assertEquals("wire-secret-cancel", response.binding.requestId)
+            assertEquals("", response.result.jsonObject["value"]!!.jsonPrimitive.content)
+            assertTrue(transport.privilegedRequests.isEmpty())
             assertNull(viewModel.uiState.value.secretPrompt)
         }
 
@@ -5251,14 +5274,14 @@ class ChatViewModelTest {
     fun dismissSecret_isANoOp() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
-            val calls = capturePrivileged()
+            transport.onRespondToServerRequest = true
 
-            mockEventsFlow.emit(secretRequest())
+            mockEventsFlow.emit(serverRequest("wire-secret", "secret"))
             advanceUntilIdle()
             viewModel.dismissSecret()
             advanceUntilIdle()
 
-            assertTrue(calls.isEmpty())
+            assertTrue(transport.serverResponses.isEmpty())
             assertNotNull(viewModel.uiState.value.secretPrompt)
         }
 
@@ -5606,9 +5629,9 @@ class ChatViewModelTest {
     fun testDisconnect_rejectsPendingWithoutError() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
+            transport.onRespondToServerRequest = true
 
-            capturePrivileged()
-            mockEventsFlow.emit(approvalRequest())
+            mockEventsFlow.emit(serverRequest("wire-approval", "approval"))
             runCurrent()
             viewModel.respondToApproval("approve")
             runCurrent()
@@ -5630,9 +5653,9 @@ class ChatViewModelTest {
     fun testReconnect_rejectsPendingWithoutError() =
         runTest {
             val (viewModel, _) = createViewModelWithSession()
+            transport.onRespondToServerRequest = true
 
-            capturePrivileged()
-            mockEventsFlow.emit(approvalRequest())
+            mockEventsFlow.emit(serverRequest("wire-approval", "approval"))
             runCurrent()
             viewModel.respondToApproval("approve")
             runCurrent()

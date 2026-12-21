@@ -1,0 +1,9 @@
+{
+  "jsonrpc": "2.0",
+  "id": "srq-sudo-1",
+  "method": "sudo",
+  "params": {
+    "session_id": "runtime-1",
+    "command": "apt install curl"
+  }
+}

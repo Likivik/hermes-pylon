@@ -12,10 +12,19 @@ package com.m57.hermescontrol.ui.chat
 import com.m57.hermescontrol.data.ws.PrivilegedRequestBinding
 import com.m57.hermescontrol.data.ws.ServerRequestBinding
 import com.m57.hermescontrol.data.ws.WsEvent
+import com.m57.hermescontrol.data.ws.rpc.ApprovalFrame
+import com.m57.hermescontrol.data.ws.rpc.ClarifyFrame
+import com.m57.hermescontrol.data.ws.rpc.SecretFrame
+import com.m57.hermescontrol.data.ws.rpc.ServerFrames
+import com.m57.hermescontrol.data.ws.rpc.SudoFrame
+import com.m57.hermescontrol.data.ws.rpc.VaultCodeFrame
+import com.m57.hermescontrol.data.ws.rpc.VaultSaveLoginFrame
+import com.m57.hermescontrol.data.ws.rpc.VaultUnlockFrame
 import kotlinx.coroutines.flow.update
 
 internal fun ChatViewModel.handleServerRequest(request: WsEvent.ServerRequest) {
-    val sessionId = request.params["session_id"] as? String ?: return
+    val frame = request.frame ?: ServerFrames.decode(request.method, request.params) ?: return
+    val sessionId = frame.sessionId.takeIf { it.isNotBlank() } ?: return
     val binding =
         privilegedBinding(
             request.id,
@@ -23,10 +32,10 @@ internal fun ChatViewModel.handleServerRequest(request: WsEvent.ServerRequest) {
             request.sourceProfileId,
             request.connectionGeneration,
         ) ?: return
-    when (request.method) {
-        "sudo" -> {
-            val serverBinding =
-                ServerRequestBinding(request.id, sessionId, binding.profileId, binding.connectionGeneration)
+    val serverBinding =
+        ServerRequestBinding(request.id, sessionId, binding.profileId, binding.connectionGeneration)
+    when (frame) {
+        is SudoFrame -> {
             uiStateMutable.update { state ->
                 if (state.sudoPrompt?.serverRequestBinding == serverBinding) {
                     state
@@ -41,9 +50,7 @@ internal fun ChatViewModel.handleServerRequest(request: WsEvent.ServerRequest) {
                 }
             }
         }
-        "secret" -> {
-            val serverBinding =
-                ServerRequestBinding(request.id, sessionId, binding.profileId, binding.connectionGeneration)
+        is SecretFrame -> {
             uiStateMutable.update { state ->
                 if (state.secretPrompt?.serverRequestBinding == serverBinding) {
                     state
@@ -55,8 +62,8 @@ internal fun ChatViewModel.handleServerRequest(request: WsEvent.ServerRequest) {
                                 secretPrompt =
                                     SecretPromptUi(
                                         binding = binding,
-                                        envVar = request.params["env_var"] as? String,
-                                        prompt = request.params["prompt"] as? String,
+                                        envVar = frame.envVar,
+                                        prompt = frame.prompt,
                                         serverRequestBinding = serverBinding,
                                     ),
                             ),
@@ -64,9 +71,35 @@ internal fun ChatViewModel.handleServerRequest(request: WsEvent.ServerRequest) {
                 }
             }
         }
-        "vault.code", "vault.unlock_prompt", "vault.save_login" -> {
-            val serverBinding =
-                ServerRequestBinding(request.id, sessionId, binding.profileId, binding.connectionGeneration)
+        is VaultUnlockFrame, is VaultSaveLoginFrame, is VaultCodeFrame -> {
+            val title =
+                when (frame) {
+                    is VaultUnlockFrame -> frame.title
+                    is VaultSaveLoginFrame -> frame.title
+                    is VaultCodeFrame -> frame.title
+                    else -> null
+                }
+            val promptText =
+                when (frame) {
+                    is VaultUnlockFrame -> frame.prompt
+                    is VaultSaveLoginFrame -> frame.prompt
+                    is VaultCodeFrame -> frame.prompt
+                    else -> null
+                }
+            val identifier =
+                when (frame) {
+                    is VaultUnlockFrame -> frame.identifier
+                    is VaultSaveLoginFrame -> frame.identifier
+                    is VaultCodeFrame -> frame.identifier
+                    else -> null
+                }
+            val origin =
+                when (frame) {
+                    is VaultUnlockFrame -> frame.origin ?: frame.site
+                    is VaultSaveLoginFrame -> frame.origin ?: frame.site
+                    is VaultCodeFrame -> frame.origin ?: frame.site
+                    else -> null
+                }
             uiStateMutable.update { state ->
                 val prompt = state.vaultPrompt
                 if (prompt?.binding == serverBinding && prompt.method == request.method) {
@@ -80,21 +113,17 @@ internal fun ChatViewModel.handleServerRequest(request: WsEvent.ServerRequest) {
                                     VaultPromptUi(
                                         binding = serverBinding,
                                         method = request.method,
-                                        title = request.params["title"] as? String,
-                                        prompt = request.params["prompt"] as? String,
-                                        identifier = request.params["identifier"] as? String,
-                                        requestedOrigin =
-                                            (request.params["origin"] as? String)
-                                                ?: (request.params["site"] as? String),
+                                        title = title,
+                                        prompt = promptText,
+                                        identifier = identifier,
+                                        requestedOrigin = origin,
                                     ),
                             ),
                     )
                 }
             }
         }
-        "approval" -> {
-            val serverBinding =
-                ServerRequestBinding(request.id, sessionId, binding.profileId, binding.connectionGeneration)
+        is ApprovalFrame -> {
             val duplicate =
                 uiStateMutable.value.messages.any {
                     it.approvalInfo?.serverRequestBinding == serverBinding
@@ -114,48 +143,46 @@ internal fun ChatViewModel.handleServerRequest(request: WsEvent.ServerRequest) {
             }
             handleApprovalRequest(
                 WsEvent.ApprovalRequest(
-                    command = request.params["command"] as? String,
-                    description = request.params["description"] as? String,
-                    patternKeys = (request.params["pattern_keys"] as? List<*>)?.filterIsInstance<String>(),
+                    command = frame.command,
+                    description = frame.description,
+                    patternKeys = frame.patternKeys,
                     sessionId = sessionId,
-                    requestId = request.params["request_id"] as? String ?: request.id,
-                    timeoutSeconds = (request.params["timeout_seconds"] as? Number)?.toDouble() ?: 120.0,
+                    requestId = frame.requestId?.takeIf { it.isNotBlank() } ?: request.id,
+                    timeoutSeconds = frame.lifetimeSeconds ?: 120.0,
                     sourceProfileId = binding.profileId,
                     connectionGeneration = binding.connectionGeneration,
                     serverRequestId = request.id,
                 ),
             )
         }
-        "clarify" -> {
+        is ClarifyFrame -> {
             val locked =
-                (request.params["answers"] as? Map<*, *>)?.entries
-                    ?.mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }?.toMap().orEmpty()
+                frame.answers.orEmpty().mapNotNull { (id, answer) ->
+                    if (answer != null) id to answer else null
+                }.toMap()
             val questions =
-                (request.params["questions"] as? List<*>)?.mapIndexedNotNull { index, raw ->
-                    val map = raw as? Map<*, *> ?: return@mapIndexedNotNull null
-                    val text = map["question"] as? String ?: return@mapIndexedNotNull null
+                frame.questions.mapIndexedNotNull { index, question ->
+                    val text = question.question ?: return@mapIndexedNotNull null
                     WsEvent.ClarifyQuestion(
-                        qid = map["qid"] as? String ?: "q$index",
+                        qid = question.qid ?: "q$index",
                         question = text,
-                        choices = (map["choices"] as? List<*>)?.filterIsInstance<String>().orEmpty(),
-                        multiSelect = map["multi_select"] as? Boolean ?: false,
+                        choices = question.choices.orEmpty(),
+                        multiSelect = question.multiSelect,
                     )
-                }.orEmpty()
+                }
             val first = questions.firstOrNull()
             val current = uiStateMutable.value.clarifyRequest
-            val serverBinding =
-                ServerRequestBinding(request.id, sessionId, binding.profileId, binding.connectionGeneration)
             if (current?.serverRequestBinding == serverBinding) {
                 if (!request.replayed || current.questions.isNotEmpty()) return
             }
             handleWsEvent(
                 WsEvent.ClarifyRequest(
-                    text = first?.question ?: request.params["question"] as? String,
-                    options = first?.choices ?: (request.params["choices"] as? List<*>)?.filterIsInstance<String>(),
-                    clarifyId = request.params["request_id"] as? String ?: request.id,
+                    text = first?.question ?: frame.question ?: frame.text,
+                    options = first?.choices ?: frame.choices ?: frame.options,
+                    clarifyId = frame.requestId ?: request.id,
                     sessionId = sessionId,
-                    questionId = first?.qid,
-                    multiSelect = first?.multiSelect ?: false,
+                    questionId = first?.qid ?: frame.questionId,
+                    multiSelect = first?.multiSelect ?: frame.multiSelect,
                     questions = questions,
                     sourceProfileId = binding.profileId,
                     connectionGeneration = binding.connectionGeneration,

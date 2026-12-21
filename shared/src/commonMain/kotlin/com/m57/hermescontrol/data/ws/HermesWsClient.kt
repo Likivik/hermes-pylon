@@ -16,6 +16,7 @@ import com.m57.hermescontrol.data.remote.NetworkMonitor
 import com.m57.hermescontrol.data.session.ActiveSessionHolder
 import com.m57.hermescontrol.data.ws.rpc.CorrectionParams
 import com.m57.hermescontrol.data.ws.rpc.PromptSubmitParams
+import com.m57.hermescontrol.data.ws.rpc.ServerFrames
 import com.m57.hermescontrol.data.ws.rpc.WsContracts
 import com.m57.hermescontrol.util.HermesLog
 import com.m57.hermescontrol.util.VisibleForTesting
@@ -1981,6 +1982,7 @@ object HermesWsClient {
                                             replayed = true,
                                             sourceProfileId = profileId,
                                             connectionGeneration = eventSocketGeneration,
+                                            frame = ServerFrames.decode(method, params),
                                         ),
                                     profileId = profileId,
                                     connectionGeneration = eventSocketGeneration,

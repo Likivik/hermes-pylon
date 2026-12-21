@@ -1,0 +1,33 @@
+{
+  "jsonrpc": "2.0",
+  "id": "7",
+  "result": {
+    "events": [
+      {
+        "type": "message.delta",
+        "session_id": "runtime-1",
+        "payload": {
+          "text": "hello"
+        },
+        "replay_epoch": "epoch-abc123",
+        "seq": 12,
+        "authority_epoch": 3,
+        "execution_generation": 4,
+        "admission_id": "adm-1"
+      }
+    ],
+    "latest_seq": 12,
+    "truncated": false,
+    "count": 1,
+    "epoch": "epoch-abc123",
+    "open_requests": [
+      {
+        "id": "srq-1",
+        "method": "clarify",
+        "params": {
+          "session_id": "runtime-1"
+        }
+      }
+    ]
+  }
+}

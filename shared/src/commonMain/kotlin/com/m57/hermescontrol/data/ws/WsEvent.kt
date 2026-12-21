@@ -1,11 +1,17 @@
 package com.m57.hermescontrol.data.ws
 
+import com.m57.hermescontrol.data.ws.rpc.GatewayReadyPayload
+import com.m57.hermescontrol.data.ws.rpc.ServerFrame
+import com.m57.hermescontrol.data.ws.rpc.SessionLiveInfo
+
 /** Parsed WebSocket events emitted by [HermesWsClient]. */
 sealed class WsEvent {
     // ── Gateway lifecycle ────────────────────────────────────────────────
 
     data class GatewayReady(
         val data: Map<String, Any?>?,
+        /** Typed connection snapshot decoded from `gateway.ready`; null when the payload is legacy/malformed. */
+        val payload: GatewayReadyPayload? = null,
     ) : WsEvent()
 
     // ── Session information ──────────────────────────────────────────────
@@ -13,6 +19,8 @@ sealed class WsEvent {
     data class SessionInfo(
         val data: Map<String, Any?>?,
         val sessionId: String? = null,
+        /** Typed live-session snapshot decoded from `session.info`; null when the payload is legacy/malformed. */
+        val snapshot: SessionLiveInfo? = null,
     ) : WsEvent()
 
     // ── Message streaming ────────────────────────────────────────────────
@@ -285,6 +293,8 @@ sealed class WsEvent {
         val replayed: Boolean = false,
         val sourceProfileId: String? = null,
         val connectionGeneration: Int? = null,
+        /** Typed frame decoded from `method` + `params`; null for unknown or malformed frames. */
+        val frame: ServerFrame? = null,
     ) : WsEvent()
 
     data class ServerRequestCancelled(

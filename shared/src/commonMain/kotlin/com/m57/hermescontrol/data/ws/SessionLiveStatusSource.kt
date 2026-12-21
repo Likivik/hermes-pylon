@@ -3,6 +3,9 @@ package com.m57.hermescontrol.data.ws
 import com.m57.hermescontrol.data.model.ActiveSessionsResponse
 import com.m57.hermescontrol.data.model.LiveSessionSnapshot
 import com.m57.hermescontrol.data.model.SessionLiveStatus
+import com.m57.hermescontrol.data.ws.rpc.RpcEndpoint
+import com.m57.hermescontrol.data.ws.rpc.SessionActiveListParams
+import com.m57.hermescontrol.data.ws.rpc.WsContracts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -164,13 +167,17 @@ object SessionLiveStatusDecoder {
  */
 class HermesSessionLiveStatusSource(
     private val boundRpcRequest:
-        suspend (connection: SessionLiveConnection, method: String, params: Map<String, Any>) -> Any? =
-        { connection, method, params ->
+        suspend (
+            connection: SessionLiveConnection,
+            endpoint: RpcEndpoint<SessionActiveListParams, JsonElement>,
+            params: SessionActiveListParams,
+        ) -> Any? =
+        { connection, endpoint, params ->
             val binding =
                 HermesWsClient.connectionBinding(connection.profileId)
                     ?.takeIf { it.generation == connection.generation }
                     ?: throw HermesWsClient.HermesRpcException("WebSocket binding changed — request cancelled")
-            HermesWsClient.requestForProfileConnectionAwaited(binding, method, params)
+            HermesWsClient.requestForProfileConnectionAwaited(binding, endpoint.method, endpoint.encodeParams(params))
         },
     sourcedEventsProvider: () -> Flow<SourcedSessionLiveEvent> = {
         HermesWsClient.sourcedEvents.map { sourced ->
@@ -197,7 +204,7 @@ class HermesSessionLiveStatusSource(
     override suspend fun fetchActiveSessionsSnapshot(connection: SessionLiveConnection): LiveSessionSnapshot? =
         try {
             if (!isConnectionCurrent(connection)) return null
-            val raw = boundRpcRequest(connection, WsMethods.SESSION_ACTIVE_LIST, emptyMap())
+            val raw = boundRpcRequest(connection, WsContracts.sessionActiveList, SessionActiveListParams())
             if (!isConnectionCurrent(connection)) null else SessionLiveStatusDecoder.decodeSnapshot(raw)
         } catch (e: CancellationException) {
             throw e

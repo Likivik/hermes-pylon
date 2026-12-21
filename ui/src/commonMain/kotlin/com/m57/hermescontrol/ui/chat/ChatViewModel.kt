@@ -42,9 +42,14 @@ import com.m57.hermescontrol.data.ws.rpc.ApprovalRespondParams
 import com.m57.hermescontrol.data.ws.rpc.ClarifyRespondParams
 import com.m57.hermescontrol.data.ws.rpc.ConfigSetParams
 import com.m57.hermescontrol.data.ws.rpc.InterruptParams
+import com.m57.hermescontrol.data.ws.rpc.ServerFrames
+import com.m57.hermescontrol.data.ws.rpc.SessionBranchParams
+import com.m57.hermescontrol.data.ws.rpc.SessionCloseParams
 import com.m57.hermescontrol.data.ws.rpc.SessionCreateParams
+import com.m57.hermescontrol.data.ws.rpc.SessionDeleteParams
 import com.m57.hermescontrol.data.ws.rpc.SessionListParams
 import com.m57.hermescontrol.data.ws.rpc.SessionResumeParams
+import com.m57.hermescontrol.data.ws.rpc.SessionTitleParams
 import com.m57.hermescontrol.data.ws.rpc.WsContracts
 import com.m57.hermescontrol.data.ws.toAny
 import com.m57.hermescontrol.data.ws.toJsonElement
@@ -1350,12 +1355,10 @@ class ChatViewModel(
             return
         }
         val arg = command.split(" ", limit = 2).getOrElse(1) { "" }.trim()
-        val params = mutableMapOf<String, Any>("session_id" to sessionId)
-        if (arg.isNotBlank()) params["name"] = arg
         viewModelScope.launch(io) {
-            wsClient.send(
-                WsMethods.SESSION_BRANCH,
-                params,
+            wsClient.edge.fireAndForget(
+                WsContracts.sessionBranch,
+                SessionBranchParams(sessionId = sessionId, name = arg.takeIf { it.isNotBlank() }),
                 onSent = { id ->
                     trackBranchRequest(id, sessionId)
                     onDispatched?.invoke()
@@ -1670,9 +1673,9 @@ class ChatViewModel(
         title: String,
     ) {
         viewModelScope.launch(io) {
-            wsClient.send(
-                WsMethods.SESSION_TITLE,
-                mapOf("session_id" to runtimeSessionId, "title" to title),
+            wsClient.edge.fireAndForget(
+                WsContracts.sessionTitle,
+                SessionTitleParams(sessionId = runtimeSessionId, title = title),
                 // Tracked so a rejection is attributed to session.title and
                 // handled here instead of falling through to the reducer's raw
                 // JsonRpcError banner.
@@ -1716,9 +1719,9 @@ class ChatViewModel(
         runtimeSessionId: String,
         storedId: String,
     ) {
-        wsClient.send(
-            WsMethods.SESSION_CLOSE,
-            mapOf("session_id" to runtimeSessionId),
+        wsClient.edge.fireAndForget(
+            WsContracts.sessionClose,
+            SessionCloseParams(sessionId = runtimeSessionId),
             onSent = { id ->
                 pendingRequests[id] =
                     PendingRpcRequest(
@@ -1734,9 +1737,9 @@ class ChatViewModel(
         retried: Boolean = false,
     ) {
         val requestId =
-            wsClient.send(
-                WsMethods.SESSION_DELETE,
-                mapOf("session_id" to storedId),
+            wsClient.edge.fireAndForget(
+                WsContracts.sessionDelete,
+                SessionDeleteParams(sessionId = storedId),
                 onSent = { id ->
                     pendingRequests[id] =
                         PendingRpcRequest(
@@ -2890,7 +2893,7 @@ class ChatViewModel(
         if (expected.sessionId != runtimeId) return
         viewModelScope.launch(io) {
             expected.serverRequestBinding?.let { serverBinding ->
-                if (wsClient.respondToServerRequest(serverBinding, buildJsonObject {})) {
+                if (wsClient.respondToServerRequest(serverBinding, ServerFrames.clarifyDismissResult())) {
                     if (replaceClarifyIfCurrent(expected, null)) {
                         addSystemMessage("Clarify dismissed — no answer sent", persist = true)
                     }
@@ -2991,11 +2994,9 @@ class ChatViewModel(
                 val merged = normalized + expected.lockedAnswers
                 val result =
                     if (expected.questions.isNotEmpty()) {
-                        buildJsonObject {
-                            put("answers", buildJsonObject { merged.forEach { (id, answer) -> put(id, answer) } })
-                        }
+                        ServerFrames.clarifyAnswersResult(merged)
                     } else {
-                        buildJsonObject { put("answer", normalized.values.first()) }
+                        ServerFrames.clarifyAnswerResult(normalized.values.first())
                     }
                 if (!wsClient.respondToServerRequest(serverBinding, result)) return@launch
                 val displayAnswer = normalized.values.joinToString("\n")
@@ -3164,22 +3165,27 @@ class ChatViewModel(
                 // cannot show what a standing allow would later authorize.
                 else -> return
             }
-        submitApproval(messageId, binding, WsMethods.APPROVAL_RESPOND, mapOf("choice" to choice))
+        submitApproval(messageId, binding, choice)
     }
 
-    /** Explicit Cancel — a typed `approval.cancel`, not a denial and not a dismissal. */
+    /**
+     * Explicit Cancel — on the frame path this is a `deny` answer to the prompt's own server
+     * request (or a canonical `approval.respond` with `deny` when the event carries a
+     * generation). `approval.cancel` is not a registered RPC on the gateway, so there is no
+     * bare-RPC fallback: without a frame/prompt binding the failure is surfaced and the controls
+     * stay live.
+     */
     fun cancelApproval(
         messageId: String,
         binding: PrivilegedRequestBinding,
     ) {
-        submitApproval(messageId, binding, WsMethods.APPROVAL_CANCEL, emptyMap())
+        submitApproval(messageId, binding, "deny")
     }
 
     private fun submitApproval(
         messageId: String,
         binding: PrivilegedRequestBinding,
-        method: String,
-        params: Map<String, String>,
+        choice: String,
     ) {
         if (!claimApprovalSubmission(messageId, binding)) return
 
@@ -3190,15 +3196,11 @@ class ChatViewModel(
             val serverBinding = approvalInfo?.serverRequestBinding
             val promptGeneration = approvalInfo?.promptGeneration
             var failureMessage: String? = null
-            val choice = params["choice"] ?: if (method == WsMethods.APPROVAL_CANCEL) "deny" else "once"
             val accepted =
                 if (serverBinding != null) {
                     wsClient.respondToServerRequest(
                         serverBinding,
-                        buildJsonObject {
-                            put("choice", choice)
-                            put("all", false)
-                        },
+                        ServerFrames.approvalResult(choice, all = false),
                     ).also { if (!it) failureMessage = "Request was not accepted" }
                 } else if (promptGeneration != null) {
                     // Canonical approval prompt: answer the prompt by id and generation.
@@ -3228,17 +3230,8 @@ class ChatViewModel(
                         }
                     }
                 } else {
-                    // The failure is surfaced to the user as `failureMessage`, so this one
-                    // is handled rather than silent (inventory: handled).
-                    runCatching {
-                        wsClient.privilegedRequest(method = method, binding = binding, params = params).await()
-                    }.fold(
-                        onSuccess = { true },
-                        onFailure = {
-                            failureMessage = it.message
-                            false
-                        },
-                    )
+                    failureMessage = privilegedFailureMessage()
+                    false
                 }
             if (accepted) {
                 approvalExpiry.cancel(messageId, binding)
@@ -3344,26 +3337,32 @@ class ChatViewModel(
     fun respondToSudo(password: String) {
         val prompt = uiStateMutable.value.sudoPrompt ?: return
         if (password.isBlank()) return
-        submitSudo(prompt, WsMethods.SUDO_RESPOND, mapOf("password" to password))
+        submitSudo(prompt, password)
     }
 
-    /** Explicit Cancel — a typed `sudo.cancel`, awaited, never a silent dismissal. */
+    /**
+     * Explicit Cancel on the prompt's own server request frame (empty value). `sudo.cancel` is
+     * not a gateway RPC; without a frame binding the failure is surfaced, never sent bare.
+     */
     fun cancelSudo() {
         val prompt = uiStateMutable.value.sudoPrompt ?: return
-        submitSudo(prompt, WsMethods.SUDO_CANCEL, emptyMap())
+        submitSudo(prompt, "")
     }
 
     /** Send the user's secret value back to the gateway on its exact bound request. */
     fun respondToSecret(value: String) {
         val prompt = uiStateMutable.value.secretPrompt ?: return
         if (value.isBlank()) return
-        submitSecret(prompt, WsMethods.SECRET_RESPOND, mapOf("value" to value))
+        submitSecret(prompt, value)
     }
 
-    /** Explicit Cancel — a typed `secret.cancel`, awaited, never a silent dismissal. */
+    /**
+     * Explicit Cancel on the prompt's own server request frame (empty value). `secret.cancel` is
+     * not a gateway RPC; without a frame binding the failure is surfaced, never sent bare.
+     */
     fun cancelSecret() {
         val prompt = uiStateMutable.value.secretPrompt ?: return
-        submitSecret(prompt, WsMethods.SECRET_CANCEL, emptyMap())
+        submitSecret(prompt, "")
     }
 
     fun respondToVault(value: String) {
@@ -3418,7 +3417,7 @@ class ChatViewModel(
             }
         }
         viewModelScope.launch(io) {
-            val accepted = wsClient.respondToServerRequest(claimed.binding, buildJsonObject { put("value", value) })
+            val accepted = wsClient.respondToServerRequest(claimed.binding, ServerFrames.valueResult(value))
             uiStateMutable.update { state ->
                 if (state.vaultPrompt != claimed) {
                     state
@@ -3438,24 +3437,19 @@ class ChatViewModel(
 
     private fun submitSudo(
         prompt: SudoPromptUi,
-        method: String,
-        params: Map<String, String>,
+        value: String,
     ) {
         val claimed = claimSudoSubmission(prompt) ?: return
         viewModelScope.launch(io) {
+            // Sudo prompts are server request frames, not RPC methods: only the exact bound
+            // request frame can answer them. Never fall back to a bare `sudo.*` RPC.
             val accepted =
                 claimed.serverRequestBinding?.let {
                     wsClient.respondToServerRequest(
                         it,
-                        buildJsonObject { put("value", params["password"].orEmpty()) },
+                        ServerFrames.valueResult(value),
                     )
-                } ?: runCatching {
-                    wsClient.privilegedRequest(method = method, binding = claimed.binding, params = params).await()
-                }.onFailure {
-                    // The prompt stays up on failure, which is right, but without this line
-                    // nobody can tell a rejected password from a broken socket.
-                    HermesLog.w(TAG, "privileged request failed while answering a prompt: ${it.message}")
-                }.isSuccess
+                } ?: false
             if (accepted) {
                 uiStateMutable.update {
                     if (it.sudoPrompt == claimed) {
@@ -3500,24 +3494,19 @@ class ChatViewModel(
 
     private fun submitSecret(
         prompt: SecretPromptUi,
-        method: String,
-        params: Map<String, String>,
+        value: String,
     ) {
         val claimed = claimSecretSubmission(prompt) ?: return
         viewModelScope.launch(io) {
+            // Secret prompts are server request frames, not RPC methods: only the exact bound
+            // request frame can answer them. Never fall back to a bare `secret.*` RPC.
             val accepted =
                 claimed.serverRequestBinding?.let {
                     wsClient.respondToServerRequest(
                         it,
-                        buildJsonObject { put("value", params["value"].orEmpty()) },
+                        ServerFrames.valueResult(value),
                     )
-                } ?: runCatching {
-                    wsClient.privilegedRequest(method = method, binding = claimed.binding, params = params).await()
-                }.onFailure {
-                    // The prompt stays up on failure, which is right, but without this line
-                    // nobody can tell a rejected password from a broken socket.
-                    HermesLog.w(TAG, "privileged request failed while answering a prompt: ${it.message}")
-                }.isSuccess
+                } ?: false
             if (accepted) {
                 uiStateMutable.update {
                     if (it.secretPrompt == claimed) {

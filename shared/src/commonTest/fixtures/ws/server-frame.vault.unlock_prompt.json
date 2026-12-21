@@ -1,0 +1,10 @@
+{
+  "jsonrpc": "2.0",
+  "id": "srq-vault-unlock-1",
+  "method": "vault.unlock_prompt",
+  "params": {
+    "session_id": "runtime-1",
+    "backend": "bitwarden",
+    "display_name": "Bitwarden"
+  }
+}

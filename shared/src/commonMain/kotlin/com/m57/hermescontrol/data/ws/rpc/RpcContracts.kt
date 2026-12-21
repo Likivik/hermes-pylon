@@ -2,10 +2,10 @@ package com.m57.hermescontrol.data.ws.rpc
 
 import com.m57.hermescontrol.data.remote.HermesJson
 import com.m57.hermescontrol.data.ws.WsMethods
+import com.m57.hermescontrol.data.ws.toContractElement
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -39,44 +39,11 @@ class RpcEndpoint<P, R>(
 
     /** Decode a JSON-RPC `result` payload, or null when the wire value is absent or null. */
     fun decodeResult(result: Any?): R? {
-        val element = result.toElement()
-        if (element == null || element is JsonNull) return null
+        val element = result.toContractElement()
+        if (element is JsonNull) return null
         return HermesJson.instance.decodeFromJsonElement(resultSerializer, element)
     }
 }
-
-/** Convert an already-decoded result value back into a [JsonElement] for typed decoding. */
-private fun Any?.toElement(): JsonElement? =
-    when (this) {
-        null -> null
-        is JsonElement -> this
-        is Boolean -> JsonPrimitive(this)
-        is Number -> {
-            // `JsonElement.toAny()` turns every whole number into a Double; JSON integer fields
-            // decode from `8`, not `8.0`, so normalize integral floating values back to Long.
-            val double = toDouble()
-            if (
-                (this is Double || this is Float) &&
-                double.isFinite() &&
-                double % 1.0 == 0.0 &&
-                double >= Long.MIN_VALUE &&
-                double <= Long.MAX_VALUE
-            ) {
-                JsonPrimitive(double.toLong())
-            } else {
-                JsonPrimitive(this)
-            }
-        }
-        is String -> JsonPrimitive(this)
-        // Preserve explicit nulls: required-but-nullable contract fields must decode as present.
-        is Map<*, *> -> {
-            val fields: Map<String, JsonElement> =
-                entries.associate { entry -> entry.key.toString() to (entry.value.toElement() ?: JsonNull) }
-            JsonObject(fields)
-        }
-        is List<*> -> JsonArray(map { it.toElement() ?: JsonNull })
-        else -> JsonPrimitive(this.toString())
-    }
 
 // ── Correction verbs (`session.redirect`, `session.steer`) ─────────────────────────────────────
 
@@ -138,6 +105,42 @@ data class ConfigSetParams(
     @SerialName("confirm_expensive_model") val confirmExpensiveModel: Boolean? = null,
     val profile: String? = null,
     val scope: String? = null,
+)
+
+// ── Legacy session mutations ──────────────────────────────────────────────
+// The installed gateway registers these in the legacy registry (not the canonical one), so their
+// params models are the legacy shapes: required ids plus optional fields, extra keys tolerated.
+
+@Serializable
+data class SessionDeleteParams(
+    @SerialName("session_id") val sessionId: String,
+    val profile: String? = null,
+)
+
+@Serializable
+data class SessionBranchParams(
+    @SerialName("session_id") val sessionId: String,
+    val name: String? = null,
+    val profile: String? = null,
+)
+
+@Serializable
+data class SessionTitleParams(
+    @SerialName("session_id") val sessionId: String,
+    val title: String? = null,
+    val profile: String? = null,
+)
+
+@Serializable
+data class SessionCloseParams(
+    @SerialName("session_id") val sessionId: String,
+    val profile: String? = null,
+)
+
+@Serializable
+data class SessionActiveListParams(
+    @SerialName("current_session_id") val currentSessionId: String? = null,
+    val profile: String? = null,
 )
 
 @Serializable
@@ -256,6 +259,41 @@ object WsContracts {
             resultSerializer = ConfigSetResult.serializer(),
         )
 
+    val sessionDelete =
+        RpcEndpoint(
+            method = WsMethods.SESSION_DELETE,
+            paramsSerializer = SessionDeleteParams.serializer(),
+            resultSerializer = JsonElement.serializer(),
+        )
+
+    val sessionBranch =
+        RpcEndpoint(
+            method = WsMethods.SESSION_BRANCH,
+            paramsSerializer = SessionBranchParams.serializer(),
+            resultSerializer = JsonElement.serializer(),
+        )
+
+    val sessionTitle =
+        RpcEndpoint(
+            method = WsMethods.SESSION_TITLE,
+            paramsSerializer = SessionTitleParams.serializer(),
+            resultSerializer = JsonElement.serializer(),
+        )
+
+    val sessionClose =
+        RpcEndpoint(
+            method = WsMethods.SESSION_CLOSE,
+            paramsSerializer = SessionCloseParams.serializer(),
+            resultSerializer = JsonElement.serializer(),
+        )
+
+    val sessionActiveList =
+        RpcEndpoint(
+            method = WsMethods.SESSION_ACTIVE_LIST,
+            paramsSerializer = SessionActiveListParams.serializer(),
+            resultSerializer = JsonElement.serializer(),
+        )
+
     /** Every declared endpoint; the contract-drift test walks this. */
     val all: List<RpcEndpoint<*, *>> =
         listOf(
@@ -269,6 +307,11 @@ object WsContracts {
             sessionCreate,
             sessionList,
             configSet,
+            sessionDelete,
+            sessionBranch,
+            sessionTitle,
+            sessionClose,
+            sessionActiveList,
         )
 }
 

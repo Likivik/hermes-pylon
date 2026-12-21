@@ -116,6 +116,46 @@ class RpcContractsTest {
     }
 
     @Test
+    fun legacy_session_mutation_params_carry_the_legacy_shapes() {
+        val deleted =
+            WsContracts.sessionDelete.encodeParams(SessionDeleteParams(sessionId = "stored-1"))
+        assertEquals(setOf("session_id"), deleted.keys)
+        assertEquals("stored-1", (deleted["session_id"] as JsonPrimitive).content)
+        assertEquals(WsMethods.SESSION_DELETE, WsContracts.sessionDelete.method)
+
+        val branched =
+            WsContracts.sessionBranch.encodeParams(
+                SessionBranchParams(sessionId = "sess-1", name = "fork"),
+            )
+        assertEquals(setOf("session_id", "name"), branched.keys)
+        assertEquals("fork", (branched["name"] as JsonPrimitive).content)
+        val branchNoName =
+            WsContracts.sessionBranch.encodeParams(SessionBranchParams(sessionId = "sess-1"))
+        assertEquals(setOf("session_id"), branchNoName.keys)
+
+        val titled =
+            WsContracts.sessionTitle.encodeParams(
+                SessionTitleParams(sessionId = "sess-1", title = "Renamed"),
+            )
+        assertEquals(setOf("session_id", "title"), titled.keys)
+        assertEquals("Renamed", (titled["title"] as JsonPrimitive).content)
+
+        val closed =
+            WsContracts.sessionClose.encodeParams(SessionCloseParams(sessionId = "sess-1"))
+        assertEquals(setOf("session_id"), closed.keys)
+
+        val activeEmpty =
+            WsContracts.sessionActiveList.encodeParams(SessionActiveListParams())
+        assertTrue(activeEmpty.isEmpty())
+        val active =
+            WsContracts.sessionActiveList.encodeParams(
+                SessionActiveListParams(currentSessionId = "sess-1"),
+            )
+        assertEquals(setOf("current_session_id"), active.keys)
+        assertEquals("sess-1", (active["current_session_id"] as JsonPrimitive).content)
+    }
+
+    @Test
     fun a_correction_ack_decodes_from_the_wire_result() {
         val ack =
             WsContracts.sessionRedirect.decodeResult(

@@ -190,17 +190,17 @@ One `HermesApi` today → domain files, each carrying its typed routes:
   transport paths and the 6 typed verbs go through it. One pure rename-and-route PR, not two.
 - **P3 — WS read verbs** *(typed params and results for session resume/create/list + config.set — #459/#460/#461; session.info/config.get/events.since unused by pylon)*.  session.list/info/resume/create, config.get/set, events.since: typed
   params + results, fixtures for result shapes.
-- **P4 — WS mutations + dead fallbacks.** delete/archive/branch/title/status/active_list/usage;
+- **P4 — WS mutations + dead fallbacks** *(typed delete/branch/title/close/active_list + approval.cancel/sudo/secret bare-RPC fallbacks removed — #462)*.  delete/archive/branch/title/status/active_list/usage;
   remove the unregistered `approval.cancel` / sudo / secret bare-RPC fallbacks (surface an error
   instead).
-- **P5 — HTTP executor + typed errors.** All 64 raw `client.*` calls routed through one executor;
+- **P5 — HTTP executor + typed errors** *(single HttpExecutor for every HermesApi call — #462)*.  All 64 raw `client.*` calls routed through one executor;
   `GatewayResponse.failureText` parsed into `GatewayError.Refused`; `safeApiCall` switched to the
   shared taxonomy (decision 10: the caller classifies 401s).
 - **P6 — HTTP typed routes** *(first slice merged: typed GatewayError mapping + caller-classified 401 fork — #461)*.  `HttpRoute<P, R>` descriptors per domain with result keys checked
   against the P1 snapshot; biggest domains first (sessions, files, cron). `HermesApi` is split
   lazily here: a domain's functions move into their file as their routes get typed — no standalone
   full-split PR.
-- **P7 — frames + snapshot/replay events.** Typed server frames; typed decoders + fixtures for
+- **P7 — frames + snapshot/replay events** *(typed ServerFrames + snapshot/replay payload decoders with fixtures — #462)*.  Typed server frames; typed decoders + fixtures for
   snapshot/replay events only — prompt events are already typed; turn-lifecycle typing is deferred
   until `EventParser` shows actual misparses (highest complexity, lowest evidence).
 - **P8 — drift CI + retry chip + cleanup.** HTTP snapshot drift test in CI, duplicated DTO prune,

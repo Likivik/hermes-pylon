@@ -1,0 +1,27 @@
+{
+  "jsonrpc": "2.0",
+  "id": "srq-approval-1",
+  "method": "approval",
+  "params": {
+    "session_id": "runtime-1",
+    "request_id": "approval-42",
+    "prompt_id": "prompt-7",
+    "command": "rm -rf /data",
+    "description": "The agent wants to execute: rm -rf /data",
+    "choices": [
+      "once",
+      "deny"
+    ],
+    "allow_permanent": true,
+    "allow_session": true,
+    "smart_denied": false,
+    "tool_name": "terminal",
+    "gateway_session_id": "runtime-1",
+    "kind": "command",
+    "pattern_keys": [
+      "shell:rm"
+    ],
+    "timeout_seconds": 300.0,
+    "execution_generation": 5
+  }
+}

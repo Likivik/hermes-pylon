@@ -1,0 +1,10 @@
+{
+  "jsonrpc": "2.0",
+  "id": "srq-vault-login-1",
+  "method": "vault.save_login",
+  "params": {
+    "session_id": "runtime-1",
+    "origin": "https://example.com",
+    "site": "example.com"
+  }
+}

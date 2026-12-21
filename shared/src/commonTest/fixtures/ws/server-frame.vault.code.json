@@ -1,0 +1,10 @@
+{
+  "jsonrpc": "2.0",
+  "id": "srq-vault-code-1",
+  "method": "vault.code",
+  "params": {
+    "session_id": "runtime-1",
+    "site": "example.com",
+    "hint": "SMS code"
+  }
+}

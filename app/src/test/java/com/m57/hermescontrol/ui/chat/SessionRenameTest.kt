@@ -263,10 +263,16 @@ class SessionRenameTest {
             // 3. Title addressed by the RUNTIME sid — session.title is a
             //    session-scoped RPC resolved against the gateway's live
             //    `_sessions` map, so only the runtime sid can match.
-            verifySent(WsMethods.SESSION_TITLE, mapOf("session_id" to "runtime-8hex", "title" to "New Test Name"))
+            verifySent(
+                WsMethods.SESSION_TITLE,
+                mapOf("session_id" to JsonPrimitive("runtime-8hex"), "title" to JsonPrimitive("New Test Name")),
+            )
             // …and never by the stored id (that 4001s "session not found";
             // addressing the title with it was the rename bug).
-            verifyNotSent(WsMethods.SESSION_TITLE, mapOf("session_id" to "stored-bg", "title" to "New Test Name"))
+            verifyNotSent(
+                WsMethods.SESSION_TITLE,
+                mapOf("session_id" to JsonPrimitive("stored-bg"), "title" to JsonPrimitive("New Test Name")),
+            )
             // (The optimistic rail title is not asserted here: the fake session
             // list is empty, so renameSession has no row to update. The RPC
             // addressing above is the contract under test.)
@@ -320,8 +326,14 @@ class SessionRenameTest {
             advanceUntilIdle()
 
             // Addressed by the ack's runtime sid, not the stored id.
-            verifySent(WsMethods.SESSION_TITLE, mapOf("session_id" to "runtime-live-8hex", "title" to "Live Rename"))
-            verifyNotSent(WsMethods.SESSION_TITLE, mapOf("session_id" to "session-123", "title" to "Live Rename"))
+            verifySent(
+                WsMethods.SESSION_TITLE,
+                mapOf("session_id" to JsonPrimitive("runtime-live-8hex"), "title" to JsonPrimitive("Live Rename")),
+            )
+            verifyNotSent(
+                WsMethods.SESSION_TITLE,
+                mapOf("session_id" to JsonPrimitive("session-123"), "title" to JsonPrimitive("Live Rename")),
+            )
         }
 
     @Test
@@ -339,7 +351,10 @@ class SessionRenameTest {
             fakeTransport.eventFlow.emit(WsEvent.RpcResult(resumeRequestId, emptyMap<String, Any?>()))
             advanceUntilIdle()
 
-            verifySent(WsMethods.SESSION_TITLE, mapOf("session_id" to "session-123", "title" to "Live Rename"))
+            verifySent(
+                WsMethods.SESSION_TITLE,
+                mapOf("session_id" to JsonPrimitive("session-123"), "title" to JsonPrimitive("Live Rename")),
+            )
         }
 
     @Test
@@ -413,7 +428,7 @@ class SessionRenameTest {
             viewModel.deleteRailSession("stored-bg")
             runCurrent()
 
-            verifySent(WsMethods.SESSION_DELETE, mapOf("session_id" to "stored-bg"))
+            verifySent(WsMethods.SESSION_DELETE, mapOf("session_id" to JsonPrimitive("stored-bg")))
             fakeTransport.eventFlow.emit(WsEvent.RpcResult("del-1", mapOf("deleted" to "stored-bg")))
             runCurrent()
             assertNull(viewModel.uiState.value.errorMessage)
@@ -459,7 +474,7 @@ class SessionRenameTest {
 
             // 2. Close that runtime — session.close resolves an exact live
             //    runtime sid (`_pop_session_by_id` pops the `_sessions` key).
-            verifySent(WsMethods.SESSION_CLOSE, mapOf("session_id" to "runtime-a1b2"))
+            verifySent(WsMethods.SESSION_CLOSE, mapOf("session_id" to JsonPrimitive("runtime-a1b2")))
             fakeTransport.eventFlow.emit(WsEvent.RpcResult("cls-1", mapOf("closed" to true)))
             runCurrent()
 
@@ -468,7 +483,7 @@ class SessionRenameTest {
                 2,
                 fakeTransport.sends.count {
                     it.method == WsMethods.SESSION_DELETE &&
-                        it.params == mapOf("session_id" to "stored-bg")
+                        it.params == mapOf("session_id" to JsonPrimitive("stored-bg"))
                 },
             )
             assertNull(viewModel.uiState.value.errorMessage)

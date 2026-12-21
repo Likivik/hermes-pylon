@@ -2,6 +2,8 @@
 
 package com.m57.hermescontrol.data.ws
 
+import com.m57.hermescontrol.data.ws.rpc.EventPayloads
+import com.m57.hermescontrol.data.ws.rpc.ServerFrames
 import com.m57.hermescontrol.util.HermesLog
 
 /**
@@ -27,7 +29,12 @@ object EventParser {
         if (method != null && id != null) {
             @Suppress("UNCHECKED_CAST")
             val requestParams = response.params?.toAny() as? Map<String, Any?> ?: emptyMap()
-            return WsEvent.ServerRequest(id, method, requestParams)
+            return WsEvent.ServerRequest(
+                id = id,
+                method = method,
+                params = requestParams,
+                frame = ServerFrames.decode(method, requestParams),
+            )
         }
 
         // A response has no method and carries a result or error member.
@@ -54,11 +61,11 @@ object EventParser {
 
         return when (eventType) {
             "gateway.ready" -> {
-                WsEvent.GatewayReady(payload)
+                WsEvent.GatewayReady(payload, EventPayloads.decodeGatewayReady(payload))
             }
 
             "session.info" -> {
-                WsEvent.SessionInfo(payload, sessionId)
+                WsEvent.SessionInfo(payload, sessionId, EventPayloads.decodeSessionInfo(payload))
             }
 
             "message.start" -> {
