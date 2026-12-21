@@ -1,0 +1,207 @@
+package com.m57.hermescontrol.data.remote
+
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.timeout
+import io.ktor.client.request.delete
+import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.request.get
+import io.ktor.client.request.patch
+import io.ktor.client.request.post
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsBytes
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import kotlinx.serialization.decodeFromString
+
+/**
+ * The one HTTP execution path for [HermesApi].
+ *
+ * Every route goes through this class, so request construction, execution, status/error typing and
+ * body decoding live in one place. Failures are returned as [GatewayResponse] values carrying a
+ * typed [GatewayError][com.m57.hermescontrol.data.edge.GatewayError] via `httpGatewayError`;
+ * `safeApiCall` then owns retry/auth policy over that value. Decoding failures still propagate the
+ * bare `SerializationException`, matching the Retrofit converter contract that
+ * [HermesApiTest] pins.
+ */
+@Suppress("TooManyFunctions")
+internal class HttpExecutor(
+    @PublishedApi internal val client: HttpClient,
+    private val baseUrl: ServerBaseUrl,
+) {
+    @PublishedApi
+    internal fun url(path: String): String = baseUrl.resolve(path).toString()
+
+    internal suspend inline fun <reified T> get(path: String): GatewayResponse<T> = decode(client.get(url(path)))
+
+    internal suspend inline fun <reified T> post(path: String): GatewayResponse<T> = decode(client.post(url(path)))
+
+    internal suspend inline fun <reified B, reified T> post(
+        path: String,
+        body: B,
+    ): GatewayResponse<T> =
+        decode(
+            client.post(url(path)) {
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            },
+        )
+
+    internal suspend inline fun <reified B, reified T> put(
+        path: String,
+        body: B,
+    ): GatewayResponse<T> =
+        decode(
+            client.put(url(path)) {
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            },
+        )
+
+    internal suspend inline fun <reified B, reified T> patch(
+        path: String,
+        body: B,
+    ): GatewayResponse<T> =
+        decode(
+            client.patch(url(path)) {
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            },
+        )
+
+    internal suspend inline fun <reified T> delete(path: String): GatewayResponse<T> = decode(client.delete(url(path)))
+
+    internal suspend inline fun <reified B, reified T> delete(
+        path: String,
+        body: B,
+    ): GatewayResponse<T> =
+        decode(
+            client.delete(url(path)) {
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            },
+        )
+
+    internal suspend inline fun <reified T> postMultipart(
+        path: String,
+        content: MultiPartFormDataContent,
+    ): GatewayResponse<T> = decode(client.post(url(path)) { setBody(content) })
+
+    internal suspend fun getUnit(path: String): GatewayResponse<Unit> = empty(client.get(url(path)))
+
+    internal suspend fun postUnit(path: String): GatewayResponse<Unit> = empty(client.post(url(path)))
+
+    internal suspend inline fun <reified B> postUnit(
+        path: String,
+        body: B,
+    ): GatewayResponse<Unit> =
+        empty(
+            client.post(url(path)) {
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            },
+        )
+
+    internal suspend inline fun <reified B> putUnit(
+        path: String,
+        body: B,
+    ): GatewayResponse<Unit> =
+        empty(
+            client.put(url(path)) {
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            },
+        )
+
+    internal suspend inline fun <reified B> patchUnit(
+        path: String,
+        body: B,
+    ): GatewayResponse<Unit> =
+        empty(
+            client.patch(url(path)) {
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            },
+        )
+
+    internal suspend fun deleteUnit(path: String): GatewayResponse<Unit> = empty(client.delete(url(path)))
+
+    internal suspend inline fun <reified B> deleteUnit(
+        path: String,
+        body: B,
+    ): GatewayResponse<Unit> =
+        empty(
+            client.delete(url(path)) {
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            },
+        )
+
+    /**
+     * Password login sends a pre-built JSON string and carries its own short timeout.
+     *
+     * Kept as its own entry point so the caller can classify a 401 as wrong password instead of
+     * session expiry ([HttpAuthContext.Login]).
+     */
+    internal suspend fun postRawJsonUnit(
+        path: String,
+        jsonBody: String,
+        timeoutMillis: Long,
+    ): GatewayResponse<Unit> {
+        val response =
+            client.post(url(path)) {
+                contentType(ContentType.Application.Json)
+                setBody(jsonBody)
+                timeout {
+                    requestTimeoutMillis = timeoutMillis
+                    connectTimeoutMillis = timeoutMillis
+                }
+            }
+        return empty(response)
+    }
+
+    internal suspend fun getBytes(path: String): GatewayResponse<ByteArray> {
+        val response = client.get(url(path))
+        return if (response.status.isSuccess()) {
+            GatewayResponse(response.status.value, response.bodyAsBytes(), null)
+        } else {
+            GatewayResponse(response.status.value, null, response.bodyAsText())
+        }
+    }
+
+    /**
+     * Status codes become values; deserialization failures propagate.
+     *
+     * The body is decoded from raw text with [HermesJson] rather than through
+     * `ContentNegotiation`. Ktor's converter only engages when the response carries a matching
+     * `Content-Type`, and throws `NoTransformationFoundException` when it does not; Retrofit's
+     * converter never inspected the response content type at all. Decoding the text directly keeps
+     * the two transports' behaviour identical and restores the bare `SerializationException` that
+     * the app's existing `catch (SerializationException)` sites expect.
+     */
+    @PublishedApi
+    internal suspend inline fun <reified T> decode(response: HttpResponse): GatewayResponse<T> {
+        if (!response.status.isSuccess()) {
+            return GatewayResponse(response.status.value, null, response.bodyAsText())
+        }
+        val text = response.bodyAsText()
+        if (text.isBlank()) {
+            // No content (204/205, or an intentionally empty 200) is a successful
+            // response with no value, not a decode failure. Retrofit behaved the
+            // same way by leaving `body()` null.
+            return GatewayResponse(response.status.value, null, null)
+        }
+        return GatewayResponse(response.status.value, HermesJson.instance.decodeFromString<T>(text), null)
+    }
+
+    /** For endpoints typed `Response<Unit>`, where the body is not read. */
+    internal suspend fun empty(response: HttpResponse): GatewayResponse<Unit> =
+        if (response.status.isSuccess()) {
+            GatewayResponse(response.status.value, Unit, null)
+        } else {
+            GatewayResponse(response.status.value, null, response.bodyAsText())
+        }
+}
