@@ -1006,9 +1006,9 @@ class ChatViewModelTest {
                 if (method == WsMethods.CONFIG_SET) {
                     modelCalls.add(
                         Triple(
-                            params["key"] as String,
-                            params["value"] as String,
-                            params["session_id"] as String,
+                            (params["key"] as? JsonPrimitive)?.content ?: "",
+                            (params["value"] as? JsonPrimitive)?.content ?: "",
+                            (params["session_id"] as? JsonPrimitive)?.content ?: "",
                         ),
                     )
                     CompletableDeferred<Any?>(mapOf("ok" to true))
@@ -1535,9 +1535,9 @@ class ChatViewModelTest {
                 if (method == WsMethods.CONFIG_SET) {
                     modelCalls.add(
                         Triple(
-                            params["key"] as String,
-                            params["value"] as String,
-                            params["session_id"] as String,
+                            (params["key"] as? JsonPrimitive)?.content ?: "",
+                            (params["value"] as? JsonPrimitive)?.content ?: "",
+                            (params["session_id"] as? JsonPrimitive)?.content ?: "",
                         ),
                     )
                 }
@@ -1579,7 +1579,7 @@ class ChatViewModelTest {
             val calls = mutableListOf<Map<String, Any>>()
             transport.onRequest = { method, params, _ ->
                 if (method == WsMethods.CONFIG_SET) calls.add(params)
-                if (params["confirm_expensive_model"] == true) {
+                if ((params["confirm_expensive_model"] as? JsonPrimitive)?.content == "true") {
                     CompletableDeferred<Any?>(
                         mapOf(
                             "ok" to true,
@@ -1613,7 +1613,7 @@ class ChatViewModelTest {
             assertEquals(12_000L, viewModel.uiState.value.contextUsage?.usedTokens)
             assertNull(viewModel.uiState.value.contextUsage?.maxTokens)
             assertNull(viewModel.uiState.value.modelSwitchConfirmation)
-            assertEquals(true, calls.last()["confirm_expensive_model"])
+            assertEquals("true", (calls.last()["confirm_expensive_model"] as? JsonPrimitive)?.content)
         }
 
     @Test

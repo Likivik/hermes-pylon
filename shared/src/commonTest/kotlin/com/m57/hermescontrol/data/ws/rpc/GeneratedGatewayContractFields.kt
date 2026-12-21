@@ -129,5 +129,14 @@ internal object GeneratedGatewayContractFields {
                     "title",
                     "workspace",
                 ),
+            "config.set" to
+                setOf(
+                    "confirm_expensive_model",
+                    "key",
+                    "profile",
+                    "scope",
+                    "session_id",
+                    "value",
+                ),
         )
 }
