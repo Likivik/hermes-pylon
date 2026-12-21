@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""Normalize live HTTP fixture recordings for staging.
+
+Pure standard library. The recorder (`tools/gen-rpc-fixtures.py record`) calls this to
+turn a raw gateway response into a deterministic fixture envelope: volatile values are
+replaced by stable placeholders while keys, value types and list lengths are preserved.
+
+Scrub policy
+------------
+`SCRUB_FIELDS` maps a category to the key names that carry volatile values. A key is
+also matched by the documented suffix rules in `SUFFIX_RULES`, so newly added fields
+such as `runtime_revision` or `skin_etag` are scrubbed without a code change.
+
+- ``id``: object identifiers (``id``, ``session_id``, ``message_uid`` ...). Equal input
+  values map to the same placeholder inside one document, so references between fields
+  remain visible after normalisation.
+- ``timestamp``: wall-clock values. ISO strings become a fixed instant, numeric epochs
+  become ``0`` (``0.0`` for floats), numeric strings become ``"0"``.
+- ``counter``: usage/flakiness counters. Numeric values become ``0`` / ``0.0``; counters
+  that are objects or lists are recursed into rather than replaced wholesale.
+- ``hash``: content hashes and ETags. Strings become ``scrubbed-hash-N``.
+
+Everything else — including error envelopes such as ``{"detail": "invalid password"}`` —
+is preserved verbatim. Only the response ``body`` is normalised; fixture metadata
+(``id``, ``method``, ``path_template``, ``request``, ``status``, ``shape``) is owned by
+the fixture file and is never scrubbed.
+"""
+
+from __future__ import annotations
+
+import base64
+import copy
+import json
+from typing import Any
+
+# Documented scrub list. Keep keys lowercase; matching is exact on the key name.
+SCRUB_FIELDS: dict[str, frozenset[str]] = {
+    "id": frozenset(
+        {
+            "id",
+            "session_id",
+            "resolved_id",
+            "parent_session_id",
+            "lineage_root_id",
+            "_lineage_root_id",
+            "message_uid",
+            "tool_call_id",
+            "job_id",
+            "request_id",
+            "user_id",
+            "source_id",
+            "turn_id",
+            "run_id",
+            "call_id",
+            "agent_id",
+            "profile_id",
+            "active_profile_id",
+        }
+    ),
+    "timestamp": frozenset(
+        {
+            "created_at",
+            "updated_at",
+            "started_at",
+            "ended_at",
+            "completed_at",
+            "last_active",
+            "timestamp",
+            "mtime",
+            "next_run",
+            "last_run",
+            "session_started",
+            "created",
+            "updated",
+        }
+    ),
+    "counter": frozenset(
+        {
+            "total",
+            "count",
+            "message_count",
+            "active_sessions",
+            "messages",
+            "returned",
+            "total_models",
+            "skill_count",
+            "usage",
+            "tokens",
+            "input_tokens",
+            "output_tokens",
+            "cost",
+            "duration",
+            "elapsed",
+        }
+    ),
+    "hash": frozenset(
+        {
+            "etag",
+            "skin_etag",
+            "hash",
+            "sha256",
+            "sha1",
+            "md5",
+            "checksum",
+            "content_hash",
+        }
+    ),
+    "numeric_state": frozenset(
+        {
+            "runtime_revision",
+            "runtime_generation",
+            "revision",
+            "generation",
+            "replay_epoch",
+        }
+    ),
+}
+
+# Suffix rules applied when an exact key is not listed above.
+SUFFIX_RULES: tuple[tuple[str, str], ...] = (
+    ("_id", "id"),
+    ("_at", "timestamp"),
+    ("_time", "timestamp"),
+    ("_ts", "timestamp"),
+    ("_etag", "hash"),
+    ("_hash", "hash"),
+    ("_sha256", "hash"),
+)
+
+FIXED_TIMESTAMP_STRING = "2026-01-01T00:00:00Z"
+
+
+def _category(key: str) -> str | None:
+    lowered = key.lower()
+    for category, names in SCRUB_FIELDS.items():
+        if lowered in names:
+            return category
+    for suffix, category in SUFFIX_RULES:
+        if lowered.endswith(suffix):
+            return category
+    return None
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+class _Scrubber:
+    """Stateful scrubbing for one document; maps keep repeated ids consistent."""
+
+    def __init__(self) -> None:
+        self._maps: dict[str, dict[Any, Any]] = {
+            "id": {},
+            "hash": {},
+        }
+        self._next: dict[str, int] = {"id": 0, "hash": 0}
+
+    def scrub(self, value: Any, key: str | None = None) -> Any:
+        if isinstance(value, dict):
+            return {k: self._scrub_field(k, v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [self.scrub(item) for item in value]
+        if key is not None:
+            return self._placeholder(_category(key), value, key)
+        return value
+
+    def _scrub_field(self, key: str, value: Any) -> Any:
+        category = _category(key)
+        if category is None:
+            return self.scrub(value)
+        return self._placeholder(category, value, key)
+
+    def _placeholder(self, category: str | None, value: Any, key: str) -> Any:
+        if category is None:
+            return self.scrub(value)
+        if isinstance(value, (dict, list)):
+            # Only scalar leaves are volatile; an object-valued key such as
+            # `canonical_session` keeps its shape and has its nested ids scrubbed.
+            return self.scrub(value)
+        if value is None:
+            return None
+        if category == "id":
+            return self._mapped("id", value, "scrubbed-id")
+        if category == "hash":
+            if isinstance(value, str):
+                return self._mapped("hash", value, "scrubbed-hash")
+            return value
+        if category == "timestamp":
+            if isinstance(value, bool):
+                return value
+            if _is_number(value):
+                return 0.0 if isinstance(value, float) else 0
+            if isinstance(value, str):
+                stripped = value.strip()
+                if stripped.isdigit():
+                    return "0"
+                return FIXED_TIMESTAMP_STRING
+            return value
+        if category == "counter":
+            if _is_number(value):
+                return 0.0 if isinstance(value, float) else 0
+            if isinstance(value, str) and value.strip().isdigit():
+                return "0"
+            return value
+        if category == "numeric_state":
+            if _is_number(value):
+                return 0.0 if isinstance(value, float) else 0
+            return value
+        return value
+
+    def _mapped(self, category: str, value: Any, prefix: str) -> Any:
+        cache = self._maps[category]
+        if value in cache:
+            return cache[value]
+        self._next[category] += 1
+        ordinal = self._next[category]
+        if isinstance(value, bool):
+            replacement: Any = value
+        elif isinstance(value, int):
+            replacement = ordinal
+        else:
+            replacement = f"{prefix}-{ordinal}"
+        cache[value] = replacement
+        return replacement
+
+
+def normalize_body(body: Any) -> Any:
+    """Return a scrubbed deep copy of a decoded response body."""
+    return _Scrubber().scrub(copy.deepcopy(body))
+
+
+def decode_response(raw: bytes, content_type: str | None, status: int) -> Any:
+    """Decode an HTTP response body into the fixture body vocabulary.
+
+    - Empty / 204 responses become the empty-string marker ``""`` (shape ``any``).
+    - JSON responses become their parsed value.
+    - Non-JSON bytes (for example ``GET /api/files/download``) become
+      ``{"bytes": "<base64>"}`` so the envelope stays JSON-serialisable.
+    - Anything else is decoded as UTF-8 text when possible.
+    """
+    if not raw or status == 204:
+        return ""
+    looks_json = content_type is None or "json" in content_type.lower()
+    if looks_json:
+        try:
+            return json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            if "json" in (content_type or "").lower():
+                return {"bytes": base64.b64encode(raw).decode("ascii")}
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return {"bytes": base64.b64encode(raw).decode("ascii")}
+
+
+def shape_for(body: Any, original_shape: str | None = None) -> str:
+    """Select the fixture shape that matches the recorded body."""
+    if body == "":
+        return "any"
+    if original_shape == "any":
+        return "any"
+    if isinstance(body, dict):
+        return "object"
+    if isinstance(body, list):
+        return "list"
+    return "any"
+
+
+def build_envelope(
+    fixture: dict[str, Any],
+    *,
+    status: int,
+    body: Any,
+    recorded_from: dict[str, str | None],
+    scrub: bool = True,
+) -> dict[str, Any]:
+    """Build a staged fixture envelope from a committed fixture and a live response."""
+    normalized = normalize_body(body) if scrub else body
+    provenance: dict[str, str] = {}
+    if recorded_from.get("version") is not None:
+        provenance["version"] = str(recorded_from["version"])
+    if recorded_from.get("commit") is not None:
+        provenance["commit"] = str(recorded_from["commit"])
+    if recorded_from.get("imageDigest"):
+        provenance["imageDigest"] = str(recorded_from["imageDigest"])
+    return {
+        "id": fixture["id"],
+        "method": fixture["method"],
+        "path_template": fixture["path_template"],
+        "request": fixture["request"],
+        "status": status,
+        "gateway_version": provenance.get("version", "unknown"),
+        "source": "recorded",
+        "shape": shape_for(normalized, fixture.get("shape")),
+        "body": normalized,
+        "recorded": True,
+        "recordedFrom": provenance,
+    }
+
+
+def envelope_json(envelope: dict[str, Any]) -> str:
+    """Serialise a staged envelope the same way committed fixtures are formatted."""
+    return json.dumps(envelope, indent=2, ensure_ascii=False) + "\n"
