@@ -5,6 +5,8 @@ package com.m57.hermescontrol.ui.chat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.AppEnvironment
+import com.m57.hermescontrol.data.edge.GatewayAction
+import com.m57.hermescontrol.data.edge.GatewayPolicy
 import com.m57.hermescontrol.data.local.AuthDefaults
 import com.m57.hermescontrol.data.local.AuthSessionState
 import com.m57.hermescontrol.data.local.AuthStore
@@ -39,8 +41,6 @@ import com.m57.hermescontrol.data.ws.WsMethods
 import com.m57.hermescontrol.data.ws.rpc.ApprovalRespondParams
 import com.m57.hermescontrol.data.ws.rpc.ClarifyRespondParams
 import com.m57.hermescontrol.data.ws.rpc.InterruptParams
-import com.m57.hermescontrol.data.ws.rpc.RpcErrorPolicy
-import com.m57.hermescontrol.data.ws.rpc.RpcPolicyAction
 import com.m57.hermescontrol.data.ws.rpc.WsContracts
 import com.m57.hermescontrol.data.ws.toAny
 import com.m57.hermescontrol.data.ws.toJsonElement
@@ -637,7 +637,7 @@ class ChatViewModel(
         // policy table says: resend it as a normal prompt instead of surfacing an error and losing
         // the message (issue #710). This fallback is scoped to correction verbs only — a 4001 on
         // prompt.submit or an approval is a real bug and must surface.
-        if (RpcErrorPolicy.actionFor(method, errorCode) == RpcPolicyAction.FallbackPrompt) {
+        if (GatewayPolicy.actionFor(method, errorCode) == GatewayAction.FallbackPrompt) {
             val sessionId = request.redirectSessionId
             val text = request.redirectText
             val connectionBinding = request.redirectConnectionBinding
@@ -1508,18 +1508,13 @@ class ChatViewModel(
     fun interruptSession(onDispatched: (() -> Unit)? = null) {
         val sessionId = runtimeSessionId ?: return
         viewModelScope.launch(io) {
-            val contract = WsContracts.sessionInterrupt
-            wsClient.send(
-                method = contract.method,
-                params =
-                    contract.encodeParams(
-                        InterruptParams(sessionId = sessionId, executionGeneration = executionGeneration),
-                    ),
-                onSent = { id ->
-                    trackRequest(id, WsMethods.SESSION_INTERRUPT)
-                    onDispatched?.invoke()
-                },
-            )
+            wsClient.edge.fireAndForget(
+                WsContracts.sessionInterrupt,
+                InterruptParams(sessionId = sessionId, executionGeneration = executionGeneration),
+            ) { id ->
+                trackRequest(id, WsMethods.SESSION_INTERRUPT)
+                onDispatched?.invoke()
+            }
         }
     }
 
@@ -2941,24 +2936,22 @@ class ChatViewModel(
         sessionId: String,
         answer: String,
     ): Boolean {
-        val contract = WsContracts.clarifyRespond
         val promptId = clarify.clarifyId ?: return false
         val generation = clarify.promptGeneration ?: return false
         val profileId = clarify.sourceProfileId ?: return false
-        val connection = wsClient.connectionBinding(profileId) ?: return false
+        val connection = wsClient.edge.connectionBinding(profileId) ?: return false
         return try {
-            wsClient.requestForConnection(
-                connection,
-                contract.method,
-                contract.encodeParams(
+            wsClient.edge
+                .bound(
+                    WsContracts.clarifyRespond,
+                    connection,
                     ClarifyRespondParams(
                         sessionId = sessionId,
                         executionGeneration = generation,
                         promptId = promptId,
                         answer = answer,
                     ),
-                ),
-            ).await()
+                ).await()
             true
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -3208,25 +3201,23 @@ class ChatViewModel(
                     ).also { if (!it) failureMessage = "Request was not accepted" }
                 } else if (promptGeneration != null) {
                     // Canonical approval prompt: answer the prompt by id and generation.
-                    val contract = WsContracts.approvalRespond
-                    val connection = wsClient.connectionBinding(binding.profileId)
+                    val connection = wsClient.edge.connectionBinding(binding.profileId)
                     if (connection == null) {
                         failureMessage = "Connection changed — approval was not sent"
                         false
                     } else {
                         try {
-                            wsClient.requestForConnection(
-                                connection,
-                                contract.method,
-                                contract.encodeParams(
+                            wsClient.edge
+                                .bound(
+                                    WsContracts.approvalRespond,
+                                    connection,
                                     ApprovalRespondParams(
                                         sessionId = binding.runtimeSessionId,
                                         executionGeneration = promptGeneration,
                                         promptId = binding.requestId,
                                         choice = choice,
                                     ),
-                                ),
-                            ).await()
+                                ).await()
                             true
                         } catch (cancelled: CancellationException) {
                             throw cancelled

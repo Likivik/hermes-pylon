@@ -1,5 +1,7 @@
 package com.m57.hermescontrol.ui.chat
 
+import com.m57.hermescontrol.data.edge.EdgeTransport
+import com.m57.hermescontrol.data.edge.GatewayEdge
 import com.m57.hermescontrol.data.ws.ConnectionBinding
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.HermesWsClient
@@ -21,7 +23,10 @@ import kotlinx.serialization.json.JsonElement
  *
  * No behaviour lives here. If a method needs logic, it belongs in the transport, not the adapter.
  */
-interface ChatTransport {
+interface ChatTransport : EdgeTransport {
+    /** Typed verbs go through this door; the four raw methods above are the transport beneath it. */
+    val edge: GatewayEdge get() = GatewayEdge(this)
+
     val events: SharedFlow<WsEvent>
 
     val connectionStatus: StateFlow<ConnectionStatus>
@@ -176,6 +181,33 @@ object DefaultChatTransport : ChatTransport {
     ): Boolean = HermesWsClient.sendRedirectForConnection(binding, sessionId, text, executionGeneration, onSent)
 
     override fun connectionBinding(expectedProfileId: String): ConnectionBinding? =
+        HermesWsClient.connectionBinding(expectedProfileId)
+
+    override fun edgeSend(
+        method: String,
+        params: Map<String, Any>,
+        onSent: ((String) -> Unit)?,
+    ): String = HermesWsClient.send(method, params, onSent)
+
+    override fun edgeRequest(
+        method: String,
+        params: Map<String, Any>,
+        timeoutMs: Long,
+    ): CompletableDeferred<Any?> = HermesWsClient.request(method, params, timeoutMs)
+
+    override fun edgeRequestForConnection(
+        binding: ConnectionBinding,
+        method: String,
+        params: Map<String, Any>,
+        timeoutMs: Long,
+    ): CompletableDeferred<Any?> = HermesWsClient.requestForConnection(binding, method, params, timeoutMs)
+
+    override fun edgeRespondToServerRequest(
+        binding: ServerRequestBinding,
+        result: JsonElement,
+    ): Boolean = HermesWsClient.respondToServerRequest(binding, result)
+
+    override fun edgeConnectionBinding(expectedProfileId: String): ConnectionBinding? =
         HermesWsClient.connectionBinding(expectedProfileId)
 
     override fun isConnectionBindingCurrent(binding: ConnectionBinding): Boolean =

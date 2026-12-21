@@ -8,6 +8,8 @@ import com.m57.hermescontrol.concurrent.concurrentLinkedQueue
 import com.m57.hermescontrol.concurrent.concurrentMutableMap
 import com.m57.hermescontrol.concurrent.ioDispatcher
 import com.m57.hermescontrol.concurrent.removeIfValue
+import com.m57.hermescontrol.data.edge.EdgeTransport
+import com.m57.hermescontrol.data.edge.GatewayEdge
 import com.m57.hermescontrol.data.remote.AuthPayloads
 import com.m57.hermescontrol.data.remote.HermesJson
 import com.m57.hermescontrol.data.remote.NetworkMonitor
@@ -1371,19 +1373,10 @@ object HermesWsClient {
         onSent: ((String) -> Unit)? = null,
         queued: Boolean = false,
     ): String {
-        val contract = WsContracts.promptSubmit
-        val params =
-            contract.encodeParams(
-                PromptSubmitParams(
-                    sessionId = sessionId,
-                    text = text,
-                    queued = queued.takeIf { it },
-                ),
-            )
-        return send(
-            method = contract.method,
-            params = params,
-            onSent = onSent,
+        return edge.fireAndForget(
+            WsContracts.promptSubmit,
+            PromptSubmitParams(sessionId = sessionId, text = text, queued = queued.takeIf { it }),
+            onSent,
         )
     }
 
@@ -1397,16 +1390,14 @@ object HermesWsClient {
         sessionId: String,
         text: String,
         onSent: ((String) -> Unit)? = null,
-    ): Boolean {
-        val contract = WsContracts.promptSubmit
-        return sendForConnection(
+    ): Boolean =
+        sendForConnection(
             binding = binding,
             runtimeSessionId = sessionId,
-            method = contract.method,
-            params = contract.encodeParams(PromptSubmitParams(sessionId = sessionId, text = text)),
+            method = WsContracts.promptSubmit.method,
+            params = WsContracts.promptSubmit.encodeParams(PromptSubmitParams(sessionId = sessionId, text = text)),
             onSent = onSent,
         )
-    }
 
     /**
      * Send an active-turn redirect on the same immutable transport binding.
@@ -1504,6 +1495,39 @@ object HermesWsClient {
             onSent = onSent,
         )
     }
+
+    /** Typed verbs enter the four doors through this edge. */
+    internal val edge: GatewayEdge =
+        GatewayEdge(
+            object : EdgeTransport {
+                override fun edgeSend(
+                    method: String,
+                    params: Map<String, Any>,
+                    onSent: ((String) -> Unit)?,
+                ): String = send(method, params, onSent)
+
+                override fun edgeRequest(
+                    method: String,
+                    params: Map<String, Any>,
+                    timeoutMs: Long,
+                ): CompletableDeferred<Any?> = request(method, params, timeoutMs)
+
+                override fun edgeRequestForConnection(
+                    binding: ConnectionBinding,
+                    method: String,
+                    params: Map<String, Any>,
+                    timeoutMs: Long,
+                ): CompletableDeferred<Any?> = requestForConnection(binding, method, params, timeoutMs)
+
+                override fun edgeRespondToServerRequest(
+                    binding: ServerRequestBinding,
+                    result: JsonElement,
+                ): Boolean = respondToServerRequest(binding, result)
+
+                override fun edgeConnectionBinding(expectedProfileId: String): ConnectionBinding? =
+                    connectionBinding(expectedProfileId)
+            },
+        )
 
     // ── Internal ─────────────────────────────────────────────────────────
 

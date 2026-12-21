@@ -181,11 +181,11 @@ One `HermesApi` today → domain files, each carrying its typed routes:
 
 ## 4. Stages (one PR each, ordered by user value; ~8 PRs)
 
-- **P1 — contracts tool.** One PR with both modes: `ws audit` (every WS method string with registry
+- **P1 — contracts tool** *(done 2026-12-21, #457)*.  One PR with both modes: `ws audit` (every WS method string with registry
   presence and pylon call-site shape) and `http probe` (live-gateway schema probe; recorded
   MockWebServer fixtures are the default fallback if the probe needs auth/costs more than an hour).
   Informational CI job, no behavior change.
-- **P2 — `GatewayEdge` + error taxonomy.** `GatewayError`/`GatewayResult`/`GatewayPolicy` in
+- **P2 — `GatewayEdge` + error taxonomy** *(in review)*.  `GatewayError`/`GatewayResult`/`GatewayPolicy` in
   `data/edge/`; WS refusal mapping switched onto it; the edge delegates to the four existing
   transport paths and the 6 typed verbs go through it. One pure rename-and-route PR, not two.
 - **P3 — WS read verbs.** session.list/info/resume/create, config.get/set, events.since: typed
