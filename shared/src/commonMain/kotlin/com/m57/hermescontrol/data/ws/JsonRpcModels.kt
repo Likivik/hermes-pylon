@@ -55,6 +55,37 @@ fun Any?.toJsonElement(): JsonElement =
         else -> JsonPrimitive(this.toString())
     }
 
+/**
+ * Convert an already-decoded value back into a [JsonElement] for typed decoding.
+ *
+ * [toAny] turns every whole number into a Double; JSON integer fields decode from `8`, not `8.0`,
+ * so integral floating values are normalized back to Long here.
+ */
+fun Any?.toContractElement(): JsonElement =
+    when (this) {
+        null -> JsonNull
+        is JsonElement -> this
+        is Boolean -> JsonPrimitive(this)
+        is Number -> {
+            val double = toDouble()
+            if (
+                (this is Double || this is Float) &&
+                double.isFinite() &&
+                double % 1.0 == 0.0 &&
+                double >= Long.MIN_VALUE &&
+                double <= Long.MAX_VALUE
+            ) {
+                JsonPrimitive(double.toLong())
+            } else {
+                JsonPrimitive(this)
+            }
+        }
+        is String -> JsonPrimitive(this)
+        is Map<*, *> -> JsonObject(entries.associate { entry -> entry.key.toString() to entry.value.toContractElement() })
+        is List<*> -> JsonArray(map { it.toContractElement() })
+        else -> JsonPrimitive(this.toString())
+    }
+
 fun JsonElement.toAny(): Any? =
     when (this) {
         is JsonNull -> {

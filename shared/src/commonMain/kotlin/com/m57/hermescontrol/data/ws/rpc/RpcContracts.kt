@@ -5,7 +5,6 @@ import com.m57.hermescontrol.data.ws.WsMethods
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -39,44 +38,11 @@ class RpcEndpoint<P, R>(
 
     /** Decode a JSON-RPC `result` payload, or null when the wire value is absent or null. */
     fun decodeResult(result: Any?): R? {
-        val element = result.toElement()
-        if (element == null || element is JsonNull) return null
+        val element = result.toContractElement()
+        if (element is JsonNull) return null
         return HermesJson.instance.decodeFromJsonElement(resultSerializer, element)
     }
 }
-
-/** Convert an already-decoded result value back into a [JsonElement] for typed decoding. */
-private fun Any?.toElement(): JsonElement? =
-    when (this) {
-        null -> null
-        is JsonElement -> this
-        is Boolean -> JsonPrimitive(this)
-        is Number -> {
-            // `JsonElement.toAny()` turns every whole number into a Double; JSON integer fields
-            // decode from `8`, not `8.0`, so normalize integral floating values back to Long.
-            val double = toDouble()
-            if (
-                (this is Double || this is Float) &&
-                double.isFinite() &&
-                double % 1.0 == 0.0 &&
-                double >= Long.MIN_VALUE &&
-                double <= Long.MAX_VALUE
-            ) {
-                JsonPrimitive(double.toLong())
-            } else {
-                JsonPrimitive(this)
-            }
-        }
-        is String -> JsonPrimitive(this)
-        // Preserve explicit nulls: required-but-nullable contract fields must decode as present.
-        is Map<*, *> -> {
-            val fields: Map<String, JsonElement> =
-                entries.associate { entry -> entry.key.toString() to (entry.value.toElement() ?: JsonNull) }
-            JsonObject(fields)
-        }
-        is List<*> -> JsonArray(map { it.toElement() ?: JsonNull })
-        else -> JsonPrimitive(this.toString())
-    }
 
 // ── Correction verbs (`session.redirect`, `session.steer`) ─────────────────────────────────────
 

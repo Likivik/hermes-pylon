@@ -1,0 +1,84 @@
+{
+  "jsonrpc": "2.0",
+  "method": "event",
+  "params": {
+    "type": "session.info",
+    "session_id": "runtime-1",
+    "payload": {
+      "model": "gpt-5.6-sol",
+      "provider": "openai-codex",
+      "reasoning_effort": "high",
+      "reasoning_effort_wire": "high",
+      "service_tier": "fast",
+      "fast": true,
+      "yolo": false,
+      "approval_mode": "manual",
+      "tools": {
+        "terminal": [
+          "terminal",
+          "write_file"
+        ]
+      },
+      "skills": {
+        "core": [
+          "review"
+        ]
+      },
+      "cwd": "/repo",
+      "branch": "main",
+      "project": {
+        "id": "proj-1",
+        "slug": "pylon",
+        "name": "Pylon",
+        "primary_path": "/repo"
+      },
+      "terminal_backend": "local",
+      "personality": "default",
+      "running": true,
+      "turn_started_at": 1766311200.5,
+      "title": "Typed frames",
+      "stored_session_id": "stored-1",
+      "desktop_contract": "hermes-gateway-v1",
+      "version": "1.0.6",
+      "release_date": "2026-12-20",
+      "update_behind": null,
+      "update_command": "hermes update",
+      "usage": {
+        "model": "gpt-5.6-sol",
+        "input": 1200,
+        "output": 300,
+        "reasoning": 100,
+        "prompt": 1100,
+        "completion": 300,
+        "total": 1500,
+        "calls": 2,
+        "compressions": 0,
+        "context_used": 44000,
+        "context_max": 272000,
+        "context_percent": 16,
+        "context_source": "gateway",
+        "context_estimated": false,
+        "cache_hit_pct": 50,
+        "cache_read": 800,
+        "cache_write": 100,
+        "avg_latency_s": 1.25,
+        "avg_tps": 40.5,
+        "active_subagents": 0,
+        "cost_usd": 0.03,
+        "cost_status": "ok"
+      },
+      "profile_name": "default",
+      "mcp_servers": [
+        {
+          "name": "fs",
+          "status": "ready",
+          "tool_count": 2
+        }
+      ],
+      "system_prompt": "You are Hermes.",
+      "credential_warning": "No provider key configured",
+      "lazy": false,
+      "future_gateway_field": "ignored"
+    }
+  }
+}

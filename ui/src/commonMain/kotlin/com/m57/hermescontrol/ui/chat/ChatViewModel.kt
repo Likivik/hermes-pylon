@@ -42,6 +42,7 @@ import com.m57.hermescontrol.data.ws.rpc.ApprovalRespondParams
 import com.m57.hermescontrol.data.ws.rpc.ClarifyRespondParams
 import com.m57.hermescontrol.data.ws.rpc.ConfigSetParams
 import com.m57.hermescontrol.data.ws.rpc.InterruptParams
+import com.m57.hermescontrol.data.ws.rpc.ServerFrames
 import com.m57.hermescontrol.data.ws.rpc.SessionBranchParams
 import com.m57.hermescontrol.data.ws.rpc.SessionCloseParams
 import com.m57.hermescontrol.data.ws.rpc.SessionCreateParams
@@ -2892,7 +2893,7 @@ class ChatViewModel(
         if (expected.sessionId != runtimeId) return
         viewModelScope.launch(io) {
             expected.serverRequestBinding?.let { serverBinding ->
-                if (wsClient.respondToServerRequest(serverBinding, buildJsonObject {})) {
+                if (wsClient.respondToServerRequest(serverBinding, ServerFrames.clarifyDismissResult())) {
                     if (replaceClarifyIfCurrent(expected, null)) {
                         addSystemMessage("Clarify dismissed — no answer sent", persist = true)
                     }
@@ -2993,11 +2994,9 @@ class ChatViewModel(
                 val merged = normalized + expected.lockedAnswers
                 val result =
                     if (expected.questions.isNotEmpty()) {
-                        buildJsonObject {
-                            put("answers", buildJsonObject { merged.forEach { (id, answer) -> put(id, answer) } })
-                        }
+                        ServerFrames.clarifyAnswersResult(merged)
                     } else {
-                        buildJsonObject { put("answer", normalized.values.first()) }
+                        ServerFrames.clarifyAnswerResult(normalized.values.first())
                     }
                 if (!wsClient.respondToServerRequest(serverBinding, result)) return@launch
                 val displayAnswer = normalized.values.joinToString("\n")
@@ -3201,10 +3200,7 @@ class ChatViewModel(
                 if (serverBinding != null) {
                     wsClient.respondToServerRequest(
                         serverBinding,
-                        buildJsonObject {
-                            put("choice", choice)
-                            put("all", false)
-                        },
+                        ServerFrames.approvalResult(choice, all = false),
                     ).also { if (!it) failureMessage = "Request was not accepted" }
                 } else if (promptGeneration != null) {
                     // Canonical approval prompt: answer the prompt by id and generation.
@@ -3421,7 +3417,7 @@ class ChatViewModel(
             }
         }
         viewModelScope.launch(io) {
-            val accepted = wsClient.respondToServerRequest(claimed.binding, buildJsonObject { put("value", value) })
+            val accepted = wsClient.respondToServerRequest(claimed.binding, ServerFrames.valueResult(value))
             uiStateMutable.update { state ->
                 if (state.vaultPrompt != claimed) {
                     state
@@ -3451,7 +3447,7 @@ class ChatViewModel(
                 claimed.serverRequestBinding?.let {
                     wsClient.respondToServerRequest(
                         it,
-                        buildJsonObject { put("value", value) },
+                        ServerFrames.valueResult(params["password"].orEmpty()),
                     )
                 } ?: false
             if (accepted) {
@@ -3508,7 +3504,7 @@ class ChatViewModel(
                 claimed.serverRequestBinding?.let {
                     wsClient.respondToServerRequest(
                         it,
-                        buildJsonObject { put("value", value) },
+                        ServerFrames.valueResult(params["value"].orEmpty()),
                     )
                 } ?: false
             if (accepted) {

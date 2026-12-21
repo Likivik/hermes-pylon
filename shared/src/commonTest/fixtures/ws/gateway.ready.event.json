@@ -1,0 +1,48 @@
+{
+  "jsonrpc": "2.0",
+  "method": "event",
+  "params": {
+    "type": "gateway.ready",
+    "payload": {
+      "skin": {
+        "name": "hermes",
+        "description": "Hermes default skin",
+        "colors": {
+          "accent": "#ff8c00",
+          "background": "#0b0f14"
+        },
+        "light_colors": {
+          "background": "#ffffff"
+        },
+        "dark_colors": {
+          "background": "#0b0f14"
+        },
+        "branding": {
+          "title": "Hermes"
+        },
+        "banner_logo": "hermes",
+        "banner_hero": "hero",
+        "tool_prefix": "tool",
+        "help_header": "Hermes help",
+        "profile": "default"
+      },
+      "change_events": true,
+      "replay_epoch": "epoch-abc123",
+      "heartbeat": true,
+      "session_authority": true,
+      "reply_surface": true,
+      "skin_etag": "etag-1",
+      "skin_profile": "default",
+      "profile_skins": {
+        "work": {
+          "name": "work",
+          "description": "Work skin",
+          "colors": {},
+          "profile": "work"
+        }
+      },
+      "resumed_handshake": true,
+      "future_gateway_field": "ignored"
+    }
+  }
+}

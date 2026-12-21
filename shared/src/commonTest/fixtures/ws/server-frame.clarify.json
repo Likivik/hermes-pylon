@@ -1,0 +1,31 @@
+{
+  "jsonrpc": "2.0",
+  "id": "srq-clarify-1",
+  "method": "clarify",
+  "params": {
+    "session_id": "runtime-1",
+    "questions": [
+      {
+        "qid": "q0",
+        "question": "Which branch?",
+        "choices": [
+          "main",
+          "dev"
+        ],
+        "multi_select": false
+      },
+      {
+        "qid": "q1",
+        "question": "Extra notes?",
+        "choices": [],
+        "multi_select": true
+      }
+    ],
+    "answers": {
+      "q0": "main",
+      "q1": null
+    },
+    "owner": null,
+    "future_flag": true
+  }
+}
