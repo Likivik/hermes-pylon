@@ -185,7 +185,7 @@ One `HermesApi` today → domain files, each carrying its typed routes:
   presence and pylon call-site shape) and `http probe` (live-gateway schema probe; recorded
   MockWebServer fixtures are the default fallback if the probe needs auth/costs more than an hour).
   Informational CI job, no behavior change.
-- **P2 — `GatewayEdge` + error taxonomy** *(in review)*.  `GatewayError`/`GatewayResult`/`GatewayPolicy` in
+- **P2 — `GatewayEdge` + error taxonomy** *(merged #458)*.  `GatewayError`/`GatewayResult`/`GatewayPolicy` in
   `data/edge/`; WS refusal mapping switched onto it; the edge delegates to the four existing
   transport paths and the 6 typed verbs go through it. One pure rename-and-route PR, not two.
 - **P3 — WS read verbs** *(typed params and results for session resume/create/list + config.set — #459/#460/#461; session.info/config.get/events.since unused by pylon)*.  session.list/info/resume/create, config.get/set, events.since: typed
@@ -196,14 +196,14 @@ One `HermesApi` today → domain files, each carrying its typed routes:
 - **P5 — HTTP executor + typed errors** *(single HttpExecutor for every HermesApi call — #462)*.  All 64 raw `client.*` calls routed through one executor;
   `GatewayResponse.failureText` parsed into `GatewayError.Refused`; `safeApiCall` switched to the
   shared taxonomy (decision 10: the caller classifies 401s).
-- **P6 — HTTP typed routes** *(typed GatewayError mapping + 401 fork — #461; typed sessions HttpRoute descriptors + sessions domain split with drift test — #463; typed cron/files HttpRoute descriptors + domain splits with drift test; remaining HermesApi domains remain)*.  `HttpRoute<P, R>` descriptors per domain with result keys checked
+- **P6 — HTTP typed routes** *(typed GatewayError mapping + 401 fork — #461; typed sessions HttpRoute descriptors + sessions domain split with drift test — #463; typed cron/files HttpRoute descriptors + domain splits with drift test — #466; other HermesApi domains move lazily as routes need typing)*.  `HttpRoute<P, R>` descriptors per domain with result keys checked
   against the P1 snapshot; biggest domains first (sessions, files, cron). `HermesApi` is split
   lazily here: a domain's functions move into their file as their routes get typed — no standalone
   full-split PR.
 - **P7 — frames + snapshot/replay events** *(typed ServerFrames + snapshot/replay payload decoders with fixtures — #462)*.  Typed server frames; typed decoders + fixtures for
   snapshot/replay events only — prompt events are already typed; turn-lifecycle typing is deferred
   until `EventParser` shows actual misparses (highest complexity, lowest evidence).
-- **P8 — drift CI + retry chip + cleanup** *(in progress: HTTP fixture drift already in CI (#461), four unreferenced WsMethods constants removed, duplicated DTO prune remains)*. Retry chip (prompt send tracker, receipt-gated byte-identical resend, UI chip) landed in #464.  HTTP snapshot drift test in CI, duplicated DTO prune,
+- **P8 — drift CI + retry chip + cleanup** *(HTTP fixture drift in CI — #461; unreferenced constants removed — #463; retry chip with receipt-gated resend — #464; duplicated DTO prune — #465; tracker unit tests added — #467)*.  HTTP snapshot drift test in CI, duplicated DTO prune,
   unreferenced constants removed, optimistic-send state machine + retry chip with `retryable` rows.
 
 Process rules for this plan: create the PR with `gh pr merge --auto --squash` immediately (no CI
