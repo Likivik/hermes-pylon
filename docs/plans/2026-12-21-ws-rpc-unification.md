@@ -188,7 +188,7 @@ One `HermesApi` today → domain files, each carrying its typed routes:
 - **P2 — `GatewayEdge` + error taxonomy** *(in review)*.  `GatewayError`/`GatewayResult`/`GatewayPolicy` in
   `data/edge/`; WS refusal mapping switched onto it; the edge delegates to the four existing
   transport paths and the 6 typed verbs go through it. One pure rename-and-route PR, not two.
-- **P3 — WS read verbs** *(in progress: session resume/create/list + config.set typed — #459/#460; results still `JsonElement`)*.  session.list/info/resume/create, config.get/set, events.since: typed
+- **P3 — WS read verbs** *(typed params and results for session resume/create/list + config.set — #459/#460/#461; session.info/config.get/events.since unused by pylon)*.  session.list/info/resume/create, config.get/set, events.since: typed
   params + results, fixtures for result shapes.
 - **P4 — WS mutations + dead fallbacks.** delete/archive/branch/title/status/active_list/usage;
   remove the unregistered `approval.cancel` / sudo / secret bare-RPC fallbacks (surface an error
@@ -196,7 +196,7 @@ One `HermesApi` today → domain files, each carrying its typed routes:
 - **P5 — HTTP executor + typed errors.** All 64 raw `client.*` calls routed through one executor;
   `GatewayResponse.failureText` parsed into `GatewayError.Refused`; `safeApiCall` switched to the
   shared taxonomy (decision 10: the caller classifies 401s).
-- **P6 — HTTP typed routes.** `HttpRoute<P, R>` descriptors per domain with result keys checked
+- **P6 — HTTP typed routes** *(first slice merged: typed GatewayError mapping + caller-classified 401 fork — #461)*.  `HttpRoute<P, R>` descriptors per domain with result keys checked
   against the P1 snapshot; biggest domains first (sessions, files, cron). `HermesApi` is split
   lazily here: a domain's functions move into their file as their routes get typed — no standalone
   full-split PR.
