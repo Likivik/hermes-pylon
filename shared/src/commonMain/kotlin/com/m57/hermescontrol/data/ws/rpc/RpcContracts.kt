@@ -69,8 +69,11 @@ private fun Any?.toElement(): JsonElement? =
         }
         is String -> JsonPrimitive(this)
         // Preserve explicit nulls: required-but-nullable contract fields must decode as present.
-        is Map<*, *> ->
-            JsonObject(entries.associate { (key, value) -> key.toString() to (value.toElement() ?: JsonNull) })
+        is Map<*, *> -> {
+            val fields: Map<String, JsonElement> =
+                entries.associate { entry -> entry.key.toString() to (entry.value.toElement() ?: JsonNull) }
+            JsonObject(fields)
+        }
         is List<*> -> JsonArray(map { it.toElement() ?: JsonNull })
         else -> JsonPrimitive(this.toString())
     }
