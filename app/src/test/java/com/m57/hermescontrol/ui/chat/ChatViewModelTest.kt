@@ -2985,7 +2985,9 @@ class ChatViewModelTest {
                     ),
                 )
             transport.onSend = { method, params ->
-                if (method == WsMethods.SESSION_RESUME && (params["session_id"] as? JsonPrimitive)?.content == "session-root") {
+                if (method == WsMethods.SESSION_RESUME &&
+                    (params["session_id"] as? JsonPrimitive)?.content == "session-root"
+                ) {
                     resumeRequestId
                 } else {
                     transport.nextSendId()
@@ -3376,7 +3378,9 @@ class ChatViewModelTest {
             }
             val resumeRequestId = "resume-pagination"
             transport.onSend = { method, params ->
-                if (method == WsMethods.SESSION_RESUME && (params["session_id"] as? JsonPrimitive)?.content == "session-root") {
+                if (method == WsMethods.SESSION_RESUME &&
+                    (params["session_id"] as? JsonPrimitive)?.content == "session-root"
+                ) {
                     resumeRequestId
                 } else {
                     transport.nextSendId()
