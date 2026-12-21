@@ -1,0 +1,25 @@
+{
+  "id": "status.get",
+  "method": "GET",
+  "path_template": "/api/status",
+  "request": "GET /api/status",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "mockwebserver",
+  "shape": "object",
+  "body": {
+    "version": "1.2.3",
+    "gateway_running": true,
+    "active_sessions": 4,
+    "auth_required": true,
+    "gateway_platforms": {
+      "telegram": {
+        "state": "connected"
+      },
+      "discord": {
+        "state": "error",
+        "error_code": "AUTH_FAILED"
+      }
+    }
+  }
+}

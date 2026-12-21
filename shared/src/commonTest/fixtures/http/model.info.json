@@ -1,0 +1,20 @@
+{
+  "id": "model.info",
+  "method": "GET",
+  "path_template": "/api/model/info",
+  "request": "GET /api/model/info",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "object",
+  "body": {
+    "model": "gpt-5.6-sol",
+    "provider": "openai-codex",
+    "auto_context_length": 272000,
+    "config_context_length": 0,
+    "effective_context_length": 272000,
+    "capabilities": {
+      "reasoning": true
+    }
+  }
+}

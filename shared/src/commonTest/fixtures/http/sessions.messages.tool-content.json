@@ -1,0 +1,25 @@
+{
+  "id": "sessions.messages.tool-content",
+  "method": "GET",
+  "path_template": "/api/sessions/{session_id}/messages",
+  "request": "GET /api/sessions/tool-history/messages?limit=50&offset=0",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "mockwebserver",
+  "shape": "object",
+  "body": {
+    "messages": [
+      {
+        "role": "tool",
+        "content": {
+          "output": "command result",
+          "exit_code": 0
+        },
+        "timestamp": 1718000020,
+        "type": "tool_result",
+        "tool_call_id": "call-123",
+        "tool_name": "terminal"
+      }
+    ]
+  }
+}

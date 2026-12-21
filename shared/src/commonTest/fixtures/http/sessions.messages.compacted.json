@@ -1,0 +1,28 @@
+{
+  "id": "sessions.messages.compacted",
+  "method": "GET",
+  "path_template": "/api/sessions/{session_id}/messages",
+  "request": "GET /api/sessions/long-session/messages?limit=50&offset=0&include_compacted=true&order=latest",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "mockwebserver",
+  "shape": "object",
+  "body": {
+    "messages": [
+      {
+        "role": null,
+        "content": "Plain content",
+        "timestamp": null,
+        "reasoning_text": "Legacy reason",
+        "display_kind": "model_switch",
+        "message_uid": "msg-1"
+      }
+    ],
+    "pagination": {
+      "limit": 50,
+      "offset": 0,
+      "order": "latest",
+      "returned": 50
+    }
+  }
+}

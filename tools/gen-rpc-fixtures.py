@@ -20,6 +20,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import difflib
 import glob
 import importlib.metadata
 import json
@@ -27,12 +28,32 @@ import pathlib
 import re
 import sys
 import urllib.request
+from typing import NoReturn
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = (
     ROOT
     / "shared/src/commonTest/kotlin/com/m57/hermescontrol/data/ws/rpc/GeneratedGatewayContractFields.kt"
 )
+HTTP_FIXTURE_DIR = ROOT / "shared/src/commonTest/fixtures/http"
+HTTP_FIXTURE_OUT = (
+    ROOT
+    / "shared/src/commonTest/kotlin/com/m57/hermescontrol/data/remote/GeneratedHttpFixtures.kt"
+)
+HTTP_METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
+HTTP_SHAPES = {"object", "list", "map", "any"}
+HTTP_SOURCES = {"recorded", "mockwebserver", "inline-test"}
+HTTP_REQUIRED_KEYS = {
+    "id",
+    "method",
+    "path_template",
+    "request",
+    "status",
+    "gateway_version",
+    "source",
+    "shape",
+    "body",
+}
 METHODS = (
     "prompt.submit",
     "session.interrupt",
@@ -189,6 +210,200 @@ def cmd_http_probe(args: argparse.Namespace) -> int:
     return 0
 
 
+def _validate_http_fixture(path: pathlib.Path, data: object) -> None:
+    def fail(message: str) -> NoReturn:
+        raise SystemExit(f"http-fixtures: {path.name}: {message}")
+
+    if not isinstance(data, dict):
+        fail("envelope must be a JSON object")
+    missing = HTTP_REQUIRED_KEYS - set(data)
+    if missing:
+        fail("missing keys: " + ", ".join(sorted(missing)))
+    extra = set(data) - HTTP_REQUIRED_KEYS
+    if extra:
+        fail("unknown keys: " + ", ".join(sorted(extra)))
+
+    fixture_id = data["id"]
+    if not isinstance(fixture_id, str) or not fixture_id:
+        fail("id must be a non-empty string")
+    if fixture_id != path.stem:
+        fail(f"id {fixture_id!r} does not match filename stem {path.stem!r}")
+    if fixture_id != data["id"].strip() or any(c.isspace() for c in fixture_id):
+        fail("id must not contain whitespace")
+
+    if data["method"] not in HTTP_METHODS:
+        fail(f"method {data['method']!r} not in {sorted(HTTP_METHODS)}")
+    if not isinstance(data["path_template"], str) or not data["path_template"].startswith("/"):
+        fail("path_template must start with '/'")
+    request = data["request"]
+    if not isinstance(request, str) or not request.startswith(data["method"] + " "):
+        fail("request must start with '<method> '")
+    status = data["status"]
+    if isinstance(status, bool) or not isinstance(status, int) or not 100 <= status <= 599:
+        fail("status must be an integer HTTP status code")
+    if not isinstance(data["gateway_version"], str) or not data["gateway_version"]:
+        fail("gateway_version must be a non-empty string")
+    if data["source"] not in HTTP_SOURCES:
+        fail(f"source {data['source']!r} not in {sorted(HTTP_SOURCES)}")
+    if data["shape"] not in HTTP_SHAPES:
+        fail(f"shape {data['shape']!r} not in {sorted(HTTP_SHAPES)}")
+
+    body = data["body"]
+    shape = data["shape"]
+    if isinstance(body, str):
+        if shape != "any" or body != "":
+            fail("a string body is only allowed as the empty-body marker for shape 'any'")
+        if not 200 <= status <= 299:
+            fail("an empty body is only allowed for a 2xx response")
+    elif shape == "object" and not isinstance(body, dict):
+        fail("shape 'object' requires a JSON object body")
+    elif shape == "list" and not isinstance(body, list):
+        fail("shape 'list' requires a JSON array body")
+    elif shape == "map" and not isinstance(body, dict):
+        fail("shape 'map' requires a JSON object body")
+    elif shape == "any" and not isinstance(body, (dict, list, str, int, float, bool)):
+        fail("shape 'any' body must be a JSON value")
+
+
+def _load_http_fixtures() -> list[dict]:
+    if not HTTP_FIXTURE_DIR.is_dir():
+        raise SystemExit(f"http-fixtures: missing directory {HTTP_FIXTURE_DIR}")
+    entries: list[dict] = []
+    seen: set[str] = set()
+    for path in sorted(HTTP_FIXTURE_DIR.glob("*.json")):
+        try:
+            data = json.loads(path.read_text())
+        except json.JSONDecodeError as exc:
+            raise SystemExit(f"http-fixtures: {path.name}: invalid JSON ({exc})") from exc
+        _validate_http_fixture(path, data)
+        if data["id"] in seen:
+            raise SystemExit(f"http-fixtures: duplicate id {data['id']!r}")
+        seen.add(data["id"])
+        entries.append(data)
+    if not entries:
+        raise SystemExit(f"http-fixtures: no fixture JSON files in {HTTP_FIXTURE_DIR}")
+    return entries
+
+
+def _http_body_text(entry: dict) -> str:
+    body = entry["body"]
+    if isinstance(body, str):
+        return ""
+    return json.dumps(body, indent=2, ensure_ascii=False)
+
+
+def _chunk_string(value: str, limit: int = 80) -> list[str]:
+    pieces: list[str] = []
+    while len(value) > limit:
+        cut = value.rfind("&", 0, limit)
+        if cut > 0:
+            cut += 1
+        else:
+            cut = value.rfind("/", 0, limit)
+            if cut <= 0:
+                cut = limit
+        pieces.append(value[:cut])
+        value = value[cut:]
+    pieces.append(value)
+    return pieces
+
+
+def _kotlin_string_lines(indent: int, name: str, value: str, comma: bool = True) -> list[str]:
+    suffix = "," if comma else ""
+    single = f"{' ' * indent}{name} = \"{value}\"{suffix}"
+    if len(single) <= 120:
+        return [single]
+    chunks = _chunk_string(value)
+    lines = [f"{' ' * indent}{name} ="]
+    for index, chunk in enumerate(chunks):
+        pad = " " * (indent + 4 + (4 if index else 0))
+        tail = suffix if index == len(chunks) - 1 else " +"
+        lines.append(f'{pad}"{chunk}"{tail}')
+    return lines
+
+
+def _render_http_fixtures(entries: list[dict]) -> str:
+    versions = {entry["gateway_version"] for entry in entries}
+    gateway_version = versions.pop() if len(versions) == 1 else "mixed"
+    lines = [
+        "// Generated by tools/gen-rpc-fixtures.py. Do not edit; rerun it after recording or `hermes update`.",
+        "package com.m57.hermescontrol.data.remote",
+        "",
+        "internal object GeneratedHttpFixtures {",
+        f'    const val GATEWAY_VERSION = "{gateway_version}"',
+        "",
+        "    class Entry(",
+        "        val id: String,",
+        "        val method: String,",
+        "        val pathTemplate: String,",
+        "        val request: String,",
+        "        val status: Int,",
+        "        val gatewayVersion: String,",
+        "        val source: String,",
+        "        val shape: String,",
+        "        val body: String,",
+        "    )",
+        "",
+        "    val entries: List<Entry> =",
+        "        listOf(",
+    ]
+    for entry in sorted(entries, key=lambda item: item["id"]):
+        body_text = _http_body_text(entry)
+        lines += ["            Entry(", f'                id = "{entry["id"]}",']
+        lines += _kotlin_string_lines(16, "method", entry["method"])
+        lines += _kotlin_string_lines(16, "pathTemplate", entry["path_template"])
+        lines += _kotlin_string_lines(16, "request", entry["request"])
+        lines += [f'                status = {entry["status"]},']
+        lines += _kotlin_string_lines(16, "gatewayVersion", entry["gateway_version"])
+        lines += _kotlin_string_lines(16, "source", entry["source"])
+        lines += _kotlin_string_lines(16, "shape", entry["shape"])
+        if not body_text:
+            lines.append('                body = "",')
+        else:
+            if '"""' in body_text:
+                raise SystemExit(f"http-fixtures: {entry['id']}: body contains \"\"\"")
+            escaped = body_text.replace("$", "${'$'}")
+            lines.append("                body =")
+            lines.append('                    """')
+            lines += [f"                    {line}" if line else "" for line in escaped.splitlines()]
+            lines.append('                    """.trimIndent(),')
+        lines.append("            ),")
+    lines += ["        )", "}", ""]
+    return "\n".join(lines)
+
+
+def cmd_http_fixtures(args: argparse.Namespace) -> int:
+    entries = _load_http_fixtures()
+    generated = _render_http_fixtures(entries)
+    if args.check:
+        if not HTTP_FIXTURE_OUT.exists():
+            print(
+                f"http-fixtures: {HTTP_FIXTURE_OUT} is missing; run "
+                "`python3 tools/gen-rpc-fixtures.py http-fixtures`"
+            )
+            return 1
+        current = HTTP_FIXTURE_OUT.read_text()
+        if current != generated:
+            print(
+                f"http-fixtures: {HTTP_FIXTURE_OUT} is stale; run "
+                "`python3 tools/gen-rpc-fixtures.py http-fixtures`"
+            )
+            diff = difflib.unified_diff(
+                current.splitlines(keepends=True),
+                generated.splitlines(keepends=True),
+                fromfile=str(HTTP_FIXTURE_OUT),
+                tofile="regenerated",
+                n=2,
+            )
+            sys.stdout.writelines(list(diff)[:160])
+            return 1
+        print(f"http-fixtures: up to date ({len(entries)} fixtures)")
+        return 0
+    HTTP_FIXTURE_OUT.write_text(generated)
+    print(f"wrote {HTTP_FIXTURE_OUT} ({len(entries)} fixtures)")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="command")
@@ -201,6 +416,8 @@ def main() -> int:
     probe.add_argument("--base-url", default="http://127.0.0.1:9119")
     probe.add_argument("--timeout", type=float, default=5.0)
     probe.add_argument("--out", type=pathlib.Path)
+    http_fixtures = sub.add_parser("http-fixtures")
+    http_fixtures.add_argument("--check", action="store_true")
 
     args = ap.parse_args()
     if args.command in (None, "gen"):
@@ -211,6 +428,8 @@ def main() -> int:
         return cmd_audit(args)
     if args.command == "http-probe":
         return cmd_http_probe(args)
+    if args.command == "http-fixtures":
+        return cmd_http_fixtures(args)
     ap.print_help()
     return 2
 

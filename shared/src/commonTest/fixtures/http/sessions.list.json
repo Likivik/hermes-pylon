@@ -1,0 +1,35 @@
+{
+  "id": "sessions.list",
+  "method": "GET",
+  "path_template": "/api/sessions",
+  "request": "GET /api/sessions?limit=20&offset=0&order=recent",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "mockwebserver",
+  "shape": "object",
+  "body": {
+    "sessions": [
+      {
+        "id": "abc-123",
+        "title": "Chat about APIs",
+        "created_at": "2026-06-15T10:00:00Z",
+        "message_count": 42,
+        "status": "active",
+        "preview": "Last message preview here",
+        "source": "telegram"
+      },
+      {
+        "id": "def-456",
+        "title": "Debugging build",
+        "created_at": "2026-06-20T14:30:00Z",
+        "message_count": 7,
+        "status": "idle",
+        "source": "web",
+        "parent_session_id": "abc-123"
+      }
+    ],
+    "total": 2,
+    "limit": 20,
+    "offset": 0
+  }
+}

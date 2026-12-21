@@ -1,0 +1,35 @@
+{
+  "id": "model.options",
+  "method": "GET",
+  "path_template": "/api/model/options",
+  "request": "GET /api/model/options?refresh=false&include_unconfigured=true",
+  "status": 200,
+  "gateway_version": "synthetic",
+  "source": "inline-test",
+  "shape": "object",
+  "body": {
+    "providers": [
+      {
+        "slug": "openai",
+        "name": "OpenAI",
+        "is_current": true,
+        "is_user_defined": false,
+        "models": [
+          "gpt-4o"
+        ],
+        "total_models": 1,
+        "source": "builtin",
+        "authenticated": true,
+        "auth_type": "api_key",
+        "warning": null,
+        "capabilities": {
+          "gpt-4o": {
+            "fast": true,
+            "reasoning": false,
+            "can_disable_reasoning": true
+          }
+        }
+      }
+    ]
+  }
+}
