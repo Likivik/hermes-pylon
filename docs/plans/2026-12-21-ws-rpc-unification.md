@@ -241,10 +241,13 @@ gate once per PR at the end only.
 9. The HTTP snapshot source is decided in P1 by probing the live gateway; if the probe needs an
    authenticated session or costs more than an hour, recorded fixtures from the existing
    mock-server suite are the default source of truth and carry a gateway-version stamp.
-10. The 401 fork is caller-classified: `safeApiCall` reads 401 as session-expired (sign-out /
+10. Probed 2026-12-21: the local gateway answers `/openapi.json` with HTTP 200 HTML (SPA
+    fallback, no schema), so recorded fixtures from the mock-server suite are the default HTTP
+    snapshot source; the probe stays in the tool for gateways that do serve a schema.
+11. The 401 fork is caller-classified: `safeApiCall` reads 401 as session-expired (sign-out /
     refresh) while password login reads it as wrong password. `GatewayError` carries enough context
     for both; login stays off the shared sign-out path.
-11. The retry chip's byte-identical resend is capped by the receipt rule: `prompt.submit` resends
+12. The retry chip's byte-identical resend is capped by the receipt rule: `prompt.submit` resends
     only when no receipt event arrived for its submission; otherwise the turn may already exist
     and a resend would duplicate it.
 

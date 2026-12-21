@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
-"""Regenerate the gateway contract field snapshot used by RpcContractsTest.
+"""Gateway contract tooling: WS snapshot generation, WS audit, HTTP schema probe.
 
-Reads the canonical params models of a Hermes Agent install and writes
-shared/src/commonTest/kotlin/com/m57/hermescontrol/data/ws/rpc/GeneratedGatewayContractFields.kt.
-Run after every `hermes update`; the drift test then fails if a typed endpoint in
-RpcContracts.kt sends a key the installed gateway does not know.
+Subcommands:
+  gen        (default) regenerate GeneratedGatewayContractFields.kt from an installed Hermes Agent
+             env's canonical params models.
+  audit      list every WS method pylon sends with its registry status (canonical / legacy /
+             neither), the gateway's param keys, and whether pylon types it. Informational;
+             exits 1 only with --strict when a WsMethods constant names a method this gateway
+             does not register.
+  http-probe fetch <base-url>/openapi.json from a live gateway and report the schema shape.
+             Writes nothing unless --out is given.
 
-Usage: tools/gen-rpc-fixtures.py [--site /path/to/site-packages]
+Usage:
+  tools/gen-rpc-fixtures.py [gen] [--site /path/to/site-packages]
+  tools/gen-rpc-fixtures.py audit [--site ...] [--strict]
+  tools/gen-rpc-fixtures.py http-probe --base-url http://127.0.0.1:9119 [--out file.json]
 """
 
 from __future__ import annotations
@@ -14,8 +22,11 @@ from __future__ import annotations
 import argparse
 import glob
 import importlib.metadata
+import json
 import pathlib
+import re
 import sys
+import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = (
@@ -32,7 +43,7 @@ METHODS = (
 )
 
 
-def find_site() -> pathlib.Path:
+def find_site() -> pathlib.Path | None:
     hits = [
         pathlib.Path(p)
         for p in glob.glob("/nix/store/*-hermes-agent-env/lib/python*/site-packages")
@@ -40,20 +51,27 @@ def find_site() -> pathlib.Path:
     ]
     if len(hits) == 1:
         return hits[0]
-    raise SystemExit(
-        "pass --site: found "
-        + (", ".join(str(h) for h in hits) if hits else "no hermes-agent-env site-packages")
+    print(
+        "gateway env not found"
+        + (f" (candidates: {', '.join(str(h) for h in hits)})" if hits else ""),
+        file=sys.stderr,
     )
+    return None
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--site", type=pathlib.Path)
-    args = ap.parse_args()
-    site = args.site or find_site()
+def load_registry(site: pathlib.Path):
     sys.path.insert(0, str(site))
     from tui_gateway.contracts.registry import CANONICAL_METHODS  # noqa: PLC0415
+    from tui_gateway.contracts.registry import METHODS as LEGACY  # noqa: PLC0415
 
+    return CANONICAL_METHODS, LEGACY
+
+
+def cmd_gen(args: argparse.Namespace) -> int:
+    site = args.site or find_site()
+    if site is None:
+        raise SystemExit("pass --site")
+    canonical, _legacy = load_registry(site)
     try:
         version = importlib.metadata.version("hermes-agent")
     except importlib.metadata.PackageNotFoundError:
@@ -70,16 +88,127 @@ def main() -> int:
         "        mapOf(",
     ]
     for name in METHODS:
-        params = CANONICAL_METHODS[name].params
+        params = canonical[name].params
         keys = sorted(params.model_fields)
-        if params.model_config.get("extra") == "forbid":
-            pass  # extra keys are refused on the wire; the field set is the whole contract
-        joined = ", ".join(f'"{k}"' for k in keys)
-        lines.append(f'            "{name}" to setOf({joined}),')
+        # Wrapped exactly as ktlint formats it, so a regeneration is a no-op on disk.
+        lines.append(f'            "{name}" to')
+        lines.append("                setOf(")
+        lines += [f'                    "{k}",' for k in keys]
+        lines.append("                ),")
     lines += ["        )", "}", ""]
     OUT.write_text("\n".join(lines))
     print(f"wrote {OUT} (hermes-agent {version}, {len(METHODS)} methods)")
     return 0
+
+
+def _pylon_methods() -> tuple[dict[str, set[str]], set[str]]:
+    """Dotted strings pylon mentions in non-test sources; WsMethods constants typed in RpcContracts."""
+    found: dict[str, set[str]] = {}
+    for sub in ("shared/src/commonMain", "shared/src/commonTest", "ui/src", "app/src"):
+        for path in (ROOT / sub).rglob("*.kt"):
+            if "Test" in path.name:
+                continue
+            for value in re.findall(r'"([a-z][a-z0-9_]+(?:\.[a-z_][a-z0-9_]*)+)"', path.read_text(errors="ignore")):
+                found.setdefault(value, set()).add(path.name)
+    typed_constants: set[str] = set()
+    contracts = ROOT / "shared/src/commonMain/kotlin/com/m57/hermescontrol/data/ws/rpc/RpcContracts.kt"
+    if contracts.exists():
+        typed_constants = set(re.findall(r"method = WsMethods\.(\w+)", contracts.read_text()))
+    return found, typed_constants
+
+
+def cmd_audit(args: argparse.Namespace) -> int:
+    site = args.site or find_site()
+    if site is None:
+        print("audit: no gateway env, skipped (informational)")
+        return 0
+    canonical, legacy = load_registry(site)
+    found, typed_constants = _pylon_methods()
+    wm = ROOT / "shared/src/commonMain/kotlin/com/m57/hermescontrol/data/ws/WsMethods.kt"
+    constants = dict(re.findall(r'const val (\w+) = "([^"]+)"', wm.read_text()))
+    constant_values = set(constants.values())
+
+    rows = []
+    unknown = []
+    for value in sorted(found):
+        if value not in canonical and value not in legacy:
+            if value in constant_values:
+                unknown.append(value)
+            continue
+        contract = canonical.get(value) or legacy[value]
+        keys = sorted(contract.params.model_fields)
+        reg = (
+            "both"
+            if value in canonical and value in legacy
+            else ("canonical" if value in canonical else "legacy")
+        )
+        typed = any(m == value and k in typed_constants for k, m in constants.items())
+        rows.append((value, reg, typed, keys, sorted(found[value])))
+
+    print(f"{'method':34} {'registry':9} {'typed':5} params / callers")
+    for value, reg, typed, keys, callers in rows:
+        params = ", ".join(keys) if reg != "legacy" else f"({len(keys)} keys)"
+        print(f"{value:34} {reg:9} {'yes' if typed else 'no':5} {params}  [{', '.join(callers)}]")
+    print(f"\n{len(rows)} methods pylon mentions; {sum(1 for r in rows if r[2])} typed.")
+    if unknown:
+        print("WsMethods constants unknown to this gateway: " + ", ".join(unknown))
+        return 1 if args.strict else 0
+    return 0
+
+
+def cmd_http_probe(args: argparse.Namespace) -> int:
+    url = args.base_url.rstrip("/") + "/openapi.json"
+    try:
+        with urllib.request.urlopen(url, timeout=args.timeout) as response:  # noqa: S310
+            status = response.status
+            body = response.read()
+    except Exception as exc:  # noqa: BLE001
+        print(f"http-probe: {url} unavailable ({exc})")
+        return 1
+    print(f"http-probe: {url} -> HTTP {status}, {len(body)} bytes")
+    try:
+        schema = json.loads(body)
+    except json.JSONDecodeError:
+        print("http-probe: response is not JSON (no OpenAPI schema served)")
+        return 1
+    paths = schema.get("paths") or {}
+    operations = sum(
+        1
+        for ops in paths.values()
+        for method in ops
+        if method in {"get", "post", "put", "patch", "delete"}
+    )
+    print(f"http-probe: {len(paths)} paths, {operations} operations, version {schema.get('openapi')}")
+    if args.out:
+        pathlib.Path(args.out).write_text(json.dumps(schema, indent=2, sort_keys=True) + "\n")
+        print(f"http-probe: wrote {args.out}")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="command")
+    gen = sub.add_parser("gen")
+    gen.add_argument("--site", type=pathlib.Path)
+    audit = sub.add_parser("audit")
+    audit.add_argument("--site", type=pathlib.Path)
+    audit.add_argument("--strict", action="store_true")
+    probe = sub.add_parser("http-probe")
+    probe.add_argument("--base-url", default="http://127.0.0.1:9119")
+    probe.add_argument("--timeout", type=float, default=5.0)
+    probe.add_argument("--out", type=pathlib.Path)
+
+    args = ap.parse_args()
+    if args.command in (None, "gen"):
+        if not hasattr(args, "site"):
+            args.site = None
+        return cmd_gen(args)
+    if args.command == "audit":
+        return cmd_audit(args)
+    if args.command == "http-probe":
+        return cmd_http_probe(args)
+    ap.print_help()
+    return 2
 
 
 if __name__ == "__main__":

@@ -30,10 +30,43 @@ internal object GeneratedGatewayContractFields {
                     "voice_context",
                     "voice_turn",
                 ),
-            "session.interrupt" to setOf("execution_generation", "hold_queue", "profile", "session_id"),
-            "session.redirect" to setOf("execution_generation", "profile", "session_id", "text", "voice_aside"),
-            "session.steer" to setOf("execution_generation", "profile", "session_id", "text", "voice_aside"),
-            "clarify.respond" to setOf("answer", "execution_generation", "prompt_id", "session_id"),
-            "approval.respond" to setOf("choice", "execution_generation", "profile", "prompt_id", "session_id"),
+            "session.interrupt" to
+                setOf(
+                    "execution_generation",
+                    "hold_queue",
+                    "profile",
+                    "session_id",
+                ),
+            "session.redirect" to
+                setOf(
+                    "execution_generation",
+                    "profile",
+                    "session_id",
+                    "text",
+                    "voice_aside",
+                ),
+            "session.steer" to
+                setOf(
+                    "execution_generation",
+                    "profile",
+                    "session_id",
+                    "text",
+                    "voice_aside",
+                ),
+            "clarify.respond" to
+                setOf(
+                    "answer",
+                    "execution_generation",
+                    "prompt_id",
+                    "session_id",
+                ),
+            "approval.respond" to
+                setOf(
+                    "choice",
+                    "execution_generation",
+                    "profile",
+                    "prompt_id",
+                    "session_id",
+                ),
         )
 }
