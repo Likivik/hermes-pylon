@@ -179,39 +179,36 @@ One `HermesApi` today → domain files, each carrying its typed routes:
    achievements.
 6. Auth + status + probe/ticket minting (kept on `HermesHttpConfig.Probe`).
 
-## 4. Stages (one PR each)
+## 4. Stages (one PR each, ordered by user value; ~8 PRs)
 
-Shared foundations first, then WS, then HTTP, then the chip.
-
-- **S0 — audit.** Extend the generator with an `audit` mode: every WS method string and every
-  `HermesApi` call listed with registry presence / route shape. Informational CI job. No behavior
-  change.
-- **S1 — error taxonomy + `GatewayEdge`.** `GatewayError`/`GatewayResult`/`GatewayPolicy` in
-  `data/edge/`; WS refusal mapping switched onto it; existing policy tests stay green. No call-site
-  changes yet.
-- **S2 — WS facade.** `GatewayEdge` delegates to the four existing transport paths; typed endpoints
-  used for the 6 already-typed verbs through the facade. Pure rename-and-route.
-- **S3 — WS read verbs.** session.list/info/resume/create, config.get/set, events.since: typed
+- **P1 — contracts tool.** One PR with both modes: `ws audit` (every WS method string with registry
+  presence and pylon call-site shape) and `http probe` (live-gateway schema probe; recorded
+  MockWebServer fixtures are the default fallback if the probe needs auth/costs more than an hour).
+  Informational CI job, no behavior change.
+- **P2 — `GatewayEdge` + error taxonomy.** `GatewayError`/`GatewayResult`/`GatewayPolicy` in
+  `data/edge/`; WS refusal mapping switched onto it; the edge delegates to the four existing
+  transport paths and the 6 typed verbs go through it. One pure rename-and-route PR, not two.
+- **P3 — WS read verbs.** session.list/info/resume/create, config.get/set, events.since: typed
   params + results, fixtures for result shapes.
-- **S4 — WS session mutations.** delete/archive/branch/title/status/active_list/usage; remove the
-  unregistered `approval.cancel` / sudo / secret bare-RPC fallbacks (surface an error instead).
-- **S5 — WS frames + events.** Typed server frames; typed decoders + fixtures for prompt,
-  snapshot/replay and turn lifecycle events; drift test extended to results and events; typed
-  `clarify.lock`.
-- **H0 — HTTP snapshot probe.** Probe a live gateway for an OpenAPI schema; if absent, record
-  route/status/body-shape fixtures from a live gateway. Decide the snapshot format and land the
-  generator's `http` mode.
-- **H1 — split `HermesApi` by domain.** Mechanical move into domain files behind the existing
-  class; no signature changes.
-- **H2 — HTTP executor + typed errors.** All 64 raw `client.*` calls routed through one executor;
+- **P4 — WS mutations + dead fallbacks.** delete/archive/branch/title/status/active_list/usage;
+  remove the unregistered `approval.cancel` / sudo / secret bare-RPC fallbacks (surface an error
+  instead).
+- **P5 — HTTP executor + typed errors.** All 64 raw `client.*` calls routed through one executor;
   `GatewayResponse.failureText` parsed into `GatewayError.Refused`; `safeApiCall` switched to the
-  shared taxonomy.
-- **H3 — HTTP typed routes.** `HttpRoute<P, R>` descriptors per domain with result keys checked
-  against the H0 snapshot; biggest domains first (sessions, files, cron).
-- **H4 — HTTP drift CI + models.** Snapshot drift test in CI; prune duplicated DTOs; one shared
-  session/fence model between WS and HTTP.
-- **S6 — cleanup + retry chip.** Unreferenced constants removed; optimistic-send state machine and
-  retry chip on the shared policy table; policy table gains `retryable` rows.
+  shared taxonomy (decision 10: the caller classifies 401s).
+- **P6 — HTTP typed routes.** `HttpRoute<P, R>` descriptors per domain with result keys checked
+  against the P1 snapshot; biggest domains first (sessions, files, cron). `HermesApi` is split
+  lazily here: a domain's functions move into their file as their routes get typed — no standalone
+  full-split PR.
+- **P7 — frames + snapshot/replay events.** Typed server frames; typed decoders + fixtures for
+  snapshot/replay events only — prompt events are already typed; turn-lifecycle typing is deferred
+  until `EventParser` shows actual misparses (highest complexity, lowest evidence).
+- **P8 — drift CI + retry chip + cleanup.** HTTP snapshot drift test in CI, duplicated DTO prune,
+  unreferenced constants removed, optimistic-send state machine + retry chip with `retryable` rows.
+
+Process rules for this plan: create the PR with `gh pr merge --auto --squash` immediately (no CI
+polling); while PR N runs CI, stage PR N+1 as a child commit and push after the merge; full local
+gate once per PR at the end only.
 
 ## 5. Tests
 
@@ -240,9 +237,16 @@ Shared foundations first, then WS, then HTTP, then the chip.
 6. `GatewayResponse` survives as a compatibility adapter; new code uses `GatewayResult`.
 7. Single deployment target (v1.0.6) stands: no dual-shape legacy shims.
 8. Cosmetic events and purely informational HTTP endpoints stay untyped by design; the drift
-   boundary is every typed endpoint, every typed HTTP route, prompts, snapshots, turn lifecycle.
-9. The HTTP snapshot source is decided in H0 by probing the live gateway; if the gateway serves no
-   schema, recorded fixtures are the source of truth and carry a gateway-version stamp.
+   boundary is every typed endpoint, every typed HTTP route, prompts, snapshots, snapshot/replay.
+9. The HTTP snapshot source is decided in P1 by probing the live gateway; if the probe needs an
+   authenticated session or costs more than an hour, recorded fixtures from the existing
+   mock-server suite are the default source of truth and carry a gateway-version stamp.
+10. The 401 fork is caller-classified: `safeApiCall` reads 401 as session-expired (sign-out /
+    refresh) while password login reads it as wrong password. `GatewayError` carries enough context
+    for both; login stays off the shared sign-out path.
+11. The retry chip's byte-identical resend is capped by the receipt rule: `prompt.submit` resends
+    only when no receipt event arrived for its submission; otherwise the turn may already exist
+    and a resend would duplicate it.
 
 ## 7. Risks
 
