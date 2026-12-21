@@ -36,15 +36,9 @@ data class CreateWebhookRequest(
     val secret: String? = null,
 )
 
-@Serializable
-data class WebhooksToggleRequest(
-    val enabled: Boolean,
-)
+typealias WebhooksToggleRequest = ToggleRequest
 
-@Serializable
-data class WebhookToggleSubscriptionRequest(
-    val enabled: Boolean,
-)
+typealias WebhookToggleSubscriptionRequest = ToggleRequest
 
 @Serializable
 data class DeleteWebhookResponse(

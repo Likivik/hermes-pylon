@@ -70,11 +70,8 @@ data class ProfileSessionSummary(
     val last_active: Long? = null,
 )
 
-@Serializable
-data class ProfileWorkerSummary(
-    val id: String,
-    val last_active: Long? = null,
-)
+/** Same wire shape as [ProfileSessionSummary]; kept as an alias for call-site clarity. */
+typealias ProfileWorkerSummary = ProfileSessionSummary
 
 @Serializable
 data class BotRosterMeta(
