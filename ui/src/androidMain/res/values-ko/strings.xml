@@ -1044,4 +1044,5 @@
     <string name="subagent_status_failed">실패</string>
     <string name="settings_chat_reset">Reset chat settings</string>
     <string name="settings_chat_preview">Your messages will look like this.</string>
+    <string name="chat_prompt_not_delivered_retry">전송되지 않음 — 다시 시도</string>
 </resources>

@@ -662,6 +662,7 @@ fun ChatScreen(
                                     onLastAnimatedMessageIdChange = { lastAnimatedMessageId = it },
                                     onRespondApproval = viewModel::respondToApproval,
                                     onCancelApproval = viewModel::cancelApproval,
+                                    onRetryPrompt = { messageId -> viewModel.retryPrompt(messageId) },
                                     onOpenAttachment = viewModel::openAttachment,
                                     openingAttachmentPath = state.openingAttachmentPath,
                                     chatPrefs = chatPrefs,

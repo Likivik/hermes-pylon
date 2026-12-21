@@ -833,4 +833,5 @@
     <string name="settings_chat_shows_state">ظاهر</string>
     <string name="settings_chat_collapsed_state">مطوي</string>
     <string name="settings_chat_hidden_state">مخفي</string>
+    <string name="chat_prompt_not_delivered_retry">لم يتم التسليم — إعادة المحاولة</string>
 </resources>

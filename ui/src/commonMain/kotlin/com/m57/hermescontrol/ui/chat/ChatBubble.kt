@@ -70,6 +70,7 @@ import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.ws.PrivilegedRequestBinding
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.chat_privileged_cancel
+import com.m57.hermescontrol.generated.resources.chat_prompt_not_delivered_retry
 import com.m57.hermescontrol.generated.resources.content_desc_copy
 import com.m57.hermescontrol.theme.HermesStatusColors
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
@@ -96,6 +97,7 @@ fun ChatBubble(
     isCurrentMatch: Boolean = false,
     onRespondApproval: (String, PrivilegedRequestBinding, String) -> Unit = { _, _, _ -> },
     onCancelApproval: (String, PrivilegedRequestBinding) -> Unit = { _, _ -> },
+    onRetryPrompt: (String) -> Unit = {},
     onOpenAttachment: (Attachment) -> Unit = {},
     openingAttachmentPath: String? = null,
     onImageClick: (ImageViewerModel) -> Unit = {},
@@ -125,6 +127,7 @@ fun ChatBubble(
                         message = message,
                         searchQuery = searchQuery,
                         isCurrentMatch = isCurrentMatch,
+                        onRetryPrompt = onRetryPrompt,
                         onOpenAttachment = onOpenAttachment,
                         openingAttachmentPath = openingAttachmentPath,
                         onImageClick = onImageClick,
@@ -169,6 +172,7 @@ private fun UserBubble(
     message: ChatMessage,
     searchQuery: String = "",
     isCurrentMatch: Boolean = false,
+    onRetryPrompt: (String) -> Unit = {},
     onOpenAttachment: (Attachment) -> Unit = {},
     openingAttachmentPath: String? = null,
     onImageClick: (ImageViewerModel) -> Unit = {},
@@ -231,192 +235,204 @@ private fun UserBubble(
         // On-color: the scheme's own onPrimaryContainer — no guessing. Verified
         // pairs: Default dark 9.58:1, light 6.36:1; follows presets/dynamic.
         val userBubbleTextColor = MaterialTheme.colorScheme.onPrimaryContainer
-        Box {
-            Surface(
-                modifier =
-                    Modifier
-                        .bubbleMaxWidth()
-                        .clip(
-                            RoundedCornerShape(
-                                topStart = ChatMetrics.BUBBLE_RADIUS,
-                                topEnd = ChatMetrics.BUBBLE_RADIUS,
-                                bottomStart = ChatMetrics.BUBBLE_RADIUS,
-                                bottomEnd =
-                                    if (isLastInGroup) {
-                                        ChatMetrics.BUBBLE_TAIL_RADIUS
-                                    } else {
-                                        ChatMetrics.BUBBLE_RADIUS
-                                    },
-                            ),
-                        ).background(brush = gradientBrush)
-                        .testTag("chat_bubble_user")
-                        .clickable(
-                            role = Role.Button,
-                            onClick = {
-                                showCopyButton = true
-                            },
-                        ),
-                color = Color.Transparent,
-                tonalElevation = 0.dp,
-            ) {
-                Column(
-                    modifier =
-                        Modifier.padding(
-                            horizontal = ChatMetrics.BUBBLE_PADDING_H,
-                            vertical = ChatMetrics.BUBBLE_PADDING_V,
-                        ),
-                ) {
-                    val isRtl = remember(message.content) { BidiUtils.isRtlText(message.content) }
-                    val textDirection =
-                        if (isRtl) androidx.compose.ui.unit.LayoutDirection.Rtl else LocalLayoutDirection.current
-                    val userTextStyle =
-                        MaterialTheme.typography.bodyMedium.copy(
-                            textDirection = if (isRtl) TextDirection.Rtl else TextDirection.Ltr,
-                        )
-                    val timeText = formatClockTime(message.timestamp, is24Hour)
-                    val timeStyle =
-                        LocalPylonType.current.bubbleMeta
-                    val timeColor = userBubbleTextColor.copy(alpha = 0.6f)
-                    val plainTextOnly = message.attachments.isNullOrEmpty() && !message.isStreaming
-                    val textMeasurer = rememberTextMeasurer()
-                    val density = LocalDensity.current
-                    val gapPx = with(density) { 4.dp.toPx() }
-                    val timeWidthPx =
-                        remember(timeText, timeStyle) {
-                            textMeasurer.measure(AnnotatedString(timeText), timeStyle).size.width.toFloat()
-                        }
-                    var textLayout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
-                    val textBlock = @Composable { modifier: Modifier ->
-                        CompositionLocalProvider(LocalLayoutDirection provides textDirection) {
-                            SelectionContainer {
-                                Text(
-                                    text = highlightedText,
-                                    color = userBubbleTextColor,
-                                    style = userTextStyle,
-                                    modifier = modifier,
-                                    onTextLayout = { textLayout = it },
-                                )
-                            }
-                        }
-                    }
-                    if (plainTextOnly) {
-                        BoxWithConstraints {
-                            val maxWidthPx = constraints.maxWidth.toFloat()
-                            val layout = textLayout
-                            val inline =
-                                layout != null &&
-                                    layout.lineCount > 0 &&
-                                    shouldPlaceTimeInline(
-                                        lastLineWidth = (
-                                            layout.getLineRight(
-                                                layout.lineCount - 1,
-                                            ) - layout.getLineLeft(layout.lineCount - 1)
-                                        ),
-                                        contentWidth = layout.size.width.toFloat(),
-                                        timeWidth = timeWidthPx,
-                                        gap = gapPx,
-                                        trailingPadding = 0f,
-                                        maxWidth = maxWidthPx,
-                                    )
-                            if (inline && layout != null) {
-                                val targetPx =
-                                    if (layout.lineCount == 1) {
-                                        minOf(
-                                            maxWidthPx,
-                                            (layout.getLineRight(0) - layout.getLineLeft(0)) + gapPx + timeWidthPx,
-                                        )
-                                    } else {
-                                        layout.size.width.toFloat()
-                                    }
-                                Box(modifier = Modifier.width(with(density) { targetPx.toDp() })) {
-                                    textBlock(Modifier)
-                                    Text(
-                                        text = timeText,
-                                        color = timeColor,
-                                        style = timeStyle,
-                                        modifier = Modifier.align(Alignment.BottomEnd),
-                                    )
-                                }
-                            } else {
-                                Column {
-                                    textBlock(Modifier)
-                                    Text(
-                                        text = timeText,
-                                        color = timeColor,
-                                        style = timeStyle,
-                                        modifier =
-                                            Modifier
-                                                .align(Alignment.End)
-                                                .padding(top = Spacing.xs),
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        textBlock(Modifier)
-                    }
-                    // Render inline attachments
-                    if (!message.attachments.isNullOrEmpty()) {
-                        Spacer(modifier = Modifier.height(ChatMetrics.ATTACHMENT_GAP))
-                        message.attachments.orEmpty().forEach { attachment ->
-                            InlineAttachment(
-                                attachment = attachment,
-                                textColor = userBubbleTextColor,
-                                onOpen = { onOpenAttachment(it) },
-                                isOpening = attachment.gatewayPath == openingAttachmentPath,
-                                onImageClick = onImageClick,
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                        }
-                    }
-                    if (!message.isStreaming && !plainTextOnly) {
-                        Text(
-                            text = timeText,
-                            color = timeColor,
-                            style = timeStyle,
-                            modifier =
-                                Modifier
-                                    .align(Alignment.End)
-                                    .padding(top = Spacing.xs),
-                        )
-                    }
-                }
-            }
-
-            // Copy button overlay — top-right of the bubble
-            // Wrapped in a matchParentSize box: the overlay is measured against the bubble and
-            // never contributes to its size, so showing it on tap cannot change the row height.
-            Box(modifier = Modifier.matchParentSize()) {
-                AnimatedVisibility(
-                    visible = showCopyButton,
-                    enter = fadeIn() + scaleIn(),
-                    exit = fadeOut() + scaleOut(),
+        Column(horizontalAlignment = Alignment.End) {
+            Box {
+                Surface(
                     modifier =
                         Modifier
-                            .align(Alignment.TopEnd)
-                            .offset(x = 8.dp, y = (-8).dp),
+                            .bubbleMaxWidth()
+                            .clip(
+                                RoundedCornerShape(
+                                    topStart = ChatMetrics.BUBBLE_RADIUS,
+                                    topEnd = ChatMetrics.BUBBLE_RADIUS,
+                                    bottomStart = ChatMetrics.BUBBLE_RADIUS,
+                                    bottomEnd =
+                                        if (isLastInGroup) {
+                                            ChatMetrics.BUBBLE_TAIL_RADIUS
+                                        } else {
+                                            ChatMetrics.BUBBLE_RADIUS
+                                        },
+                                ),
+                            ).background(brush = gradientBrush)
+                            .testTag("chat_bubble_user")
+                            .clickable(
+                                role = Role.Button,
+                                onClick = {
+                                    showCopyButton = true
+                                },
+                            ),
+                    color = Color.Transparent,
+                    tonalElevation = 0.dp,
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                        shadowElevation = 6.dp,
+                    Column(
+                        modifier =
+                            Modifier.padding(
+                                horizontal = ChatMetrics.BUBBLE_PADDING_H,
+                                vertical = ChatMetrics.BUBBLE_PADDING_V,
+                            ),
                     ) {
-                        IconButton(
-                            onClick = {
-                                scope.launch {
-                                    clipboard.setText(AnnotatedString(message.content))
+                        val isRtl = remember(message.content) { BidiUtils.isRtlText(message.content) }
+                        val textDirection =
+                            if (isRtl) androidx.compose.ui.unit.LayoutDirection.Rtl else LocalLayoutDirection.current
+                        val userTextStyle =
+                            MaterialTheme.typography.bodyMedium.copy(
+                                textDirection = if (isRtl) TextDirection.Rtl else TextDirection.Ltr,
+                            )
+                        val timeText = formatClockTime(message.timestamp, is24Hour)
+                        val timeStyle =
+                            LocalPylonType.current.bubbleMeta
+                        val timeColor = userBubbleTextColor.copy(alpha = 0.6f)
+                        val plainTextOnly = message.attachments.isNullOrEmpty() && !message.isStreaming
+                        val textMeasurer = rememberTextMeasurer()
+                        val density = LocalDensity.current
+                        val gapPx = with(density) { 4.dp.toPx() }
+                        val timeWidthPx =
+                            remember(timeText, timeStyle) {
+                                textMeasurer.measure(AnnotatedString(timeText), timeStyle).size.width.toFloat()
+                            }
+                        var textLayout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+                        val textBlock = @Composable { modifier: Modifier ->
+                            CompositionLocalProvider(LocalLayoutDirection provides textDirection) {
+                                SelectionContainer {
+                                    Text(
+                                        text = highlightedText,
+                                        color = userBubbleTextColor,
+                                        style = userTextStyle,
+                                        modifier = modifier,
+                                        onTextLayout = { textLayout = it },
+                                    )
                                 }
-                                showCopyButton = false
-                            },
-                            modifier = Modifier.size(32.dp),
-                        ) {
-                            HermesSymbol(
-                                icon = HermesIcon.ContentCopy,
-                                contentDescription = stringResource(Res.string.content_desc_copy),
-                                size = 16.dp,
-                                tint = MaterialTheme.colorScheme.onSurface,
+                            }
+                        }
+                        if (plainTextOnly) {
+                            BoxWithConstraints {
+                                val maxWidthPx = constraints.maxWidth.toFloat()
+                                val layout = textLayout
+                                val inline =
+                                    layout != null &&
+                                        layout.lineCount > 0 &&
+                                        shouldPlaceTimeInline(
+                                            lastLineWidth = (
+                                                layout.getLineRight(
+                                                    layout.lineCount - 1,
+                                                ) - layout.getLineLeft(layout.lineCount - 1)
+                                            ),
+                                            contentWidth = layout.size.width.toFloat(),
+                                            timeWidth = timeWidthPx,
+                                            gap = gapPx,
+                                            trailingPadding = 0f,
+                                            maxWidth = maxWidthPx,
+                                        )
+                                if (inline && layout != null) {
+                                    val targetPx =
+                                        if (layout.lineCount == 1) {
+                                            minOf(
+                                                maxWidthPx,
+                                                (layout.getLineRight(0) - layout.getLineLeft(0)) + gapPx + timeWidthPx,
+                                            )
+                                        } else {
+                                            layout.size.width.toFloat()
+                                        }
+                                    Box(modifier = Modifier.width(with(density) { targetPx.toDp() })) {
+                                        textBlock(Modifier)
+                                        Text(
+                                            text = timeText,
+                                            color = timeColor,
+                                            style = timeStyle,
+                                            modifier = Modifier.align(Alignment.BottomEnd),
+                                        )
+                                    }
+                                } else {
+                                    Column {
+                                        textBlock(Modifier)
+                                        Text(
+                                            text = timeText,
+                                            color = timeColor,
+                                            style = timeStyle,
+                                            modifier =
+                                                Modifier
+                                                    .align(Alignment.End)
+                                                    .padding(top = Spacing.xs),
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            textBlock(Modifier)
+                        }
+                        // Render inline attachments
+                        if (!message.attachments.isNullOrEmpty()) {
+                            Spacer(modifier = Modifier.height(ChatMetrics.ATTACHMENT_GAP))
+                            message.attachments.orEmpty().forEach { attachment ->
+                                InlineAttachment(
+                                    attachment = attachment,
+                                    textColor = userBubbleTextColor,
+                                    onOpen = { onOpenAttachment(it) },
+                                    isOpening = attachment.gatewayPath == openingAttachmentPath,
+                                    onImageClick = onImageClick,
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                            }
+                        }
+                        if (!message.isStreaming && !plainTextOnly) {
+                            Text(
+                                text = timeText,
+                                color = timeColor,
+                                style = timeStyle,
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.End)
+                                        .padding(top = Spacing.xs),
                             )
                         }
+                    }
+                }
+
+                // Copy button overlay — top-right of the bubble
+                // Wrapped in a matchParentSize box: the overlay is measured against the bubble and
+                // never contributes to its size, so showing it on tap cannot change the row height.
+                Box(modifier = Modifier.matchParentSize()) {
+                    Row(modifier = Modifier.align(Alignment.TopEnd)) {
+                        AnimatedVisibility(
+                            visible = showCopyButton,
+                            enter = fadeIn() + scaleIn(),
+                            exit = fadeOut() + scaleOut(),
+                            modifier = Modifier.offset(x = 8.dp, y = (-8).dp),
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                                shadowElevation = 6.dp,
+                            ) {
+                                IconButton(
+                                    onClick = {
+                                        scope.launch {
+                                            clipboard.setText(AnnotatedString(message.content))
+                                        }
+                                        showCopyButton = false
+                                    },
+                                    modifier = Modifier.size(32.dp),
+                                ) {
+                                    HermesSymbol(
+                                        icon = HermesIcon.ContentCopy,
+                                        contentDescription = stringResource(Res.string.content_desc_copy),
+                                        size = 16.dp,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (message.promptDelivery == PromptDeliveryState.REFUSED_RETRYABLE) {
+                    TextButton(
+                        onClick = { onRetryPrompt(message.id) },
+                        modifier = Modifier.testTag("chat_prompt_retry_chip"),
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.chat_prompt_not_delivered_retry),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
                     }
                 }
             }

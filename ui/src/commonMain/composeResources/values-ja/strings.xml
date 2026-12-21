@@ -1049,4 +1049,5 @@
     <string name="settings_chat_shows_state">表示</string>
     <string name="settings_chat_collapsed_state">折りたたみ</string>
     <string name="settings_chat_hidden_state">非表示</string>
+    <string name="chat_prompt_not_delivered_retry">未送信 — 再試行</string>
 </resources>

@@ -73,6 +73,20 @@ internal fun ChatViewModel.handleWsEvent(event: WsEvent) {
         return
     }
 
+    // Turn events are receipts for an unacknowledged prompt: the gateway
+    // admitted it, so its retry chip must clear and a retry must not resend.
+    val receiptSessionId =
+        when (event) {
+            is WsEvent.MessageStart -> event.sessionId
+            is WsEvent.MessageToken -> event.sessionId
+            is WsEvent.ThinkingDelta -> event.sessionId
+            is WsEvent.MessageComplete -> event.sessionId
+            is WsEvent.MessageDone -> event.sessionId
+            is WsEvent.ToolStart -> event.sessionId
+            else -> null
+        }
+    if (receiptSessionId != null) handlePromptReceipt(receiptSessionId)
+
     when (event) {
         is WsEvent.MessageStart,
         is WsEvent.MessageComplete,
@@ -363,6 +377,7 @@ internal fun ChatViewModel.handleRpcResult(
 ) {
     val request = pendingRequests.remove(id) ?: return
     val method = request.method
+    if (method == WsMethods.PROMPT_SUBMIT) handlePromptAcknowledged(id)
     when (method) {
         WsMethods.SESSION_CREATE -> {
             // A retried create can be answered twice, and a create issued

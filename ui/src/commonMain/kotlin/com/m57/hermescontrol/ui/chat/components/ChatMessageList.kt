@@ -74,6 +74,7 @@ fun ChatMessageList(
     onLastAnimatedMessageIdChange: (String?) -> Unit,
     onRespondApproval: (String, PrivilegedRequestBinding, String) -> Unit,
     onCancelApproval: (String, PrivilegedRequestBinding) -> Unit,
+    onRetryPrompt: (String) -> Unit = {},
     // Fork: the caller supplies attachment opening; upstream routed it through a
     // ChatViewModel parameter instead (removed here to keep the call sites simple).
     onOpenAttachment: (Attachment) -> Unit = {},
@@ -199,6 +200,7 @@ fun ChatMessageList(
                                             isCurrentMatch = isCurrentMatch,
                                             onRespondApproval = onRespondApproval,
                                             onCancelApproval = onCancelApproval,
+                                            onRetryPrompt = onRetryPrompt,
                                             onOpenAttachment = onOpenAttachment,
                                             openingAttachmentPath = openingAttachmentPath,
                                             onImageClick = onImageClick,
