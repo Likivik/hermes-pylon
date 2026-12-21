@@ -273,6 +273,11 @@ jobs:
           python3 scripts/check_percent_escapes.py
           cd scripts && python3 -m unittest test_check_percent_escapes
 
+      # Informational: lists every WS method pylon mentions with its registry status from an
+      # installed gateway env; skips cleanly when no env is present.
+      - name: Gateway WS audit
+        run: python3 tools/gen-rpc-fixtures.py audit
+
       # A radius belongs in theme/Shapes.kt: five tokens, one owner. Literal radii drifted to 2, 6,
       # 10, 20 and 26 dp, so two cards that were meant to match did not.
       - name: Check corner radius tokens
