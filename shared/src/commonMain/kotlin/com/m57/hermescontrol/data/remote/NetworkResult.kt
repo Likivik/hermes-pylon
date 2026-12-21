@@ -96,9 +96,15 @@ suspend inline fun <reified T> safeApiCall(
                     NetworkResult.Success(null as T)
                 }
             } else {
-                val refused =
-                    response.error as? GatewayError.Refused
-                        ?: httpGatewayError(response.code, response.errorBody())
+                // Derive the typed refusal from status + body: mocks and adapters both expose the
+                // status, and reading the body here keeps older response fakes working.
+                val errorBody =
+                    try {
+                        response.errorBody()
+                    } catch (_: Exception) {
+                        null
+                    }
+                val refused = httpGatewayError(response.code, errorBody)
                 if (refused.retryable && attempt < retries) {
                     val backoff = jitteredBackoff(500L * (1 shl attempt))
                     delay(backoff)
