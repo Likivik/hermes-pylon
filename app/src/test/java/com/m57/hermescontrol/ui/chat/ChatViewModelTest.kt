@@ -2616,7 +2616,10 @@ class ChatViewModelTest {
             val original = transport.sentMessages.single()
             val originalSubmissionId = original.submissionId
             assertNotNull(originalSubmissionId)
-            assertTrue(Regex("sub-[0-9a-f]{16}").matches(originalSubmissionId), "generated id was $originalSubmissionId")
+            assertTrue(
+                Regex("sub-[0-9a-f]{16}").matches(originalSubmissionId.orEmpty()),
+                "generated id was $originalSubmissionId",
+            )
 
             // 503 is a retryable prompt refusal: the bubble keeps a retry chip.
             mockEventsFlow.emit(
