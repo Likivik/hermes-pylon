@@ -113,10 +113,32 @@ Reordered after review: live defects first, diagnostics after.
   covered-but-wrong route is fixed in the same PR; no new routes otherwise.
 
 ### S4 — Replay epoch audit
+**Status: done (2026-12-22).**
 - Trace pylon's resume/replay path end to end: confirm the per-session `replay_epoch`
   (from `session.create` result or event frames) is what `session.events.since` is
   called with, never `gateway.ready`'s process epoch. Acceptance: a test (recorded
   fixture or unit) asserting the resume path uses the per-session epoch; fix if not.
+- Evidence: `WsMethods.SESSION_EVENTS_SINCE` + typed `SessionEventsSinceParams`
+  (non-null `replay_epoch`, `last_seen`) and `WsContracts.sessionEventsSince` reusing the
+  extended `SessionEventsSinceResult`; `ReplayEpochStore` records per-session cursors from
+  `CanonicalSnapshot` (create/resume in `ChatRouter`) and typed replay results/events, and
+  `sinceParams()` throws without a per-session epoch (there is no `GatewayReadyPayload`
+  input at all). `ReplayEpochStoreTest` covers store-based params, refusal, and event
+  frames; `WsFixturesDecodeTest.recorded_replay_result_decodes_through_the_typed_endpoint`
+  decodes `session.events.since.result.json` via the typed endpoint and reuses its epoch.
+  Manifests regenerated (`tools/ws_manifest.json` now 16 WS verbs).
+
+### S6 — Optional manual CI record job
+**Status: done (2026-12-22).**
+- `.github/workflows/record-fixtures.yml` (`workflow_dispatch` only) boots the pinned pod via
+  `deploy/test/record.sh` into staging, runs `http-fixtures --check`, `ws-fixtures --check`
+  and `scripts/check_supported_range.py`, then diffs staging vs committed with
+  `tools/check_recorded_drift.py`. Unexplained drift (staged envelope differs beyond the
+  documented `fixture_normalize` scrub list with unchanged `recordedFrom` version/commit)
+  fails; provenance changes and differing fixture ids are listed in the step summary for
+  human adjudication; nothing is auto-committed or merged; `pod.sh down` runs in `always()`.
+- Evidence: `tools/test_check_recorded_drift.py` unit tests cover clean, same-provenance
+  drift (failure) and changed-provenance (report only).
 
 ### S5 — Fixture + probe closure
 - Add a recorded `/api/health` envelope (recorded in the same recorder path) and use
@@ -130,7 +152,7 @@ Reordered after review: live defects first, diagnostics after.
   envelope differs from committed beyond the documented scrub list and the
   `recordedFrom` version/commit is unchanged; the job's summary lists the differing
   fixture ids; a human adjudicates (fixtures are never auto-committed, the job never
-  merges).
+  merges). Status: done — see the S6 evidence below.
 
 ## Evidence log (2026-12-22)
 
