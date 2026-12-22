@@ -283,6 +283,13 @@ jobs:
       - name: Gateway HTTP fixtures
         run: python3 tools/gen-rpc-fixtures.py http-fixtures --check
 
+      # SupportedServers is generated from the recorded fixtures' recordedFrom provenance; widening
+      # the supported range must come from new recordings, never a hand edit.
+      - name: Supported server range guard
+        run: |
+          python3 scripts/check_supported_range.py
+          cd scripts && python3 -m unittest test_check_supported_range
+
       # A radius belongs in theme/Shapes.kt: five tokens, one owner. Literal radii drifted to 2, 6,
       # 10, 20 and 26 dp, so two cards that were meant to match did not.
       - name: Check corner radius tokens
