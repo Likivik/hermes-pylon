@@ -52,6 +52,12 @@ data class SessionEventsSinceResult(
     val count: Int,
     val epoch: String,
     @SerialName("open_requests") val openRequests: List<OpenRequestEntry> = emptyList(),
+    /** Live 1.0.8 replay envelope: last sequence stamped on events (legacy fixtures omit it). */
+    @SerialName("last_sequence") val lastSequence: Int? = null,
+    /** Per-session replay epoch echoed by live 1.0.8; `epoch` is the protocol epoch. */
+    @SerialName("replay_epoch") val replayEpoch: String? = null,
+    /** Live 1.0.8 signals the client must fetch a snapshot instead of replaying. */
+    @SerialName("snapshot_required") val snapshotRequired: Boolean = false,
 )
 
 /** One replayed event frame (`session.events.since`): the event payload plus its sequence stamp. */
