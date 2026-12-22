@@ -1,84 +1,54 @@
 {
-  "jsonrpc": "2.0",
-  "method": "event",
-  "params": {
-    "type": "session.info",
-    "session_id": "runtime-1",
-    "payload": {
-      "model": "gpt-5.6-sol",
-      "provider": "openai-codex",
-      "reasoning_effort": "high",
-      "reasoning_effort_wire": "high",
-      "service_tier": "fast",
-      "fast": true,
-      "yolo": false,
-      "approval_mode": "manual",
-      "tools": {
-        "terminal": [
-          "terminal",
-          "write_file"
-        ]
+  "id": "session.info.event",
+  "scenario": "turn",
+  "source": "recorded",
+  "gateway_version": "1.0.8",
+  "recorded": true,
+  "recordedFrom": {
+    "version": "1.0.8",
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "docker.io/nousresearch/hermes-agent@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0"
+  },
+  "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+      "authority_epoch": 22,
+      "execution_generation": 1,
+      "admission_id": "scrubbed-id-1",
+      "type": "session.info",
+      "session_id": "scrubbed-id-2",
+      "payload": {
+        "source": "gui",
+        "model": "stub-1",
+        "provider": "custom:stub",
+        "lazy": false,
+        "profile_id": "scrubbed-id-3",
+        "desktop_protocol": "hermes-gateway-v1",
+        "profile_name": "default",
+        "cwd": "/opt/data",
+        "terminal_backend": "local",
+        "reasoning_effort": "medium",
+        "reasoning_effort_wire": "medium",
+        "service_tier": "",
+        "fast": false,
+        "launch_request": {
+          "source": "gui"
+        },
+        "title": "say hello",
+        "started_at": 0.0,
+        "last_active_at": 0.0,
+        "yolo": false,
+        "archived": false,
+        "api_mode": "chat_completions",
+        "tool_count": 20,
+        "credential_hint": "***",
+        "approval_mode": "smart",
+        "execution_generation": 1,
+        "revision": 0
       },
-      "skills": {
-        "core": [
-          "review"
-        ]
-      },
-      "cwd": "/repo",
-      "branch": "main",
-      "project": {
-        "id": "proj-1",
-        "slug": "pylon",
-        "name": "Pylon",
-        "primary_path": "/repo"
-      },
-      "terminal_backend": "local",
-      "personality": "default",
-      "running": true,
-      "turn_started_at": 1766311200.5,
-      "title": "Typed frames",
-      "stored_session_id": "stored-1",
-      "desktop_contract": "hermes-gateway-v1",
-      "version": "1.0.6",
-      "release_date": "2026-12-20",
-      "update_behind": null,
-      "update_command": "hermes update",
-      "usage": {
-        "model": "gpt-5.6-sol",
-        "input": 1200,
-        "output": 300,
-        "reasoning": 100,
-        "prompt": 1100,
-        "completion": 300,
-        "total": 1500,
-        "calls": 2,
-        "compressions": 0,
-        "context_used": 44000,
-        "context_max": 272000,
-        "context_percent": 16,
-        "context_source": "gateway",
-        "context_estimated": false,
-        "cache_hit_pct": 50,
-        "cache_read": 800,
-        "cache_write": 100,
-        "avg_latency_s": 1.25,
-        "avg_tps": 40.5,
-        "active_subagents": 0,
-        "cost_usd": 0.03,
-        "cost_status": "ok"
-      },
-      "profile_name": "default",
-      "mcp_servers": [
-        {
-          "name": "fs",
-          "status": "ready",
-          "tool_count": 2
-        }
-      ],
-      "system_prompt": "You are Hermes.",
-      "credential_warning": "No provider key configured",
-      "lazy": false,
-      "future_gateway_field": "ignored"
+      "replay_epoch": "fb545f43545545cab506aa7a0a6e4b48",
+      "seq": 4
     }
   }
 }

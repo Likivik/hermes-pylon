@@ -149,10 +149,38 @@ R1 evidence: recording run on a fresh 1.0.8 pod (digest `9e2becbb…`, volume se
   approval/clarify frame capture; event-order-normalizing; validate P7 typed
   `ServerFrames` decoders against real frames.
 
+R2 evidence: `tools/record_ws_fixtures.py` (stdlib RFC6455 client, login + ws-ticket) records
+`ready` (1 frame), `turn` (98 frames, one JSON per frame), `replay` (1 `session.events.since`
+result with `last_seen = latest_seq - 1`), `approval` (14 frames incl. `approval.request`) and
+`clarify` (12 frames incl. `clarify.request`) on a fresh 1.0.8 pod seeded via
+`deploy/test/seed.py` (files/env/cron/webhooks/profiles). Staging envelopes carry
+`recorded: true` + `recordedFrom{version:1.0.8, commit:a6a70598, imageDigest:sha256:9e2becbb…}`
+and scrub volatile ids/timestamps with `tools/fixture_normalize.py`. Committed recorded fixtures:
+`gateway.ready.event.json`, `session.info.event.json`, `session.events.since.result.json`,
+`approval.request.event.json`, `clarify.request.event.json` (legacy `server-frame.*` kept).
+Live drift found: `gateway.ready` skin is `default` with a full 30-color palette (no
+`future_gateway_field`/`profile_skins.work`; `skin.description`/`skin.profile` absent);
+`session.info` carries `stored_session_id/pending/authority_epoch/queue_held/desktop_protocol/
+running/execution_generation/revision` plus the live settings snapshot; `session.events.since`
+adds `last_sequence`, `replay_epoch`, `snapshot_required` and reports `count: 0` while returning
+one event; approval/clarify prompts are `approval.request`/`clarify.request` events (outer
+`session_id`, `prompt_id`, `execution_generation`, `timeout_s`, `created_at`, `deadline_at`)
+not legacy `approval`/`clarify` JSON-RPC server requests. `SessionEventsSinceResult` gained
+`lastSequence`, `replayEpoch`, `snapshotRequired`; `tools/gen-rpc-fixtures.py ws-fixtures`
+generates `GeneratedWsFixtures.kt` and `WsFixturesDecodeTest` decodes recorded and legacy
+fixtures through `EventParser`/`ServerFrames`.
+- One-command procedure: `deploy/test/record.sh [staging-dir]` (pod up → seed → record HTTP →
+record WS ready/turn/replay → provider approval → record approval → provider clarify → record
+clarify → pod down; the trap tears the pod down on failure).
+
 ### R3 — docs + optional CI
 - Document the recording procedure (one command: pod up → seed → record → pod down).
 - Optional manual workflow job: boot pinned container, record, fail on unexplained
   drift; never auto-commit fixtures.
+
+R3 doc line: the one-command procedure is `deploy/test/record.sh` (documented in the R2
+evidence above); it records HTTP + WS into a staging directory and always runs
+`deploy/test/pod.sh down` via an EXIT trap.
 
 ## Conventions (unchanged)
 - Gates: `PYLON_MIN_FREE_MB=0`, shared `.gradle-home`, `./tools/build.sh` only; kill

@@ -1,0 +1,39 @@
+{
+  "id": "clarify.request.event",
+  "scenario": "clarify",
+  "source": "recorded",
+  "gateway_version": "1.0.8",
+  "recorded": true,
+  "recordedFrom": {
+    "version": "1.0.8",
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "docker.io/nousresearch/hermes-agent@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0"
+  },
+  "frame": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+      "authority_epoch": 22,
+      "execution_generation": 1,
+      "admission_id": "scrubbed-id-1",
+      "type": "clarify.request",
+      "session_id": "scrubbed-id-2",
+      "payload": {
+        "kind": "clarify",
+        "prompt_id": "scrubbed-id-3",
+        "execution_generation": 1,
+        "question": "Which branch?",
+        "choices": [
+          "main (Recommended)",
+          "dev"
+        ],
+        "multi_select": false,
+        "timeout_s": 90,
+        "created_at": 0.0,
+        "deadline_at": 0.0
+      },
+      "replay_epoch": "ef6965cfcd4b46c585729092940becbc",
+      "seq": 11
+    }
+  }
+}
