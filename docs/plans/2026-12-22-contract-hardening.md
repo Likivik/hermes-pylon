@@ -128,18 +128,6 @@ Reordered after review: live defects first, diagnostics after.
   decodes `session.events.since.result.json` via the typed endpoint and reuses its epoch.
   Manifests regenerated (`tools/ws_manifest.json` now 16 WS verbs).
 
-### S6 — Optional manual CI record job
-**Status: done (2026-12-22).**
-- `.github/workflows/record-fixtures.yml` (`workflow_dispatch` only) boots the pinned pod via
-  `deploy/test/record.sh` into staging, runs `http-fixtures --check`, `ws-fixtures --check`
-  and `scripts/check_supported_range.py`, then diffs staging vs committed with
-  `tools/check_recorded_drift.py`. Unexplained drift (staged envelope differs beyond the
-  documented `fixture_normalize` scrub list with unchanged `recordedFrom` version/commit)
-  fails; provenance changes and differing fixture ids are listed in the step summary for
-  human adjudication; nothing is auto-committed or merged; `pod.sh down` runs in `always()`.
-- Evidence: `tools/test_check_recorded_drift.py` unit tests cover clean, same-provenance
-  drift (failure) and changed-provenance (report only).
-
 ### S5 — Fixture + probe closure
 - Add a recorded `/api/health` envelope (recorded in the same recorder path) and use
   it in the support-probe test alongside the MockEngine case. Acceptance: the probe
