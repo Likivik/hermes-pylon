@@ -69,6 +69,8 @@ data class CorrectionAck(
 data class PromptSubmitParams(
     @SerialName("session_id") val sessionId: String,
     val text: String,
+    /** Client-generated idempotency key; the live gateway (1.0.8) rejects prompt.submit without it (4001). */
+    @SerialName("submission_id") val submissionId: String,
     /** Only present when true: ask the gateway to queue behind a running turn. */
     val queued: Boolean? = null,
 )
