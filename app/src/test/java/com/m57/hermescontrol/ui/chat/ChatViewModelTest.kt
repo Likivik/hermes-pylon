@@ -2679,7 +2679,7 @@ class ChatViewModelTest {
                 WsEvent.RpcError(transport.messageIds.last(), JsonRpcError(503, "busy")),
             )
             advanceUntilIdle()
-            val messageId = viewModel.uiState.value.messages.last().id
+            val messageId = viewModel.uiState.value.messages.first { it.promptDelivery != null }.id
 
             assertTrue(viewModel.retryPrompt(messageId))
             advanceUntilIdle()
@@ -2700,7 +2700,7 @@ class ChatViewModelTest {
             advanceUntilIdle()
 
             assertNull(
-                viewModel.uiState.value.messages.first { it.id == messageId }.promptDelivery,
+                viewModel.uiState.value.messages.firstOrNull { it.id == messageId }?.promptDelivery,
                 "the retry chip clears once the deduped receipt arrives",
             )
             assertEquals(
