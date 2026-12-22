@@ -92,7 +92,18 @@ def declared(root: Path) -> dict[str, str]:
     path = root / SERVERS_FILE
     if not path.exists():
         raise ValueError(f"{SERVERS_FILE} is missing")
-    return dict(CONST_RE.findall(path.read_text(encoding="utf-8")))
+    text = path.read_text(encoding="utf-8")
+    out: dict[str, str] = {}
+    for name in CONSTANTS:
+        # Accept either a single string literal or adjacent concatenated literals
+        # (the generator wraps long constants like TESTED_IMAGE_DIGEST).
+        match = re.search(
+            rf'const\s+val\s+{name}\s*=\s*((?:"[^"]*"\s*\+?\s*)+)',
+            text,
+        )
+        if match:
+            out[name] = "".join(re.findall(r'"([^"]*)"', match.group(1)))
+    return out
 
 
 def divergences(root: Path) -> list[str]:
