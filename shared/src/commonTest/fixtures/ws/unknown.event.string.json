@@ -1,0 +1,12 @@
+{
+  "jsonrpc": "2.0",
+  "method": "event",
+  "params": {
+    "type": "future.notification",
+    "session_id": "runtime-1",
+    "payload": {
+      "session_id": "runtime-1",
+      "text": "hello"
+    }
+  }
+}
