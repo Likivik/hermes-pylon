@@ -101,6 +101,9 @@ class DevServerTest(unittest.TestCase):
 
         cls.port = free_port()
         cls.log = os.path.join(cls.dist, "requests.jsonl")
+        # Capture the server's own stderr into a temp path too: the default lives under
+        # the real state dir, and a test must not write there.
+        cls.stderr_log = os.path.join(cls.dist, "server-stderr.log")
         env = dict(os.environ)
         env.update(
             DIST_ROOT=cls.dist,
@@ -108,6 +111,7 @@ class DevServerTest(unittest.TestCase):
             PORT=str(cls.port),
             BIND="127.0.0.1",
             PROXY_LOG=cls.log,
+            SERVE_LOG=cls.stderr_log,
         )
         cls.proc = subprocess.Popen(
             [sys.executable, PROXY], env=env,
@@ -362,6 +366,117 @@ class DevServerTest(unittest.TestCase):
             time.sleep(0.1)
         self.fail("the request was not written to PROXY_LOG")
 
+    # --- client error tap: accepted locally, bounded, never proxied ----------------------
+
+    def _post_client_error(self, payload: bytes):
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/__pylon/client-error",
+            data=payload,
+            method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                return resp.status, resp.headers, resp.read()
+        except urllib.error.HTTPError as exc:
+            return exc.code, exc.headers, exc.read()
+
+    def _request_log_entries(self):
+        if not os.path.exists(self.log):
+            return []
+        with open(self.log, encoding="utf-8") as fh:
+            return [json.loads(line) for line in fh if line.strip()]
+
+    def test_client_error_is_appended_to_the_request_log_and_not_proxied(self):
+        marker = "client-error-marker-4f1a"
+        payload = json.dumps(
+            {
+                "kind": "error",
+                "message": f"boom {marker}",
+                "stack": "at foo (ui.js:1:1)",
+                "page": "http://127.0.0.1/",
+                "ts": 1700000000000,
+            }
+        ).encode()
+        status, _headers, body = self._post_client_error(payload)
+        self.assertEqual(204, status, "a valid client error must be accepted with 204")
+        self.assertEqual(b"", body)
+        self.assertNotIn(GATEWAY_MARKER.encode(), body, "the path must never reach upstream")
+        deadline = time.time() + 5
+        entry = None
+        while time.time() < deadline:
+            entries = [
+                e for e in self._request_log_entries()
+                if e.get("kind") == "client-error" and marker in str(e.get("message", ""))
+            ]
+            if entries:
+                entry = entries[0]
+                break
+            time.sleep(0.1)
+        self.assertIsNotNone(entry, "the client error was not appended to PROXY_LOG")
+        assert entry is not None
+        self.assertEqual("error", entry.get("client_kind"))
+        self.assertEqual(1700000000000, entry.get("client_ts"))
+        self.assertIn("stack", entry)
+
+    def test_client_error_rejects_invalid_json(self):
+        status, _headers, body = self._post_client_error(b"{not json")
+        self.assertEqual(400, status)
+        self.assertNotIn(GATEWAY_MARKER.encode(), body)
+
+    def test_client_error_rejects_non_object_json(self):
+        status, _headers, _body = self._post_client_error(b"[1, 2, 3]")
+        self.assertEqual(400, status)
+
+    def test_client_error_rejects_empty_and_oversized_bodies(self):
+        status, _headers, _body = self._post_client_error(b"")
+        self.assertEqual(400, status, "an empty body is not a client error summary")
+        oversized = b'{"message":"' + b"a" * 20000 + b'"}'
+        status, _headers, body = self._post_client_error(oversized)
+        self.assertEqual(400, status, "the body must be bounded")
+        self.assertNotIn(GATEWAY_MARKER.encode(), body)
+
+    # --- the server's own stderr ends up in SERVE_LOG ------------------------------------
+
+    def test_server_stderr_lines_are_captured_in_serve_log(self):
+        self.fetch("/login.html")
+        deadline = time.time() + 5
+        while time.time() < deadline:
+            if os.path.exists(self.stderr_log):
+                with open(self.stderr_log, encoding="utf-8") as fh:
+                    if "/login.html" in fh.read():
+                        return
+            time.sleep(0.1)
+        self.fail("the server's stderr lines were not captured in SERVE_LOG")
+
+
+class ShellViewportTest(unittest.TestCase):
+    """The shell must ask for the full screen, safe areas included.
+
+    Shipped bug: without `viewport-fit=cover` the mobile viewport excluded the safe-area insets
+    and the browser's own layout resized under Compose while it was measuring, surfacing as
+    `updateRootConstraints called while measuring` and a black screen at boot. The meta tag is
+    the only place this is declared, so a cheap source check keeps it from being dropped again.
+    """
+
+    def test_viewport_meta_opts_into_cover(self):
+        shell = os.path.normpath(
+            os.path.join(HERE, "..", "..", "ui", "src", "wasmJsMain", "resources", "index.html")
+        )
+        with open(shell, encoding="utf-8") as fh:
+            html = fh.read()
+        meta = re.search(
+            r"<meta\s+[^>]*name=[\"']viewport[\"'][^>]*>", html, re.I
+        )
+        self.assertIsNotNone(meta, "index.html has no viewport meta tag")
+        content = re.search(r"content=[\"']([^\"']*)[\"']", meta.group(0))
+        self.assertIsNotNone(content, "the viewport meta tag has no content attribute")
+        self.assertIn(
+            "viewport-fit=cover",
+            content.group(1),
+            "the mobile viewport must include viewport-fit=cover for the safe-area insets",
+        )
+
 
 
 class ProxyLogDefaultTest(unittest.TestCase):
@@ -379,11 +494,13 @@ class ProxyLogDefaultTest(unittest.TestCase):
         port = free_port()
         env = dict(os.environ)
         env.pop("PROXY_LOG", None)
+        env.pop("SERVE_LOG", None)
         env.update(
             DIST_ROOT=dist,
             PYLON_PROXY_TARGET=f"http://127.0.0.1:{gateway_port}",
             PORT=str(port),
             BIND="127.0.0.1",
+            SERVE_LOG="off",
         )
         env.update(env_overrides)
         proc = subprocess.Popen(
@@ -420,6 +537,146 @@ class ProxyLogDefaultTest(unittest.TestCase):
         port = self._serve({"XDG_STATE_HOME": state, "PROXY_LOG": "off"})
         urllib.request.urlopen(f"http://127.0.0.1:{port}/api/ping", timeout=5).read()
         self.assertFalse(os.path.exists(os.path.join(state, "pylon", "dev-server-requests.log")))
+
+
+def wait_for_port(port: int, timeout: float = 15) -> None:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=0.4):
+                return
+        except OSError:
+            time.sleep(0.1)
+    raise RuntimeError("dev server did not start")
+
+
+class ClientErrorShellTest(unittest.TestCase):
+    """The shell keeps the error tap and the post-dismissal error surface wired in.
+
+    Source checks: the tap is plain JS in the shell, and the wasm build is not part of
+    this suite. They keep the endpoint, the channels and the persistent surface from
+    being dropped in a later edit.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        shell = os.path.normpath(
+            os.path.join(HERE, "..", "..", "ui", "src", "wasmJsMain", "resources", "index.html")
+        )
+        with open(shell, encoding="utf-8") as fh:
+            cls.html = fh.read()
+
+    def test_error_tap_captures_all_three_channels_and_posts_locally(self):
+        self.assertIn('"/__pylon/client-error"', self.html)
+        self.assertIn('addEventListener("error"', self.html)
+        self.assertIn('addEventListener("unhandledrejection"', self.html)
+        self.assertIn("console.error = function", self.html)
+        self.assertIn('credentials: "omit"', self.html)
+
+    def test_error_tap_is_redaction_safe(self):
+        self.assertIn("ticket|token|key|secret|password", self.html)
+        self.assertIn("[redacted]", self.html)
+        self.assertIn("MAX_MESSAGE", self.html)
+        self.assertIn("MAX_STACK", self.html)
+        self.assertIn("MAX_BUFFER", self.html)
+        # No storage, cookies or credentials are read by the tap.
+        self.assertNotIn("document.cookie", self.html)
+        self.assertNotIn("localStorage.", self.html)
+        self.assertNotIn("window.localStorage", self.html)
+
+    def test_fatal_errors_after_dismissal_have_a_persistent_surface(self):
+        self.assertIn("pylon-error", self.html)
+        self.assertIn("boot.isConnected", self.html)
+        self.assertIn("showErrorSurface", self.html)
+
+
+class ServeLogTest(unittest.TestCase):
+    """The dev server's own stderr lands in SERVE_LOG, including startup failures."""
+
+    def _tempdir(self) -> str:
+        path = tempfile.mkdtemp(prefix="pylon-serve-log-")
+        self.addCleanup(shutil.rmtree, path, True)
+        return path
+
+    def _dist(self, root: str) -> str:
+        dist = os.path.join(root, "dist")
+        os.makedirs(dist, exist_ok=True)
+        with open(os.path.join(dist, "index.html"), "w") as fh:
+            fh.write("<!doctype html><html><body>ok</body></html>")
+        return dist
+
+    def _env(self, root: str, **overrides: str) -> dict[str, str]:
+        env = dict(os.environ)
+        for key in ("PROXY_LOG", "SERVE_LOG", "XDG_STATE_HOME", "DIST_ROOT", "PORT", "BIND"):
+            env.pop(key, None)
+        env.update(
+            DIST_ROOT=root,
+            XDG_STATE_HOME=root,
+            PORT=str(free_port()),
+            BIND="127.0.0.1",
+            PROXY_LOG="off",
+        )
+        env.update(overrides)
+        return env
+
+    def _spawn(self, env: dict[str, str]) -> subprocess.Popen:
+        proc = subprocess.Popen(
+            [sys.executable, PROXY], env=env,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        self.addCleanup(proc.wait, 10)
+        self.addCleanup(proc.terminate)
+        return proc
+
+    def test_startup_refusal_is_captured_before_main_runs(self):
+        root = self._tempdir()
+        log = os.path.join(root, "logs", "server.log")
+        missing = os.path.join(root, "no-such-dist")
+        env = self._env(root, DIST_ROOT=missing, SERVE_LOG=log)
+        done = subprocess.run(
+            [sys.executable, PROXY], env=env, capture_output=True, text=True, timeout=20
+        )
+        self.assertEqual(2, done.returncode)
+        self.assertTrue(os.path.exists(log), "SERVE_LOG was not created before the refusal")
+        with open(log, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("does not exist", text)
+        self.assertIn(missing, text)
+
+    def test_bind_failure_traceback_is_captured(self):
+        root = self._tempdir()
+        dist = self._dist(root)
+        log = os.path.join(root, "server.log")
+        busy = socket.socket()
+        self.addCleanup(busy.close)
+        busy.bind(("127.0.0.1", 0))
+        busy.listen(1)
+        port = busy.getsockname()[1]
+        env = self._env(root, DIST_ROOT=dist, PORT=str(port), SERVE_LOG=log)
+        done = subprocess.run(
+            [sys.executable, PROXY], env=env, capture_output=True, text=True, timeout=20
+        )
+        self.assertNotEqual(0, done.returncode)
+        with open(log, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("Address already in use", text, "the bind failure traceback must be in SERVE_LOG")
+
+    def test_serve_log_defaults_under_the_state_dir(self):
+        root = self._tempdir()
+        dist = self._dist(root)
+        port = free_port()
+        self._spawn(self._env(root, DIST_ROOT=dist, PORT=str(port)))
+        wait_for_port(port)
+        default = os.path.join(root, "pylon", "dev-server.log")
+        self.assertTrue(os.path.exists(default), "default SERVE_LOG was not created at startup")
+
+    def test_off_disables_the_serve_log(self):
+        root = self._tempdir()
+        dist = self._dist(root)
+        port = free_port()
+        self._spawn(self._env(root, DIST_ROOT=dist, PORT=str(port), SERVE_LOG="off"))
+        wait_for_port(port)
+        self.assertFalse(os.path.exists(os.path.join(root, "pylon", "dev-server.log")))
 
 
 if __name__ == "__main__":

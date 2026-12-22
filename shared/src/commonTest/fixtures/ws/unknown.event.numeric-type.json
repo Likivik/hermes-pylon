@@ -1,0 +1,9 @@
+{
+  "jsonrpc": "2.0",
+  "method": "event",
+  "params": {
+    "type": 4,
+    "session_id": "runtime-1",
+    "payload": {}
+  }
+}
