@@ -109,7 +109,7 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTED_KEY }}
 
@@ -167,7 +167,7 @@ jobs:
       # dependencies but never the Gradle build cache — the logs showed restore hits for the wrapper,
       # dependencies, transforms and kotlin-dsl, and no `gradle-build-cache` entry at all — so this job
       # recompiled Kotlin from scratch on every run while the lint job reused compiled output.
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTED_KEY }}
 
