@@ -61,6 +61,24 @@ SCRIPTS = {
     "image": [fake.Text("Screenshot: ![dashboard](https://example.test/missing.png)\n\nThat image does not exist.")],
     # A long answer, to check scroll-follow while text streams in.
     "long-stream": [fake.Text("\n\n".join(f"Paragraph {i}: " + "streaming text " * 40 for i in range(12)))],
+    # Server-request frames: a dangerous terminal command asks for approval, then answers after it.
+    "approval": [
+        fake.ToolCall("terminal", {"command": "rm -rf /tmp/pylon-approval-target"}),
+        fake.Text("The command was not run."),
+    ],
+    # Server-request frames: the clarify tool asks a batch question, then answers after it.
+    "clarify": [
+        fake.ToolCall(
+            "clarify",
+            {"questions": [{"question": "Which branch?", "choices": ["main", "dev"]}]},
+        ),
+        fake.Text("Thanks for the answer."),
+    ],
+    # Sudo password prompt: a command that asks the terminal backend for a sudo password.
+    "sudo": [
+        fake.ToolCall("terminal", {"command": "sudo -n true"}),
+        fake.Text("Sudo was skipped."),
+    ],
 }
 
 
