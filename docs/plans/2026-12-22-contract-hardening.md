@@ -156,18 +156,19 @@ Reordered after review: live defects first, diagnostics after.
 
 ## Evidence log (2026-12-22)
 
-### S3 — done (PR-B)
-- `gen-rpc-fixtures.py route-manifest` emits `tools/route_manifest.json` (23 typed HttpRoute verb/path entries) and `tools/ws_manifest.json` (15 typed WS verbs); `--check` covered.
+### S3 — done (#481)
+- `gen-rpc-fixtures.py route-manifest` emits `tools/route_manifest.json` (23 typed HttpRoute verb/path entries) and `tools/ws_manifest.json` (16 typed WS verbs after S4); `--check` covered.
 - `tools/check_openapi_routes.py` (login + `/openapi.json` diff + WS manifest vs snapshot) ran against a live 1.0.8 pod: **HTTP 442 live operations vs 23 typed → covered 23, typed-mismatch 0, uncovered 0, live-only 419; WS 306 contract-source methods vs 15 typed → covered 15, uncovered 0, live-only 291.** The old "358 paths" figure is stale (389 paths / 442 ops live). WS live list came from a static extraction of the pinned 1.0.8 contract source (no live WS verb-introspection endpoint), noted in the checker output.
 
-### S4 — audit finding, fix deferred to its own PR
-- Pylon never calls `session.events.since` anywhere (shared/ui/app); resume uses `session.resume` → `CanonicalSnapshot` which models `replayEpoch`/`lastSequence` but stores nothing. `GatewayReadyPayload.replay_epoch` is decoded and unused. Planned fix (separate PR): typed `session.events.since` contract requiring per-session `replay_epoch`, a per-session epoch store populated from snapshot/event frames, and a fixture-backed test asserting the process epoch is never used.
+### S4 — done (#482)
+- Audit (#481): pylon never called `session.events.since`; resume used `session.resume` → `CanonicalSnapshot` without storing epochs; `GatewayReadyPayload.replay_epoch` decoded and unused.
+- Fix (#482): typed `session.events.since` verb/params/endpoint with required per-session `replay_epoch`; `ReplayEpochStore` populated from snapshots and replay results in `ChatRouter`; tests cover fixture decode and refusal to build params without a per-session epoch (the process epoch is never used). WS manifest 16 verbs.
 
-### S5 — done (PR-B)
+### S5 — done (#481)
 - `shared/src/commonTest/fixtures/http/health.json` recorded live (ok, version 1.0.8, displayVersion, commit a6a70598…, auth_required) with true provenance; recorder special-cases anonymous health; `HttpFixtureDriftTest` gains health (allowExtra displayVersion); `ServerSupportTest` probe now also runs against the recorded body; 34 fixtures; http-fixtures --check green.
 
-### S6 — not started (optional)
-- Manual CI record job remains optional and unimplemented.
+### S6 — done (#482, optional stage implemented)
+- `.github/workflows/record-fixtures.yml` (`workflow_dispatch` only): boots the pinned pod via `record.sh`, runs http/ws/supported-range checks, diffs staged vs committed via `tools/check_recorded_drift.py`, prints differing fixture ids, always tears the pod down, never commits or merges. Verified by unit tests only; workflow not run live.
 
 ## Conventions
 - One PR per stage; gates: `PYLON_MIN_FREE_MB=0`, shared `.gradle-home`,
