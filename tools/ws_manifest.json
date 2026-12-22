@@ -1,0 +1,65 @@
+{
+  "generatedBy": "tools/gen-rpc-fixtures.py route-manifest",
+  "ws": [
+    {
+      "method": "approval.respond",
+      "property": "approvalRespond"
+    },
+    {
+      "method": "clarify.respond",
+      "property": "clarifyRespond"
+    },
+    {
+      "method": "config.set",
+      "property": "configSet"
+    },
+    {
+      "method": "prompt.submit",
+      "property": "promptSubmit"
+    },
+    {
+      "method": "session.active_list",
+      "property": "sessionActiveList"
+    },
+    {
+      "method": "session.branch",
+      "property": "sessionBranch"
+    },
+    {
+      "method": "session.close",
+      "property": "sessionClose"
+    },
+    {
+      "method": "session.create",
+      "property": "sessionCreate"
+    },
+    {
+      "method": "session.delete",
+      "property": "sessionDelete"
+    },
+    {
+      "method": "session.interrupt",
+      "property": "sessionInterrupt"
+    },
+    {
+      "method": "session.list",
+      "property": "sessionList"
+    },
+    {
+      "method": "session.redirect",
+      "property": "sessionRedirect"
+    },
+    {
+      "method": "session.resume",
+      "property": "sessionResume"
+    },
+    {
+      "method": "session.steer",
+      "property": "sessionSteer"
+    },
+    {
+      "method": "session.title",
+      "property": "sessionTitle"
+    }
+  ]
+}

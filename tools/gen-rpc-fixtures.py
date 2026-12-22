@@ -11,6 +11,10 @@ Subcommands:
   http-probe fetch <base-url>/openapi.json from a live gateway and report the schema shape.
              Writes nothing unless --out is given.
   http-fixtures regenerate/check GeneratedHttpFixtures.kt from the committed fixture JSON files.
+  route-manifest regenerate/check tools/route_manifest.json (typed HttpRoute descriptors) and
+             tools/ws_manifest.json (WsContracts.all wire methods) for check_openapi_routes.py.
+             The Kotlin declarations are parsed here, in the generator; the checker only reads
+             the generated JSON.
   record     log in to a live gateway, replay every committed HTTP fixture, normalize the
              responses (tools/fixture_normalize.py) and write staged envelopes to --out.
              Refuses to write into the committed fixture directory.
@@ -61,6 +65,13 @@ WS_FIXTURE_OUT = (
     ROOT
     / "shared/src/commonTest/kotlin/com/m57/hermescontrol/data/ws/rpc/GeneratedWsFixtures.kt"
 )
+ROUTE_MANIFEST_OUT = ROOT / "tools/route_manifest.json"
+WS_MANIFEST_OUT = ROOT / "tools/ws_manifest.json"
+HTTP_ROUTE_SOURCES = ROOT / "shared/src/commonMain/kotlin/com/m57/hermescontrol/data/remote"
+RPC_CONTRACTS_SRC = (
+    ROOT / "shared/src/commonMain/kotlin/com/m57/hermescontrol/data/ws/rpc/RpcContracts.kt"
+)
+WS_METHODS_SRC = ROOT / "shared/src/commonMain/kotlin/com/m57/hermescontrol/data/ws/WsMethods.kt"
 HTTP_METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
 HTTP_SHAPES = {"object", "list", "map", "any"}
 HTTP_SOURCES = {"recorded", "mockwebserver", "inline-test"}
@@ -643,7 +654,9 @@ def _render_supported_servers(entries: list[dict]) -> str:
         "",
         f'    const val TESTED_COMMIT = "{supported["commit"]}"',
         "",
-        f'    const val TESTED_IMAGE_DIGEST = "{supported["image_digest"]}"',
+        '    const val TESTED_IMAGE_DIGEST =',
+        f'        "{supported["image_digest"].split("@")[0]}@" +',
+        f'            "{supported["image_digest"].split("@")[1] if "@" in supported["image_digest"] else ""}"',
         "",
         "    /**",
         "     * Evidence-backed hard floor below which the connect policy refuses.",
@@ -692,6 +705,83 @@ def cmd_http_fixtures(args: argparse.Namespace) -> int:
     print(f"wrote {HTTP_FIXTURE_OUT} ({len(entries)} fixtures)")
     SUPPORTED_SERVERS_OUT.write_text(supported)
     print(f"wrote {SUPPORTED_SERVERS_OUT}")
+    return 0
+
+
+HTTP_ROUTE_DECL_RE = re.compile(
+    r"HttpRoute<(?:[^<>]|<[^<>]*>)*>\(\s*(?P<body>.*?)\n\s*\)", re.S
+)
+HTTP_VERB_RE = re.compile(r"verb\s*=\s*HttpVerb\.([A-Z]+)")
+HTTP_TEMPLATE_RE = re.compile(r'pathTemplate\s*=\s*"([^"]+)"')
+WS_ENDPOINT_RE = re.compile(
+    r"val\s+(?P<prop>\w+)\s*=\s*RpcEndpoint\(\s*method\s*=\s*WsMethods\.(?P<const>\w+)",
+    re.S,
+)
+WS_CONST_RE = re.compile(r'const\s+val\s+(\w+)\s*=\s*"([^"]+)"')
+
+
+def _parse_http_routes() -> list[dict]:
+    routes: list[dict] = []
+    for path in sorted(HTTP_ROUTE_SOURCES.glob("*.kt")):
+        if path.name == "HttpRoute.kt":  # the descriptor class itself, not a route declaration
+            continue
+        text = path.read_text()
+        for match in HTTP_ROUTE_DECL_RE.finditer(text):
+            body = match.group("body")
+            verb_match = HTTP_VERB_RE.search(body)
+            template_match = HTTP_TEMPLATE_RE.search(body)
+            if not verb_match or not template_match:
+                raise SystemExit(
+                    f"route-manifest: {path.name}: HttpRoute declaration missing verb/pathTemplate"
+                )
+            routes.append({"verb": verb_match.group(1), "path": template_match.group(1)})
+    if not routes:
+        raise SystemExit("route-manifest: no HttpRoute declarations found")
+    return sorted(routes, key=lambda r: (r["path"], r["verb"]))
+
+
+def _parse_ws_contracts() -> list[dict]:
+    contracts_text = RPC_CONTRACTS_SRC.read_text()
+    methods_text = WS_METHODS_SRC.read_text()
+    constants = dict(WS_CONST_RE.findall(methods_text))
+    methods: list[dict] = []
+    for match in WS_ENDPOINT_RE.finditer(contracts_text):
+        const = match.group("const")
+        if const not in constants:
+            raise SystemExit(f"route-manifest: WsMethods.{const} has no string constant")
+        methods.append({"property": match.group("prop"), "method": constants[const]})
+    if not methods:
+        raise SystemExit("route-manifest: no WsContracts endpoints found")
+    return sorted(methods, key=lambda m: m["method"])
+
+
+def _manifest_document(kind: str, entries: list[dict]) -> str:
+    payload = {
+        "generatedBy": "tools/gen-rpc-fixtures.py route-manifest",
+        kind: entries,
+    }
+    return json.dumps(payload, indent=2, sort_keys=True) + "\n"
+
+
+def cmd_route_manifest(args: argparse.Namespace) -> int:
+    outputs = [
+        (ROUTE_MANIFEST_OUT, _manifest_document("http", _parse_http_routes())),
+        (WS_MANIFEST_OUT, _manifest_document("ws", _parse_ws_contracts())),
+    ]
+    stale: list[pathlib.Path] = []
+    for path, text in outputs:
+        if args.check:
+            if not path.exists() or path.read_text() != text:
+                stale.append(path)
+        else:
+            path.write_text(text)
+            print(f"route-manifest: wrote {path.relative_to(ROOT)}")
+    if stale:
+        for path in stale:
+            print(f"route-manifest: {path.relative_to(ROOT)} is out of date")
+        return 1
+    if args.check:
+        print("route-manifest: up to date")
     return 0
 
 
@@ -954,6 +1044,9 @@ def _build_replay_request(
     if not request["path"].startswith("/"):
         request["path"] = "/" + request["path"]
 
+    if fid == "health":
+        request.update(method="GET", path="/api/health", authed=False)
+        return request
     if fid == "auth.password-login.ok":
         request.update(
             method="POST",
@@ -1159,6 +1252,8 @@ def main() -> int:
     http_fixtures.add_argument("--check", action="store_true")
     ws_fixtures = sub.add_parser("ws-fixtures")
     ws_fixtures.add_argument("--check", action="store_true")
+    route_manifest = sub.add_parser("route-manifest")
+    route_manifest.add_argument("--check", action="store_true")
     record = sub.add_parser("record")
     record.add_argument("--base-url", required=True)
     record.add_argument("--user", default="seed")
@@ -1181,6 +1276,8 @@ def main() -> int:
         return cmd_http_fixtures(args)
     if args.command == "ws-fixtures":
         return cmd_ws_fixtures(args)
+    if args.command == "route-manifest":
+        return cmd_route_manifest(args)
     if args.command == "record":
         return cmd_record(args)
     ap.print_help()

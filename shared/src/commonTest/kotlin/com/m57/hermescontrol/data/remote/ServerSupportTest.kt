@@ -152,6 +152,18 @@ class ServerSupportTest {
     }
 
     @Test
+    fun health_probe_against_the_recorded_api_health_fixture_applies_the_matrix() =
+        runTest {
+            val entry = GeneratedHttpFixtures.entries.single { it.id == "health" }
+            assertTrue(entry.recorded, "health fixture must be recorded")
+            assertEquals("1.0.8", entry.recordedFromVersion)
+            assertEquals("/api/health", entry.pathTemplate)
+            val paths = mutableListOf<String>()
+            assertEquals(SupportDecision.Ok, ServerSupport.check(apiWith(entry.body, paths = paths)))
+            assertEquals(listOf("/api/health"), paths)
+        }
+
+    @Test
     fun health_probe_reads_api_health_and_applies_the_matrix() =
         runTest {
             val paths = mutableListOf<String>()
