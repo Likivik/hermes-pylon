@@ -169,6 +169,9 @@ class HermesApi(
     // ── plugins / status ──────────────────────────────────────────────────
     suspend fun getStatus(): GatewayResponse<StatusResponse> = executor.get("api/status")
 
+    /** Server self-report (`ok`, `version`, `commit`, `auth_required`); the support policy's input. */
+    suspend fun getHealth(): GatewayResponse<HealthResponse> = executor.get("api/health")
+
     suspend fun getSkills(): GatewayResponse<List<Skill>> = executor.get("api/skills")
 
     // ── sessions (delegated to [SessionsDomain]) ───────────────────────────

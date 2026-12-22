@@ -105,6 +105,30 @@ Initially: floor = tested version `1.0.8`, commit `a6a70598`.
 - **Tests:** comparator unit tests (below/within/above/unknown/unparseable) and a
   decision-matrix test for the connect-time policy.
 
+R0.5 evidence: `tools/gen-rpc-fixtures.py http-fixtures` now renders both
+`GeneratedHttpFixtures.kt` (commonTest) and `SupportedServers.kt`
+(`shared/src/commonMain`), deriving `MIN_SERVER_VERSION` / `TESTED_THROUGH_VERSION`
+from the recorded fixtures' `recordedFrom.version` (floor = tested = `1.0.8`,
+commit `a6a705983d77be85fa50121eb5f7768f4f6c321d`, image digest empty because no
+recording carried one) — `http-fixtures --check` covers both files. The nix-env
+deployment target reports `1.0.6` (`bfc3c81c`); it is **untested-below** — the
+floor `1.0.8` is the recorded/tested floor, not a claim that `1.0.6` is supported.
+`ServerVersion` / `ServerSupportPolicy` / `ServerSupport` live in
+`shared/src/commonMain/.../data/remote/ServerSupport.kt`: tolerant `major[.minor[.patch]]`
+parsing (pre-release/malformed/`0.0.0`/missing → `Unknown`), the decision matrix
+(below floor → `Refuse("server X, pylon supports >= Y")`, within → `Ok`, above →
+`WarnOnce`, unknown → `Unknown`), and a single non-fatal `ServerSupport.check(api)`
+entry point over `GET /api/health` (`HermesApi.getHealth()`); connect read
+`/api/status` before, which has `version` but no `commit`. Unknown never blocks
+login; this remains a coarse preflight (enforcement stays capability-based). UI
+diagnostics line skipped (optional, avoided UI risk). No recorded `1.0.8`/`1.0.6`
+fixture existed for `/api/health`, so the probe test uses a MockEngine body.
+Guard: `scripts/check_supported_range.py` (+ `test_check_supported_range.py`)
+fails when the constants diverge from recorded fixture provenance; wired into
+`.github/workflows/unit.yml` next to `http-fixtures --check`. Kotlin tests:
+`shared/src/commonTest/.../ServerSupportTest.kt` (comparator, decision matrix,
+probe non-fatality, generated-range provenance drift).
+
 ### R1 — HTTP recording + reconciliation
 - Seed deterministic state via `deploy/test/seed.py` (documented order); use a fixed
   tiny upload payload for `files.upload`/`upload-stream`; fresh container per recording
