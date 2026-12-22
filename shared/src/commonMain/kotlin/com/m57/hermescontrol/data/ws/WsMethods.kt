@@ -7,6 +7,7 @@ object WsMethods {
     const val SESSION_ACTIVE_LIST = "session.active_list"
     const val SESSION_RESUME = "session.resume"
     const val SESSION_CREATE = "session.create"
+    const val SESSION_EVENTS_SINCE = "session.events.since"
     const val SESSION_INTERRUPT = "session.interrupt"
     const val SESSION_REDIRECT = "session.redirect"
     const val SESSION_STEER = "session.steer"

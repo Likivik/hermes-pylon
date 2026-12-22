@@ -38,6 +38,10 @@
       "property": "sessionDelete"
     },
     {
+      "method": "session.events.since",
+      "property": "sessionEventsSince"
+    },
+    {
       "method": "session.interrupt",
       "property": "sessionInterrupt"
     },

@@ -92,6 +92,18 @@ data class SessionCreateParams(
     val profile: String? = null,
 )
 
+/**
+ * Typed `session.events.since` params. `replay_epoch` is the **per-session** epoch from the
+ * session snapshot/replay frames, never `gateway.ready`'s process epoch; it is non-null and
+ * non-optional so a replay request without a per-session epoch is unrepresentable on the wire.
+ */
+@Serializable
+data class SessionEventsSinceParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("replay_epoch") val replayEpoch: String,
+    @SerialName("last_seen") val lastSeen: Int,
+)
+
 @Serializable
 data class SessionListParams(
     val profile: String? = null,
@@ -248,6 +260,13 @@ object WsContracts {
             resultSerializer = CanonicalSnapshot.serializer(),
         )
 
+    val sessionEventsSince =
+        RpcEndpoint(
+            method = WsMethods.SESSION_EVENTS_SINCE,
+            paramsSerializer = SessionEventsSinceParams.serializer(),
+            resultSerializer = SessionEventsSinceResult.serializer(),
+        )
+
     val sessionList =
         RpcEndpoint(
             method = WsMethods.SESSION_LIST,
@@ -308,6 +327,7 @@ object WsContracts {
             approvalRespond,
             sessionResume,
             sessionCreate,
+            sessionEventsSince,
             sessionList,
             configSet,
             sessionDelete,

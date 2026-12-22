@@ -117,6 +117,13 @@ internal object GeneratedGatewayContractFields {
                     "verbose",
                     "yolo",
                 ),
+            "session.events.since" to
+                setOf(
+                    "last_seen",
+                    "profile",
+                    "replay_epoch",
+                    "session_id",
+                ),
             "session.list" to
                 setOf(
                     "cursor",

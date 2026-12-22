@@ -43,6 +43,7 @@ import com.m57.hermescontrol.data.ws.rpc.ApprovalRespondParams
 import com.m57.hermescontrol.data.ws.rpc.ClarifyRespondParams
 import com.m57.hermescontrol.data.ws.rpc.ConfigSetParams
 import com.m57.hermescontrol.data.ws.rpc.InterruptParams
+import com.m57.hermescontrol.data.ws.rpc.ReplayEpochStore
 import com.m57.hermescontrol.data.ws.rpc.ServerFrames
 import com.m57.hermescontrol.data.ws.rpc.SessionBranchParams
 import com.m57.hermescontrol.data.ws.rpc.SessionCloseParams
@@ -250,6 +251,9 @@ class ChatViewModel(
 
     /** Runtime TUI session returned by session.resume; Desktop storage keeps the original ID. */
     internal var runtimeSessionId: String? = null
+
+    /** Per-session replay epochs/last-seen cursors, seeded from session snapshots and replay frames. */
+    internal val replayEpochs = ReplayEpochStore()
 
     /**
      * Latest turn generation for [runtimeSessionId], captured from the session snapshot the
