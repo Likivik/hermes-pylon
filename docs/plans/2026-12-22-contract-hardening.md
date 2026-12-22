@@ -32,31 +32,73 @@ Reordered after review: live defects first, diagnostics after.
 ## Stages (one PR each)
 
 ### S1 — Live-defect closure: floor decision + generation-gated verbs
-- Decide the 1.0.6 question explicitly, with evidence: boot the nix-env gateway,
-  record a minimal envelope set for the Tier-0 routes (or at minimum `/api/health`
-  + the recorded-drift-prone routes), and either lower the floor to a tested 1.0.6 or
-  keep 1.0.8 with an explicit "known-untested-below" note in the supported-range doc
-  comment AND soften the Refuse branch (Refuse only below a hard floor that is itself
-  evidence-backed; between untested-lower and floor → WarnOnce, never brick the only
-  real target). Acceptance: no configuration where the declared policy refuses the
-  nix-env gateway; the decision and evidence are in the plan.
-- Audit every call site of redirect/steer/interrupt: prove the fallback never sends
-  the verb without `execution_generation`; where the generation is unknown the client
-  must degrade to plain prompt or refuse with a clear message. Acceptance: tests
-  assert pylon can never emit these verbs without the generation.
+
+**Status: done (2026-12-22).**
+
+- **Floor decision (soften, do not brick the nix-env target).** We did not boot the nix-env
+  gateway (costly, and its untested status is the fact we are encoding). `SupportedServers`
+  still derives `MIN_SERVER_VERSION = TESTED_THROUGH_VERSION = 1.0.8` from recorded-fixture
+  provenance; the generator now also emits a documented `HARD_MIN = "0.0.0"` ("no hard
+  refusal") and documents in the supported-range comment that nix-env 1.0.6 is
+  known-untested-below. `ServerSupportPolicy.decide` only returns `Refuse` below an explicit
+  evidence-backed hard floor; with the default `HARD_MIN = 0.0.0` no parseable version is
+  refused. Every parseable version below the tested floor (including 1.0.6) yields
+  `WarnOnce("server <v> below tested 1.0.8 — untested, continuing")`. Acceptance: tests
+  cover 1.0.6 and the below-tested set (`1.0.7`, `1.0.6`, `1.0.5`, `1.0`, `0.9.9`) → `WarnOnce`,
+  the health probe with a 1.0.6 body → `WarnOnce`, and an explicit non-zero hard floor as the
+  only refuse path; no default configuration refuses the nix-env gateway.
+- **Generation-gated verbs.** Audited every call site of `session.redirect`/`session.steer`/
+  `session.interrupt` in shared/ui:
+  - `session.redirect` is sent only from `ChatViewModel.sendMessage` through
+    `sendRedirectForConnection`, gated on `executionGeneration != null`; when unknown the send
+    path falls through to plain `prompt.submit`. The 4010/4001 fallback resends plain prompt.
+  - `session.steer` has no call site (typed contract only).
+  - `session.interrupt` is sent only from `ChatViewModel.interruptSession`; it now refuses to
+    send (logs, returns) when `executionGeneration` is unknown.
+  - `CorrectionParams` and `InterruptParams` make `execution_generation` non-nullable, and the
+    transport APIs (`ChatTransport` / `HermesWsClient`) take a non-null `Int`, so a bare verb
+    is unrepresentable through the typed path; there are no raw-map sends of these methods.
+  - Acceptance: `RpcContractsTest` asserts redirect/steer/interrupt params always carry
+    `execution_generation`; `ChatViewModelTest` asserts redirect without generation uses a
+    plain prompt and interrupt without generation is not sent.
 
 ### S2 — Byte-identical retry, with a live dedupe experiment first
-- **Experiment before design:** against a fresh pod, submit a prompt with a fixed
-  `submission_id`, then resend the identical params after (a) a refused attempt and
-  (b) an already-admitted attempt. Record what the gateway does: duplicate turn,
-  deduped no-op, or error. Acceptance: the experiment's result is documented in the
-  plan and drives the rule.
-- Then implement: `PromptDeliveryTracker` stores the original `submission_id` with the
-  pending prompt; `retryPrompt` resends the exact stored params. Rules (adjust to
-  experiment outcome): reuse the id only when no receipt arrived; if the gateway
-  dedupes an admitted-but-unacked turn, surface the existing turn instead of a silent
-  no-op. Acceptance: tests — retry sends the identical id; a new prompt never reuses
-  an old id; the dedupe case is handled per the experiment.
+
+**Status: done (2026-12-22).**
+
+- **Live experiment outcome (fresh pinned 1.0.8 pod, `pylon-s2-exp`, stdlib WS probe):**
+  - *Admitted + byte-identical resend:* first `prompt.submit {session_id, text,
+    submission_id: sub-bbb…}` was admitted (`status: queued`, admission_id A, sequence 78);
+    the turn ran to `message.complete`. Resending the *identical* params (twice, including
+    after a pause) returned the SAME admission receipt (`admission_id: A`, `sequence: 78`)
+    with `status: terminal, outcome: completed` and `execution_generation: 2`; no new
+    admission, no duplicate turn, and no replayed turn events (only `session.info` /
+    `platforms.changed` chatter). So the gateway **dedupes by `submission_id`** and replays
+    the existing admission receipt.
+  - *Same id, different payload:* returned `4001 admission_conflict` (`field: request_id`,
+    `detail: "this request id was already admitted with another payload"`). A `submission_id`
+    is therefore bound to its payload; only an exact resend may reuse it.
+  - *Refused before admission:* an invalid-params submit (unknown extra field) returned
+    `4001 invalid_params` without consuming the id; a corrected submit with the same id was
+    admitted normally. (Note: empty text is NOT refused by 1.0.8 — it was admitted and ran
+    a turn.)
+  - Source confirmation: `gateway/session_controls.py::submission` uses
+    `submission_id` (or `input_id`) as the admission `request_id`, and
+    `contracts/canonical_sessions.py` documents replay/`admission_conflict` on it.
+- **Implemented rule driven by the experiment:** `PromptDeliveryTracker` owns the
+  client-generated `submission_id` (`sub-` + 16 lowercase hex) with the pending prompt;
+  `retryPrompt` resends the exact stored `session_id`, text and `submission_id`; a new user
+  prompt mints a fresh id. `HermesWsClient.sendMessageForConnection` (and `ChatTransport`)
+  accept the caller's `submissionId`. Because the gateway returns the existing admission
+  receipt when it dedupes an admitted-but-unacked resend, the tracker must never rewrite the
+  payload for a reused id; a deduped reply is still a receipt that clears the chip, and a
+  `status: terminal` receipt has no replayed events, so `handlePromptAcknowledged` refreshes
+  the current transcript to surface the existing turn instead of a silent no-op.
+- **Acceptance:** `PromptDeliveryTrackerTest` asserts generation/format/uniqueness and that
+  retry keeps the stored `submission_id`; `RpcContractsTest` asserts prompt params carry
+  `submission_id`; `ChatViewModelTest` asserts retry sends the identical `session_id`/text/
+  `submission_id` with a new JSON-RPC request id, a new prompt gets a new id, and a deduped
+  terminal receipt refreshes the transcript/the chip clears.
 
 ### S3 — OpenAPI + WS verb cross-check (diagnostic)
 - The route manifest is **emitted by the generator** (`gen-rpc-fixtures.py` already

@@ -96,20 +96,34 @@ object ServerSupportPolicy {
     }
 
     /**
-     * Below floor: refuse with an actionable message. Within [floor..tested-through]: silent.
-     * Above tested-through: connect and warn once (never brick against unseen future servers).
-     * Unknown/unparseable/missing (including `0.0.0`): unknown, non-blocking.
+     * Below the recorded/tested floor: warn once and continue unless the version is below an
+     * explicit evidence-backed [hardFloor] (default [SupportedServers.HARD_MIN] = `0.0.0`, meaning
+     * no hard refusal — no deployed gateway has been shown broken, including nix-env 1.0.6).
+     * Within [floor..tested-through]: silent. Above tested-through: connect and warn once (never
+     * brick against unseen future servers). Unknown/unparseable/missing (including `0.0.0`):
+     * unknown, non-blocking.
      */
     fun decide(
         version: String?,
         commit: String? = null,
+        hardFloor: String = SupportedServers.HARD_MIN,
     ): SupportDecision {
         val shown = version?.trim().orEmpty()
         return when (status(version)) {
-            SupportStatus.BelowFloor ->
-                SupportDecision.Refuse(
-                    "server $shown, pylon supports >= ${SupportedServers.MIN_SERVER_VERSION}",
-                )
+            SupportStatus.BelowFloor -> {
+                val parsed = ServerVersion.parse(version)
+                val minimum = hardFloorVersion(hardFloor)
+                if (parsed != null && minimum != null && parsed < minimum) {
+                    SupportDecision.Refuse(
+                        "server $shown below the hard minimum $hardFloor; pylon supports >= $hardFloor",
+                    )
+                } else {
+                    SupportDecision.WarnOnce(
+                        "server $shown below tested ${SupportedServers.MIN_SERVER_VERSION} — " +
+                            "untested, continuing",
+                    )
+                }
+            }
 
             SupportStatus.Supported -> SupportDecision.Ok
 
@@ -121,6 +135,13 @@ object ServerSupportPolicy {
 
             SupportStatus.Unknown -> SupportDecision.Unknown
         }
+    }
+
+    /** `0.0.0` (or an unparseable placeholder) means there is no hard refusal boundary. */
+    private fun hardFloorVersion(raw: String): ServerVersion? {
+        val text = raw.trim()
+        if (text.isEmpty() || text == "0.0.0" || text == "0") return null
+        return ServerVersion.parse(text)
     }
 
     /** True when the server's commit matches the recorded tested-through commit. */

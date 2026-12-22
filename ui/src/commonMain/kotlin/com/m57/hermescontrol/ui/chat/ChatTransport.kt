@@ -78,6 +78,7 @@ interface ChatTransport : EdgeTransport {
         binding: ConnectionBinding,
         sessionId: String,
         text: String,
+        submissionId: String? = null,
         onSent: ((String) -> Unit)? = null,
     ): Boolean
 
@@ -85,7 +86,7 @@ interface ChatTransport : EdgeTransport {
         binding: ConnectionBinding,
         sessionId: String,
         text: String,
-        executionGeneration: Int? = null,
+        executionGeneration: Int,
         onSent: ((String) -> Unit)? = null,
     ): Boolean
 
@@ -169,14 +170,15 @@ object DefaultChatTransport : ChatTransport {
         binding: ConnectionBinding,
         sessionId: String,
         text: String,
+        submissionId: String?,
         onSent: ((String) -> Unit)?,
-    ): Boolean = HermesWsClient.sendMessageForConnection(binding, sessionId, text, onSent)
+    ): Boolean = HermesWsClient.sendMessageForConnection(binding, sessionId, text, onSent, submissionId)
 
     override fun sendRedirectForConnection(
         binding: ConnectionBinding,
         sessionId: String,
         text: String,
-        executionGeneration: Int?,
+        executionGeneration: Int,
         onSent: ((String) -> Unit)?,
     ): Boolean = HermesWsClient.sendRedirectForConnection(binding, sessionId, text, executionGeneration, onSent)
 

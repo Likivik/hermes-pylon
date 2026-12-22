@@ -811,6 +811,7 @@ class ChatViewModel(
         val storageSessionId = state.currentSessionId ?: return false
         val agentSessionId = runtimeSessionId ?: return false
         val dispatchConnection = boundConnection ?: return false
+        val submissionId = PromptDeliveryTracker.newSubmissionId()
 
         // Snapshot + clear attachments so the input bar empties immediately
         val attachments = uiStateMutable.value.pendingAttachments.toList()
@@ -950,9 +951,17 @@ class ChatViewModel(
                     binding = dispatchConnection,
                     sessionId = agentSessionId,
                     text = fullText,
+                    submissionId = submissionId,
                     onSent = { id ->
                         trackRequest(id, WsMethods.PROMPT_SUBMIT)
-                        promptTracker.track(userMessage.id, id, agentSessionId, fullText, dispatchConnection)
+                        promptTracker.track(
+                            messageId = userMessage.id,
+                            requestId = id,
+                            sessionId = agentSessionId,
+                            text = fullText,
+                            connectionBinding = dispatchConnection,
+                            submissionId = submissionId,
+                        )
                     },
                 )
             }
@@ -963,9 +972,12 @@ class ChatViewModel(
     /**
      * Resend a prompt that was refused with a retryable refusal and no receipt.
      *
-     * The resend uses the same `session_id` and text as the original attempt —
-     * byte-identical params. Returns false when the message has no retryable
-     * refusal outstanding (already acknowledged, surfaced or superseded).
+     * The resend uses the same `session_id`, text and `submission_id` as the original
+     * attempt — byte-identical params. The gateway dedupes by `submission_id`: if the
+     * original was in fact admitted (only its acknowledgement was lost) the resend returns
+     * the existing admission receipt instead of starting a duplicate turn. Returns false
+     * when the message has no retryable refusal outstanding (already acknowledged, surfaced
+     * or superseded).
      */
     fun retryPrompt(messageId: String): Boolean {
         val prompt = promptTracker.beginRetry(messageId) ?: return false
@@ -977,6 +989,7 @@ class ChatViewModel(
                     binding = binding,
                     sessionId = prompt.sessionId,
                     text = prompt.text,
+                    submissionId = prompt.submissionId,
                     onSent = { id ->
                         promptTracker.retrySent(messageId, id)
                         trackRequest(id, WsMethods.PROMPT_SUBMIT)
@@ -1578,10 +1591,18 @@ class ChatViewModel(
 
     fun interruptSession(onDispatched: (() -> Unit)? = null) {
         val sessionId = runtimeSessionId ?: return
+        // session.interrupt requires the turn's execution generation (the live gateway
+        // refuses it bare as stale_generation). With no known generation there is no safe
+        // verb to send, so do not send anything.
+        val generation =
+            executionGeneration ?: run {
+                HermesLog.w(TAG, "Ignoring session.interrupt: execution generation unknown")
+                return
+            }
         viewModelScope.launch(io) {
             wsClient.edge.fireAndForget(
                 WsContracts.sessionInterrupt,
-                InterruptParams(sessionId = sessionId, executionGeneration = executionGeneration),
+                InterruptParams(sessionId = sessionId, executionGeneration = generation),
             ) { id ->
                 trackRequest(id, WsMethods.SESSION_INTERRUPT)
                 onDispatched?.invoke()
@@ -3785,10 +3806,19 @@ class ChatViewModel(
         }
     }
 
-    internal fun handlePromptAcknowledged(requestId: String) {
-        promptTracker.acknowledge(requestId)?.let { messageId ->
-            updatePromptDelivery(messageId, null)
-        }
+    internal fun handlePromptAcknowledged(
+        requestId: String,
+        result: Any? = null,
+    ) {
+        val messageId = promptTracker.acknowledge(requestId) ?: return
+        updatePromptDelivery(messageId, null)
+        // A byte-identical retry whose original was already admitted gets the existing
+        // admission receipt back from the gateway (deduped by submission_id): status
+        // "terminal" means that turn finished while this client was not subscribed and
+        // no events will replay. Refresh the transcript so the existing turn is surfaced
+        // instead of being a silent no-op.
+        val status = (result as? Map<*, *>)?.get("status") as? String
+        if (status == "terminal") refreshCurrentSession()
     }
 
     private fun isRetryablePromptRefusal(code: Int?): Boolean {

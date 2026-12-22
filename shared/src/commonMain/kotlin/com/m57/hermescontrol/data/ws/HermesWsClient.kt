@@ -1393,12 +1393,17 @@ object HermesWsClient {
      * Submit a prompt only if the profile, runtime session, and concrete socket
      * captured when the user accepted the send are still current. This path
      * deliberately never queues or replays across a connection.
+     *
+     * [submissionId] is the client-chosen admission idempotency key: the caller
+     * (PromptDeliveryTracker) owns it so a retry can resend the exact same params.
+     * When omitted (non-tracked plain submits) a fresh id is minted here.
      */
     fun sendMessageForConnection(
         binding: ConnectionBinding,
         sessionId: String,
         text: String,
         onSent: ((String) -> Unit)? = null,
+        submissionId: String? = null,
     ): Boolean =
         sendForConnection(
             binding = binding,
@@ -1406,7 +1411,11 @@ object HermesWsClient {
             method = WsContracts.promptSubmit.method,
             params =
                 WsContracts.promptSubmit.encodeParams(
-                    PromptSubmitParams(sessionId = sessionId, text = text, submissionId = newSubmissionId()),
+                    PromptSubmitParams(
+                        sessionId = sessionId,
+                        text = text,
+                        submissionId = submissionId ?: newSubmissionId(),
+                    ),
                 ),
             onSent = onSent,
         )
@@ -1415,14 +1424,15 @@ object HermesWsClient {
      * Send an active-turn redirect on the same immutable transport binding.
      *
      * [executionGeneration] is the turn generation learned from the session snapshot/turn events;
-     * the gateway's canonical contract for redirect requires it. Pass null only when no generation
-     * is known — callers should then send a plain prompt instead.
+     * the gateway's canonical contract for redirect requires it (`4001` without). Callers with no
+     * known generation must send a plain prompt instead — the non-null type makes a bare verb
+     * unrepresentable.
      */
     fun sendRedirectForConnection(
         binding: ConnectionBinding,
         sessionId: String,
         text: String,
-        executionGeneration: Int? = null,
+        executionGeneration: Int,
         onSent: ((String) -> Unit)? = null,
     ): Boolean {
         val contract = WsContracts.sessionRedirect
@@ -1490,7 +1500,7 @@ object HermesWsClient {
     fun sendRedirect(
         sessionId: String,
         text: String,
-        executionGeneration: Int? = null,
+        executionGeneration: Int,
         onSent: ((String) -> Unit)? = null,
     ): String {
         val contract = WsContracts.sessionRedirect
