@@ -89,12 +89,12 @@ class RpcContractsTest {
 
     @Test
     fun prompt_submit_params_omit_queued_unless_requested() {
-        val plain = WsContracts.promptSubmit.encodeParams(PromptSubmitParams("sess-1", "hello"))
-        assertEquals(setOf("session_id", "text"), plain.keys)
+        val plain = WsContracts.promptSubmit.encodeParams(PromptSubmitParams("sess-1", "hello", "sub-1"))
+        assertEquals(setOf("session_id", "text", "submission_id"), plain.keys)
 
         val queued =
             WsContracts.promptSubmit.encodeParams(
-                PromptSubmitParams("sess-1", "hello", queued = true),
+                PromptSubmitParams("sess-1", "hello", "sub-2", queued = true),
             )
         assertEquals(true, (queued["queued"] as JsonPrimitive).content.toBoolean())
     }

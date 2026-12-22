@@ -51,6 +51,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.concurrent.Volatile
+import kotlin.random.Random
 import kotlin.time.TimeSource
 
 /** Immutable identity of one live socket connection. */
@@ -1367,6 +1368,8 @@ object HermesWsClient {
         disconnectIfIdleInBackground()
     }
 
+    private fun newSubmissionId(): String = "sub-" + Random.nextLong().toULong().toString(16).padStart(16, '0')
+
     /** Convenience: submit a user prompt to an existing session. */
     fun sendMessage(
         sessionId: String,
@@ -1376,7 +1379,12 @@ object HermesWsClient {
     ): String {
         return edge.fireAndForget(
             WsContracts.promptSubmit,
-            PromptSubmitParams(sessionId = sessionId, text = text, queued = queued.takeIf { it }),
+            PromptSubmitParams(
+                sessionId = sessionId,
+                text = text,
+                submissionId = newSubmissionId(),
+                queued = queued.takeIf { it },
+            ),
             onSent,
         )
     }
@@ -1396,7 +1404,10 @@ object HermesWsClient {
             binding = binding,
             runtimeSessionId = sessionId,
             method = WsContracts.promptSubmit.method,
-            params = WsContracts.promptSubmit.encodeParams(PromptSubmitParams(sessionId = sessionId, text = text)),
+            params =
+                WsContracts.promptSubmit.encodeParams(
+                    PromptSubmitParams(sessionId = sessionId, text = text, submissionId = newSubmissionId()),
+                ),
             onSent = onSent,
         )
 
