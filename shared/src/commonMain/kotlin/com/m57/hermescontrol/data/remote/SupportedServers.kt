@@ -19,7 +19,9 @@ object SupportedServers {
 
     const val TESTED_COMMIT = "a6a705983d77be85fa50121eb5f7768f4f6c321d"
 
-    const val TESTED_IMAGE_DIGEST = ""
+    const val TESTED_IMAGE_DIGEST =
+        "docker.io/nousresearch/hermes-agent@" +
+            "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0"
 
     /**
      * Evidence-backed hard floor below which the connect policy refuses.

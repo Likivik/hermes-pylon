@@ -1,0 +1,97 @@
+{
+  "generatedBy": "tools/gen-rpc-fixtures.py route-manifest",
+  "http": [
+    {
+      "path": "/api/cron/jobs",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/cron/jobs",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/cron/jobs/{job_id}",
+      "verb": "DELETE"
+    },
+    {
+      "path": "/api/cron/jobs/{job_id}",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/cron/jobs/{job_id}",
+      "verb": "PUT"
+    },
+    {
+      "path": "/api/cron/jobs/{job_id}/pause",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/cron/jobs/{job_id}/resume",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/cron/jobs/{job_id}/trigger",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/files",
+      "verb": "DELETE"
+    },
+    {
+      "path": "/api/files",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/files/download",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/files/mkdir",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/files/read",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/files/upload",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/files/upload-stream",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/sessions",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/sessions/search",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/sessions/stats",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/sessions/{session_id}",
+      "verb": "DELETE"
+    },
+    {
+      "path": "/api/sessions/{session_id}",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/sessions/{session_id}/latest-descendant",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/sessions/{session_id}/messages",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/sessions/{session_id}/mutation-snapshot",
+      "verb": "GET"
+    }
+  ]
+}

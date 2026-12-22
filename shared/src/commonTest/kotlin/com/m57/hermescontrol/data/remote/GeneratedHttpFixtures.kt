@@ -1275,6 +1275,33 @@ internal object GeneratedHttpFixtures {
                 recordedFromCommit = "a6a705983d77be85fa50121eb5f7768f4f6c321d",
             ),
             Entry(
+                id = "health",
+                method = "GET",
+                pathTemplate = "/api/health",
+                request = "GET /api/health",
+                status = 200,
+                gatewayVersion = "1.0.8",
+                source = "recorded",
+                shape = "object",
+                body =
+                    """
+                    {
+                      "ok": true,
+                      "version": "1.0.8",
+                      "displayVersion": "1.0.8",
+                      "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+                      "auth_required": true
+                    }
+                    """.trimIndent(),
+                recorded = true,
+                recordedFromVersion = "1.0.8",
+                recordedFromCommit = "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+                recordedFromImageDigest =
+                    "docker.io/nousresearch" +
+                        "/hermes-agent@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58b" +
+                        "e90a0",
+            ),
+            Entry(
                 id = "model.info",
                 method = "GET",
                 pathTemplate = "/api/model/info",

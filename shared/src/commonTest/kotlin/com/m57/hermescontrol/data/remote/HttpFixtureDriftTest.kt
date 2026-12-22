@@ -77,6 +77,12 @@ class HttpFixtureDriftTest {
 
     private val specs: Map<String, Spec> =
         mapOf(
+            "health" to
+                Spec(
+                    serializer = HealthResponse.serializer(),
+                    allowExtra = setOf("displayVersion"),
+                    call = { api -> api.getHealth() },
+                ),
             "status.get" to
                 Spec(
                     serializer = StatusResponse.serializer(),

@@ -1,0 +1,23 @@
+{
+  "id": "health",
+  "method": "GET",
+  "path_template": "/api/health",
+  "request": "GET /api/health",
+  "status": 200,
+  "gateway_version": "1.0.8",
+  "source": "recorded",
+  "shape": "object",
+  "body": {
+    "ok": true,
+    "version": "1.0.8",
+    "displayVersion": "1.0.8",
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "auth_required": true
+  },
+  "recorded": true,
+  "recordedFrom": {
+    "version": "1.0.8",
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "docker.io/nousresearch/hermes-agent@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0"
+  }
+}
