@@ -157,7 +157,7 @@ class SessionRenameTest {
                     setTypingEffectDelayMs(30)
                     setAutoReconnect(false)
                 },
-        ).also { createdViewModels += it }
+        ).also { it.start() }.also { createdViewModels += it }
 
     /**
      * Create the ViewModel, emit GatewayReady, then create one session

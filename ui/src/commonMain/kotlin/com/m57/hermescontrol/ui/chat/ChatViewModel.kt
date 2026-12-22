@@ -209,8 +209,7 @@ class ChatViewModel(
      * Where "after this queue turn" work is posted.
      *
      * Deliberately [kotlinx.coroutines.Dispatchers.Main] and not `Main.immediate`: several bodies must run one
-     * message-loop turn later than their caller, which is what keeps property initialisation finished before the
-     * gateway-ready path runs. Injectable so tests drive it instead of patching the global.
+     * message-loop turn later than their caller. Injectable so tests drive it instead of patching the global.
      */
     internal val mainDispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.Main,
     /** The websocket seam. Production is the singleton; tests pass a fake. */
@@ -343,7 +342,18 @@ class ChatViewModel(
      */
     var initialSessionId: String? = null
 
-    init {
+    /**
+     * Runs the ViewModel's startup work exactly once.
+     *
+     * The constructor assigns fields only. Collectors, the socket connect and settings
+     * restoration all start here, called by the factory right after construction. Doing this
+     * from `init` crashed the web boot: on wasmJs the main dispatcher runs a `launch` body
+     * inline, so it read a lazily-declared collaborator before that delegate had been
+     * initialized, trapping with `dereferencing null pointer`.
+     */
+    fun start() {
+        if (started) return
+        started = true
         viewModelScope.launch {
             projectTreeRepository.state.collect { treeState -> applyProjectTreeState(treeState) }
         }
@@ -472,24 +482,11 @@ class ChatViewModel(
             }
         }
         if (wsClient.connectionStatus.value == ConnectionStatus.CONNECTED) {
-            // Deferred: when the WS is already CONNECTED mid-construction (fast
-            // e2e mock retry), handleGatewayReady would run before later-declared
-            // property initializers (the preferences store) execute —
-            // the lazy delegate is still null → NPE. Posting to viewModelScope
-            // runs it after construction completes, matching the async
-            // gateway.ready arrival in production.
-            // `launch` may run immediately on the main dispatcher while the
-            // constructor is still initializing later properties. Post one
-            // message-loop turn so all property initializers have completed.
-            // Dispatchers.Main (NOT viewModelScope's Main.immediate) so the body
-            // really is deferred one queue turn. Using the dispatcher instead of
-            // a Looper Handler keeps the ViewModel free of an android.os.Looper
-            // dependency, which a plain JVM unit test can then drive.
-            viewModelScope.launch(mainDispatcher) {
-                handleGatewayReady()
-            }
+            handleGatewayReady()
         }
     }
+
+    private var started = false
 
     // ── Connection ───────────────────────────────────────────────────────
 

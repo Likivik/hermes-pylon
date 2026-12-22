@@ -114,7 +114,7 @@ class SlashCommandDispatchRpcTest {
                 selectedGatewayId = { "profile-test" },
                 selectedProfileIds = MutableStateFlow("profile-test"),
                 store = testAuth,
-            )
+            ).also { it.start() }
         createdViewModels += vm
         advanceUntilIdle()
         fakeTransport.status.value = ConnectionStatus.CONNECTED

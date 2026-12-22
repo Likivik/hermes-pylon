@@ -329,7 +329,7 @@ class ChatViewModelTest {
                 mainDispatcher = testDispatcher,
                 wsClient = transport,
                 api = fakeGateway,
-            ),
+            ).also { it.start() },
         )
 
     /**
@@ -846,7 +846,7 @@ class ChatViewModelTest {
                         api = fakeGateway,
                         selectedGatewayId = { selectedProfile.value },
                         selectedProfileIds = selectedProfile,
-                    ),
+                    ).also { it.start() },
                 )
             fakeSlashUsageStore.recordUse("profile-a", "/help")
             fakeSlashUsageStore.recordUse("profile-b", "/resume")
@@ -3883,7 +3883,7 @@ class ChatViewModelTest {
                         mainDispatcher = testDispatcher,
                         wsClient = transport,
                         api = fakeGateway,
-                    ),
+                    ).also { it.start() },
                 )
 
             viewModel.switchSession("session-a")
@@ -3931,7 +3931,7 @@ class ChatViewModelTest {
                         api = fakeGateway,
                         selectedGatewayId = { selectedProfile.value },
                         selectedProfileIds = selectedProfile,
-                    ),
+                    ).also { it.start() },
                 )
 
             viewModel.switchSession("session-a")
@@ -5878,7 +5878,7 @@ class ChatViewModelTest {
                         mainDispatcher = testDispatcher,
                         wsClient = transport,
                         api = fakeGateway,
-                    ),
+                    ).also { it.start() },
                 )
             val attachment =
                 Attachment(
@@ -5933,7 +5933,7 @@ class ChatViewModelTest {
                         mainDispatcher = testDispatcher,
                         wsClient = transport,
                         api = fakeGateway,
-                    ),
+                    ).also { it.start() },
                 )
             val attachment =
                 Attachment(
@@ -5980,7 +5980,7 @@ class ChatViewModelTest {
                 mainDispatcher = testDispatcher,
                 wsClient = transport,
                 api = fakeGateway,
-            ),
+            ).also { it.start() },
         )
 
     @Test
