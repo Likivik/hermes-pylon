@@ -97,6 +97,7 @@ METHODS = (
     "approval.respond",
     "session.resume",
     "session.create",
+    "session.events.since",
     "session.list",
     "config.set",
     "session.delete",

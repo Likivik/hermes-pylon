@@ -95,6 +95,27 @@ class WsFixturesDecodeTest {
     }
 
     @Test
+    fun recorded_replay_result_decodes_through_the_typed_endpoint() {
+        val entry = entry("session.events.since.result")
+        val response = HermesJson.instance.decodeFromString<JsonRpcResponse>(entry.frame)
+        val typed =
+            kotlin.test.assertNotNull(
+                com.m57.hermescontrol.data.ws.rpc.WsContracts.sessionEventsSince.decodeResult(response.result),
+            )
+        assertTrue(typed.events.isNotEmpty())
+        assertNotNull(typed.replayEpoch)
+        assertTrue(typed.replayEpoch!!.isNotBlank())
+        assertEquals(typed.latestSeq, typed.lastSequence)
+        assertEquals(false, typed.snapshotRequired)
+
+        // The recorded per-session epoch seeds the store; since params reuse it verbatim.
+        val store = com.m57.hermescontrol.data.ws.rpc.ReplayEpochStore()
+        store.recordReplayResult(typed)
+        val sessionId = typed.events.first().sessionId
+        assertEquals(typed.replayEpoch, store.sinceParams(sessionId).replayEpoch)
+    }
+
+    @Test
     fun recorded_event_shaped_approval_request_decodes() {
         val event = parse(entry("approval.request.event"))
         val approval = event as? WsEvent.ApprovalRequest ?: error("expected ApprovalRequest, got $event")

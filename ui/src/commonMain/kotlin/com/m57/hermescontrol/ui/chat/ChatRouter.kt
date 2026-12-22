@@ -394,6 +394,7 @@ internal fun ChatViewModel.handleRpcResult(
             val snapshot =
                 // inventory: handled — typed decode with legacy map fallback below
                 runCatching { WsContracts.sessionCreate.decodeResult(result) }.getOrNull()
+            snapshot?.let { replayEpochs.recordSnapshot(it) }
             val runtimeId = snapshot?.sessionId ?: resultMap?.get("session_id") as? String ?: return
             val storageId =
                 snapshot?.storedSessionId?.takeIf { it.isNotBlank() }
@@ -498,6 +499,7 @@ internal fun ChatViewModel.handleRpcResult(
             val snapshot =
                 // inventory: handled — typed decode with legacy map fallback below
                 runCatching { WsContracts.sessionResume.decodeResult(result) }.getOrNull()
+            snapshot?.let { replayEpochs.recordSnapshot(it) }
             val requestedSessionId = request.resumeSessionId
             val selectedSessionId = uiStateMutable.value.currentSessionId
             // Delete recovery: session.delete was refused (4023) because the
@@ -644,6 +646,15 @@ internal fun ChatViewModel.handleRpcResult(
             if (renameTarget != null && request.pendingRenameTitle != null) {
                 sendSessionTitle(renameTarget, request.pendingRenameTitle)
             }
+        }
+
+        WsMethods.SESSION_EVENTS_SINCE -> {
+            // Replay result frames carry the per-session replay epoch + last sequence; keep the
+            // cursor store fresh so the next session.events.since call reuses the session epoch.
+            // inventory: handled — a malformed replay result leaves the cursor unchanged
+            runCatching { WsContracts.sessionEventsSince.decodeResult(result) }
+                .getOrNull()
+                ?.let { replayEpochs.recordReplayResult(it) }
         }
 
         WsMethods.SESSION_CLOSE -> {
