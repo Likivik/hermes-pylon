@@ -7,6 +7,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.decodeFromJsonElement
 
@@ -23,6 +24,39 @@ data class StatusResponse(
     val memory: MemoryPressureStatus? = null,
     @Serializable(with = NullableDiskPressureStatusSerializer::class)
     val disk: DiskPressureStatus? = null,
+    val release_date: String? = null,
+    val import_keep_host: Int? = null,
+    val import_operations: Int? = null,
+    val profile_import: Int? = null,
+    val config_version: Int? = null,
+    val latest_config_version: Int? = null,
+    val can_update_hermes: Boolean? = null,
+    val gateway_state: String? = null,
+    val gateway_exit_reason: String? = null,
+    val gateway_updated_at: String? = null,
+    val gateway_heartbeat_stale_s: JsonElement? = null,
+    val gateway_shared_with: List<String>? = null,
+    val active_agents: Int? = null,
+    val gateway_busy: Boolean? = null,
+    val gateway_drainable: Boolean? = null,
+    val restart_drain_timeout: Double? = null,
+    val auth_providers: JsonElement? = null,
+    val auth_flows: JsonElement? = null,
+    val peer_access: Int? = null,
+    val nous_session_valid: String? = null,
+    val install_id: String? = null,
+    val config_unset: JsonElement? = null,
+    val config_file_tooling: Boolean? = null,
+    val real_browser_profile: Boolean? = null,
+    val real_browser_profile_blocker: String? = null,
+    val fs_rename: Boolean? = null,
+    val components: JsonElement? = null,
+    val overall: String? = null,
+    val profiles: JsonElement? = null,
+    val parked_profiles: JsonElement? = null,
+    val isolated_profile: JsonElement? = null,
+    val gateway_mode: String? = null,
+    val multiplex_standalone_reason: JsonElement? = null,
 )
 
 @Serializable

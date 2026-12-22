@@ -4,11 +4,22 @@
   "path_template": "/api/sessions/stats",
   "request": "GET /api/sessions/stats",
   "status": 200,
-  "gateway_version": "synthetic",
-  "source": "inline-test",
+  "gateway_version": "1.0.8",
+  "source": "recorded",
   "shape": "object",
   "body": {
-    "total": 12,
-    "messages": 345
+    "total": 0,
+    "active_store": 0,
+    "archived": 0,
+    "messages": 0,
+    "by_source": {
+      "oneshot": 20,
+      "cron": 1
+    }
+  },
+  "recorded": true,
+  "recordedFrom": {
+    "version": "1.0.8",
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d"
   }
 }

@@ -186,7 +186,13 @@ class HttpFixtureDriftTest {
                 Spec(
                     serializer = CronJob.serializer(),
                     call = { api ->
-                        api.createCronJob(CreateCronJobRequest(name = "backup", schedule = "0 3 * * *"))
+                        api.createCronJob(
+                            CreateCronJobRequest(
+                                name = "backup",
+                                schedule = "0 3 * * *",
+                                prompt = "Summarise yesterday.",
+                            ),
+                        )
                     },
                 ),
             "cron.jobs.update" to
@@ -215,16 +221,19 @@ class HttpFixtureDriftTest {
             "files.read" to
                 Spec(
                     serializer = ManagedFileRead.serializer(),
-                    call = { api -> api.readManagedFile("/x") },
+                    call = { api -> api.readManagedFile("/opt/data/seed/notes.md") },
                 ),
             "files.download" to
-                Spec(call = { api -> api.downloadManagedFile("/x.bin") }),
+                Spec(call = { api -> api.downloadManagedFile("/opt/data/seed/diagram.png") }),
             "files.upload" to
                 Spec(
                     serializer = ManagedFileActionResponse.serializer(),
                     call = { api ->
                         api.uploadManagedFile(
-                            ManagedFileUpload(path = "/x", data_url = "data:text/plain,hi"),
+                            ManagedFileUpload(
+                                path = "/opt/data/seed/r1-upload.txt",
+                                data_url = "data:text/plain;base64,aGk=",
+                            ),
                         )
                     },
                 ),
@@ -233,7 +242,7 @@ class HttpFixtureDriftTest {
                     serializer = ManagedFileActionResponse.serializer(),
                     call = { api ->
                         api.uploadManagedFileStream(
-                            path = "docs/a.txt",
+                            path = "seed/stream.txt",
                             overwrite = true,
                             fileName = "a.txt",
                             content = "hello-upload".encodeToByteArray(),
@@ -243,12 +252,15 @@ class HttpFixtureDriftTest {
             "files.mkdir" to
                 Spec(
                     serializer = ManagedFileActionResponse.serializer(),
-                    call = { api -> api.createManagedDirectory(ManagedDirectoryCreate(path = "/d")) },
+                    call = {
+                            api ->
+                        api.createManagedDirectory(ManagedDirectoryCreate(path = "/opt/data/seed/r1-dir"))
+                    },
                 ),
             "files.delete" to
                 Spec(
                     serializer = ManagedFileActionResponse.serializer(),
-                    call = { api -> api.deleteManagedFile(ManagedFileDelete(path = "/x")) },
+                    call = { api -> api.deleteManagedFile(ManagedFileDelete(path = "/opt/data/seed/r1-delete.txt")) },
                 ),
         )
 

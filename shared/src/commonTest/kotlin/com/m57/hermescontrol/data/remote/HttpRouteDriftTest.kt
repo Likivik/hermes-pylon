@@ -142,7 +142,13 @@ class HttpRouteDriftTest {
                 route = CronRoutes.create,
                 fixtureId = "cron.jobs.create",
                 call = { api ->
-                    api.createCronJob(CreateCronJobRequest(name = "backup", schedule = "0 3 * * *"))
+                    api.createCronJob(
+                        CreateCronJobRequest(
+                            name = "backup",
+                            schedule = "0 3 * * *",
+                            prompt = "Summarise yesterday.",
+                        ),
+                    )
                 },
             ),
             Case(
@@ -183,19 +189,22 @@ class HttpRouteDriftTest {
             Case(
                 route = FilesRoutes.read,
                 fixtureId = "files.read",
-                call = { api -> api.readManagedFile("/x") },
+                call = { api -> api.readManagedFile("/opt/data/seed/notes.md") },
             ),
             Case(
                 route = FilesRoutes.download,
                 fixtureId = "files.download",
-                call = { api -> api.downloadManagedFile("/x.bin") },
+                call = { api -> api.downloadManagedFile("/opt/data/seed/diagram.png") },
             ),
             Case(
                 route = FilesRoutes.upload,
                 fixtureId = "files.upload",
                 call = { api ->
                     api.uploadManagedFile(
-                        ManagedFileUpload(path = "/x", data_url = "data:text/plain,hi"),
+                        ManagedFileUpload(
+                            path = "/opt/data/seed/r1-upload.txt",
+                            data_url = "data:text/plain;base64,aGk=",
+                        ),
                     )
                 },
             ),
@@ -204,7 +213,7 @@ class HttpRouteDriftTest {
                 fixtureId = "files.upload-stream",
                 call = { api ->
                     api.uploadManagedFileStream(
-                        path = "docs/a.txt",
+                        path = "seed/stream.txt",
                         overwrite = true,
                         fileName = "a.txt",
                         content = "hello-upload".encodeToByteArray(),
@@ -214,12 +223,12 @@ class HttpRouteDriftTest {
             Case(
                 route = FilesRoutes.mkdir,
                 fixtureId = "files.mkdir",
-                call = { api -> api.createManagedDirectory(ManagedDirectoryCreate(path = "/d")) },
+                call = { api -> api.createManagedDirectory(ManagedDirectoryCreate(path = "/opt/data/seed/r1-dir")) },
             ),
             Case(
                 route = FilesRoutes.delete,
                 fixtureId = "files.delete",
-                call = { api -> api.deleteManagedFile(ManagedFileDelete(path = "/x")) },
+                call = { api -> api.deleteManagedFile(ManagedFileDelete(path = "/opt/data/seed/r1-delete.txt")) },
             ),
         )
 

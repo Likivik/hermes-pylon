@@ -4,11 +4,27 @@
   "path_template": "/api/files/mkdir",
   "request": "POST /api/files/mkdir",
   "status": 200,
-  "gateway_version": "synthetic",
-  "source": "inline-test",
+  "gateway_version": "1.0.8",
+  "source": "recorded",
   "shape": "object",
   "body": {
     "ok": true,
-    "path": "/d"
+    "entry": {
+      "name": "r1-dir",
+      "path": "/opt/data/seed/r1-dir",
+      "is_directory": true,
+      "size": null,
+      "mtime": 0.0,
+      "mime_type": null
+    },
+    "path": "/opt/data/seed/r1-dir",
+    "root": "/opt/data",
+    "locked_root": "/opt/data",
+    "can_change_path": false
+  },
+  "recorded": true,
+  "recordedFrom": {
+    "version": "1.0.8",
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d"
   }
 }

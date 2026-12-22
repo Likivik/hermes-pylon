@@ -4,8 +4,15 @@
   "path_template": "/api/cron/jobs/{job_id}",
   "request": "DELETE /api/cron/jobs/job_1",
   "status": 200,
-  "gateway_version": "synthetic",
-  "source": "inline-test",
+  "gateway_version": "1.0.8",
+  "source": "recorded",
   "shape": "any",
-  "body": ""
+  "body": {
+    "ok": true
+  },
+  "recorded": true,
+  "recordedFrom": {
+    "version": "1.0.8",
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d"
+  }
 }

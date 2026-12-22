@@ -31,6 +31,7 @@ from __future__ import annotations
 import base64
 import copy
 import json
+import re
 from typing import Any
 
 # Documented scrub list. Keep keys lowercase; matching is exact on the key name.
@@ -55,6 +56,10 @@ SCRUB_FIELDS: dict[str, frozenset[str]] = {
             "agent_id",
             "profile_id",
             "active_profile_id",
+            "requested_session_id",
+            "gateway_input_owner",
+            "lineage_root",
+            "session_key",
         }
     ),
     "timestamp": frozenset(
@@ -72,6 +77,10 @@ SCRUB_FIELDS: dict[str, frozenset[str]] = {
             "session_started",
             "created",
             "updated",
+            "last_heartbeat",
+            "retrying_since",
+            "last_error_at",
+            "day",
         }
     ),
     "counter": frozenset(
@@ -91,6 +100,33 @@ SCRUB_FIELDS: dict[str, frozenset[str]] = {
             "cost",
             "duration",
             "elapsed",
+            "scheduler_heartbeat_age_s",
+            "active_store",
+            "tool_call_count",
+            "api_call_count",
+            "cache_read_tokens",
+            "cache_write_tokens",
+            "reasoning_tokens",
+            "archived",
+            "expiry_finalized",
+            "rewind_count",
+            "failure_streak",
+            "completed",
+            "stored_runs",
+            "active_runs",
+            "requests",
+            "latency_p95_ms",
+            "configured",
+            "connected",
+            "peer_access",
+            "active_agents",
+            "recent_unhandled_errors",
+            "gateway_rss_mb",
+            "system_total_mb",
+            "system_available_mb",
+            "swap_used_mb",
+            "free_mb",
+            "used_percent",
         }
     ),
     "hash": frozenset(
@@ -103,6 +139,15 @@ SCRUB_FIELDS: dict[str, frozenset[str]] = {
             "md5",
             "checksum",
             "content_hash",
+            "tool_names",
+            "next_cursor",
+            "canonical_completions",
+        }
+    ),
+    "json_text": frozenset(
+        {
+            "origin_json",
+            "model_config",
         }
     ),
     "numeric_state": frozenset(
@@ -119,15 +164,20 @@ SCRUB_FIELDS: dict[str, frozenset[str]] = {
 # Suffix rules applied when an exact key is not listed above.
 SUFFIX_RULES: tuple[tuple[str, str], ...] = (
     ("_id", "id"),
+    ("_ids", "id"),
+    ("_uid", "id"),
+    ("_uids", "id"),
     ("_at", "timestamp"),
     ("_time", "timestamp"),
     ("_ts", "timestamp"),
     ("_etag", "hash"),
     ("_hash", "hash"),
     ("_sha256", "hash"),
+    ("_fp", "hash"),
 )
 
 FIXED_TIMESTAMP_STRING = "2026-01-01T00:00:00Z"
+LOCAL_ID_RE = re.compile(r"local-[0-9a-f]{24,}")
 
 
 def _category(key: str) -> str | None:
@@ -162,6 +212,8 @@ class _Scrubber:
             return [self.scrub(item) for item in value]
         if key is not None:
             return self._placeholder(_category(key), value, key)
+        if isinstance(value, str):
+            return LOCAL_ID_RE.sub("local-scrubbed", value)
         return value
 
     def _scrub_field(self, key: str, value: Any) -> Any:
@@ -173,9 +225,19 @@ class _Scrubber:
     def _placeholder(self, category: str | None, value: Any, key: str) -> Any:
         if category is None:
             return self.scrub(value)
-        if isinstance(value, (dict, list)):
+        if category == "json_text" and isinstance(value, str):
+            try:
+                parsed = json.loads(value)
+            except json.JSONDecodeError:
+                return self._mapped("id", value, "scrubbed-id")
+            return json.dumps(self.scrub(parsed), ensure_ascii=False)
+        if isinstance(value, dict):
             # Only scalar leaves are volatile; an object-valued key such as
             # `canonical_session` keeps its shape and has its nested ids scrubbed.
+            return self.scrub(value)
+        if isinstance(value, list):
+            if category in ("id", "hash"):
+                return [self._placeholder(category, item, key) for item in value]
             return self.scrub(value)
         if value is None:
             return None

@@ -66,6 +66,8 @@ HTTP_REQUIRED_KEYS = {
     "shape",
     "body",
 }
+HTTP_PROVENANCE_KEYS = {"version", "commit", "imageDigest"}
+HTTP_OPTIONAL_KEYS = {"recorded", "recordedFrom"}
 METHODS = (
     "prompt.submit",
     "session.interrupt",
@@ -241,7 +243,7 @@ def _validate_http_fixture(path: pathlib.Path, data: object) -> None:
     missing = HTTP_REQUIRED_KEYS - set(data)
     if missing:
         fail("missing keys: " + ", ".join(sorted(missing)))
-    extra = set(data) - HTTP_REQUIRED_KEYS
+    extra = set(data) - HTTP_REQUIRED_KEYS - HTTP_OPTIONAL_KEYS
     if extra:
         fail("unknown keys: " + ", ".join(sorted(extra)))
 
@@ -269,6 +271,31 @@ def _validate_http_fixture(path: pathlib.Path, data: object) -> None:
         fail(f"source {data['source']!r} not in {sorted(HTTP_SOURCES)}")
     if data["shape"] not in HTTP_SHAPES:
         fail(f"shape {data['shape']!r} not in {sorted(HTTP_SHAPES)}")
+
+    recorded = data.get("recorded")
+    recorded_from = data.get("recordedFrom")
+    if "recorded" in data and not isinstance(recorded, bool):
+        fail("recorded must be a boolean")
+    if recorded_from is not None:
+        if not isinstance(recorded_from, dict):
+            fail("recordedFrom must be a JSON object")
+        missing_provenance = {"version", "commit"} - set(recorded_from)
+        if missing_provenance:
+            fail("recordedFrom missing keys: " + ", ".join(sorted(missing_provenance)))
+        extra_provenance = set(recorded_from) - HTTP_PROVENANCE_KEYS
+        if extra_provenance:
+            fail("recordedFrom unknown keys: " + ", ".join(sorted(extra_provenance)))
+        for key in sorted(HTTP_PROVENANCE_KEYS & set(recorded_from)):
+            value = recorded_from[key]
+            if not isinstance(value, str) or not value.strip():
+                fail(f"recordedFrom.{key} must be a non-empty string")
+    if recorded is True:
+        if recorded_from is None:
+            fail("recorded fixture requires recordedFrom provenance")
+        if data["source"] != "recorded":
+            fail("recorded fixture must have source 'recorded'")
+    elif recorded_from is not None:
+        fail("recordedFrom is only allowed when recorded is true")
 
     body = data["body"]
     shape = data["shape"]
@@ -364,6 +391,10 @@ def _render_http_fixtures(entries: list[dict]) -> str:
         "        val source: String,",
         "        val shape: String,",
         "        val body: String,",
+        "        val recorded: Boolean = false,",
+        "        val recordedFromVersion: String? = null,",
+        "        val recordedFromCommit: String? = null,",
+        "        val recordedFromImageDigest: String? = null,",
         "    )",
         "",
         "    val entries: List<Entry> =",
@@ -389,6 +420,16 @@ def _render_http_fixtures(entries: list[dict]) -> str:
             lines.append('                    """')
             lines += [f"                    {line}" if line else "" for line in escaped.splitlines()]
             lines.append('                    """.trimIndent(),')
+        recorded = entry.get("recorded") is True
+        lines.append(f"                recorded = {'true' if recorded else 'false'},")
+        if recorded:
+            provenance = entry.get("recordedFrom") or {}
+            lines += _kotlin_string_lines(16, "recordedFromVersion", str(provenance["version"]))
+            lines += _kotlin_string_lines(16, "recordedFromCommit", str(provenance["commit"]))
+            if provenance.get("imageDigest"):
+                lines += _kotlin_string_lines(
+                    16, "recordedFromImageDigest", str(provenance["imageDigest"])
+                )
         lines.append("            ),")
     lines += ["        )", "}", ""]
     return "\n".join(lines)
@@ -427,16 +468,30 @@ def cmd_http_fixtures(args: argparse.Namespace) -> int:
 
 
 MULTIPART_BOUNDARY = "----pylon-fixture-boundary"
+# The gateway locks the managed files root to /opt/data; fixture paths must live under it.
+# deploy/test/seed.py creates /opt/data/seed with notes.md and diagram.png.
+SEED_ROOT = "/opt/data/seed"
+SEED_NOTES_PATH = f"{SEED_ROOT}/notes.md"
+SEED_DIAGRAM_PATH = f"{SEED_ROOT}/diagram.png"
+FILE_UPLOAD_PATH = f"{SEED_ROOT}/r1-upload.txt"
+FILE_MKDIR_PATH = f"{SEED_ROOT}/r1-dir"
+FILE_DELETE_PATH = f"{SEED_ROOT}/r1-delete.txt"
+FILE_STREAM_PATH = "seed/stream.txt"
 FIXTURE_REQUEST_BODIES: dict[str, dict] = {
-    "cron.jobs.create": {"name": "backup", "schedule": "0 3 * * *"},
+    "cron.jobs.create": {
+        "name": "backup",
+        "schedule": "0 3 * * *",
+        # The gateway rejects agent cron jobs without a prompt, skill, or script.
+        "prompt": "Summarise yesterday.",
+    },
     "cron.jobs.update": {"updates": {"enabled": False}},
     "files.upload": {
-        "path": "/x",
+        "path": FILE_UPLOAD_PATH,
         "data_url": "data:text/plain;base64,aGk=",
         "overwrite": True,
     },
-    "files.mkdir": {"path": "/d"},
-    "files.delete": {"path": "/x"},
+    "files.mkdir": {"path": FILE_MKDIR_PATH},
+    "files.delete": {"path": FILE_DELETE_PATH},
 }
 TINY_UPLOAD_BYTES = b"hello-upload"
 
@@ -455,7 +510,7 @@ def _multipart_upload_stream() -> bytes:
             f"{value}\r\n".encode("utf-8")
         )
 
-    field("path", "docs/a.txt")
+    field("path", FILE_STREAM_PATH)
     field("overwrite", "true")
     parts.append(
         f"--{MULTIPART_BOUNDARY}\r\n"
@@ -544,8 +599,8 @@ class _ReplayState:
         self.session_generation = 1
         self.cron_job_id = ""
         self.cron_delete_job_id = ""
-        self.file_read_path = "/opt/data/seed/notes.md"
-        self.file_download_path = "/opt/data/seed/diagram.png"
+        self.file_read_path = SEED_NOTES_PATH
+        self.file_download_path = SEED_DIAGRAM_PATH
         self.notes: list[str] = []
 
     def prepare(self) -> "_ReplayState":
@@ -626,12 +681,27 @@ class _ReplayState:
         self.notes.append(
             f"files: read={self.file_read_path}, download={self.file_download_path}"
         )
-        # `files.delete` sorts before `files.upload`; give it a real `/x` to remove.
-        upload = {"path": "/x", "data_url": "data:text/plain;base64,aGk=", "overwrite": True}
+        # `files.delete` sorts before `files.upload`; give it a real seeded target to remove.
+        # Everything lives under the locked managed root, so the upload is accepted (200).
+        upload = {
+            "path": FILE_DELETE_PATH,
+            "data_url": "data:text/plain;base64,aGk=",
+            "overwrite": True,
+        }
         upload_status, _, _ = self.gateway.send(
             "POST", "/api/files/upload", body=_json_bytes(upload), content_type="application/json"
         )
-        self.notes.append(f"files: pre-created /x for delete fixture (HTTP {upload_status})")
+        self.notes.append(
+            f"files: pre-created {FILE_DELETE_PATH} for delete fixture (HTTP {upload_status})"
+        )
+        # Make `files.mkdir` idempotent across repeated recordings on the same volume.
+        self.gateway.send(
+            "DELETE",
+            "/api/files",
+            body=_json_bytes({"path": FILE_MKDIR_PATH, "recursive": True}),
+            content_type="application/json",
+        )
+        self.notes.append(f"files: cleared {FILE_MKDIR_PATH} before mkdir fixture")
 
 
 def _session_path(state: _ReplayState, suffix: str = "") -> str:
