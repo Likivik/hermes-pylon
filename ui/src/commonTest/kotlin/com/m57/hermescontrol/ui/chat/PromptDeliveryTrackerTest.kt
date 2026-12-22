@@ -16,7 +16,8 @@ class PromptDeliveryTrackerTest {
         requestId: String = "r1",
         sessionId: String = "s1",
         text: String = "hello",
-    ) = track(messageId, requestId, sessionId, text, binding())
+        submissionId: String = "sub-0000000000000001",
+    ) = track(messageId, requestId, sessionId, text, binding(), submissionId)
 
     @Test
     fun admission_result_acknowledges_and_settles_the_attempt() {
@@ -55,6 +56,7 @@ class PromptDeliveryTrackerTest {
         assertEquals("m1", retryable.prompt.messageId)
         assertEquals("s1", retryable.prompt.sessionId)
         assertEquals("hi", retryable.prompt.text)
+        assertEquals("sub-0000000000000001", retryable.prompt.submissionId)
         assertEquals(PromptDeliveryState.REFUSED_RETRYABLE, tracker.stateOf("m1"))
         // The old request id no longer resolves.
         assertEquals(PromptRefusal.NotTracked, tracker.refuse("r1", retryable = true))
@@ -102,6 +104,23 @@ class PromptDeliveryTrackerTest {
         assertNull(tracker.stateOf("m1"))
         assertNull(tracker.beginRetry("m1"))
         assertEquals(PromptDeliveryState.PENDING, tracker.stateOf("m2"))
+    }
+
+    @Test
+    fun new_submission_ids_are_plain_16_hex_and_each_prompt_gets_a_fresh_one() {
+        val first = PromptDeliveryTracker.newSubmissionId()
+        val second = PromptDeliveryTracker.newSubmissionId()
+        val pattern = Regex("sub-[0-9a-f]{16}")
+        assertTrue(pattern.matches(first), first)
+        assertTrue(pattern.matches(second), second)
+        assertTrue(first != second, "a new prompt must not reuse an old submission id")
+
+        val tracker = PromptDeliveryTracker()
+        tracker.track("m1", "r1", "s1", "hi", binding())
+        tracker.track("m2", "r2", "s1", "hi", binding())
+        val firstRefused = assertIs<PromptRefusal.Retryable>(tracker.refuse("r1", retryable = true))
+        val secondRefused = assertIs<PromptRefusal.Retryable>(tracker.refuse("r2", retryable = true))
+        assertTrue(firstRefused.prompt.submissionId != secondRefused.prompt.submissionId)
     }
 
     @Test

@@ -2550,7 +2550,7 @@ class ChatViewModelTest {
             viewModel.sendMessage("Wait, correction")
             advanceUntilIdle()
 
-            assertEquals(listOf<Int?>(1), transport.redirectGenerations)
+            assertEquals(listOf(1), transport.redirectGenerations)
         }
 
     @Test
@@ -2578,6 +2578,139 @@ class ChatViewModelTest {
             assertTrue(
                 transport.sentMessages.any { it.text == "Wait, correction" },
                 "expected a plain prompt, had ${transport.sentMessages.map { it.text }}",
+            )
+        }
+
+    @Test
+    fun testInterruptWithoutExecutionGenerationIsNotSent() =
+        runTest {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+            mockConnectionStatus.value = ConnectionStatus.CONNECTED
+            mockEventsFlow.emit(WsEvent.GatewayReady(null))
+            advanceUntilIdle()
+            viewModel.createNewSession()
+            advanceUntilIdle()
+            val createId = transport.sendIds.last()
+            // No execution_generation in the create result: the live gateway refuses
+            // session.interrupt without one as stale_generation, so nothing is sent.
+            mockEventsFlow.emit(WsEvent.RpcResult(createId, mapOf("session_id" to "session-123")))
+            advanceUntilIdle()
+
+            viewModel.interruptSession()
+            advanceUntilIdle()
+
+            assertTrue(
+                transport.sends.none { it.method == WsMethods.SESSION_INTERRUPT },
+                "session.interrupt must not be sent without a known generation",
+            )
+        }
+
+    @Test
+    fun testRetryPromptResendsTheByteIdenticalSubmissionId() =
+        runTest {
+            val (viewModel, sessionId) = createViewModelWithSession()
+
+            viewModel.sendMessage("Hello Hermes")
+            advanceUntilIdle()
+            val original = transport.sentMessages.single()
+            val originalSubmissionId = original.submissionId
+            assertNotNull(originalSubmissionId)
+            assertTrue(
+                Regex("sub-[0-9a-f]{16}").matches(originalSubmissionId.orEmpty()),
+                "generated id was $originalSubmissionId",
+            )
+
+            // 503 is a retryable prompt refusal: the bubble keeps a retry chip.
+            mockEventsFlow.emit(
+                WsEvent.RpcError(transport.messageIds.last(), JsonRpcError(503, "busy")),
+            )
+            advanceUntilIdle()
+            val refused = viewModel.uiState.value.messages.last()
+            assertEquals(PromptDeliveryState.REFUSED_RETRYABLE, refused.promptDelivery)
+
+            assertTrue(viewModel.retryPrompt(refused.id))
+            advanceUntilIdle()
+
+            assertEquals(2, transport.sentMessages.size)
+            val retry = transport.sentMessages.last()
+            assertEquals(sessionId, retry.sessionId)
+            assertEquals(original.text, retry.text)
+            assertEquals(originalSubmissionId, retry.submissionId, "retry must reuse the original submission_id")
+            assertTrue(
+                transport.messageIds.last() != transport.messageIds.first(),
+                "retry is still a new JSON-RPC request id",
+            )
+        }
+
+    @Test
+    fun testANewPromptGetsANewSubmissionId() =
+        runTest {
+            val (viewModel, sessionId) = createViewModelWithSession()
+
+            viewModel.sendMessage("first prompt")
+            advanceUntilIdle()
+            val first = transport.sentMessages.last().submissionId
+            assertNotNull(first)
+
+            mockEventsFlow.emit(WsEvent.MessageComplete("done", sessionId))
+            advanceUntilIdle()
+
+            viewModel.sendMessage("second prompt")
+            advanceUntilIdle()
+            val second = transport.sentMessages.last().submissionId
+            assertNotNull(second)
+            assertTrue(first != second, "a new prompt must never reuse an old submission_id")
+        }
+
+    @Test
+    fun testDedupeTerminalReceiptRefreshesTheTranscript() =
+        runTest {
+            val (viewModel, _) = createViewModelWithSession()
+            var historyRefreshes = 0
+            coEvery { mockApi.getSessionMessages(any(), any(), any(), any(), any()) } answers {
+                historyRefreshes++
+                serverMessages("existing turn")
+            }
+
+            viewModel.sendMessage("Hello Hermes")
+            advanceUntilIdle()
+            mockEventsFlow.emit(
+                WsEvent.RpcError(transport.messageIds.last(), JsonRpcError(503, "busy")),
+            )
+            advanceUntilIdle()
+            val messageId = viewModel.uiState.value.messages.first { it.promptDelivery != null }.id
+
+            assertTrue(viewModel.retryPrompt(messageId))
+            advanceUntilIdle()
+            val beforeTerminal = historyRefreshes
+            // The gateway deduped the resend on submission_id and answered with the
+            // existing admission's terminal receipt; no turn events will replay.
+            mockEventsFlow.emit(
+                WsEvent.RpcResult(
+                    transport.messageIds.last(),
+                    mapOf(
+                        "admission_id" to "adm-existing",
+                        "status" to "terminal",
+                        "outcome" to "completed",
+                        "execution_generation" to 2,
+                    ),
+                ),
+            )
+            advanceUntilIdle()
+
+            assertNull(
+                viewModel.uiState.value.messages.firstOrNull { it.id == messageId }?.promptDelivery,
+                "the retry chip clears once the deduped receipt arrives",
+            )
+            assertEquals(
+                beforeTerminal + 1,
+                historyRefreshes,
+                "a terminal deduped receipt must refresh the transcript to surface the existing turn",
+            )
+            assertTrue(
+                viewModel.uiState.value.messages.any { it.content == "existing turn" },
+                "the existing turn should be surfaced: ${viewModel.uiState.value.messages.map { it.content }}",
             )
         }
 

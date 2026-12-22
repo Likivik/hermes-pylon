@@ -6,8 +6,10 @@
 // identify the tested-through recording.
 //
 // The nix-env deployment target reports gateway 1.0.6 (commit
-// bfc3c81caa2837c53baa6930c3c9a458b1c0acc0). That is untested-below: the floor 1.0.8 is
-// the recorded/tested floor, not a claim that 1.0.6 is supported.
+// bfc3c81caa2837c53baa6930c3c9a458b1c0acc0). That is known-untested-below: the floor
+// 1.0.8 is the recorded/tested floor, not a claim that 1.0.6 is supported. Versions
+// below MIN_SERVER_VERSION are not refused by default: ServerSupportPolicy warns once
+// (untested, continuing) and only refuses below the evidence-backed HARD_MIN.
 package com.m57.hermescontrol.data.remote
 
 object SupportedServers {
@@ -18,4 +20,12 @@ object SupportedServers {
     const val TESTED_COMMIT = "a6a705983d77be85fa50121eb5f7768f4f6c321d"
 
     const val TESTED_IMAGE_DIGEST = ""
+
+    /**
+     * Evidence-backed hard floor below which the connect policy refuses.
+     * `0.0.0` means no hard refusal: no deployed gateway version has been shown broken.
+     * Keep this at `0.0.0` unless a specific lower bound is evidenced; versions between
+     * HARD_MIN and MIN_SERVER_VERSION warn once and connect best-effort.
+     */
+    const val HARD_MIN = "0.0.0"
 }

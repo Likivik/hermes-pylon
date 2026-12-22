@@ -377,7 +377,7 @@ internal fun ChatViewModel.handleRpcResult(
 ) {
     val request = pendingRequests.remove(id) ?: return
     val method = request.method
-    if (method == WsMethods.PROMPT_SUBMIT) handlePromptAcknowledged(id)
+    if (method == WsMethods.PROMPT_SUBMIT) handlePromptAcknowledged(id, result)
     when (method) {
         WsMethods.SESSION_CREATE -> {
             // A retried create can be answered twice, and a create issued

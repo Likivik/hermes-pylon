@@ -1,6 +1,7 @@
 package com.m57.hermescontrol.ui.chat
 
 import com.m57.hermescontrol.data.ws.ConnectionBinding
+import kotlin.random.Random
 
 /** One outbound user prompt kept for a byte-identical resend. */
 internal data class PendingPrompt(
@@ -8,6 +9,7 @@ internal data class PendingPrompt(
     val requestId: String,
     val sessionId: String,
     val text: String,
+    val submissionId: String,
     val connectionBinding: ConnectionBinding,
 )
 
@@ -42,6 +44,7 @@ internal class PromptDeliveryTracker {
         var requestId: String,
         val sessionId: String,
         val text: String,
+        val submissionId: String,
         val connectionBinding: ConnectionBinding,
         var state: PromptDeliveryState,
     )
@@ -56,6 +59,7 @@ internal class PromptDeliveryTracker {
         sessionId: String,
         text: String,
         connectionBinding: ConnectionBinding,
+        submissionId: String = newSubmissionId(),
     ) {
         entries.remove(messageId)?.let { old -> requestToMessage.remove(old.requestId) }
         settledRequests.remove(requestId)
@@ -65,6 +69,7 @@ internal class PromptDeliveryTracker {
                 requestId = requestId,
                 sessionId = sessionId,
                 text = text,
+                submissionId = submissionId,
                 connectionBinding = connectionBinding,
                 state = PromptDeliveryState.PENDING,
             )
@@ -174,9 +179,15 @@ internal class PromptDeliveryTracker {
         }
     }
 
-    private fun Entry.snapshot() = PendingPrompt(messageId, requestId, sessionId, text, connectionBinding)
+    private fun Entry.snapshot() = PendingPrompt(messageId, requestId, sessionId, text, submissionId, connectionBinding)
 
-    private companion object {
-        const val MAX_SETTLED = 64
+    internal companion object {
+        private const val MAX_SETTLED = 64
+
+        /**
+         * Fresh admission idempotency key in the gateway's expected plain 16-hex form (`sub-…`).
+         * A new user prompt gets a new key; only a retry resends the stored one.
+         */
+        fun newSubmissionId(): String = "sub-" + Random.nextLong().toULong().toString(16).padStart(16, '0')
     }
 }

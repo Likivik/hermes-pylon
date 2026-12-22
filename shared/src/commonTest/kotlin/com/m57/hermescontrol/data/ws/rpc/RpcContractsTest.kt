@@ -23,14 +23,17 @@ class RpcContractsTest {
         assertEquals(WsMethods.SESSION_REDIRECT, WsContracts.sessionRedirect.method)
     }
 
+    // The contract types make execution_generation non-null: there is no typed way to send a
+    // correction/interrupt verb bare. A null generation must make the client use a plain prompt
+    // or not send at all (see ChatViewModel generation-gated tests).
     @Test
-    fun an_unknown_generation_is_omitted_not_sent_as_null() {
+    fun correction_params_require_the_generation() {
         val params =
             WsContracts.sessionRedirect.encodeParams(
-                CorrectionParams(sessionId = "sess-1", text = "wait", executionGeneration = null),
+                CorrectionParams(sessionId = "sess-1", text = "wait", executionGeneration = 7),
             )
 
-        assertFalse("execution_generation" in params, "null generation must not reach the wire")
+        assertTrue("execution_generation" in params)
         assertTrue("session_id" in params)
         assertTrue("text" in params)
     }
@@ -108,11 +111,21 @@ class RpcContractsTest {
         assertEquals("sess-1", (known["session_id"] as JsonPrimitive).content)
         assertEquals(4, (known["execution_generation"] as JsonPrimitive).content.toInt())
         assertFalse("hold_queue" in known)
-
-        val unknown =
-            WsContracts.sessionInterrupt.encodeParams(InterruptParams(sessionId = "sess-1"))
-        assertEquals(setOf("session_id"), unknown.keys)
         assertEquals(WsMethods.SESSION_INTERRUPT, WsContracts.sessionInterrupt.method)
+    }
+
+    @Test
+    fun generation_gated_verbs_always_carry_execution_generation() {
+        val redirect =
+            WsContracts.sessionRedirect.encodeParams(CorrectionParams("sess-1", "wait", 7))
+        val steer =
+            WsContracts.sessionSteer.encodeParams(CorrectionParams("sess-1", "wait", 7))
+        val interrupt =
+            WsContracts.sessionInterrupt.encodeParams(InterruptParams("sess-1", executionGeneration = 7))
+        for ((verb, params) in listOf("redirect" to redirect, "steer" to steer, "interrupt" to interrupt)) {
+            val generation = assertNotNull(params["execution_generation"], "$verb must carry generation")
+            assertEquals(7, (generation as JsonPrimitive).content.toInt())
+        }
     }
 
     @Test

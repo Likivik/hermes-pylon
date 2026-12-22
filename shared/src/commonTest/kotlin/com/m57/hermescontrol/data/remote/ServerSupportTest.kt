@@ -86,10 +86,33 @@ class ServerSupportTest {
     }
 
     @Test
-    fun decision_matrix_below_floor_refuses_with_actionable_message() {
-        val decision = ServerSupportPolicy.decide("1.0.7", commit = "old")
-        assertIs<SupportDecision.Refuse>(decision)
-        assertEquals("server 1.0.7, pylon supports >= ${SupportedServers.MIN_SERVER_VERSION}", decision.message)
+    fun decision_matrix_below_tested_floor_warns_once_instead_of_refusing() {
+        // The nix-env deployment target reports 1.0.6: with HARD_MIN = 0.0.0 no version is refused.
+        assertEquals("0.0.0", SupportedServers.HARD_MIN)
+        val nixEnv = ServerSupportPolicy.decide("1.0.6", commit = "bfc3c81c")
+        assertIs<SupportDecision.WarnOnce>(nixEnv)
+        assertEquals("server 1.0.6 below tested 1.0.8 — untested, continuing", nixEnv.message)
+
+        // Every parseable version below the tested floor warns; none can hit Refuse by default.
+        val below = listOf("1.0.7", "1.0.6", "1.0.5", "1.0", "0.9.9")
+        for (raw in below) {
+            val decision = ServerSupportPolicy.decide(raw, commit = "old")
+            assertIs<SupportDecision.WarnOnce>(decision)
+            assertTrue(decision.message.contains(raw), decision.message)
+            assertTrue(decision.message.contains(SupportedServers.MIN_SERVER_VERSION), decision.message)
+            assertTrue(decision.message.contains("untested"), decision.message)
+        }
+    }
+
+    @Test
+    fun an_explicit_evidence_backed_hard_floor_is_the_only_refuse_path() {
+        val refused = ServerSupportPolicy.decide("1.0.6", hardFloor = "1.0.7")
+        assertIs<SupportDecision.Refuse>(refused)
+        assertTrue(refused.message.contains("hard minimum 1.0.7"), refused.message)
+        assertEquals(
+            SupportDecision.WarnOnce("server 1.0.6 below tested 1.0.8 — untested, continuing").message,
+            (ServerSupportPolicy.decide("1.0.6", hardFloor = "0.0.0") as SupportDecision.WarnOnce).message,
+        )
     }
 
     @Test
@@ -141,12 +164,12 @@ class ServerSupportTest {
         }
 
     @Test
-    fun health_probe_below_floor_refuses() =
+    fun health_probe_below_tested_floor_warns_and_does_not_refuse_the_nix_env_gateway() =
         runTest {
             val body = """{"ok":true,"version":"1.0.6","commit":"bfc3c81c","auth_required":true}"""
             val decision = ServerSupport.check(apiWith(body))
-            assertIs<SupportDecision.Refuse>(decision)
-            assertTrue(decision.message.contains("1.0.6"), decision.message)
+            assertIs<SupportDecision.WarnOnce>(decision)
+            assertEquals("server 1.0.6 below tested 1.0.8 — untested, continuing", decision.message)
         }
 
     @Test

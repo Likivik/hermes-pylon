@@ -53,9 +53,10 @@ data class CorrectionParams(
     val text: String,
     /**
      * The turn's execution generation. Required by the gateway's canonical contract for redirect
-     * and steer; omitted from the wire when unknown (the caller then sends a plain prompt).
+     * and steer (`4001 invalid_params` without it); callers without a known generation must send
+     * a plain prompt instead, so this field is non-null and never omitted from the wire.
      */
-    @SerialName("execution_generation") val executionGeneration: Int? = null,
+    @SerialName("execution_generation") val executionGeneration: Int,
 )
 
 @Serializable
@@ -149,10 +150,10 @@ data class SessionActiveListParams(
 data class InterruptParams(
     @SerialName("session_id") val sessionId: String,
     /**
-     * The turn generation to stop. Omitted when unknown — the gateway then interrupts whatever
-     * generation is current. A stale one is refused as `stale_generation`.
+     * The turn generation to stop. Required: the live gateway refuses `session.interrupt` without
+     * it as `stale_generation`, so callers with no known generation must not send the verb.
      */
-    @SerialName("execution_generation") val executionGeneration: Int? = null,
+    @SerialName("execution_generation") val executionGeneration: Int,
     /** A person's Stop holds the queued input; send-now omits it. */
     @SerialName("hold_queue") val holdQueue: Boolean? = null,
 )

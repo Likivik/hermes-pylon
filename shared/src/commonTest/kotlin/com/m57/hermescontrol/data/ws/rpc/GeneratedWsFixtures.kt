@@ -488,5 +488,91 @@ internal object GeneratedWsFixtures {
                     }
                     """.trimIndent(),
             ),
+            Entry(
+                id = "unknown.event.missing-params",
+                scenario = "legacy",
+                source = "legacy",
+                recorded = false,
+                frame =
+                    """
+                    {
+                      "jsonrpc": "2.0",
+                      "method": "event"
+                    }
+                    """.trimIndent(),
+            ),
+            Entry(
+                id = "unknown.event.null-type",
+                scenario = "legacy",
+                source = "legacy",
+                recorded = false,
+                frame =
+                    """
+                    {
+                      "jsonrpc": "2.0",
+                      "method": "event",
+                      "params": {
+                        "type": null,
+                        "payload": {}
+                      }
+                    }
+                    """.trimIndent(),
+            ),
+            Entry(
+                id = "unknown.event.numeric-type",
+                scenario = "legacy",
+                source = "legacy",
+                recorded = false,
+                frame =
+                    """
+                    {
+                      "jsonrpc": "2.0",
+                      "method": "event",
+                      "params": {
+                        "type": 4,
+                        "session_id": "runtime-1",
+                        "payload": {}
+                      }
+                    }
+                    """.trimIndent(),
+            ),
+            Entry(
+                id = "unknown.event.string",
+                scenario = "legacy",
+                source = "legacy",
+                recorded = false,
+                frame =
+                    """
+                    {
+                      "jsonrpc": "2.0",
+                      "method": "event",
+                      "params": {
+                        "type": "future.notification",
+                        "session_id": "runtime-1",
+                        "payload": {
+                          "session_id": "runtime-1",
+                          "text": "hello"
+                        }
+                      }
+                    }
+                    """.trimIndent(),
+            ),
+            Entry(
+                id = "unknown.event.unsafe-type",
+                scenario = "legacy",
+                source = "legacy",
+                recorded = false,
+                frame =
+                    """
+                    {
+                      "jsonrpc": "2.0",
+                      "method": "event",
+                      "params": {
+                        "type": "token=abc123\nspoofed",
+                        "payload": {}
+                      }
+                    }
+                    """.trimIndent(),
+            ),
         )
 }
