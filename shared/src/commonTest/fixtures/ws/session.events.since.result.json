@@ -1,6 +1,7 @@
 {
   "id": "session.events.since.result",
   "scenario": "replay",
+  "frame_kind": "session.events.since.result",
   "source": "recorded",
   "gateway_version": "1.0.8",
   "recorded": true,

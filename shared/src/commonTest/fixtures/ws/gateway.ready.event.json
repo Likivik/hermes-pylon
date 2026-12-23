@@ -1,6 +1,7 @@
 {
   "id": "gateway.ready.event",
   "scenario": "ready",
+  "frame_kind": "gateway.ready",
   "source": "recorded",
   "gateway_version": "1.0.8",
   "recorded": true,

@@ -1,0 +1,19 @@
+{
+  "description": "Explicit allowlist of inherently volatile live telemetry values. Only values at these JSON-pointer paths may differ between two recordings; key presence, JSON type, list length, and enum/status strings remain strict on both sides. No fixture-level exemption exists: by default every normalized value is compared exactly.",
+  "fixtures": {
+    "status.get": {
+      "/memory/gateway_rss_mb": "live gateway process RSS sample (MB)",
+      "/memory/system_total_mb": "live host memory total (MB)",
+      "/memory/system_available_mb": "live host memory available (MB)",
+      "/memory/swap_used_mb": "live host swap usage (MB)",
+      "/disk/total_mb": "live host filesystem total size (MB)",
+      "/disk/free_mb": "live host filesystem free space (MB)",
+      "/disk/used_percent": "live host filesystem usage percent",
+      "/gateway_heartbeat_stale_s": "live gateway heartbeat age (seconds)"
+    },
+    "cron.jobs.list": {
+      "/0/scheduler_heartbeat_age_s": "live scheduler heartbeat age for the first seeded job",
+      "/1/scheduler_heartbeat_age_s": "live scheduler heartbeat age for the second seeded job"
+    }
+  }
+}

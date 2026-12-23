@@ -1,6 +1,7 @@
 {
   "id": "session.info.event",
   "scenario": "turn",
+  "frame_kind": "session.info.full",
   "source": "recorded",
   "gateway_version": "1.0.8",
   "recorded": true,

@@ -109,6 +109,51 @@ class NormalizeBodyTest(unittest.TestCase):
         self.assertEqual(norm.normalize_body(body), body)
 
 
+class SkeletonAndRoleTest(unittest.TestCase):
+    def test_skeleton_preserves_keys_types_and_list_lengths(self) -> None:
+        value = {"id": "x", "count": 3, "ok": True, "ratio": 1.5, "items": [1, "a"], "none": None}
+        skel = norm.skeleton(value)
+        self.assertEqual({"object": {"id": "str", "count": "int", "ok": "bool", "ratio": "float", "items": {"array": ["int", "str"]}, "none": "null"}}, skel)
+        changed = dict(value)
+        changed["items"] = [1]
+        self.assertNotEqual(skel, norm.skeleton(changed))
+        changed = dict(value)
+        changed["count"] = "3"
+        self.assertNotEqual(skel, norm.skeleton(changed))
+
+    def test_replay_epoch_authority_epoch_execution_generation_are_scrubbed(self) -> None:
+        body = {
+            "replay_epoch": "fb545f43545545cab506aa7a0a6e4b48",
+            "epoch": "fb545f43545545cab506aa7a0a6e4b48",
+            "authority_epoch": 22,
+            "execution_generation": 4,
+        }
+        out = norm.normalize_body(body)
+        self.assertTrue(out["replay_epoch"].startswith("scrubbed-hash-"))
+        self.assertEqual(out["replay_epoch"], out["epoch"])
+        self.assertEqual(out["authority_epoch"], 0)
+        self.assertEqual(out["execution_generation"], 0)
+
+    def test_frame_kind_derives_session_info_shapes(self) -> None:
+        full = {
+            "method": "event",
+            "params": {"type": "session.info", "payload": {"source": "gui", "api_mode": "chat_completions"}},
+        }
+        runtime = {
+            "method": "event",
+            "params": {
+                "type": "session.info",
+                "payload": {"stored_session_id": "s", "pending": [], "queue_held": False, "running": False},
+            },
+        }
+        ready = {"method": "event", "params": {"type": "gateway.ready", "payload": {}}}
+        replay = {"id": "1", "result": {"events": [], "latest_seq": 1}}
+        self.assertEqual("session.info.full", norm.frame_kind(full))
+        self.assertEqual("session.info.runtime", norm.frame_kind(runtime))
+        self.assertEqual("gateway.ready", norm.frame_kind(ready))
+        self.assertEqual("session.events.since.result", norm.frame_kind(replay))
+
+
 class EnvelopeTest(unittest.TestCase):
     def fixture(self) -> dict:
         return {

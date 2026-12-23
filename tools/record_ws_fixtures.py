@@ -22,6 +22,7 @@ Writes one JSON file per captured frame/sequence under `--out/ws/<scenario>/`:
     {
       "id": "turn.004.message.delta",
       "scenario": "turn",
+      "frame_kind": "message.delta",
       "source": "recorded",
       "gateway_version": "1.0.8",
       "recorded": true,
@@ -59,10 +60,16 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import fixture_normalize  # noqa: E402
+import recorder_auth  # noqa: E402
 
 COMMITTED_FIXTURE_DIR = ROOT / "shared/src/commonTest/fixtures/ws"
 SCENARIOS = ("ready", "turn", "replay", "approval", "clarify")
 DEFAULT_SCENARIOS = ("ready", "turn", "replay")
+
+
+def default_cookie_cache() -> str | None:
+    stage = os.environ.get("STAGE")
+    return str(pathlib.Path(stage) / ".auth-cookies.json") if stage else None
 
 
 class Ws:
@@ -171,35 +178,54 @@ class Ws:
 
 
 class Gateway:
-    def __init__(self, base_url: str, user: str, password: str):
+    def __init__(
+        self,
+        base_url: str,
+        user: str,
+        password: str,
+        cookie_cache: str | pathlib.Path | None = None,
+    ):
         self.base = base_url.rstrip("/")
         self.user = user
         self.password = password
-        self.jar = http.cookiejar.CookieJar()
-        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
+        self.cookie_cache = cookie_cache
+        self.cookies: dict[str, str] = {}
 
-    def http(self, method: str, path: str, body: object | None = None) -> tuple[int, object]:
+    def http(self, method: str, path: str, body: object | None = None, *, authed: bool = True) -> tuple[int, object]:
         data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(self.base + path, data=data, method=method)
-        if body is not None:
-            req.add_header("content-type", "application/json")
-        try:
-            with self.opener.open(req, timeout=15) as r:
-                raw = r.read()
-                return r.status, json.loads(raw) if raw else None
-        except urllib.error.HTTPError as e:
-            return e.code, e.read().decode(errors="replace")
+        for attempt in range(2):
+            req = urllib.request.Request(self.base + path, data=data, method=method)
+            if body is not None:
+                req.add_header("content-type", "application/json")
+            if authed and self.cookies:
+                req.add_header("cookie", recorder_auth.cookie_header(self.cookies))
+            try:
+                with urllib.request.urlopen(req, timeout=15) as r:  # noqa: S310
+                    raw = r.read()
+                    return r.status, json.loads(raw) if raw else None
+            except urllib.error.HTTPError as e:
+                error_body = e.read().decode(errors="replace")
+                if e.code == 401 and authed and attempt == 0:
+                    recorder_auth.invalidate_cookies(self.cookie_cache)
+                    self.login(force=True)
+                    continue
+                return e.code, error_body
+        return 500, "auth retry exhausted"
 
-    def login(self) -> None:
-        status, body = self.http(
-            "POST",
-            "/auth/password-login",
-            {"provider": "basic", "username": self.user, "password": self.password},
-        )
-        if status >= 300:
-            raise SystemExit(f"login failed: {status} {body}")
-        if not self.jar:
-            raise SystemExit("login returned no cookies")
+    def login(self, *, force: bool = False) -> None:
+        if force:
+            self.cookies = recorder_auth.login(
+                self.base, self.user, self.password, self.cookie_cache
+            )
+            return
+        if self.cookies:
+            return
+        try:
+            self.cookies = recorder_auth.ensure_cookies(
+                self.base, self.user, self.password, self.cookie_cache
+            )
+        except recorder_auth.AuthError as exc:
+            raise SystemExit(f"login failed: {exc}") from exc
 
     def health(self) -> dict:
         status, body = self.http("GET", "/api/health")
@@ -214,7 +240,7 @@ class Gateway:
         return str(body["ticket"])
 
     def connect(self) -> Ws:
-        cookies = "; ".join(f"{c.name}={c.value}" for c in self.jar)
+        cookies = recorder_auth.cookie_header(self.cookies)
         parsed = urllib.parse.urlparse(self.base)
         ws_scheme = "wss" if parsed.scheme == "https" else "ws"
         host = parsed.netloc
@@ -269,12 +295,21 @@ def event_type(frame: dict) -> str | None:
 
 
 class Recorder:
-    def __init__(self, out: pathlib.Path, provenance: dict[str, str], base_url: str, user: str, password: str):
+    def __init__(
+        self,
+        out: pathlib.Path,
+        provenance: dict[str, str],
+        base_url: str,
+        user: str,
+        password: str,
+        cookie_cache: str | pathlib.Path | None = None,
+    ):
         self.out = out
         self.provenance = provenance
         self.base_url = base_url
         self.user = user
         self.password = password
+        self.cookie_cache = cookie_cache
         self.empty_seeds = {"ready": 0, "turn": 0, "replay": 0, "approval": 0, "clarify": 0}
 
     def write(self, scenario: str, index: int, frame: dict, *, name_hint: str | None = None) -> pathlib.Path:
@@ -283,10 +318,12 @@ class Recorder:
         )
         safe = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in kind)
         fixture_id = f"{scenario}.{index:03d}.{safe}"
+        role = fixture_normalize.frame_kind(frame)
         normalized = fixture_normalize.normalize_body(frame)
         envelope = {
             "id": fixture_id,
             "scenario": scenario,
+            "frame_kind": role,
             "source": "recorded",
             "gateway_version": self.provenance["version"],
             "recorded": True,
@@ -300,7 +337,7 @@ class Recorder:
         return path
 
     def open_session(self) -> tuple[Ws, dict, dict]:
-        gateway = Gateway(self.base_url, self.user, self.password)
+        gateway = Gateway(self.base_url, self.user, self.password, self.cookie_cache)
         gateway.login()
         ws = gateway.connect()
         ready = recv_frame(ws, 10.0)
@@ -322,7 +359,7 @@ class Recorder:
         return ws, ready, created
 
     def scenario_ready(self) -> int:
-        gateway = Gateway(self.base_url, self.user, self.password)
+        gateway = Gateway(self.base_url, self.user, self.password, self.cookie_cache)
         gateway.login()
         ws = gateway.connect()
         try:
@@ -485,6 +522,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", required=True, help="staging directory (refuses the committed fixture tree)")
     parser.add_argument("--image-digest", default="")
     parser.add_argument(
+        "--cookie-cache",
+        default=None,
+        help="shared auth cookie cache (default: $STAGE/.auth-cookies.json when STAGE is set)",
+    )
+    parser.add_argument(
         "--scenario",
         action="append",
         choices=SCENARIOS,
@@ -500,13 +542,14 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"refusing to write into the committed fixture directory: {committed}")
     out.mkdir(parents=True, exist_ok=True)
 
-    gateway = Gateway(args.base_url, args.user, args.password)
+    cookie_cache = args.cookie_cache or default_cookie_cache()
+    gateway = Gateway(args.base_url, args.user, args.password, cookie_cache)
     gateway.login()
     health = gateway.health()
     provenance = provenance_for(health, args.image_digest or None)
 
     scenarios = args.scenario or list(DEFAULT_SCENARIOS)
-    recorder = Recorder(out, provenance, args.base_url, args.user, args.password)
+    recorder = Recorder(out, provenance, args.base_url, args.user, args.password, cookie_cache)
     counts: dict[str, int] = {}
     for scenario in scenarios:
         if scenario == "ready":

@@ -1,6 +1,7 @@
 {
   "id": "approval.request.event",
   "scenario": "approval",
+  "frame_kind": "approval.request",
   "source": "recorded",
   "gateway_version": "1.0.8",
   "recorded": true,

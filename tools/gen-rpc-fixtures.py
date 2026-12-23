@@ -24,13 +24,14 @@ Usage:
   tools/gen-rpc-fixtures.py audit [--site ...] [--strict]
   tools/gen-rpc-fixtures.py http-probe --base-url http://127.0.0.1:9119 [--out file.json]
   tools/gen-rpc-fixtures.py record --base-url http://127.0.0.1:19119 \
-      --user seed --password PW --out /tmp/r0-staging [--image-digest sha256:...] [--dry-run]
+      --user seed --password PW --out /tmp/r0-staging [--image-digest sha256:...] [--cookie-cache PATH] [--dry-run]
 """
 
 from __future__ import annotations
 
 import argparse
 import base64
+import os
 import difflib
 import glob
 import http.cookiejar
@@ -47,6 +48,7 @@ from typing import NoReturn
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import fixture_normalize  # noqa: E402
+import recorder_auth  # noqa: E402
 OUT = (
     ROOT
     / "shared/src/commonTest/kotlin/com/m57/hermescontrol/data/ws/rpc/GeneratedGatewayContractFields.kt"
@@ -474,6 +476,11 @@ def _load_ws_fixtures() -> list[dict]:
                 raise SystemExit(
                     f"ws-fixtures: {path.name}: missing keys: " + ", ".join(sorted(missing))
                 )
+            if "frame_kind" in data:
+                if not isinstance(data["frame_kind"], str) or not data["frame_kind"].strip():
+                    raise SystemExit(
+                        f"ws-fixtures: {path.name}: frame_kind must be a non-empty string"
+                    )
             if data["id"] != path.stem:
                 raise SystemExit(
                     f"ws-fixtures: {path.name}: id {data['id']!r} does not match filename stem {path.stem!r}"
@@ -496,6 +503,7 @@ def _load_ws_fixtures() -> list[dict]:
             entry = {
                 "id": data["id"],
                 "scenario": str(data["scenario"]),
+                "frame_kind": data.get("frame_kind"),
                 "source": "recorded",
                 "recorded": True,
                 "recordedFrom": provenance,
@@ -843,27 +851,37 @@ def _multipart_upload_stream() -> bytes:
 
 
 class _Gateway:
-    """Cookie-jar HTTP client: one authenticated opener and one anonymous opener."""
+    """HTTP client sharing one cached session login across recorder invocations."""
 
-    def __init__(self, base_url: str, timeout: float) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        timeout: float,
+        cookie_cache: str | pathlib.Path | None = None,
+    ) -> None:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
-        self.jar = http.cookiejar.CookieJar()
-        self.authed = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
-        self.anonymous = urllib.request.build_opener()
+        self.cookie_cache = cookie_cache
+        self.cookies: dict[str, str] = {}
 
-    def login(self, user: str, password: str) -> None:
-        status, raw, _ = self.send(
-            "POST",
-            "/auth/password-login",
-            body=_json_bytes({"provider": "basic", "username": user, "password": password}),
-            content_type="application/json",
-            authed=True,
-        )
-        if status >= 300:
-            raise SystemExit(f"record: login failed: {status} {raw.decode(errors='replace')[:200]}")
-        if not self.jar:
-            raise SystemExit("record: login returned no session cookies")
+    def login(self, user: str, password: str, *, force: bool = False) -> None:
+        self._user = user
+        self._password = password
+        try:
+            if force:
+                self.cookies = recorder_auth.login(
+                    self.base_url, user, password, self.cookie_cache, timeout=self.timeout
+                )
+            else:
+                self.cookies = recorder_auth.ensure_cookies(
+                    self.base_url,
+                    user,
+                    password,
+                    self.cookie_cache,
+                    timeout=self.timeout,
+                )
+        except recorder_auth.AuthError as exc:
+            raise SystemExit(f"record: login failed: {exc}") from exc
 
     def send(
         self,
@@ -876,21 +894,35 @@ class _Gateway:
         headers: dict[str, str] | None = None,
     ) -> tuple[int, bytes, str | None]:
         url = self.base_url + path_with_query
-        request = urllib.request.Request(url, data=body, method=method)
-        if content_type:
-            request.add_header("content-type", content_type)
-        for name, value in (headers or {}).items():
-            request.add_header(name, value)
-        opener = self.authed if authed else self.anonymous
-        try:
-            with opener.open(request, timeout=self.timeout) as response:
-                return (
-                    response.status,
-                    response.read(),
-                    response.headers.get("content-type"),
-                )
-        except urllib.error.HTTPError as error:
-            return error.code, error.read(), error.headers.get("content-type")
+        for attempt in range(2):
+            request = urllib.request.Request(url, data=body, method=method)
+            if content_type:
+                request.add_header("content-type", content_type)
+            for name, value in (headers or {}).items():
+                request.add_header(name, value)
+            if authed and self.cookies:
+                request.add_header("cookie", recorder_auth.cookie_header(self.cookies))
+            try:
+                with urllib.request.urlopen(request, timeout=self.timeout) as response:  # noqa: S310
+                    return (
+                        response.status,
+                        response.read(),
+                        response.headers.get("content-type"),
+                    )
+            except urllib.error.HTTPError as error:
+                raw = error.read()
+                if error.code == 401 and authed and attempt == 0 and self.cookies:
+                    recorder_auth.invalidate_cookies(self.cookie_cache)
+                    self.login(
+                        self._user,
+                        self._password,
+                        force=True,
+                    )
+                    continue
+                return error.code, raw, error.headers.get("content-type")
+            except urllib.error.URLError as error:
+                raise SystemExit(f"record: request failed: {error.reason}") from error
+        return 500, b"", None
 
     def get_json(self, path: str, *, authed: bool = True) -> tuple[int, object]:
         status, raw, _ = self.send("GET", path, authed=authed)
@@ -898,6 +930,45 @@ class _Gateway:
             return status, json.loads(raw) if raw else None
         except json.JSONDecodeError:
             return status, raw.decode(errors="replace")
+
+
+SEED_SESSION_TITLE = "Refactor the chat paging"
+SEED_CRON_JOB = "daily-digest"
+SEED_CRON_DELETE_JOB = "weekly-report"
+
+
+def select_session(rows: list[dict], title: str = SEED_SESSION_TITLE) -> str:
+    """Pick the fixed seeded session by its fixed title; fail loudly when absent.
+
+    Row order is never trusted (the listing order can change with activity), and a
+    duplicate title means the pod was not started clean.
+    """
+    matches = [
+        row for row in rows if isinstance(row, dict) and row.get("title") == title and row.get("id")
+    ]
+    if not matches:
+        raise SystemExit(f"sessions: fixed seeded session {title!r} is missing (run seed.py sessions)")
+    if len(matches) > 1:
+        raise SystemExit(
+            f"sessions: fixed seeded session title {title!r} is ambiguous "
+            f"({len(matches)} rows; start from a clean pod volume)"
+        )
+    return str(matches[0]["id"])
+
+
+def select_cron_jobs(rows: list[object]) -> tuple[str, str]:
+    """Return (read/update job id, delete job id) for the two fixed seeded jobs."""
+    by_name = {
+        row.get("name"): str(row.get("id"))
+        for row in rows
+        if isinstance(row, dict) and row.get("name") and row.get("id")
+    }
+    missing = [name for name in (SEED_CRON_JOB, SEED_CRON_DELETE_JOB) if name not in by_name]
+    if missing:
+        raise SystemExit(
+            "cron: fixed seeded jobs missing: " + ", ".join(missing) + " (run seed.py cron)"
+        )
+    return by_name[SEED_CRON_JOB], by_name[SEED_CRON_DELETE_JOB]
 
 
 class _ReplayState:
@@ -932,10 +1003,8 @@ class _ReplayState:
         status, body = self.gateway.get_json("/api/sessions?limit=100&offset=0&order=recent")
         rows = body.get("sessions", []) if status == 200 and isinstance(body, dict) else []
         if not rows:
-            self.notes.append("sessions: no seeded sessions (run seed.py sessions)")
-            return
-        chosen = next((row for row in rows if row.get("message_count")), rows[0])
-        self.session_id = str(chosen.get("id", ""))
+            raise SystemExit("sessions: no seeded sessions (run seed.py sessions)")
+        self.session_id = select_session(rows)
         snapshot_path = (
             f"/api/sessions/{urllib.parse.quote(self.session_id, safe='/')}"
             "/mutation-snapshot?profile=default"
@@ -952,34 +1021,11 @@ class _ReplayState:
     def _prepare_cron(self) -> None:
         status, body = self.gateway.get_json("/api/cron/jobs")
         rows = body if status == 200 and isinstance(body, list) else []
-        by_name = {
-            row.get("name"): str(row.get("id"))
-            for row in rows
-            if isinstance(row, dict) and row.get("name") and row.get("id")
-        }
-        self.cron_job_id = by_name.get("daily-digest") or (str(rows[0].get("id")) if rows else "")
-        self.cron_delete_job_id = by_name.get("weekly-report") or ""
-        if not self.cron_delete_job_id:
-            create_status, created, _ = self.gateway.send(
-                "POST",
-                "/api/cron/jobs",
-                body=_json_bytes(FIXTURE_REQUEST_BODIES["cron.jobs.create"]),
-                content_type="application/json",
-            )
-            try:
-                created_body = json.loads(created) if created else None
-            except json.JSONDecodeError:
-                created_body = None
-            if create_status < 300 and isinstance(created_body, dict) and created_body.get("id"):
-                self.cron_delete_job_id = str(created_body["id"])
-                self.notes.append(f"cron: created throwaway delete target {self.cron_delete_job_id}")
-            else:
-                self.notes.append(f"cron: could not create delete target ({create_status})")
-        if self.cron_job_id:
-            self.notes.append(
-                f"cron: using {self.cron_job_id} for read/update; "
-                f"delete target {self.cron_delete_job_id or '(none)'}"
-            )
+        self.cron_job_id, self.cron_delete_job_id = select_cron_jobs(rows)
+        self.notes.append(
+            f"cron: using {self.cron_job_id} ({SEED_CRON_JOB}) for read/update; "
+            f"delete target {self.cron_delete_job_id} ({SEED_CRON_DELETE_JOB})"
+        )
 
     def _prepare_files(self) -> None:
         status, body = self.gateway.get_json("/api/files?path=/opt/data/seed")
@@ -1142,6 +1188,11 @@ def _build_replay_request(
             {"path": state.file_download_path}
         )
         return request
+    if fid == "files.list":
+        # Whole-root listings on a live pod pick up runtime logs/sockets/databases;
+        # record the fixed seeded directory instead so only seeded entries appear.
+        request["path"] = "/api/files?" + urllib.parse.urlencode({"path": SEED_ROOT})
+        return request
     if fid == "files.upload-stream":
         request.update(
             method="POST",
@@ -1176,10 +1227,15 @@ def cmd_record(args: argparse.Namespace) -> int:
         state = _ReplayState(_Gateway(args.base_url, args.timeout))
         state.session_id = "<seeded-session>"
         state.cron_job_id = "<seeded-cron-job>"
-        state.cron_delete_job_id = "<throwaway-cron-job>"
+        state.cron_delete_job_id = "<seeded-cron-job-2>"
         print("record: dry run (no network, no files written)")
     else:
-        gateway = _Gateway(args.base_url, args.timeout)
+        cookie_cache = args.cookie_cache or (
+            str(pathlib.Path(os.environ["STAGE"]) / ".auth-cookies.json")
+            if os.environ.get("STAGE")
+            else None
+        )
+        gateway = _Gateway(args.base_url, args.timeout, cookie_cache)
         health_status, health = gateway.get_json("/api/health", authed=False)
         if health_status != 200 or not isinstance(health, dict):
             raise SystemExit(f"record: GET /api/health -> {health_status}")
@@ -1262,6 +1318,11 @@ def main() -> int:
     record.add_argument("--out", type=pathlib.Path)
     record.add_argument("--image-digest", default=None)
     record.add_argument("--timeout", type=float, default=15.0)
+    record.add_argument(
+        "--cookie-cache",
+        default=None,
+        help="shared auth cookie cache (default: $STAGE/.auth-cookies.json when STAGE is set)",
+    )
     record.add_argument("--dry-run", action="store_true")
 
     args = ap.parse_args()

@@ -1,6 +1,7 @@
 {
   "id": "clarify.request.event",
   "scenario": "clarify",
+  "frame_kind": "clarify.request",
   "source": "recorded",
   "gateway_version": "1.0.8",
   "recorded": true,
