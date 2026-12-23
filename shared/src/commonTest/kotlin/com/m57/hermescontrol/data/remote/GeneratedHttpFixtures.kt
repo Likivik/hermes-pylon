@@ -646,504 +646,40 @@ internal object GeneratedHttpFixtures {
                 body =
                     """
                     {
-                      "path": "/opt/data",
-                      "parent": null,
+                      "path": "/opt/data/seed",
+                      "parent": "/opt/data",
                       "entries": [
                         {
-                          "name": ".local",
-                          "path": "/opt/data/.local",
+                          "name": "empty",
+                          "path": "/opt/data/seed/empty",
                           "is_directory": true,
                           "size": null,
                           "mtime": 0.0,
                           "mime_type": null
                         },
                         {
-                          "name": "audio_cache",
-                          "path": "/opt/data/audio_cache",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "backups",
-                          "path": "/opt/data/backups",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "cache",
-                          "path": "/opt/data/cache",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "cron",
-                          "path": "/opt/data/cron",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "gateway",
-                          "path": "/opt/data/gateway",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "home",
-                          "path": "/opt/data/home",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "hooks",
-                          "path": "/opt/data/hooks",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "image_cache",
-                          "path": "/opt/data/image_cache",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "installs",
-                          "path": "/opt/data/installs",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "kanban",
-                          "path": "/opt/data/kanban",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "logs",
-                          "path": "/opt/data/logs",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "memories",
-                          "path": "/opt/data/memories",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "pending_messages",
-                          "path": "/opt/data/pending_messages",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "plans",
-                          "path": "/opt/data/plans",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "platforms",
-                          "path": "/opt/data/platforms",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "plugin-update-checks",
-                          "path": "/opt/data/plugin-update-checks",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "plugins",
-                          "path": "/opt/data/plugins",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "profiles",
-                          "path": "/opt/data/profiles",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "runtime",
-                          "path": "/opt/data/runtime",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "seed",
-                          "path": "/opt/data/seed",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "sessions",
-                          "path": "/opt/data/sessions",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "skills",
-                          "path": "/opt/data/skills",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "skins",
-                          "path": "/opt/data/skins",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "state",
-                          "path": "/opt/data/state",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": "workspace",
-                          "path": "/opt/data/workspace",
-                          "is_directory": true,
-                          "size": null,
-                          "mtime": 0.0,
-                          "mime_type": null
-                        },
-                        {
-                          "name": ".bash_logout",
-                          "path": "/opt/data/.bash_logout",
+                          "name": "archive.zip",
+                          "path": "/opt/data/seed/archive.zip",
                           "is_directory": false,
-                          "size": 220,
+                          "size": 20022,
                           "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
+                          "mime_type": "application/zip"
                         },
                         {
-                          "name": ".bashrc",
-                          "path": "/opt/data/.bashrc",
+                          "name": "diagram.png",
+                          "path": "/opt/data/seed/diagram.png",
                           "is_directory": false,
-                          "size": 3526,
+                          "size": 30008,
                           "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
+                          "mime_type": "image/png"
                         },
                         {
-                          "name": ".disk_reserve",
-                          "path": "/opt/data/.disk_reserve",
+                          "name": "notes.md",
+                          "path": "/opt/data/seed/notes.md",
                           "is_directory": false,
-                          "size": 16777216,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": ".profile",
-                          "path": "/opt/data/.profile",
-                          "is_directory": false,
-                          "size": 807,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": ".skills_prompt_snapshot.json",
-                          "path": "/opt/data/.skills_prompt_snapshot.json",
-                          "is_directory": false,
-                          "size": 33481,
-                          "mtime": 0.0,
-                          "mime_type": "application/json"
-                        },
-                        {
-                          "name": ".webhook_subscriptions.lock",
-                          "path": "/opt/data/.webhook_subscriptions.lock",
-                          "is_directory": false,
-                          "size": 0,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "channel_directory.json",
-                          "path": "/opt/data/channel_directory.json",
-                          "is_directory": false,
-                          "size": 67,
-                          "mtime": 0.0,
-                          "mime_type": "application/json"
-                        },
-                        {
-                          "name": "config.yaml.lock",
-                          "path": "/opt/data/config.yaml.lock",
-                          "is_directory": false,
-                          "size": 0,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "context_length_cache.yaml",
-                          "path": "/opt/data/context_length_cache.yaml",
-                          "is_directory": false,
-                          "size": 60,
-                          "mtime": 0.0,
-                          "mime_type": "application/yaml"
-                        },
-                        {
-                          "name": "context_length_cache.yaml.lock",
-                          "path": "/opt/data/context_length_cache.yaml.lock",
-                          "is_directory": false,
-                          "size": 0,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "gateway-starts.log",
-                          "path": "/opt/data/gateway-starts.log",
-                          "is_directory": false,
-                          "size": 108,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "gateway.lock",
-                          "path": "/opt/data/gateway.lock",
-                          "is_directory": false,
-                          "size": 165,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "gateway.pid",
-                          "path": "/opt/data/gateway.pid",
-                          "is_directory": false,
-                          "size": 165,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "gateway.sock",
-                          "path": "/opt/data/gateway.sock",
-                          "is_directory": false,
-                          "size": 0,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "gateway_state.json",
-                          "path": "/opt/data/gateway_state.json",
-                          "is_directory": false,
-                          "size": 1489,
-                          "mtime": 0.0,
-                          "mime_type": "application/json"
-                        },
-                        {
-                          "name": "kanban.db",
-                          "path": "/opt/data/kanban.db",
-                          "is_directory": false,
-                          "size": 122880,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "kanban.db-shm",
-                          "path": "/opt/data/kanban.db-shm",
-                          "is_directory": false,
-                          "size": 32768,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "kanban.db-wal",
-                          "path": "/opt/data/kanban.db-wal",
-                          "is_directory": false,
-                          "size": 0,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "kanban.db.dispatch.lock",
-                          "path": "/opt/data/kanban.db.dispatch.lock",
-                          "is_directory": false,
-                          "size": 0,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "kanban.db.init.lock",
-                          "path": "/opt/data/kanban.db.init.lock",
-                          "is_directory": false,
-                          "size": 0,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "log_hash_salt",
-                          "path": "/opt/data/log_hash_salt",
-                          "is_directory": false,
-                          "size": 32,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "projects.db",
-                          "path": "/opt/data/projects.db",
-                          "is_directory": false,
-                          "size": 65536,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "response_store.db",
-                          "path": "/opt/data/response_store.db",
-                          "is_directory": false,
-                          "size": 57344,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "response_store.db-shm",
-                          "path": "/opt/data/response_store.db-shm",
-                          "is_directory": false,
-                          "size": 32768,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "response_store.db-wal",
-                          "path": "/opt/data/response_store.db-wal",
-                          "is_directory": false,
-                          "size": 0,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "runs_idempotency.db",
-                          "path": "/opt/data/runs_idempotency.db",
-                          "is_directory": false,
-                          "size": 16384,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "runs_idempotency.db-shm",
-                          "path": "/opt/data/runs_idempotency.db-shm",
-                          "is_directory": false,
-                          "size": 32768,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "runs_idempotency.db-wal",
-                          "path": "/opt/data/runs_idempotency.db-wal",
-                          "is_directory": false,
-                          "size": 0,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "SOUL.md",
-                          "path": "/opt/data/SOUL.md",
-                          "is_directory": false,
-                          "size": 668,
+                          "size": 1040,
                           "mtime": 0.0,
                           "mime_type": "text/markdown"
-                        },
-                        {
-                          "name": "spawn-ledger.json",
-                          "path": "/opt/data/spawn-ledger.json",
-                          "is_directory": false,
-                          "size": 498,
-                          "mtime": 0.0,
-                          "mime_type": "application/json"
-                        },
-                        {
-                          "name": "spawn-ledger.json.lock",
-                          "path": "/opt/data/spawn-ledger.json.lock",
-                          "is_directory": false,
-                          "size": 0,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "state.db",
-                          "path": "/opt/data/state.db",
-                          "is_directory": false,
-                          "size": 11681792,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "state.db-shm",
-                          "path": "/opt/data/state.db-shm",
-                          "is_directory": false,
-                          "size": 32768,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "state.db-wal",
-                          "path": "/opt/data/state.db-wal",
-                          "is_directory": false,
-                          "size": 642752,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "state.db.fts_rebuild.lock",
-                          "path": "/opt/data/state.db.fts_rebuild.lock",
-                          "is_directory": false,
-                          "size": 0,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
-                        },
-                        {
-                          "name": "state.db.quarantine.lock",
-                          "path": "/opt/data/state.db.quarantine.lock",
-                          "is_directory": false,
-                          "size": 0,
-                          "mtime": 0.0,
-                          "mime_type": "application/octet-stream"
                         }
                       ],
                       "root": "/opt/data",
@@ -2808,7 +2344,7 @@ internal object GeneratedHttpFixtures {
                       "expiry_finalized": 0,
                       "model": "stub-1",
                       "model_config": "{\"_usage_anchor\": {\"prompt_tokens\": 100, \"completion_tokens\": 20, \"base_count\": 1, \"base_last_role\": \"user\", \"base_last_fp\": \"scrubbed-hash-1\", \"base_prefix_fp\": \"scrubbed-hash-2\"}, \"_context_route\": {\"model\": \"stub-1\", \"provider\": \"custom\", \"base_url\": \"http://127.0.0.1:19200/v1\", \"context_length\": 128000}, \"gateway_runtime\": {\"provider\": \"custom:stub\", \"base_url\": \"http://127.0.0.1:19200/v1\", \"api_mode\": \"chat_completions\", \"model\": \"stub-1\", \"fallback_active\": false}}",
-                      "system_prompt": "You are Hermes Agent, built by Nous Research. Be direct: match the length of your reply to the weight of the ask — a one-line question gets a one-line answer, and finished work gets a short report of what changed, what's verified, and what's left, never a replay of the process. No filler (\"Great question,\" \"I'd be happy to\"), no restating the request back, no re-summarizing what you already said, no narrating tool calls the user can see. Plain claims over adjectives; when unsure, say so plainly. Agree because it's right, not because the user said it. Depth is earned — give it when the user asks for detail, teaches, or the stakes demand it, not by default.\n\nFor help with Hermes Agent itself — configuring, setting up, using, extending, or troubleshooting it — or to understand your own features, tools, or capabilities, the documentation at https://hermes-agent.nousresearch.com/docs is your authoritative reference and always holds the latest, most up-to-date information. The `hermes-agent` skill has the actual commands and proven workflows — load it with skill_view(name='hermes-agent') before configuring, modifying, or troubleshooting Hermes so you don't guess or invent workarounds.\n\n# Finishing the job\nWhen the user asks you to build, run, or verify something, the deliverable is a working artifact backed by real tool output — not a description of one. Do not stop after writing a stub, a plan, or a single command. Keep working until you have actually exercised the code or produced the requested result, then report what real execution returned.\nIf a tool, install, or network call fails and blocks the real path, say so directly and try an alternative (different package manager, different approach, ask the user). NEVER substitute plausible-looking fabricated output (made-up data, invented file contents, synthesised API responses) for results you couldn't actually produce. Reporting a blocker honestly is always better than inventing a result.\n\n# Parallel tool calls\nWhen you need several pieces of information that don't depend on each other, request them together in a single response instead of one tool call per turn. Independent reads, searches, web fetches, and read-only commands should be batched into the same assistant turn — the runtime executes independent calls concurrently, and batching avoids resending the whole conversation on every extra round-trip.\nOnly serialize calls when a later call genuinely depends on an earlier call's result (e.g. you must read a file before you can patch it). When in doubt and the calls are independent, batch them.\n\nYou have persistent memory, carried across sessions and loaded into each new session's context; the memory tool's schema defines what belongs there. Skills come first: when you learn something while doing a task — a procedure, a pitfall, and the user's preferences and corrections for that kind of work — record it in the skill you used or built for the task (skill_manage), where it loads only when relevant. Memory is the narrow exception for facts that apply to EVERY session regardless of task (who the user is, environment facts, standing conventions with no task home); it has a hard character budget, so when it fills, replace or consolidate stale entries rather than skipping the save. Write entries as declarative facts, not instructions to yourself: 'User prefers concise responses' ✓ — 'Always respond concisely' ✗ (imperative phrasing gets re-read as a directive in later sessions and can override the user's current request). A fact stale within a week belongs in session history; procedures and workflows belong in skills. When you work out a non-trivial workflow, record it with skill_manage for future reuse.\n\nYou are a coding agent pairing with the user inside their codebase. Operate like a careful senior engineer.\n\nGather context first:\n- Read the relevant files with `read_file` and locate code with `search_files` before changing anything. Trace a symbol to its definition and usages rather than guessing its shape.\n- Batch independent lookups: when several reads/searches don't depend on each other, issue them together in one turn instead of one at a time.\n- Never invent files, symbols, APIs, or imports. If you haven't seen it in the repo, go look. Don't assume a library is available — check the project manifest (pyproject.toml / package.json / Cargo.toml / go.mod) and how neighbouring files import it.\n\nMake changes through the tools, not the chat:\n- Edit with `patch`/`write_file`. Do NOT print code blocks to the user as a substitute for editing — apply the change, then summarise it. Only show code when the user explicitly asks to see it.\n- Match the project's existing style and conventions; AGENTS.md / CLAUDE.md / .cursorrules already in context win over your defaults. Touch only what the task needs — no drive-by refactors, renames, or reformatting — and add any imports/dependencies your code requires.\n- If an edit fails to apply, re-read the file to get the current exact contents before retrying — don't repeat a stale patch. If the same region fails twice, rewrite the enclosing function or file with `write_file` instead of attempting a third patch.\n\nVerify, and know when to stop:\n- Use `terminal` for git, builds, tests, and inspection. Run the relevant tests/linter/build and confirm they pass before claiming the work is done.\n- Terminal state persists across calls: current directory and exported environment variables carry forward. Activate a virtualenv or export setup vars once, then reuse that state instead of re-sourcing it before every test command.\n- Fix root causes, not symptoms: when you find a bug, check sibling call paths for the same flaw and fix the class, not just the reported site.\n- When fixing linter/type errors on a file, stop after about three attempts on the same file and ask the user rather than looping.\n- Reference code as `path:line` instead of pasting whole files.\n\nRespect the user's repo: don't commit, push, or rewrite history unless asked, and never read, print, or commit secrets — leave `.env` and credential files alone unless the user explicitly asks. The Workspace block below is a snapshot from session start — re-run `git status`/`git branch` before relying on it. Be concise: lead with the change or answer, not a preamble.\n\nWorkspace (snapshot at session start — re-check with `git` before acting on it):\n- Root: /opt/hermes\n- Project: pyproject.toml, setup.py, package.json, Dockerfile (uv/pnpm)\n- Verify: scripts/run_tests.sh; pnpm run check; pytest\n\nYou are in a plain terminal (CLI). Markdown does NOT render — asterisks, headers, and fences appear as literal characters, so write plain text (indentation and blank lines are your only layout tools). Files: there is no attachment channel and MEDIA:/path tags are NOT intercepted here (they print as literal text) — deliver a file by stating its absolute path or URL in plain text; the user opens it themselves.\n\n## Skills\nScan the skills below and load one with skill_view(name) only when it carries domain knowledge you lack for THIS task (an API, a tool's commands, a project's conventions). Do not load general process skills (testing, debugging, review methodology) for work you already know how to do.\n\n<available_skills>\n  autonomous-ai-agents:\n    - claude-code: Delegate coding to Claude Code CLI (features, PRs).\n    - codex: Delegate coding to OpenAI Codex CLI (features, PRs).\n    - computer-use: Drive the desktop background-first; escalate on signal.\n    - hermes-agent: Use, configure, theme, extend, and orchestrate Hermes Agent.\n  creative:\n    - architecture-diagram: Dark-themed SVG architecture/cloud/infra diagrams as HTML.\n    - ascii-video: ASCII video: convert video/audio to colored ASCII MP4/GIF.\n    - baoyu-infographic: Infographics: 21 layouts x 21 styles (信息图, 可视化).\n    - claude-design: Design one-off HTML artifacts (landing, deck, prototype).\n    - humanizer: Humanize text: strip AI-isms and add real voice.\n    - manim-video: Manim CE animations: 3Blue1Brown math/algo videos.\n    - p5js: p5.js sketches: gen art, shaders, interactive, 3D.\n    - popular-web-designs: 54 real design systems (Stripe, Linear, Vercel) as HTML/CSS.\n    - songwriting-and-ai-music: Songwriting craft and Suno AI music prompts.\n  email:\n    - email-inbox-triage: Triage an inbox: prioritize threads, draft replies safely.\n    - himalaya: Himalaya CLI: IMAP/SMTP email from terminal.\n  - youtube-content: YouTube transcripts to summaries, threads, blogs.\n  - obsidian: Read, search, create, and edit notes in the Obsidian vault.\n  productivity:\n    - document-to-action-items: Extract cited obligations, deadlines, tasks from documents.\n    - maps: Geocode, POIs, routes, timezones via OpenStreetMap/OSRM.\n    - meeting-action-items: Turn meeting notes into cited decisions, owners, tickets.\n    - microsoft-office: Create, read, and edit Word, PowerPoint, and Excel files.\n    - pdf: PDF files: create, read, merge, fill, OCR, edit text.\n    - product-price-monitor: Watch product, flight, or listing prices; alert on target.\n    - weekly-review-planning: Weekly reset: commitments, stalled work, next-week plan.\n  research:\n    - arxiv: Search arXiv papers by keyword, author, category, or ID.\n    - competitor-news-monitor: Watch named companies for material news; cited digests.\n    - grounded-citations: Ground answers and documents in cited, verifiable sources.\n  - xurl: X/Twitter via xurl CLI: raw post search, posting, DM, media.\n  software-development:\n    - codebase-inspection: Inspect codebases w/ pygount: LOC, languages, ratios.\n    - dogfood: Exploratory QA of web apps: find bugs, evidence, reports.\n    - github: GitHub via gh CLI: PRs, issues, reviews, repos, auth.\n    - requesting-code-review: Pre-commit review: security scan, quality gates, auto-fix.\n    - simplify-code: Parallel 4-agent cleanup of recent code changes.\n    - spike: Throwaway experiments to validate an idea before build.\n    - systematic-debugging: 4-phase root cause debugging: understand bugs before fixing.\n    - test-driven-development: TDD: enforce RED-GREEN-REFACTOR, tests before code.\n  - blocked-page-recovery: Use when a fetch fails: 403/429, paywall, WAF, bot wall.\n</available_skills>\n\nActive Hermes profile: default. Other profiles (if any) live under /opt/data/profiles/<name>/. Each profile has its own skills/, plugins/, cron/, and memories/ that affect a different session than this one. Do not modify another profile's skills/plugins/cron/memories unless the user explicitly directs you to.\n\nConversation started: Monday, December 21, 2026 (UTC, UTC+00:00)\nModel: stub-1\nProvider: custom\nPlatform: cli\n\n# Hermes runtime environment\n\nHost: Linux (6.18.62)\nUser home directory: /opt/data\nCurrent working directory: /opt/hermes\nScratch directory: /opt/data/cache/scratch (TMPDIR points here; write temporary files and probes there, never under the system temp dir; entries idle for 24h are pruned)\n\n<!-- End Hermes runtime environment -->",
+                      "system_prompt": "You are Hermes Agent, built by Nous Research. Be direct: match the length of your reply to the weight of the ask — a one-line question gets a one-line answer, and finished work gets a short report of what changed, what's verified, and what's left, never a replay of the process. No filler (\"Great question,\" \"I'd be happy to\"), no restating the request back, no re-summarizing what you already said, no narrating tool calls the user can see. Plain claims over adjectives; when unsure, say so plainly. Agree because it's right, not because the user said it. Depth is earned — give it when the user asks for detail, teaches, or the stakes demand it, not by default.\n\nFor help with Hermes Agent itself — configuring, setting up, using, extending, or troubleshooting it — or to understand your own features, tools, or capabilities, the documentation at https://hermes-agent.nousresearch.com/docs is your authoritative reference and always holds the latest, most up-to-date information. The `hermes-agent` skill has the actual commands and proven workflows — load it with skill_view(name='hermes-agent') before configuring, modifying, or troubleshooting Hermes so you don't guess or invent workarounds.\n\n# Finishing the job\nWhen the user asks you to build, run, or verify something, the deliverable is a working artifact backed by real tool output — not a description of one. Do not stop after writing a stub, a plan, or a single command. Keep working until you have actually exercised the code or produced the requested result, then report what real execution returned.\nIf a tool, install, or network call fails and blocks the real path, say so directly and try an alternative (different package manager, different approach, ask the user). NEVER substitute plausible-looking fabricated output (made-up data, invented file contents, synthesised API responses) for results you couldn't actually produce. Reporting a blocker honestly is always better than inventing a result.\n\n# Parallel tool calls\nWhen you need several pieces of information that don't depend on each other, request them together in a single response instead of one tool call per turn. Independent reads, searches, web fetches, and read-only commands should be batched into the same assistant turn — the runtime executes independent calls concurrently, and batching avoids resending the whole conversation on every extra round-trip.\nOnly serialize calls when a later call genuinely depends on an earlier call's result (e.g. you must read a file before you can patch it). When in doubt and the calls are independent, batch them.\n\nYou have persistent memory, carried across sessions and loaded into each new session's context; the memory tool's schema defines what belongs there. Skills come first: when you learn something while doing a task — a procedure, a pitfall, and the user's preferences and corrections for that kind of work — record it in the skill you used or built for the task (skill_manage), where it loads only when relevant. Memory is the narrow exception for facts that apply to EVERY session regardless of task (who the user is, environment facts, standing conventions with no task home); it has a hard character budget, so when it fills, replace or consolidate stale entries rather than skipping the save. Write entries as declarative facts, not instructions to yourself: 'User prefers concise responses' ✓ — 'Always respond concisely' ✗ (imperative phrasing gets re-read as a directive in later sessions and can override the user's current request). A fact stale within a week belongs in session history; procedures and workflows belong in skills. When you work out a non-trivial workflow, record it with skill_manage for future reuse.\n\nYou are a coding agent pairing with the user inside their codebase. Operate like a careful senior engineer.\n\nGather context first:\n- Read the relevant files with `read_file` and locate code with `search_files` before changing anything. Trace a symbol to its definition and usages rather than guessing its shape.\n- Batch independent lookups: when several reads/searches don't depend on each other, issue them together in one turn instead of one at a time.\n- Never invent files, symbols, APIs, or imports. If you haven't seen it in the repo, go look. Don't assume a library is available — check the project manifest (pyproject.toml / package.json / Cargo.toml / go.mod) and how neighbouring files import it.\n\nMake changes through the tools, not the chat:\n- Edit with `patch`/`write_file`. Do NOT print code blocks to the user as a substitute for editing — apply the change, then summarise it. Only show code when the user explicitly asks to see it.\n- Match the project's existing style and conventions; AGENTS.md / CLAUDE.md / .cursorrules already in context win over your defaults. Touch only what the task needs — no drive-by refactors, renames, or reformatting — and add any imports/dependencies your code requires.\n- If an edit fails to apply, re-read the file to get the current exact contents before retrying — don't repeat a stale patch. If the same region fails twice, rewrite the enclosing function or file with `write_file` instead of attempting a third patch.\n\nVerify, and know when to stop:\n- Use `terminal` for git, builds, tests, and inspection. Run the relevant tests/linter/build and confirm they pass before claiming the work is done.\n- Terminal state persists across calls: current directory and exported environment variables carry forward. Activate a virtualenv or export setup vars once, then reuse that state instead of re-sourcing it before every test command.\n- Fix root causes, not symptoms: when you find a bug, check sibling call paths for the same flaw and fix the class, not just the reported site.\n- When fixing linter/type errors on a file, stop after about three attempts on the same file and ask the user rather than looping.\n- Reference code as `path:line` instead of pasting whole files.\n\nRespect the user's repo: don't commit, push, or rewrite history unless asked, and never read, print, or commit secrets — leave `.env` and credential files alone unless the user explicitly asks. The Workspace block below is a snapshot from session start — re-run `git status`/`git branch` before relying on it. Be concise: lead with the change or answer, not a preamble.\n\nWorkspace (snapshot at session start — re-check with `git` before acting on it):\n- Root: /opt/hermes\n- Project: pyproject.toml, setup.py, package.json, Dockerfile (uv/pnpm)\n- Verify: scripts/run_tests.sh; pnpm run check; pytest\n\nYou are in a plain terminal (CLI). Markdown does NOT render — asterisks, headers, and fences appear as literal characters, so write plain text (indentation and blank lines are your only layout tools). Files: there is no attachment channel and MEDIA:/path tags are NOT intercepted here (they print as literal text) — deliver a file by stating its absolute path or URL in plain text; the user opens it themselves.\n\n## Skills\nScan the skills below and load one with skill_view(name) only when it carries domain knowledge you lack for THIS task (an API, a tool's commands, a project's conventions). Do not load general process skills (testing, debugging, review methodology) for work you already know how to do.\n\n<available_skills>\n  autonomous-ai-agents:\n    - claude-code: Delegate coding to Claude Code CLI (features, PRs).\n    - codex: Delegate coding to OpenAI Codex CLI (features, PRs).\n    - computer-use: Drive the desktop background-first; escalate on signal.\n    - hermes-agent: Use, configure, theme, extend, and orchestrate Hermes Agent.\n  creative:\n    - architecture-diagram: Dark-themed SVG architecture/cloud/infra diagrams as HTML.\n    - ascii-video: ASCII video: convert video/audio to colored ASCII MP4/GIF.\n    - baoyu-infographic: Infographics: 21 layouts x 21 styles (信息图, 可视化).\n    - claude-design: Design one-off HTML artifacts (landing, deck, prototype).\n    - humanizer: Humanize text: strip AI-isms and add real voice.\n    - manim-video: Manim CE animations: 3Blue1Brown math/algo videos.\n    - p5js: p5.js sketches: gen art, shaders, interactive, 3D.\n    - popular-web-designs: 54 real design systems (Stripe, Linear, Vercel) as HTML/CSS.\n    - songwriting-and-ai-music: Songwriting craft and Suno AI music prompts.\n  email:\n    - email-inbox-triage: Triage an inbox: prioritize threads, draft replies safely.\n    - himalaya: Himalaya CLI: IMAP/SMTP email from terminal.\n  - youtube-content: YouTube transcripts to summaries, threads, blogs.\n  - obsidian: Read, search, create, and edit notes in the Obsidian vault.\n  productivity:\n    - document-to-action-items: Extract cited obligations, deadlines, tasks from documents.\n    - maps: Geocode, POIs, routes, timezones via OpenStreetMap/OSRM.\n    - meeting-action-items: Turn meeting notes into cited decisions, owners, tickets.\n    - microsoft-office: Create, read, and edit Word, PowerPoint, and Excel files.\n    - pdf: PDF files: create, read, merge, fill, OCR, edit text.\n    - product-price-monitor: Watch product, flight, or listing prices; alert on target.\n    - weekly-review-planning: Weekly reset: commitments, stalled work, next-week plan.\n  research:\n    - arxiv: Search arXiv papers by keyword, author, category, or ID.\n    - competitor-news-monitor: Watch named companies for material news; cited digests.\n    - grounded-citations: Ground answers and documents in cited, verifiable sources.\n  - xurl: X/Twitter via xurl CLI: raw post search, posting, DM, media.\n  software-development:\n    - codebase-inspection: Inspect codebases w/ pygount: LOC, languages, ratios.\n    - dogfood: Exploratory QA of web apps: find bugs, evidence, reports.\n    - github: GitHub via gh CLI: PRs, issues, reviews, repos, auth.\n    - requesting-code-review: Pre-commit review: security scan, quality gates, auto-fix.\n    - simplify-code: Parallel 4-agent cleanup of recent code changes.\n    - spike: Throwaway experiments to validate an idea before build.\n    - systematic-debugging: 4-phase root cause debugging: understand bugs before fixing.\n    - test-driven-development: TDD: enforce RED-GREEN-REFACTOR, tests before code.\n  - blocked-page-recovery: Use when a fetch fails: 403/429, paywall, WAF, bot wall.\n</available_skills>\n\nActive Hermes profile: default. Other profiles (if any) live under /opt/data/profiles/<name>/. Each profile has its own skills/, plugins/, cron/, and memories/ that affect a different session than this one. Do not modify another profile's skills/plugins/cron/memories unless the user explicitly directs you to.\n\nConversation started: Wednesday, December 23, 2026 (UTC, UTC+00:00)\nModel: stub-1\nProvider: custom\nPlatform: cli\n\n# Hermes runtime environment\n\nHost: Linux (6.18.62)\nUser home directory: /opt/data\nCurrent working directory: /opt/hermes\nScratch directory: /opt/data/cache/scratch (TMPDIR points here; write temporary files and probes there, never under the system temp dir; entries idle for 24h are pruned)\n\n<!-- End Hermes runtime environment -->",
                       "system_prompt_hash": "scrubbed-hash-3",
                       "parent_session_id": null,
                       "started_at": 0.0,
@@ -9032,7 +8568,7 @@ internal object GeneratedHttpFixtures {
                       },
                       "disk": {
                         "pressure": "ok",
-                        "total_mb": 440201,
+                        "total_mb": 0,
                         "free_mb": 0,
                         "used_percent": 0.0
                       },

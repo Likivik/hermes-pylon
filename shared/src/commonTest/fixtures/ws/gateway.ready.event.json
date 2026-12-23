@@ -93,7 +93,7 @@
         "skin_etag": "scrubbed-hash-1",
         "change_events": true,
         "heartbeat": true,
-        "replay_epoch": "43b467587bee4f0a9065770fd4cdd391",
+        "replay_epoch": "scrubbed-hash-2",
         "resumed_handshake": true,
         "session_authority": true,
         "reply_surface": true,

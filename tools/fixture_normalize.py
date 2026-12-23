@@ -134,6 +134,8 @@ SCRUB_FIELDS: dict[str, frozenset[str]] = {
             "gateway_heartbeat_stale_s",
             "uptime_s",
             "heartbeat_age_s",
+            "avg_tps",
+            "tokens_per_s",
         }
     ),
     "hash": frozenset(

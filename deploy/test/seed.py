@@ -118,7 +118,6 @@ def seed_env() -> int:
     variables = {
         "OPENROUTER_API_KEY": "seed-not-a-real-key",
         "ANTHROPIC_API_KEY": "seed-not-a-real-key",
-        "TELEGRAM_BOT_TOKEN": "seed-not-a-real-token",
     }
     for name, value in variables.items():
         require("PUT", "api/env", {"key": name, "value": value})
