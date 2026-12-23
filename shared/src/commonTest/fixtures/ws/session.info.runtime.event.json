@@ -1,7 +1,7 @@
 {
   "id": "session.info.runtime.event",
   "scenario": "approval",
-  "frame_kind": "runtime",
+  "frame_kind": "session.info.runtime",
   "source": "recorded",
   "gateway_version": "1.0.8",
   "recorded": true,

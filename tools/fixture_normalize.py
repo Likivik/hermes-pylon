@@ -171,6 +171,7 @@ SCRUB_FIELDS: dict[str, frozenset[str]] = {
             "generation",
             "authority_epoch",
             "execution_generation",
+            "seq",
         }
     ),
 }
