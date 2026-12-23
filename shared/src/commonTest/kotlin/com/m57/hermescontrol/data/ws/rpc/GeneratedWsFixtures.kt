@@ -490,7 +490,7 @@ internal object GeneratedWsFixtures {
             ),
             Entry(
                 id = "session.info.runtime.event",
-                scenario = "approval",
+                scenario = "turn",
                 source = "recorded",
                 recorded = true,
                 recordedFromVersion = "1.0.8",
@@ -512,37 +512,16 @@ internal object GeneratedWsFixtures {
                         "session_id": "scrubbed-id-2",
                         "payload": {
                           "stored_session_id": "scrubbed-id-2",
-                          "pending": [
-                            {
-                              "admission_id": "scrubbed-id-1",
-                              "ref": {
-                                "profile_id": "scrubbed-id-3",
-                                "session_id": "scrubbed-id-2"
-                              },
-                              "sequence": 84,
-                              "status": "started",
-                              "outcome": null,
-                              "authority_epoch": 29,
-                              "execution_generation": 1,
-                              "input_id": "scrubbed-id-4",
-                              "text": "run a dangerous command",
-                              "controls": [],
-                              "steering": false,
-                              "client": null,
-                              "automation": false,
-                              "display_kind": null,
-                              "detached_hold": null
-                            }
-                          ],
+                          "pending": [],
                           "authority_epoch": 29,
                           "queue_held": false,
                           "desktop_protocol": "hermes-gateway-v1",
-                          "running": true,
+                          "running": false,
                           "execution_generation": 1,
                           "revision": 0
                         },
-                        "replay_epoch": "34dc4a626c3c4e4b8b167cdf330a5b69",
-                        "seq": 3
+                        "replay_epoch": "d8b8e161cad748adbb85af10c2f343d6",
+                        "seq": 14
                       }
                     }
                     """.trimIndent(),

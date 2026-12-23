@@ -346,7 +346,7 @@ def frame_kind(frame: Any) -> str:
                         # queued or running; idle snapshots have neither. Subdividing keeps the
                         # role deterministic when a scenario emits both.
                         pending = payload.get("pending")
-                        if params.get("admission_id") or (isinstance(pending, list) and pending):
+                        if isinstance(pending, list) and pending:
                             return "session.info.runtime.pending"
                         return "session.info.runtime.idle"
                     if SESSION_INFO_FULL_KEYS & set(payload):
