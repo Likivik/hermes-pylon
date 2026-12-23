@@ -1,0 +1,121 @@
+{
+  "routeId": "GET /api/plugins/kanban/workflow",
+  "verb": "GET",
+  "path": "/api/plugins/kanban/workflow",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "columns": [
+      {
+        "key": "triage",
+        "label": "Triage",
+        "icon": "◇",
+        "drag_target": true
+      },
+      {
+        "key": "todo",
+        "label": "Todo",
+        "icon": "◻",
+        "drag_target": true
+      },
+      {
+        "key": "scheduled",
+        "label": "Scheduled",
+        "icon": "⏱",
+        "drag_target": false
+      },
+      {
+        "key": "ready",
+        "label": "Ready",
+        "icon": "▶",
+        "drag_target": true
+      },
+      {
+        "key": "running",
+        "label": "Running",
+        "icon": "●",
+        "drag_target": false
+      },
+      {
+        "key": "blocked",
+        "label": "Blocked",
+        "icon": "⊘",
+        "drag_target": true
+      },
+      {
+        "key": "review",
+        "label": "Review",
+        "icon": "◎",
+        "drag_target": false
+      },
+      {
+        "key": "done",
+        "label": "Done",
+        "icon": "✓",
+        "drag_target": true
+      }
+    ],
+    "manual": {
+      "triage": [
+        "ready",
+        "todo"
+      ],
+      "todo": [
+        "ready",
+        "scheduled",
+        "triage"
+      ],
+      "scheduled": [
+        "ready",
+        "todo",
+        "triage"
+      ],
+      "ready": [
+        "blocked",
+        "done",
+        "review",
+        "scheduled",
+        "todo",
+        "triage"
+      ],
+      "running": [
+        "blocked",
+        "done",
+        "ready",
+        "review",
+        "scheduled",
+        "todo",
+        "triage"
+      ],
+      "blocked": [
+        "done",
+        "ready",
+        "scheduled",
+        "todo",
+        "triage"
+      ],
+      "review": [
+        "done",
+        "ready",
+        "todo",
+        "triage"
+      ],
+      "done": [
+        "ready",
+        "todo",
+        "triage"
+      ],
+      "archived": [
+        "ready",
+        "todo",
+        "triage"
+      ]
+    },
+    "archived": "archived"
+  }
+}

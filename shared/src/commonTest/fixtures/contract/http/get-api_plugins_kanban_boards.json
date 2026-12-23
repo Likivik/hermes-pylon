@@ -1,0 +1,57 @@
+{
+  "routeId": "GET /api/plugins/kanban/boards",
+  "verb": "GET",
+  "path": "/api/plugins/kanban/boards",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "boards": [
+      {
+        "slug": "default",
+        "name": "Default",
+        "description": "",
+        "icon": "",
+        "color": "",
+        "default_workdir": null,
+        "project_id": null,
+        "project_profile": null,
+        "created_at": null,
+        "archived": false,
+        "db_path": "/opt/data/kanban.db",
+        "is_current": true,
+        "counts": {},
+        "total": 0,
+        "default_workspace_kind": "scratch",
+        "project_name": null,
+        "project_owner_missing": false
+      },
+      {
+        "slug": "seed-board",
+        "name": "Seed Board",
+        "description": "Fixed board for contract captures.",
+        "icon": "",
+        "color": "",
+        "default_workdir": null,
+        "project_id": null,
+        "project_profile": null,
+        "created_at": 0,
+        "archived": false,
+        "db_path": "/opt/data/kanban/boards/seed-board/kanban.db",
+        "is_current": false,
+        "counts": {
+          "ready": 1
+        },
+        "total": 0,
+        "default_workspace_kind": "scratch",
+        "project_name": null,
+        "project_owner_missing": false
+      }
+    ],
+    "current": "default"
+  }
+}

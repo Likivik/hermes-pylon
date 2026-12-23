@@ -63,8 +63,8 @@ import fixture_normalize  # noqa: E402
 import recorder_auth  # noqa: E402
 
 COMMITTED_FIXTURE_DIR = ROOT / "shared/src/commonTest/fixtures/ws"
-SCENARIOS = ("ready", "turn", "replay", "approval", "clarify")
-DEFAULT_SCENARIOS = ("ready", "turn", "replay")
+SCENARIOS = ("ready", "turn", "replay", "approval", "clarify", "projects_tree", "vault")
+DEFAULT_SCENARIOS = ("ready", "turn", "replay", "projects_tree", "vault")
 
 
 def default_cookie_cache() -> str | None:
@@ -310,7 +310,7 @@ class Recorder:
         self.user = user
         self.password = password
         self.cookie_cache = cookie_cache
-        self.empty_seeds = {"ready": 0, "turn": 0, "replay": 0, "approval": 0, "clarify": 0}
+        self.empty_seeds = {"ready": 0, "turn": 0, "replay": 0, "approval": 0, "clarify": 0, "projects_tree": 0, "vault": 0}
 
     def write(self, scenario: str, index: int, frame: dict, *, name_hint: str | None = None) -> pathlib.Path:
         kind = name_hint or event_type(frame) or (
@@ -357,6 +357,72 @@ class Recorder:
             ws.close()
             raise SystemExit("session.create returned no result")
         return ws, ready, created
+
+    def scenario_projects_tree(self) -> int:
+        gateway = Gateway(self.base_url, self.user, self.password, self.cookie_cache)
+        gateway.login()
+        ws = gateway.connect()
+        try:
+            ready = recv_frame(ws, 10.0)
+            if ready is None or event_type(ready) != "gateway.ready":
+                raise SystemExit("first frame was not gateway.ready")
+            ws.send_json(
+                {
+                    "jsonrpc": "2.0",
+                    "id": "1",
+                    "method": "client.capabilities",
+                    "params": {"server_requests": True},
+                }
+            )
+            caps, _ = wait_for_id(ws, "1")
+            if caps is None:
+                raise SystemExit("no response to client.capabilities")
+            ws.send_json({"jsonrpc": "2.0", "id": "2", "method": "projects.tree", "params": {}})
+            tree, _ = wait_for_id(ws, "2", 20.0)
+            if tree is None or not isinstance(tree.get("result"), dict):
+                raise SystemExit("projects.tree returned no result")
+            self.write("projects_tree", 1, tree, name_hint="projects.tree.result")
+            return 1
+        finally:
+            ws.close()
+
+    def scenario_vault(self) -> int:
+        gateway = Gateway(self.base_url, self.user, self.password, self.cookie_cache)
+        gateway.login()
+        ws = gateway.connect()
+        try:
+            ready = recv_frame(ws, 10.0)
+            if ready is None or event_type(ready) != "gateway.ready":
+                raise SystemExit("first frame was not gateway.ready")
+            ws.send_json(
+                {
+                    "jsonrpc": "2.0",
+                    "id": "1",
+                    "method": "client.capabilities",
+                    "params": {"server_requests": True},
+                }
+            )
+            caps, _ = wait_for_id(ws, "1")
+            if caps is None:
+                raise SystemExit("no response to client.capabilities")
+            written = 0
+            calls = (
+                ("2", "vault.sources", "vault.sources.result"),
+                ("3", "vault.list", "vault.list.result"),
+                ("4", "vault.lock", "vault.lock.result"),
+            )
+            for request_id, method_name, name_hint in calls:
+                ws.send_json(
+                    {"jsonrpc": "2.0", "id": request_id, "method": method_name, "params": {}}
+                )
+                frame, _ = wait_for_id(ws, request_id, 20.0)
+                if frame is None or "result" not in frame:
+                    raise SystemExit(f"{method_name} returned no result")
+                written += 1
+                self.write("vault", written, frame, name_hint=name_hint)
+            return written
+        finally:
+            ws.close()
 
     def scenario_ready(self) -> int:
         gateway = Gateway(self.base_url, self.user, self.password, self.cookie_cache)
@@ -564,6 +630,10 @@ def main(argv: list[str] | None = None) -> int:
             )
         elif scenario == "clarify":
             counts["clarify"] = recorder.scenario_prompt_event("clarify", "ask me a question", "clarify.request")
+        elif scenario == "projects_tree":
+            counts["projects_tree"] = recorder.scenario_projects_tree()
+        elif scenario == "vault":
+            counts["vault"] = recorder.scenario_vault()
         else:  # pragma: no cover - argparse restricts
             raise SystemExit(f"unknown scenario: {scenario}")
 

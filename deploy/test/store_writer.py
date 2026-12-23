@@ -197,6 +197,64 @@ def write(payload: dict) -> dict:
             (total, stamp, tools, sid),
         )
 
+    branch = payload.get("branch")
+    if branch:
+        sid = branch["session_id"]
+        parent = branch["parent_session_id"]
+        row = con.execute("select model_config from sessions where id=?", (sid,)).fetchone()
+        config = json.loads(row[0] or "{}") if row and row[0] else {}
+        config["_branched_from"] = parent
+        con.execute(
+            "update sessions set model_config=?, parent_session_id=?, pinned=1, "
+            "source='local', created_source='local' where id=?",
+            (json.dumps(config), parent, sid),
+        )
+        first_message = branch.get("first_message")
+        if first_message:
+            con.execute(
+                """update messages set content=?
+                   where id = (select id from messages
+                               where session_id=? and role='user'
+                               order by timestamp asc, id asc limit 1)""",
+                (first_message, sid),
+            )
+
+    excluded = payload.get("excluded_session")
+    if excluded:
+        sid = excluded["session_id"]
+        origin = {
+            "platform": "telegram",
+            "chat_id": "-1000000000000",
+            "chat_name": "Seed excluded chat",
+            "chat_type": "group",
+            "user_id": "seed",
+            "user_name": "Seed",
+            "thread_id": None,
+            "chat_topic": None,
+        }
+        con.execute(
+            "update sessions set source='telegram', created_source='telegram', "
+            "chat_id=?, chat_type='group', user_id='seed', "
+            "session_key=?, origin_json=? where id=?",
+            (
+                "-1000000000000",
+                "agent:main:telegram:group:-1000000000000:1",
+                json.dumps(origin),
+                sid,
+            ),
+        )
+
+    zero = payload.get("zero_message_session")
+    if zero:
+        sid = zero["session_id"]
+        con.execute("delete from messages where session_id=?", (sid,))
+        con.execute(
+            "update sessions set message_count=0, tool_call_count=0, title=?, "
+            "title_source='user', source='local', created_source='local', "
+            "parent_session_id=NULL, pinned=0 where id=?",
+            (zero.get("title", f"Empty seed session {sid[-6:]}"), sid),
+        )
+
     con.commit()
     con.close()
     return {"messages": written, "seconds": round(time.time() - started, 2)}

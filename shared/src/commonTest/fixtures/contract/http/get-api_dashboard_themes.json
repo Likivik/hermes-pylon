@@ -1,0 +1,57 @@
+{
+  "routeId": "GET /api/dashboard/themes",
+  "verb": "GET",
+  "path": "/api/dashboard/themes",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "themes": [
+      {
+        "name": "default",
+        "label": "Hermes Teal",
+        "description": "Classic dark teal — the canonical Hermes look"
+      },
+      {
+        "name": "default-large",
+        "label": "Hermes Teal (Large)",
+        "description": "Hermes Teal with bigger fonts and roomier spacing"
+      },
+      {
+        "name": "nous-blue",
+        "label": "Nous Blue",
+        "description": "Light mode — vivid Nous-blue accents on cream canvas"
+      },
+      {
+        "name": "midnight",
+        "label": "Midnight",
+        "description": "Deep blue-violet with cool accents"
+      },
+      {
+        "name": "ember",
+        "label": "Ember",
+        "description": "Warm crimson and bronze — forge vibes"
+      },
+      {
+        "name": "mono",
+        "label": "Mono",
+        "description": "Clean grayscale — minimal and focused"
+      },
+      {
+        "name": "cyberpunk",
+        "label": "Cyberpunk",
+        "description": "Neon green on black — matrix terminal"
+      },
+      {
+        "name": "rose",
+        "label": "Rosé",
+        "description": "Soft pink and warm ivory — easy on the eyes"
+      }
+    ],
+    "active": "default"
+  }
+}

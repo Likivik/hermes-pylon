@@ -1,0 +1,24 @@
+{
+  "routeId": "GET /api/plugins/hermes-achievements/scan-status",
+  "verb": "GET",
+  "path": "/api/plugins/hermes-achievements/scan-status",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "state": "idle",
+    "started_at": 0,
+    "finished_at": 0,
+    "last_error": null,
+    "last_duration_ms": 10000,
+    "run_count": 1,
+    "ttl_seconds": 120,
+    "snapshot_generated_at": 0,
+    "snapshot_age_seconds": 23,
+    "snapshot_stale": false
+  }
+}

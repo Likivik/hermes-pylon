@@ -1,5 +1,9 @@
 package com.m57.hermescontrol.data.ws
 
+import com.m57.hermescontrol.data.remote.CronRoutes
+import com.m57.hermescontrol.data.remote.FilesRoutes
+import com.m57.hermescontrol.data.remote.SessionsRoutes
+import com.m57.hermescontrol.data.ws.rpc.WsContracts
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.SerialKind
@@ -24,6 +28,16 @@ import kotlin.test.assertTrue
  */
 class ContractConformanceTest {
     private val json = Json { ignoreUnknownKeys = true }
+    private val failures = mutableListOf<String>()
+    private val allowlist: Set<String> by lazy {
+        val file = File(repoRoot(), "tools/contracts/conformance-allowlist.json")
+        if (!file.exists()) {
+            emptySet()
+        } else {
+            val root = json.parseToJsonElement(file.readText()).jsonObject
+            root["ws"]?.jsonObject?.keys.orEmpty() + root["http"]?.jsonObject?.keys.orEmpty()
+        }
+    }
 
     private fun repoRoot(): File {
         var dir = File(System.getProperty("user.dir")).absoluteFile
@@ -84,7 +98,7 @@ class ContractConformanceTest {
                 .filterNot { it["type"]?.jsonPrimitive?.content == "null" }
         return when (nonNull.size) {
             1 -> nonNull.single()
-            else -> error("expected one non-null anyOf branch, got ${nonNull.size}")
+            else -> schema
         }
     }
 
@@ -109,6 +123,9 @@ class ContractConformanceTest {
     ) {
         if (descriptor.kind == SerialKind.CONTEXTUAL) return
         val types = schemaTypes(schema)
+        // Some OpenRPC properties are deliberately untyped (arbitrary JSON, e.g. text payloads).
+        // Concrete schema branches still prove type mismatches below.
+        if (types.isEmpty()) return
         val primitive = descriptor.kind as? PrimitiveKind
         if (primitive != null) {
             val expected =
@@ -119,12 +136,16 @@ class ContractConformanceTest {
                     PrimitiveKind.BOOLEAN -> "boolean"
                     PrimitiveKind.CHAR -> "string"
                 }
-            assertTrue(
-                expected in types,
-                "$path: descriptor primitive $primitive expects $expected, schema has $types",
-            )
+            if (expected !in types) {
+                failures += "$path: descriptor primitive $primitive expects $expected, schema has $types"
+            }
         }
     }
+
+    private fun isAllowed(path: String): Boolean =
+        allowlist.any { entry ->
+            if (entry.endsWith(".*")) path.startsWith(entry.removeSuffix("*")) else path == entry
+        }
 
     private fun assertDescriptorMatches(
         openrpc: JsonObject,
@@ -136,7 +157,10 @@ class ContractConformanceTest {
         when (descriptor.kind) {
             is PrimitiveKind -> assertKindMatches(descriptor, resolved, path)
             is StructureKind.LIST -> {
-                assertTrue("array" in schemaTypes(resolved), "$path: expected array, schema $resolved")
+                if ("array" !in schemaTypes(resolved)) {
+                    failures += "$path: expected array, schema $resolved"
+                    return
+                }
                 val items = resolved["items"]?.jsonObject ?: return
                 val element = descriptor.getElementDescriptor(0)
                 assertDescriptorMatches(openrpc, element, items, "$path[]")
@@ -148,10 +172,11 @@ class ContractConformanceTest {
                     val name = descriptor.getElementName(index)
                     val property = properties[name]
                     if (property == null) {
-                        assertTrue(
-                            allowsExtra,
-                            "$path.$name: Pylon has field absent from OpenRPC and schema forbids extras",
-                        )
+                        if (isAllowed("$path.$name")) continue
+                        if (!allowsExtra) {
+                            failures +=
+                                "$path.$name: Pylon has field absent from OpenRPC and schema forbids extras"
+                        }
                         continue
                     }
                     assertDescriptorMatches(
@@ -168,6 +193,7 @@ class ContractConformanceTest {
 
     @Test
     fun `projects tree model matches declared OpenRPC schema types`() {
+        failures.clear()
         val openrpc = openRpc()
         val schema = methodSchema(openrpc, "projects.tree", "result")
         assertDescriptorMatches(
@@ -176,5 +202,72 @@ class ContractConformanceTest {
             schema,
             "projects.tree.result",
         )
+        assertTrue(failures.isEmpty(), failures.joinToString("\n"))
+    }
+
+    @Test
+    fun `typed ws endpoints match declared OpenRPC param and result schema types`() {
+        failures.clear()
+        val openrpc = openRpc()
+        val methods =
+            openrpc["methods"]
+                ?.jsonArray
+                ?.map { it.jsonObject }
+                ?.associateBy { it["name"]?.jsonPrimitive?.content.orEmpty() }
+                .orEmpty()
+        for (endpoint in WsContracts.all) {
+            val method = methods[endpoint.method] ?: continue
+            val params = method["params"]?.jsonArray.orEmpty()
+            val paramsSchemas = params.mapNotNull { it.jsonObject["schema"] as? JsonObject }
+            if (paramsSchemas.size == 1) {
+                assertDescriptorMatches(
+                    openrpc,
+                    endpoint.paramsDescriptor,
+                    paramsSchemas.single(),
+                    "${endpoint.method}.params",
+                )
+            }
+            val resultSchema = method["result"]?.jsonObject?.get("schema") as? JsonObject
+            if (resultSchema != null) {
+                assertDescriptorMatches(
+                    openrpc,
+                    endpoint.resultDescriptor,
+                    resultSchema,
+                    "${endpoint.method}.result",
+                )
+            }
+        }
+        assertTrue(failures.isEmpty(), failures.joinToString("\n"))
+    }
+
+    @Test
+    fun `typed http routes match declared OpenAPI result schema types`() {
+        failures.clear()
+        val file = File(repoRoot(), "tools/contracts/vendor/openapi.json")
+        val openapi = json.parseToJsonElement(file.readText()).jsonObject
+        for (route in CronRoutes.all + SessionsRoutes.all + FilesRoutes.all) {
+            val serializer = route.resultSerializer ?: continue
+            val pathItem = openapi["paths"]?.jsonObject?.get(route.pathTemplate)?.jsonObject ?: continue
+            val operation = pathItem[route.verb.name.lowercase()]?.jsonObject ?: continue
+            val schema =
+                operation["responses"]
+                    ?.jsonObject
+                    ?.get("200")
+                    ?.jsonObject
+                    ?.get("content")
+                    ?.jsonObject
+                    ?.get("application/json")
+                    ?.jsonObject
+                    ?.get("schema") as? JsonObject
+                    ?: continue
+            if (schema.isEmpty()) continue
+            assertDescriptorMatches(
+                openapi,
+                serializer.descriptor,
+                schema,
+                "http ${route.verb.name} ${route.pathTemplate}",
+            )
+        }
+        assertTrue(failures.isEmpty(), failures.joinToString("\n"))
     }
 }

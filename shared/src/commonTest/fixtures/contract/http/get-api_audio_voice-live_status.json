@@ -1,0 +1,74 @@
+{
+  "routeId": "GET /api/audio/voice-live/status",
+  "verb": "GET",
+  "path": "/api/audio/voice-live/status",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "ok": true,
+    "selected": "auto",
+    "mode": "chained",
+    "available": false,
+    "reason": "no realtime voice credential (OpenAI, xAI or Gemini)",
+    "model": "",
+    "voice": "",
+    "greeting": true,
+    "engines": {
+      "gpt-live": {
+        "available": false,
+        "reason": "Sign in to a paid Nous account (hermes auth add nous), sign in with ChatGPT, or add an OpenAI API key (hermes auth add openai-codex, OPENAI_API_KEY or voice.gpt_live.api_key)",
+        "source": null,
+        "auth": "auto",
+        "credentials": {
+          "subscription": false,
+          "api_key": false,
+          "nous": false
+        },
+        "nous_login": null,
+        "model": "gpt-live-1.1",
+        "voice": "cedar"
+      },
+      "grok-live": {
+        "available": false,
+        "reason": "Sign in with your xAI account (SuperGrok / X Premium+) or add an xAI API key",
+        "source": null,
+        "auth": "auto",
+        "credentials": {
+          "subscription": false,
+          "api_key": false
+        },
+        "model": "grok-voice-latest",
+        "voice": "ara"
+      },
+      "gemini-live": {
+        "available": false,
+        "reason": "no Gemini API key (set GEMINI_API_KEY, GOOGLE_API_KEY, or voice.gemini_live.api_key)",
+        "source": null,
+        "auth": "api_key",
+        "credentials": {
+          "subscription": false,
+          "api_key": false
+        },
+        "model": "gemini-3.8-live",
+        "voice": "Kore"
+      },
+      "elevenlabs-live": {
+        "available": false,
+        "reason": "no ElevenLabs API key (set ELEVENLABS_API_KEY or voice.elevenlabs_live.api_key)",
+        "source": null,
+        "auth": "api_key",
+        "credentials": {
+          "subscription": false,
+          "api_key": false
+        },
+        "model": "eleven_realtime_v1_mini",
+        "voice": "brian"
+      }
+    }
+  }
+}

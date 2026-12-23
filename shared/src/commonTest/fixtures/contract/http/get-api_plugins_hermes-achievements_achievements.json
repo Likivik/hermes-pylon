@@ -1,0 +1,2402 @@
+{
+  "routeId": "GET /api/plugins/hermes-achievements/achievements",
+  "verb": "GET",
+  "path": "/api/plugins/hermes-achievements/achievements",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "achievements": [
+      {
+        "id": "scrubbed-id-1",
+        "name": "Let Him Cook",
+        "description": "Let Hermes run a serious autonomous tool chain in one session.",
+        "category": "Agent Autonomy",
+        "kind": "best_session",
+        "icon": "flame",
+        "threshold_metric": "max_tool_calls_in_session",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 200
+          },
+          {
+            "name": "Silver",
+            "threshold": 500
+          },
+          {
+            "name": "Gold",
+            "threshold": 1200
+          },
+          {
+            "name": "Diamond",
+            "threshold": 3000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 8000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 40,
+        "next_tier": "Copper",
+        "next_threshold": 200,
+        "progress_pct": 20,
+        "criteria": "Requirement: tool calls in one session. Tier ladder: Copper 200, Silver 500, Gold 1200, Diamond 3000, Olympian 8000."
+      },
+      {
+        "id": "scrubbed-id-2",
+        "name": "Autonomous Avalanche",
+        "description": "Accumulate a lifetime avalanche of Hermes tool calls across sessions.",
+        "category": "Agent Autonomy",
+        "kind": "lifetime",
+        "icon": "avalanche",
+        "threshold_metric": "total_tool_calls",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 1000
+          },
+          {
+            "name": "Silver",
+            "threshold": 3000
+          },
+          {
+            "name": "Gold",
+            "threshold": 8000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 20000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 50000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 410,
+        "next_tier": "Copper",
+        "next_threshold": 1000,
+        "progress_pct": 41,
+        "criteria": "Requirement: lifetime Hermes tool calls. Tier ladder: Copper 1000, Silver 3000, Gold 8000, Diamond 20000, Olympian 50000."
+      },
+      {
+        "id": "scrubbed-id-3",
+        "name": "Toolchain Maxxer",
+        "description": "Use a wide spread of distinct Hermes tools in one session.",
+        "category": "Agent Autonomy",
+        "kind": "best_session",
+        "icon": "nodes",
+        "threshold_metric": "max_distinct_tools_in_session",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 18
+          },
+          {
+            "name": "Silver",
+            "threshold": 28
+          },
+          {
+            "name": "Gold",
+            "threshold": 45
+          },
+          {
+            "name": "Diamond",
+            "threshold": 70
+          },
+          {
+            "name": "Olympian",
+            "threshold": 100
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 1,
+        "next_tier": "Copper",
+        "next_threshold": 18,
+        "progress_pct": 5,
+        "criteria": "Requirement: distinct Hermes tools used in one session. Tier ladder: Copper 18, Silver 28, Gold 45, Diamond 70, Olympian 100."
+      },
+      {
+        "id": "scrubbed-id-4",
+        "name": "Full Send",
+        "description": "Terminal, files, and web/browser all get involved in one real run.",
+        "category": "Agent Autonomy",
+        "kind": "multi_condition",
+        "icon": "rocket",
+        "requirements": [
+          {
+            "metric": "max_terminal_calls_in_session",
+            "gte": 180
+          },
+          {
+            "metric": "max_file_tool_calls_in_session",
+            "gte": 120
+          },
+          {
+            "metric": "max_web_browser_calls_in_session",
+            "gte": 60
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 7,
+        "next_tier": null,
+        "next_threshold": 100,
+        "progress_pct": 7,
+        "criteria": "Requirement: terminal calls in one session ≥ 180; file/search/patch calls in one session ≥ 120; web search/extract or browser calls in one session ≥ 60."
+      },
+      {
+        "id": "scrubbed-id-5",
+        "name": "Subagent Commander",
+        "description": "Coordinate delegated agent work.",
+        "category": "Agent Autonomy",
+        "kind": "lifetime",
+        "icon": "branch",
+        "threshold_metric": "total_delegate_calls",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 5
+          },
+          {
+            "name": "Silver",
+            "threshold": 40
+          },
+          {
+            "name": "Gold",
+            "threshold": 100
+          },
+          {
+            "name": "Diamond",
+            "threshold": 1000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 5000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 5,
+        "progress_pct": 0,
+        "criteria": "Requirement: lifetime delegate_task calls. Tier ladder: Copper 5, Silver 40, Gold 100, Diamond 1000, Olympian 5000."
+      },
+      {
+        "id": "scrubbed-id-6",
+        "name": "Background Process Enjoyer",
+        "description": "Start or control enough long-running processes to deserve the title.",
+        "category": "Agent Autonomy",
+        "kind": "lifetime",
+        "icon": "daemon",
+        "threshold_metric": "total_process_calls",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 300
+          },
+          {
+            "name": "Silver",
+            "threshold": 800
+          },
+          {
+            "name": "Gold",
+            "threshold": 2000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 6000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 15000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 300,
+        "progress_pct": 0,
+        "criteria": "Requirement: lifetime background process operations. Tier ladder: Copper 300, Silver 800, Gold 2000, Diamond 6000, Olympian 15000."
+      },
+      {
+        "id": "scrubbed-id-7",
+        "name": "Cron Necromancer",
+        "description": "Raise scheduled autonomous jobs from the dead.",
+        "category": "Agent Autonomy",
+        "kind": "lifetime",
+        "icon": "clock",
+        "threshold_metric": "total_cron_calls",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 1000
+          },
+          {
+            "name": "Silver",
+            "threshold": 3000
+          },
+          {
+            "name": "Gold",
+            "threshold": 8000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 20000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 50000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 1000,
+        "progress_pct": 0,
+        "criteria": "Requirement: lifetime scheduled-job operations. Tier ladder: Copper 1000, Silver 3000, Gold 8000, Diamond 20000, Olympian 50000."
+      },
+      {
+        "id": "scrubbed-id-8",
+        "name": "Red Text Connoisseur",
+        "description": "Encounter enough errors to develop a palate for red text.",
+        "category": "Debugging Chaos",
+        "kind": "lifetime",
+        "icon": "warning",
+        "threshold_metric": "total_errors",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 1500
+          },
+          {
+            "name": "Silver",
+            "threshold": 4000
+          },
+          {
+            "name": "Gold",
+            "threshold": 10000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 25000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 75000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 1376,
+        "next_tier": "Copper",
+        "next_threshold": 1500,
+        "progress_pct": 91,
+        "criteria": "Requirement: error/failed/traceback messages observed. Tier ladder: Copper 1500, Silver 4000, Gold 10000, Diamond 25000, Olympian 75000."
+      },
+      {
+        "id": "scrubbed-id-9",
+        "name": "Stack Trace Sommelier",
+        "description": "Taste tracebacks by the flight, not by the sip.",
+        "category": "Debugging Chaos",
+        "kind": "lifetime",
+        "icon": "wine",
+        "threshold_metric": "traceback_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 300
+          },
+          {
+            "name": "Silver",
+            "threshold": 1000
+          },
+          {
+            "name": "Gold",
+            "threshold": 3000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 8000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 20000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 300,
+        "progress_pct": 0,
+        "criteria": "Requirement: traceback or exception mentions. Tier ladder: Copper 300, Silver 1000, Gold 3000, Diamond 8000, Olympian 20000."
+      },
+      {
+        "id": "scrubbed-id-10",
+        "name": "Actually Read The Logs",
+        "description": "Inspect logs repeatedly instead of guessing.",
+        "category": "Debugging Chaos",
+        "kind": "lifetime",
+        "icon": "scroll",
+        "threshold_metric": "log_read_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 1000
+          },
+          {
+            "name": "Silver",
+            "threshold": 3000
+          },
+          {
+            "name": "Gold",
+            "threshold": 8000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 20000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 50000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 1000,
+        "progress_pct": 0,
+        "criteria": "Requirement: log inspections. Tier ladder: Copper 1000, Silver 3000, Gold 8000, Diamond 20000, Olympian 50000."
+      },
+      {
+        "id": "scrubbed-id-11",
+        "name": "???",
+        "description": "Secret achievement: hidden until Hermes detects the first relevant behavior in your session history.",
+        "category": "Debugging Chaos",
+        "kind": "lifetime",
+        "icon": "secret",
+        "secret": true,
+        "threshold_metric": "port_conflict_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 15
+          },
+          {
+            "name": "Silver",
+            "threshold": 40
+          },
+          {
+            "name": "Gold",
+            "threshold": 100
+          },
+          {
+            "name": "Diamond",
+            "threshold": 300
+          },
+          {
+            "name": "Olympian",
+            "threshold": 1000
+          }
+        ],
+        "unlocked": false,
+        "discovered": false,
+        "state": "secret",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 15,
+        "progress_pct": 0,
+        "criteria": "Secret: exact requirement hidden until Hermes sees the first matching signal. Keep using Hermes across debugging, tools, memory, skills, plugins, and model workflows to reveal it."
+      },
+      {
+        "id": "scrubbed-id-12",
+        "name": "???",
+        "description": "Secret achievement: hidden until Hermes detects the first relevant behavior in your session history.",
+        "category": "Debugging Chaos",
+        "kind": "lifetime",
+        "icon": "secret",
+        "secret": true,
+        "threshold_metric": "permission_denied_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 25
+          },
+          {
+            "name": "Silver",
+            "threshold": 75
+          },
+          {
+            "name": "Gold",
+            "threshold": 200
+          },
+          {
+            "name": "Diamond",
+            "threshold": 600
+          },
+          {
+            "name": "Olympian",
+            "threshold": 1500
+          }
+        ],
+        "unlocked": false,
+        "discovered": false,
+        "state": "secret",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 25,
+        "progress_pct": 0,
+        "criteria": "Secret: exact requirement hidden until Hermes sees the first matching signal. Keep using Hermes across debugging, tools, memory, skills, plugins, and model workflows to reveal it."
+      },
+      {
+        "id": "scrubbed-id-13",
+        "name": "Dependency Hell Tourist",
+        "description": "Package installs fail, then somehow life continues.",
+        "category": "Debugging Chaos",
+        "kind": "multi_condition",
+        "icon": "package_skull",
+        "requirements": [
+          {
+            "metric": "install_error_events",
+            "gte": 25
+          },
+          {
+            "metric": "install_success_events",
+            "gte": 10
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": null,
+        "next_threshold": 100,
+        "progress_pct": 0,
+        "criteria": "Requirement: package-install failures ≥ 25; successful package installs after package work ≥ 10."
+      },
+      {
+        "id": "scrubbed-id-14",
+        "name": "The Fix Was Restarting It",
+        "description": "Restart after enough error clusters to call it a technique.",
+        "category": "Debugging Chaos",
+        "kind": "multi_condition",
+        "icon": "restart",
+        "requirements": [
+          {
+            "metric": "restart_after_error_events",
+            "gte": 50
+          },
+          {
+            "metric": "total_errors",
+            "gte": 4000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 67,
+        "next_tier": null,
+        "next_threshold": 100,
+        "progress_pct": 67,
+        "criteria": "Requirement: restart/reload actions after error clusters ≥ 50; error/failed/traceback messages observed ≥ 4000."
+      },
+      {
+        "id": "scrubbed-id-15",
+        "name": "Forgot The Env Var",
+        "description": "Auth or configuration failed because an environment variable was missing.",
+        "category": "Debugging Chaos",
+        "kind": "lifetime",
+        "icon": "key",
+        "secret": true,
+        "threshold_metric": "env_var_error_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 5000
+          },
+          {
+            "name": "Silver",
+            "threshold": 15000
+          },
+          {
+            "name": "Gold",
+            "threshold": 40000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 100000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 250000
+          }
+        ],
+        "unlocked": true,
+        "discovered": true,
+        "state": "unlocked",
+        "tier": "Copper",
+        "progress": 6114,
+        "next_tier": "Silver",
+        "next_threshold": 15000,
+        "progress_pct": 11,
+        "unlocked_at": 0,
+        "evidence": null,
+        "criteria": "Requirement: missing auth/config/environment-variable events. Tier ladder: Copper 5000, Silver 15000, Gold 40000, Diamond 100000, Olympian 250000."
+      },
+      {
+        "id": "scrubbed-id-16",
+        "name": "???",
+        "description": "Secret achievement: hidden until Hermes detects the first relevant behavior in your session history.",
+        "category": "Debugging Chaos",
+        "kind": "lifetime",
+        "icon": "secret",
+        "secret": true,
+        "threshold_metric": "yaml_error_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 1000
+          },
+          {
+            "name": "Silver",
+            "threshold": 3000
+          },
+          {
+            "name": "Gold",
+            "threshold": 8000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 20000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 50000
+          }
+        ],
+        "unlocked": false,
+        "discovered": false,
+        "state": "secret",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 1000,
+        "progress_pct": 0,
+        "criteria": "Secret: exact requirement hidden until Hermes sees the first matching signal. Keep using Hermes across debugging, tools, memory, skills, plugins, and model workflows to reveal it."
+      },
+      {
+        "id": "scrubbed-id-17",
+        "name": "???",
+        "description": "Secret achievement: hidden until Hermes detects the first relevant behavior in your session history.",
+        "category": "Debugging Chaos",
+        "kind": "lifetime",
+        "icon": "secret",
+        "secret": true,
+        "threshold_metric": "docker_conflict_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 75
+          },
+          {
+            "name": "Silver",
+            "threshold": 200
+          },
+          {
+            "name": "Gold",
+            "threshold": 600
+          },
+          {
+            "name": "Diamond",
+            "threshold": 1500
+          },
+          {
+            "name": "Olympian",
+            "threshold": 4000
+          }
+        ],
+        "unlocked": false,
+        "discovered": false,
+        "state": "secret",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 75,
+        "progress_pct": 0,
+        "criteria": "Secret: exact requirement hidden until Hermes sees the first matching signal. Keep using Hermes across debugging, tools, memory, skills, plugins, and model workflows to reveal it."
+      },
+      {
+        "id": "scrubbed-id-18",
+        "name": "This Was Supposed To Be Quick",
+        "description": "A tiny ask becomes an entire expedition.",
+        "category": "Vibe Coding",
+        "kind": "best_session",
+        "icon": "melting_clock",
+        "threshold_metric": "max_messages_in_session",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 300
+          },
+          {
+            "name": "Silver",
+            "threshold": 600
+          },
+          {
+            "name": "Gold",
+            "threshold": 1200
+          },
+          {
+            "name": "Diamond",
+            "threshold": 2500
+          },
+          {
+            "name": "Olympian",
+            "threshold": 6000
+          }
+        ],
+        "unlocked": true,
+        "discovered": true,
+        "state": "unlocked",
+        "tier": "Gold",
+        "progress": 2080,
+        "next_tier": "Diamond",
+        "next_threshold": 2500,
+        "progress_pct": 67,
+        "unlocked_at": 0,
+        "evidence": {
+          "session_id": "scrubbed-id-19",
+          "title": "Walk me through what you changed in the last commit. (turn 1...",
+          "value": 2080
+        },
+        "criteria": "Requirement: messages in one session. Tier ladder: Copper 300, Silver 600, Gold 1200, Diamond 2500, Olympian 6000."
+      },
+      {
+        "id": "scrubbed-id-20",
+        "name": "One More Small Change",
+        "description": "Make enough file edits in one session to invalidate the phrase small change.",
+        "category": "Vibe Coding",
+        "kind": "best_session",
+        "icon": "pencil",
+        "threshold_metric": "max_file_tool_calls_in_session",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 150
+          },
+          {
+            "name": "Silver",
+            "threshold": 400
+          },
+          {
+            "name": "Gold",
+            "threshold": 1000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 3000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 8000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 150,
+        "progress_pct": 0,
+        "criteria": "Requirement: file/search/patch calls in one session. Tier ladder: Copper 150, Silver 400, Gold 1000, Diamond 3000, Olympian 8000."
+      },
+      {
+        "id": "scrubbed-id-21",
+        "name": "Vibe Architect",
+        "description": "Touch a broad surface area in one project session.",
+        "category": "Vibe Coding",
+        "kind": "best_session",
+        "icon": "blueprint",
+        "threshold_metric": "max_files_touched_in_session",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 300
+          },
+          {
+            "name": "Silver",
+            "threshold": 700
+          },
+          {
+            "name": "Gold",
+            "threshold": 1500
+          },
+          {
+            "name": "Diamond",
+            "threshold": 4000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 10000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 300,
+        "progress_pct": 0,
+        "criteria": "Requirement: files touched in one session. Tier ladder: Copper 300, Silver 700, Gold 1500, Diamond 4000, Olympian 10000."
+      },
+      {
+        "id": "scrubbed-id-22",
+        "name": "Pixel Goblin",
+        "description": "Do sustained frontend, CSS, SVG, or visual tuning.",
+        "category": "Vibe Coding",
+        "kind": "lifetime",
+        "icon": "pixel",
+        "threshold_metric": "frontend_activity_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 20000
+          },
+          {
+            "name": "Silver",
+            "threshold": 50000
+          },
+          {
+            "name": "Gold",
+            "threshold": 120000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 300000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 800000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 20000,
+        "progress_pct": 0,
+        "criteria": "Requirement: frontend/CSS/SVG/React activity mentions. Tier ladder: Copper 20000, Silver 50000, Gold 120000, Diamond 300000, Olympian 800000."
+      },
+      {
+        "id": "scrubbed-id-23",
+        "name": "Ship First, Ask Later",
+        "description": "Git activity after a serious tool chain.",
+        "category": "Vibe Coding",
+        "kind": "multi_condition",
+        "icon": "ship",
+        "requirements": [
+          {
+            "metric": "git_events",
+            "gte": 50
+          },
+          {
+            "metric": "max_tool_calls_in_session",
+            "gte": 500
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 4,
+        "next_tier": null,
+        "next_threshold": 100,
+        "progress_pct": 4,
+        "criteria": "Requirement: git workflow commands ≥ 50; tool calls in one session ≥ 500."
+      },
+      {
+        "id": "scrubbed-id-24",
+        "name": "CSS Exorcist",
+        "description": "Cast repeated styling demons out of the interface.",
+        "category": "Vibe Coding",
+        "kind": "lifetime",
+        "icon": "spark_cursor",
+        "threshold_metric": "css_activity_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 10000
+          },
+          {
+            "name": "Silver",
+            "threshold": 30000
+          },
+          {
+            "name": "Gold",
+            "threshold": 80000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 200000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 500000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 10000,
+        "progress_pct": 0,
+        "criteria": "Requirement: CSS, styling, Tailwind, or className activity. Tier ladder: Copper 10000, Silver 30000, Gold 80000, Diamond 200000, Olympian 500000."
+      },
+      {
+        "id": "scrubbed-id-25",
+        "name": "One Character Fix",
+        "description": "A tiny edit after a pile of errors. Painful. Beautiful.",
+        "category": "Vibe Coding",
+        "kind": "multi_condition",
+        "icon": "needle",
+        "secret": true,
+        "requirements": [
+          {
+            "metric": "tiny_patch_after_errors_events",
+            "gte": 5
+          },
+          {
+            "metric": "total_errors",
+            "gte": 4000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 17,
+        "next_tier": null,
+        "next_threshold": 100,
+        "progress_pct": 17,
+        "criteria": "Requirement: tiny typo-style fixes after error clusters ≥ 5; error/failed/traceback messages observed ≥ 4000."
+      },
+      {
+        "id": "scrubbed-id-26",
+        "name": "Skillsmith",
+        "description": "Work with Hermes skills enough to leave fingerprints.",
+        "category": "Hermes Native",
+        "kind": "lifetime",
+        "icon": "hammer_scroll",
+        "threshold_metric": "skill_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 5000
+          },
+          {
+            "name": "Silver",
+            "threshold": 15000
+          },
+          {
+            "name": "Gold",
+            "threshold": 40000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 100000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 250000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 5000,
+        "progress_pct": 0,
+        "criteria": "Requirement: Hermes skill mentions or tool use. Tier ladder: Copper 5000, Silver 15000, Gold 40000, Diamond 100000, Olympian 250000."
+      },
+      {
+        "id": "scrubbed-id-27",
+        "name": "Skill Issue? Skill Created.",
+        "description": "Create or patch durable procedures instead of repeating yourself.",
+        "category": "Hermes Native",
+        "kind": "lifetime",
+        "icon": "anvil",
+        "threshold_metric": "skill_manage_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 25
+          },
+          {
+            "name": "Silver",
+            "threshold": 75
+          },
+          {
+            "name": "Gold",
+            "threshold": 200
+          },
+          {
+            "name": "Diamond",
+            "threshold": 600
+          },
+          {
+            "name": "Olympian",
+            "threshold": 1500
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 25,
+        "progress_pct": 0,
+        "criteria": "Requirement: skill_manage create/patch/delete operations. Tier ladder: Copper 25, Silver 75, Gold 200, Diamond 600, Olympian 1500."
+      },
+      {
+        "id": "scrubbed-id-28",
+        "name": "Memory Keeper",
+        "description": "Persist durable knowledge with memory or Mnemosyne.",
+        "category": "Hermes Native",
+        "kind": "lifetime",
+        "icon": "crystal",
+        "threshold_metric": "memory_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 100
+          },
+          {
+            "name": "Silver",
+            "threshold": 300
+          },
+          {
+            "name": "Gold",
+            "threshold": 1000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 3000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 8000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 100,
+        "progress_pct": 0,
+        "criteria": "Requirement: memory or Mnemosyne tool events. Tier ladder: Copper 100, Silver 300, Gold 1000, Diamond 3000, Olympian 8000."
+      },
+      {
+        "id": "scrubbed-id-29",
+        "name": "Memory Palace",
+        "description": "Build a serious durable-memory trail.",
+        "category": "Hermes Native",
+        "kind": "lifetime",
+        "icon": "palace",
+        "threshold_metric": "memory_write_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 100
+          },
+          {
+            "name": "Silver",
+            "threshold": 300
+          },
+          {
+            "name": "Gold",
+            "threshold": 1000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 3000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 8000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 100,
+        "progress_pct": 0,
+        "criteria": "Requirement: durable memory writes. Tier ladder: Copper 100, Silver 300, Gold 1000, Diamond 3000, Olympian 8000."
+      },
+      {
+        "id": "scrubbed-id-30",
+        "name": "Context Dragon",
+        "description": "Brush against compression, huge context, or token pressure repeatedly.",
+        "category": "Hermes Native",
+        "kind": "lifetime",
+        "icon": "dragon",
+        "threshold_metric": "context_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 5000
+          },
+          {
+            "name": "Silver",
+            "threshold": 15000
+          },
+          {
+            "name": "Gold",
+            "threshold": 40000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 100000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 250000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 1028,
+        "next_tier": "Copper",
+        "next_threshold": 5000,
+        "progress_pct": 20,
+        "criteria": "Requirement: context, compression, token, or cache-pressure mentions. Tier ladder: Copper 5000, Silver 15000, Gold 40000, Diamond 100000, Olympian 250000."
+      },
+      {
+        "id": "scrubbed-id-31",
+        "name": "Gateway Dweller",
+        "description": "Live through gateway-connected Hermes workflows.",
+        "category": "Hermes Native",
+        "kind": "lifetime",
+        "icon": "antenna",
+        "threshold_metric": "gateway_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 5000
+          },
+          {
+            "name": "Silver",
+            "threshold": 15000
+          },
+          {
+            "name": "Gold",
+            "threshold": 40000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 100000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 250000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 183,
+        "next_tier": "Copper",
+        "next_threshold": 5000,
+        "progress_pct": 3,
+        "criteria": "Requirement: gateway/API/chat-platform activity. Tier ladder: Copper 5000, Silver 15000, Gold 40000, Diamond 100000, Olympian 250000."
+      },
+      {
+        "id": "scrubbed-id-32",
+        "name": "Plugin Goblin",
+        "description": "Use or develop plugins enough that the dashboard notices.",
+        "category": "Hermes Native",
+        "kind": "lifetime",
+        "icon": "puzzle",
+        "threshold_metric": "plugin_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 1000
+          },
+          {
+            "name": "Silver",
+            "threshold": 3000
+          },
+          {
+            "name": "Gold",
+            "threshold": 8000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 20000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 50000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 1000,
+        "progress_pct": 0,
+        "criteria": "Requirement: dashboard plugin development or usage signals. Tier ladder: Copper 1000, Silver 3000, Gold 8000, Diamond 20000, Olympian 50000."
+      },
+      {
+        "id": "scrubbed-id-33",
+        "name": "???",
+        "description": "Secret achievement: hidden until Hermes detects the first relevant behavior in your session history.",
+        "category": "Hermes Native",
+        "kind": "lifetime",
+        "icon": "secret",
+        "secret": true,
+        "threshold_metric": "rollback_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 500
+          },
+          {
+            "name": "Silver",
+            "threshold": 1500
+          },
+          {
+            "name": "Gold",
+            "threshold": 4000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 10000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 25000
+          }
+        ],
+        "unlocked": false,
+        "discovered": false,
+        "state": "secret",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 500,
+        "progress_pct": 0,
+        "criteria": "Secret: exact requirement hidden until Hermes sees the first matching signal. Keep using Hermes across debugging, tools, memory, skills, plugins, and model workflows to reveal it."
+      },
+      {
+        "id": "scrubbed-id-34",
+        "name": "Rabbit Hole Certified",
+        "description": "Search or extract enough web content to qualify as a research spiral.",
+        "category": "Research/Web",
+        "kind": "lifetime",
+        "icon": "spiral",
+        "threshold_metric": "total_web_calls",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 400
+          },
+          {
+            "name": "Silver",
+            "threshold": 1200
+          },
+          {
+            "name": "Gold",
+            "threshold": 3000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 8000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 20000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 400,
+        "progress_pct": 0,
+        "criteria": "Requirement: lifetime web_search/web_extract calls. Tier ladder: Copper 400, Silver 1200, Gold 3000, Diamond 8000, Olympian 20000."
+      },
+      {
+        "id": "scrubbed-id-35",
+        "name": "Citation Goblin",
+        "description": "Extract enough web pages to become a tiny librarian.",
+        "category": "Research/Web",
+        "kind": "lifetime",
+        "icon": "quote",
+        "threshold_metric": "total_web_extract_calls",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 100
+          },
+          {
+            "name": "Silver",
+            "threshold": 300
+          },
+          {
+            "name": "Gold",
+            "threshold": 1000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 3000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 8000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 100,
+        "progress_pct": 0,
+        "criteria": "Requirement: lifetime web_extract calls. Tier ladder: Copper 100, Silver 300, Gold 1000, Diamond 3000, Olympian 8000."
+      },
+      {
+        "id": "scrubbed-id-36",
+        "name": "Docs Archaeologist",
+        "description": "Dig through documentation sources over and over.",
+        "category": "Research/Web",
+        "kind": "lifetime",
+        "icon": "compass",
+        "threshold_metric": "docs_activity_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 5000
+          },
+          {
+            "name": "Silver",
+            "threshold": 15000
+          },
+          {
+            "name": "Gold",
+            "threshold": 40000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 100000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 250000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 579,
+        "next_tier": "Copper",
+        "next_threshold": 5000,
+        "progress_pct": 11,
+        "criteria": "Requirement: documentation/README/docs activity. Tier ladder: Copper 5000, Silver 15000, Gold 40000, Diamond 100000, Olympian 250000."
+      },
+      {
+        "id": "scrubbed-id-37",
+        "name": "Browser Possession",
+        "description": "Possess a browser through automation repeatedly.",
+        "category": "Research/Web",
+        "kind": "lifetime",
+        "icon": "browser",
+        "threshold_metric": "browser_calls",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 75
+          },
+          {
+            "name": "Silver",
+            "threshold": 200
+          },
+          {
+            "name": "Gold",
+            "threshold": 600
+          },
+          {
+            "name": "Diamond",
+            "threshold": 1500
+          },
+          {
+            "name": "Olympian",
+            "threshold": 4000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 75,
+        "progress_pct": 0,
+        "criteria": "Requirement: lifetime browser automation calls. Tier ladder: Copper 75, Silver 200, Gold 600, Diamond 1500, Olympian 4000."
+      },
+      {
+        "id": "scrubbed-id-38",
+        "name": "Terminal Goblin",
+        "description": "Spend serious time in shell-land.",
+        "category": "Tool Mastery",
+        "kind": "lifetime",
+        "icon": "terminal",
+        "threshold_metric": "total_terminal_calls",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 750
+          },
+          {
+            "name": "Silver",
+            "threshold": 2000
+          },
+          {
+            "name": "Gold",
+            "threshold": 6000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 15000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 50000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 409,
+        "next_tier": "Copper",
+        "next_threshold": 750,
+        "progress_pct": 54,
+        "criteria": "Requirement: lifetime terminal calls. Tier ladder: Copper 750, Silver 2000, Gold 6000, Diamond 15000, Olympian 50000."
+      },
+      {
+        "id": "scrubbed-id-39",
+        "name": "Patch Wizard",
+        "description": "Bend files to your will with targeted patches.",
+        "category": "Tool Mastery",
+        "kind": "lifetime",
+        "icon": "wand",
+        "threshold_metric": "total_patch_calls",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 250
+          },
+          {
+            "name": "Silver",
+            "threshold": 750
+          },
+          {
+            "name": "Gold",
+            "threshold": 2000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 6000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 15000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 250,
+        "progress_pct": 0,
+        "criteria": "Requirement: lifetime targeted patch edits. Tier ladder: Copper 250, Silver 750, Gold 2000, Diamond 6000, Olympian 15000."
+      },
+      {
+        "id": "scrubbed-id-40",
+        "name": "File Archaeologist",
+        "description": "Dig through the filesystem with reads and searches.",
+        "category": "Tool Mastery",
+        "kind": "lifetime",
+        "icon": "folder",
+        "threshold_metric": "total_file_reads_searches",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 750
+          },
+          {
+            "name": "Silver",
+            "threshold": 2000
+          },
+          {
+            "name": "Gold",
+            "threshold": 6000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 15000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 50000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 750,
+        "progress_pct": 0,
+        "criteria": "Requirement: lifetime read_file/search_files calls. Tier ladder: Copper 750, Silver 2000, Gold 6000, Diamond 15000, Olympian 50000."
+      },
+      {
+        "id": "scrubbed-id-41",
+        "name": "Image Whisperer",
+        "description": "Use image generation or vision tools enough for visual work.",
+        "category": "Tool Mastery",
+        "kind": "lifetime",
+        "icon": "eye",
+        "threshold_metric": "image_vision_calls",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 100
+          },
+          {
+            "name": "Silver",
+            "threshold": 300
+          },
+          {
+            "name": "Gold",
+            "threshold": 1000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 3000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 8000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 100,
+        "progress_pct": 0,
+        "criteria": "Requirement: image generation or vision tool calls. Tier ladder: Copper 100, Silver 300, Gold 1000, Diamond 3000, Olympian 8000."
+      },
+      {
+        "id": "scrubbed-id-42",
+        "name": "Voice Of The Machine",
+        "description": "Use text-to-speech or voice tooling repeatedly.",
+        "category": "Tool Mastery",
+        "kind": "lifetime",
+        "icon": "wave",
+        "threshold_metric": "tts_calls",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 10
+          },
+          {
+            "name": "Silver",
+            "threshold": 30
+          },
+          {
+            "name": "Gold",
+            "threshold": 100
+          },
+          {
+            "name": "Diamond",
+            "threshold": 300
+          },
+          {
+            "name": "Olympian",
+            "threshold": 800
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 10,
+        "progress_pct": 0,
+        "criteria": "Requirement: text-to-speech or voice tool calls. Tier ladder: Copper 10, Silver 30, Gold 100, Diamond 300, Olympian 800."
+      },
+      {
+        "id": "scrubbed-id-43",
+        "name": "Model Hopper",
+        "description": "Switch or inspect providers/models enough to count as a habit.",
+        "category": "Model Lore",
+        "kind": "lifetime",
+        "icon": "swap",
+        "threshold_metric": "model_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 10000
+          },
+          {
+            "name": "Silver",
+            "threshold": 30000
+          },
+          {
+            "name": "Gold",
+            "threshold": 80000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 200000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 500000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 2,
+        "next_tier": "Copper",
+        "next_threshold": 10000,
+        "progress_pct": 0,
+        "criteria": "Requirement: model/provider-related activity. Tier ladder: Copper 10000, Silver 30000, Gold 80000, Diamond 200000, Olympian 500000."
+      },
+      {
+        "id": "scrubbed-id-44",
+        "name": "OpenRouter Enjoyer",
+        "description": "Route model work through OpenRouter repeatedly.",
+        "category": "Model Lore",
+        "kind": "lifetime",
+        "icon": "router",
+        "threshold_metric": "openrouter_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 250
+          },
+          {
+            "name": "Silver",
+            "threshold": 750
+          },
+          {
+            "name": "Gold",
+            "threshold": 2000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 6000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 15000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 250,
+        "progress_pct": 0,
+        "criteria": "Requirement: OpenRouter mentions. Tier ladder: Copper 250, Silver 750, Gold 2000, Diamond 6000, Olympian 15000."
+      },
+      {
+        "id": "scrubbed-id-45",
+        "name": "Codex Conjurer",
+        "description": "Summon Codex-flavored assistance often enough for a ritual.",
+        "category": "Model Lore",
+        "kind": "lifetime",
+        "icon": "codex",
+        "threshold_metric": "codex_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 500
+          },
+          {
+            "name": "Silver",
+            "threshold": 1500
+          },
+          {
+            "name": "Gold",
+            "threshold": 4000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 10000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 25000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 500,
+        "progress_pct": 0,
+        "criteria": "Requirement: Codex mentions. Tier ladder: Copper 500, Silver 1500, Gold 4000, Diamond 10000, Olympian 25000."
+      },
+      {
+        "id": "scrubbed-id-46",
+        "name": "Multi-Model Mage",
+        "description": "Use a real spread of distinct model names across Hermes history.",
+        "category": "Model Lore",
+        "kind": "lifetime",
+        "icon": "prism",
+        "threshold_metric": "distinct_model_count",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 10
+          },
+          {
+            "name": "Silver",
+            "threshold": 20
+          },
+          {
+            "name": "Gold",
+            "threshold": 40
+          },
+          {
+            "name": "Diamond",
+            "threshold": 80
+          },
+          {
+            "name": "Olympian",
+            "threshold": 160
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 1,
+        "next_tier": "Copper",
+        "next_threshold": 10,
+        "progress_pct": 10,
+        "criteria": "Requirement: distinct model names seen in session metadata. Tier ladder: Copper 10, Silver 20, Gold 40, Diamond 80, Olympian 160."
+      },
+      {
+        "id": "scrubbed-id-47",
+        "name": "Five-Model Flight",
+        "description": "Try at least five distinct LLMs instead of marrying the first model that answers.",
+        "category": "Model Lore",
+        "kind": "lifetime",
+        "icon": "prism",
+        "threshold_metric": "distinct_model_count",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 5
+          },
+          {
+            "name": "Silver",
+            "threshold": 10
+          },
+          {
+            "name": "Gold",
+            "threshold": 20
+          },
+          {
+            "name": "Diamond",
+            "threshold": 40
+          },
+          {
+            "name": "Olympian",
+            "threshold": 80
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 1,
+        "next_tier": "Copper",
+        "next_threshold": 5,
+        "progress_pct": 20,
+        "criteria": "Requirement: distinct model names seen in session metadata. Tier ladder: Copper 5, Silver 10, Gold 20, Diamond 40, Olympian 80."
+      },
+      {
+        "id": "scrubbed-id-48",
+        "name": "Provider Polyglot",
+        "description": "Use models from multiple providers across Hermes history.",
+        "category": "Model Lore",
+        "kind": "lifetime",
+        "icon": "swap",
+        "threshold_metric": "distinct_provider_count",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 2
+          },
+          {
+            "name": "Silver",
+            "threshold": 3
+          },
+          {
+            "name": "Gold",
+            "threshold": 5
+          },
+          {
+            "name": "Diamond",
+            "threshold": 8
+          },
+          {
+            "name": "Olympian",
+            "threshold": 12
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 1,
+        "next_tier": "Copper",
+        "next_threshold": 2,
+        "progress_pct": 50,
+        "criteria": "Requirement: distinct model providers inferred from session metadata. Tier ladder: Copper 2, Silver 3, Gold 5, Diamond 8, Olympian 12."
+      },
+      {
+        "id": "scrubbed-id-49",
+        "name": "Model Sommelier",
+        "description": "Taste enough model/provider conversations to develop preferences.",
+        "category": "Model Lore",
+        "kind": "lifetime",
+        "icon": "wine",
+        "threshold_metric": "model_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 250
+          },
+          {
+            "name": "Silver",
+            "threshold": 750
+          },
+          {
+            "name": "Gold",
+            "threshold": 2000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 6000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 15000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 2,
+        "next_tier": "Copper",
+        "next_threshold": 250,
+        "progress_pct": 0,
+        "criteria": "Requirement: model/provider-related activity. Tier ladder: Copper 250, Silver 750, Gold 2000, Diamond 6000, Olympian 15000."
+      },
+      {
+        "id": "scrubbed-id-50",
+        "name": "Claude Confidant",
+        "description": "Bring Claude-flavored reasoning into the workflow repeatedly.",
+        "category": "Model Lore",
+        "kind": "lifetime",
+        "icon": "quote",
+        "threshold_metric": "claude_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 50
+          },
+          {
+            "name": "Silver",
+            "threshold": 150
+          },
+          {
+            "name": "Gold",
+            "threshold": 500
+          },
+          {
+            "name": "Diamond",
+            "threshold": 1500
+          },
+          {
+            "name": "Olympian",
+            "threshold": 4000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 50,
+        "progress_pct": 0,
+        "criteria": "Requirement: Claude/Anthropic model mentions. Tier ladder: Copper 50, Silver 150, Gold 500, Diamond 1500, Olympian 4000."
+      },
+      {
+        "id": "scrubbed-id-51",
+        "name": "Gemini Cartographer",
+        "description": "Map enough Gemini-related workflows to know the terrain.",
+        "category": "Model Lore",
+        "kind": "lifetime",
+        "icon": "compass",
+        "threshold_metric": "gemini_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 50
+          },
+          {
+            "name": "Silver",
+            "threshold": 150
+          },
+          {
+            "name": "Gold",
+            "threshold": 500
+          },
+          {
+            "name": "Diamond",
+            "threshold": 1500
+          },
+          {
+            "name": "Olympian",
+            "threshold": 4000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 50,
+        "progress_pct": 0,
+        "criteria": "Requirement: Gemini/Google model mentions. Tier ladder: Copper 50, Silver 150, Gold 500, Diamond 1500, Olympian 4000."
+      },
+      {
+        "id": "scrubbed-id-52",
+        "name": "Open Weights Pilgrim",
+        "description": "Actually chat with local/open-weight models through Hermes session metadata.",
+        "category": "Model Lore",
+        "kind": "lifetime",
+        "icon": "terminal",
+        "threshold_metric": "local_model_chat_sessions",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 1
+          },
+          {
+            "name": "Silver",
+            "threshold": 3
+          },
+          {
+            "name": "Gold",
+            "threshold": 10
+          },
+          {
+            "name": "Diamond",
+            "threshold": 30
+          },
+          {
+            "name": "Olympian",
+            "threshold": 100
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 1,
+        "progress_pct": 0,
+        "criteria": "Requirement: Hermes sessions whose model metadata is local/open-weight. Tier ladder: Copper 1, Silver 3, Gold 10, Diamond 30, Olympian 100."
+      },
+      {
+        "id": "scrubbed-id-53",
+        "name": "Toolset Cartographer",
+        "description": "Navigate Hermes toolsets deliberately instead of treating tools as a blur.",
+        "category": "Hermes Native",
+        "kind": "lifetime",
+        "icon": "compass",
+        "threshold_metric": "toolset_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 20
+          },
+          {
+            "name": "Silver",
+            "threshold": 60
+          },
+          {
+            "name": "Gold",
+            "threshold": 200
+          },
+          {
+            "name": "Diamond",
+            "threshold": 600
+          },
+          {
+            "name": "Olympian",
+            "threshold": 1500
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 20,
+        "progress_pct": 0,
+        "criteria": "Requirement: toolset or tool-family mentions. Tier ladder: Copper 20, Silver 60, Gold 200, Diamond 600, Olympian 1500."
+      },
+      {
+        "id": "scrubbed-id-54",
+        "name": "Config Surgeon",
+        "description": "Operate on real config files, manifests, env files, and dashboard settings without flinching.",
+        "category": "Hermes Native",
+        "kind": "lifetime",
+        "icon": "key",
+        "threshold_metric": "config_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 100
+          },
+          {
+            "name": "Silver",
+            "threshold": 300
+          },
+          {
+            "name": "Gold",
+            "threshold": 1000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 3000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 10000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 100,
+        "progress_pct": 0,
+        "criteria": "Requirement: configuration/environment/manifest activity. Tier ladder: Copper 100, Silver 300, Gold 1000, Diamond 3000, Olympian 10000."
+      },
+      {
+        "id": "scrubbed-id-55",
+        "name": "Rebase Acrobat",
+        "description": "Handle real git history surgery: rebase, conflict, merge, fetch, push.",
+        "category": "Vibe Coding",
+        "kind": "lifetime",
+        "icon": "branch",
+        "threshold_metric": "git_history_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 10
+          },
+          {
+            "name": "Silver",
+            "threshold": 30
+          },
+          {
+            "name": "Gold",
+            "threshold": 100
+          },
+          {
+            "name": "Diamond",
+            "threshold": 300
+          },
+          {
+            "name": "Olympian",
+            "threshold": 800
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 10,
+        "progress_pct": 0,
+        "criteria": "Requirement: git history operations such as rebase, merge, fetch, push, or tag. Tier ladder: Copper 10, Silver 30, Gold 100, Diamond 300, Olympian 800."
+      },
+      {
+        "id": "scrubbed-id-56",
+        "name": "Test Suite Tamer",
+        "description": "Run enough verification commands that green text becomes part of the ritual.",
+        "category": "Tool Mastery",
+        "kind": "lifetime",
+        "icon": "daemon",
+        "threshold_metric": "test_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 100
+          },
+          {
+            "name": "Silver",
+            "threshold": 300
+          },
+          {
+            "name": "Gold",
+            "threshold": 800
+          },
+          {
+            "name": "Diamond",
+            "threshold": 2400
+          },
+          {
+            "name": "Olympian",
+            "threshold": 6000
+          }
+        ],
+        "unlocked": true,
+        "discovered": true,
+        "state": "unlocked",
+        "tier": "Copper",
+        "progress": 115,
+        "next_tier": "Silver",
+        "next_threshold": 300,
+        "progress_pct": 7,
+        "unlocked_at": 0,
+        "evidence": null,
+        "criteria": "Requirement: test/check/verification command mentions. Tier ladder: Copper 100, Silver 300, Gold 800, Diamond 2400, Olympian 6000."
+      },
+      {
+        "id": "scrubbed-id-57",
+        "name": "Screenshot Hunter",
+        "description": "Capture, inspect, and polish visual proof instead of just claiming it works.",
+        "category": "Tool Mastery",
+        "kind": "lifetime",
+        "icon": "eye",
+        "threshold_metric": "screenshot_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 50
+          },
+          {
+            "name": "Silver",
+            "threshold": 150
+          },
+          {
+            "name": "Gold",
+            "threshold": 500
+          },
+          {
+            "name": "Diamond",
+            "threshold": 1500
+          },
+          {
+            "name": "Olympian",
+            "threshold": 5000
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 50,
+        "progress_pct": 0,
+        "criteria": "Requirement: screenshot, Playwright, PNG, or vision-inspection activity. Tier ladder: Copper 50, Silver 150, Gold 500, Diamond 1500, Olympian 5000."
+      },
+      {
+        "id": "scrubbed-id-58",
+        "name": "Marathon Operator",
+        "description": "Accumulate a serious number of Hermes sessions.",
+        "category": "Lifestyle",
+        "kind": "lifetime",
+        "icon": "marathon",
+        "threshold_metric": "session_count",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 75
+          },
+          {
+            "name": "Silver",
+            "threshold": 200
+          },
+          {
+            "name": "Gold",
+            "threshold": 500
+          },
+          {
+            "name": "Diamond",
+            "threshold": 1500
+          },
+          {
+            "name": "Olympian",
+            "threshold": 5000
+          }
+        ],
+        "unlocked": true,
+        "discovered": true,
+        "state": "unlocked",
+        "tier": "Copper",
+        "progress": 128,
+        "next_tier": "Silver",
+        "next_threshold": 200,
+        "progress_pct": 42,
+        "unlocked_at": 0,
+        "evidence": null,
+        "criteria": "Requirement: Hermes sessions. Tier ladder: Copper 75, Silver 200, Gold 500, Diamond 1500, Olympian 5000."
+      },
+      {
+        "id": "scrubbed-id-59",
+        "name": "Weekend Warrior",
+        "description": "Run Hermes on weekends enough times to make it a lifestyle.",
+        "category": "Lifestyle",
+        "kind": "lifetime",
+        "icon": "calendar",
+        "threshold_metric": "weekend_sessions",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 25
+          },
+          {
+            "name": "Silver",
+            "threshold": 75
+          },
+          {
+            "name": "Gold",
+            "threshold": 200
+          },
+          {
+            "name": "Diamond",
+            "threshold": 600
+          },
+          {
+            "name": "Olympian",
+            "threshold": 1500
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 25,
+        "progress_pct": 0,
+        "criteria": "Requirement: sessions started on weekends. Tier ladder: Copper 25, Silver 75, Gold 200, Diamond 600, Olympian 1500."
+      },
+      {
+        "id": "scrubbed-id-60",
+        "name": "Night Shift Operator",
+        "description": "Run sessions during gremlin hours repeatedly.",
+        "category": "Lifestyle",
+        "kind": "lifetime",
+        "icon": "moon",
+        "threshold_metric": "night_sessions",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 25
+          },
+          {
+            "name": "Silver",
+            "threshold": 75
+          },
+          {
+            "name": "Gold",
+            "threshold": 200
+          },
+          {
+            "name": "Diamond",
+            "threshold": 600
+          },
+          {
+            "name": "Olympian",
+            "threshold": 1500
+          }
+        ],
+        "unlocked": false,
+        "discovered": true,
+        "state": "discovered",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 25,
+        "progress_pct": 0,
+        "criteria": "Requirement: sessions started late night or before dawn. Tier ladder: Copper 25, Silver 75, Gold 200, Diamond 600, Olympian 1500."
+      },
+      {
+        "id": "scrubbed-id-61",
+        "name": "???",
+        "description": "Secret achievement: hidden until Hermes detects the first relevant behavior in your session history.",
+        "category": "Lifestyle",
+        "kind": "lifetime",
+        "icon": "secret",
+        "secret": true,
+        "threshold_metric": "cache_events",
+        "tiers": [
+          {
+            "name": "Copper",
+            "threshold": 100
+          },
+          {
+            "name": "Silver",
+            "threshold": 300
+          },
+          {
+            "name": "Gold",
+            "threshold": 1000
+          },
+          {
+            "name": "Diamond",
+            "threshold": 3000
+          },
+          {
+            "name": "Olympian",
+            "threshold": 8000
+          }
+        ],
+        "unlocked": false,
+        "discovered": false,
+        "state": "secret",
+        "tier": null,
+        "progress": 0,
+        "next_tier": "Copper",
+        "next_threshold": 100,
+        "progress_pct": 0,
+        "criteria": "Secret: exact requirement hidden until Hermes sees the first matching signal. Keep using Hermes across debugging, tools, memory, skills, plugins, and model workflows to reveal it."
+      }
+    ],
+    "unlocked_count": 4,
+    "discovered_count": 50,
+    "secret_count": 6,
+    "total_count": 60,
+    "error": null,
+    "generated_at": 0,
+    "is_stale": false,
+    "scan_meta": {
+      "mode": "incremental",
+      "sessions_total": 128,
+      "sessions_rescanned": 83,
+      "sessions_reused": 45,
+      "sessions_scanned_so_far": 128,
+      "sessions_expected_total": 128,
+      "status": {
+        "state": "idle",
+        "started_at": 0,
+        "finished_at": 0,
+        "last_error": null,
+        "last_duration_ms": 10000,
+        "run_count": 1,
+        "ttl_seconds": 120,
+        "snapshot_generated_at": 0,
+        "snapshot_age_seconds": 23,
+        "snapshot_stale": false
+      }
+    }
+  }
+}

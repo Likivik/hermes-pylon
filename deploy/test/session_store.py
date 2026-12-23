@@ -31,12 +31,28 @@ GUARDS: tuple[tuple[str, str], ...] = (
 def build(pod: fixtures.Pod, list_ids, remember) -> dict:
     """Create each session for real, then fill it from the store side, then prove two shapes."""
     pod.provider("markdown")
-    sessions = []
+    sessions: list[dict] = []
     for index, (title, turns) in enumerate(fixtures.plan()):
         session_id = fixtures.create_session(pod, list_ids, title, fixtures.prompt_for(index, 0))
         sessions.append({"id": session_id, "title": title, "turns": turns})
 
-    payload = json.dumps({"sessions": sessions, "seed": 7})
+    branch = {
+        "session_id": sessions[0]["id"],
+        "parent_session_id": sessions[1]["id"],
+        "first_message": "2026 branch seed",
+    }
+    payload = json.dumps(
+        {
+            "sessions": sessions,
+            "branch": branch,
+            "excluded_session": {"session_id": sessions[2]["id"]},
+            "zero_message_session": {
+                "session_id": sessions[-1]["id"],
+                "title": f"Empty seed session {sessions[-1]['id'][-6:]}",
+            },
+            "seed": 7,
+        }
+    )
     source = open(WRITER, encoding="utf-8").read()
     pod.exec(f"cat > {REMOTE}", stdin=source)
     result = pod.exec(f"python3 {REMOTE} {shlex.quote(payload)}", timeout=900)
@@ -46,8 +62,13 @@ def build(pod: fixtures.Pod, list_ids, remember) -> dict:
 
     # A writer that silently writes nothing is the failure this fixture has already produced once:
     # the sessions existed, every title was right, and each transcript held two messages.
+    zero_id = sessions[-1]["id"]
     landed = counts(pod, [s["id"] for s in sessions])
-    short = [s for s in sessions if landed.get(s["id"], 0) < s["turns"] * 2]
+    short = [
+        s
+        for s in sessions
+        if landed.get(s["id"], 0) < (0 if s["id"] == zero_id else s["turns"] * 2)
+    ]
     if short:
         raise SystemExit(
             "transcripts missing after the write: "
@@ -62,7 +83,7 @@ def build(pod: fixtures.Pod, list_ids, remember) -> dict:
     # The guards resume a session for real, and a resumed session gets compacted: the store keeps
     # the rows but marks them inactive, and the app then shows a short history. So the guard runs on
     # the shortest session, never on the long ones the paging audit needs.
-    guard_target = min(sessions, key=lambda s: s["turns"])["id"]
+    guard_target = min((s for s in sessions if s["id"] != zero_id), key=lambda s: s["turns"])["id"]
     for script, prompt in GUARDS:
         pod.provider(script)
         turn = pod.exec(

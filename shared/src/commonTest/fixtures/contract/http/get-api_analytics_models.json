@@ -1,0 +1,60 @@
+{
+  "routeId": "GET /api/analytics/models",
+  "verb": "GET",
+  "path": "/api/analytics/models",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "models": [
+      {
+        "model": "stub-1",
+        "provider": "custom",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "reasoning_tokens": 0,
+        "estimated_cost": 0.0,
+        "actual_cost": 0.0,
+        "sessions": 126,
+        "api_calls": 142,
+        "tool_calls": 410,
+        "last_used_at": 0.0,
+        "avg_tokens_per_session": 134.44444444444446,
+        "capabilities": {}
+      },
+      {
+        "model": "fake-model",
+        "provider": "custom",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "reasoning_tokens": 0,
+        "estimated_cost": 0,
+        "actual_cost": 0,
+        "sessions": 3,
+        "api_calls": 4,
+        "tool_calls": 0,
+        "last_used_at": 0.0,
+        "avg_tokens_per_session": 160.0,
+        "capabilities": {}
+      }
+    ],
+    "totals": {
+      "total_input": 14200,
+      "total_output": 2740,
+      "total_cache_read": 0,
+      "total_reasoning": 0,
+      "total_estimated_cost": 0.0,
+      "total_actual_cost": 0,
+      "total_sessions": 128,
+      "total_api_calls": 142,
+      "distinct_models": 2
+    },
+    "period_days": 30
+  }
+}

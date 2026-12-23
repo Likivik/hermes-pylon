@@ -1,0 +1,66 @@
+{
+  "routeId": "GET /api/skills/hub/sources",
+  "verb": "GET",
+  "path": "/api/skills/hub/sources",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "sources": [
+      {
+        "id": "scrubbed-id-1",
+        "label": "Official catalog",
+        "searchable": true
+      },
+      {
+        "id": "scrubbed-id-2",
+        "label": "Hermes Index",
+        "available": false,
+        "searchable": true
+      },
+      {
+        "id": "scrubbed-id-3",
+        "label": "skills.sh",
+        "searchable": true
+      },
+      {
+        "id": "scrubbed-id-4",
+        "label": "Well-Known",
+        "searchable": true
+      },
+      {
+        "id": "scrubbed-id-5",
+        "label": "Direct URL",
+        "searchable": true
+      },
+      {
+        "id": "scrubbed-id-6",
+        "label": "GitHub",
+        "rate_limited": false,
+        "searchable": true
+      },
+      {
+        "id": "scrubbed-id-7",
+        "label": "ClawHub",
+        "searchable": true
+      },
+      {
+        "id": "scrubbed-id-8",
+        "label": "LobeHub",
+        "searchable": true
+      },
+      {
+        "id": "scrubbed-id-9",
+        "label": "browse.sh",
+        "searchable": true
+      }
+    ],
+    "index_available": false,
+    "featured": [],
+    "installed": {}
+  }
+}

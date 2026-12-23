@@ -1,0 +1,143 @@
+{
+  "routeId": "GET /api/providers/oauth",
+  "verb": "GET",
+  "path": "/api/providers/oauth",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "providers": [
+      {
+        "id": "scrubbed-id-1",
+        "name": "Nous Portal",
+        "flow": "device_code",
+        "cli_command": "hermes auth add nous",
+        "docs_url": "https://portal.nousresearch.com",
+        "disconnect_hint": null,
+        "disconnect_command": null,
+        "disconnectable": true,
+        "status": {
+          "logged_in": false,
+          "source": "nous_portal",
+          "source_label": "Nous Portal",
+          "token_preview": "",
+          "expires_at": null,
+          "has_refresh_token": false,
+          "free_tier": false,
+          "account_tier": null
+        }
+      },
+      {
+        "id": "scrubbed-id-2",
+        "name": "ChatGPT or Codex Subscription",
+        "flow": "device_code",
+        "cli_command": "hermes auth add openai-codex",
+        "docs_url": "https://platform.openai.com/docs",
+        "disconnect_hint": null,
+        "disconnect_command": null,
+        "disconnectable": true,
+        "status": {
+          "logged_in": false,
+          "source": "openai_codex",
+          "source_label": "OpenAI Codex",
+          "token_preview": "",
+          "expires_at": null,
+          "has_refresh_token": false,
+          "last_refresh": null
+        }
+      },
+      {
+        "id": "scrubbed-id-3",
+        "name": "Qwen (legacy Qwen CLI login, discontinued)",
+        "flow": "external",
+        "cli_command": "hermes model",
+        "docs_url": "https://github.com/QwenLM/qwen-code",
+        "disconnect_hint": "Managed by that provider's CLI; remove it there.",
+        "disconnect_command": null,
+        "disconnectable": false,
+        "status": {
+          "logged_in": false,
+          "source": "qwen_cli",
+          "source_label": "/opt/data/.qwen/oauth_creds.json",
+          "token_preview": "",
+          "expires_at": null,
+          "has_refresh_token": false
+        },
+        "completion": "saved_model"
+      },
+      {
+        "id": "scrubbed-id-4",
+        "name": "MiniMax (OAuth)",
+        "flow": "device_code",
+        "cli_command": "hermes auth add minimax-oauth",
+        "docs_url": "https://www.minimax.io",
+        "disconnect_hint": null,
+        "disconnect_command": null,
+        "disconnectable": true,
+        "status": {
+          "logged_in": false,
+          "source": "minimax_oauth",
+          "source_label": "MiniMax (global)",
+          "token_preview": null,
+          "expires_at": null,
+          "has_refresh_token": true
+        }
+      },
+      {
+        "id": "scrubbed-id-5",
+        "name": "xAI Grok OAuth (SuperGrok / Premium+)",
+        "flow": "device_code",
+        "cli_command": "hermes auth add xai-oauth",
+        "docs_url": "https://hermes-agent.nousresearch.com/docs/guides/xai-grok-oauth",
+        "disconnect_hint": null,
+        "disconnect_command": null,
+        "disconnectable": true,
+        "status": {
+          "logged_in": false,
+          "source": "xai_oauth",
+          "source_label": "/opt/data/auth.json",
+          "token_preview": "",
+          "expires_at": null,
+          "has_refresh_token": true,
+          "last_refresh": null
+        }
+      },
+      {
+        "id": "scrubbed-id-6",
+        "name": "Anthropic Account",
+        "flow": "external",
+        "cli_command": "hermes auth add anthropic",
+        "docs_url": "https://docs.claude.com/en/api/getting-started",
+        "disconnect_hint": "Remove the API key from Settings → Keys instead.",
+        "disconnect_command": null,
+        "disconnectable": false,
+        "status": {
+          "logged_in": true,
+          "source": "env_var",
+          "source_label": "ANTHROPIC_API_KEY",
+          "token_preview": "…al-key",
+          "expires_at": null,
+          "has_refresh_token": false
+        }
+      },
+      {
+        "id": "scrubbed-id-7",
+        "name": "Anthropic OAuth: Required Extra Usage Credits to Use Subscription",
+        "flow": "external",
+        "cli_command": "claude setup-token",
+        "docs_url": "https://docs.claude.com/en/docs/claude-code",
+        "disconnect_hint": "Managed outside Hermes — run the disconnect command to remove it.",
+        "disconnect_command": "rm -f ~/.claude/.credentials.json",
+        "disconnectable": false,
+        "status": {
+          "logged_in": false,
+          "source": null
+        }
+      }
+    ]
+  }
+}

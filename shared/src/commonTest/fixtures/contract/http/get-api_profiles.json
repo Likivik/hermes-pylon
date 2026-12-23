@@ -1,0 +1,55 @@
+{
+  "routeId": "GET /api/profiles",
+  "verb": "GET",
+  "path": "/api/profiles",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "profiles": [
+      {
+        "name": "default",
+        "path": "/opt/data",
+        "is_default": true,
+        "model": "stub-1",
+        "provider": "custom:stub",
+        "has_env": true,
+        "skill_count": 0,
+        "gateway_running": true,
+        "description": "",
+        "description_auto": false,
+        "display_name": "",
+        "bot_title": "",
+        "ui_meta": {},
+        "distribution_name": null,
+        "distribution_version": null,
+        "distribution_source": null,
+        "has_alias": false
+      },
+      {
+        "name": "seed-bot",
+        "path": "/opt/data/profiles/seed-bot",
+        "is_default": false,
+        "model": "stub-1",
+        "provider": "custom:stub",
+        "has_env": true,
+        "skill_count": 0,
+        "gateway_running": true,
+        "description": "",
+        "description_auto": false,
+        "display_name": "",
+        "bot_title": "",
+        "ui_meta": {},
+        "distribution_name": null,
+        "distribution_version": null,
+        "distribution_source": null,
+        "has_alias": true
+      }
+    ],
+    "unfinished_deletes": []
+  }
+}

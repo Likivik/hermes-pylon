@@ -25,6 +25,9 @@ class RpcEndpoint<P, R>(
     internal val paramsSerializer: KSerializer<P>,
     private val resultSerializer: KSerializer<R>,
 ) {
+    internal val paramsDescriptor get() = paramsSerializer.descriptor
+    internal val resultDescriptor get() = resultSerializer.descriptor
+
     /**
      * Encode typed params to the JSON-RPC params map. Null fields are dropped rather than sent as
      * `null`: the gateway's canonical contracts are `extra="forbid"` with typed (non-nullable)

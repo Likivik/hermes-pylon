@@ -59,7 +59,7 @@ wait_health
 # Sessions come from the fixed fixture store (seed_sessions) so sessions.* fixtures are
 # built from the fixed seeded session set instead of ambient pod state.
 PYLON_TEST_BASE="$BASE" PYLON_TEST_POD="$POD" \
-    python3 "$HERE/seed.py" files env cron webhooks profiles sessions
+    python3 "$HERE/seed.py" files env cron webhooks kanban plugins profiles sessions
 wait_health
 
 say "recording HTTP fixtures"
@@ -68,12 +68,12 @@ python3 "$REPO/tools/gen-rpc-fixtures.py" record \
     --out "$STAGE/http" --image-digest "$PYLON_TEST_IMAGE" \
     --cookie-cache "$COOKIE_CACHE"
 
-say "recording WS scenarios (ready/turn/replay)"
+say "recording WS scenarios (ready/turn/replay/projects-tree/vault)"
 python3 "$REPO/tools/record_ws_fixtures.py" \
     --base-url "$BASE" --user seed --password "$PYLON_TEST_PASSWORD" \
     --out "$STAGE" --image-digest "$PYLON_TEST_IMAGE" \
     --cookie-cache "$COOKIE_CACHE" \
-    --scenario ready --scenario turn --scenario replay
+    --scenario ready --scenario turn --scenario replay --scenario projects_tree --scenario vault
 
 say "recording WS approval prompt"
 bash "$HERE/pod.sh" provider approval

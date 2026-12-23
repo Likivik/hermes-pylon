@@ -1,0 +1,56 @@
+{
+  "routeId": "GET /api/sessions/{session_id}/timeline",
+  "verb": "GET",
+  "path": "/api/sessions/{session_id}/timeline",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "session_id": "scrubbed-id-1",
+    "profile": "default",
+    "entries": [
+      {
+        "row_id": 2,
+        "preview": "Which file owns that behaviour? (turn 1)",
+        "timestamp": 0.0
+      },
+      {
+        "row_id": 3,
+        "preview": "What would break if we dropped this field?",
+        "timestamp": 0.0
+      },
+      {
+        "row_id": 4,
+        "preview": "Trim that down to five lines.",
+        "timestamp": 0.0
+      },
+      {
+        "row_id": 5,
+        "preview": "What did the last run actually print?",
+        "timestamp": 0.0
+      },
+      {
+        "row_id": 6,
+        "preview": "Show me the tail of the build log, all of it.",
+        "timestamp": 0.0
+      },
+      {
+        "row_id": 7,
+        "preview": "Run the failing command so I can see how errors render.",
+        "timestamp": 0.0
+      }
+    ],
+    "pagination": {
+      "limit": 500,
+      "after_row_id": 8,
+      "returned": 0,
+      "total": 0,
+      "has_more": false,
+      "next_cursor": null
+    }
+  }
+}
