@@ -1,4 +1,6 @@
 import org.gradle.api.tasks.testing.Test
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 // `:ui` — Phase 1 of the Compose Multiplatform migration.
 //
@@ -54,10 +56,37 @@ val versionNameVal: String =
     (project.findProperty("versionName") as? String) ?: "1.0-dev"
 val versionCodeVal: Int =
     (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 1
-val gitShaVal: String =
+val gitHeadFullVal: String =
     providers.exec {
         commandLine("git", "rev-parse", "HEAD")
-    }.standardOutput.asText.get().trim().take(7)
+    }.standardOutput.asText.get().trim()
+val gitShaVal: String = gitHeadFullVal.take(7)
+val sourceIsJj = rootProject.file(".jj").isDirectory
+val sourceHeadVal: String =
+    if (sourceIsJj) {
+        providers.exec {
+            commandLine("jj", "log", "-r", "@", "--no-graph", "-T", "commit_id")
+        }.standardOutput.asText.get().trim()
+    } else {
+        gitHeadFullVal
+    }
+val sourceDirtyVal: Boolean =
+    if (sourceIsJj) {
+        false
+    } else {
+        providers.exec {
+            commandLine("git", "status", "--porcelain")
+        }.standardOutput.asText.get().isNotBlank()
+    }
+val sourceDigestVal: String =
+    providers.exec {
+        commandLine(
+            "python3",
+            rootProject.file("tools/dev-server/serve.py").absolutePath,
+            "--source-digest",
+            rootProject.projectDir.absolutePath,
+        )
+    }.standardOutput.asText.get().trim()
 
 // `kspAndroid` is the per-target KSP configuration for the AGP-KMP library
 // `android` target — `:app` (a single-platform Android module) uses `ksp(...)`
@@ -476,5 +505,48 @@ compose.resources {
 tasks.withType<org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpack>().configureEach {
     if (name.contains("Development", ignoreCase = true)) {
         devtool = "source-map"
+    }
+}
+
+// A browser bundle is only valid for one checkout state. Write the stamp next to ui.js when a
+// bundle task actually runs; doLast is deliberate — an up-to-date task must not refresh the stamp
+// and make an old bundle look new. serve.py refuses to start unless the stamp matches HEAD/dirty.
+tasks.matching {
+    it.name == "wasmJsBrowserDistribution" ||
+        it.name == "wasmJsBrowserDevelopmentExecutableDistribution" ||
+        it.name == "wasmJsBrowserProductionWebpack" ||
+        it.name == "wasmJsBrowserDevelopmentWebpack"
+}.configureEach {
+    val development = name.contains("Development", ignoreCase = true)
+    val distDir =
+        layout.buildDirectory
+            .dir(
+                if (development) {
+                    "dist/wasmJs/developmentExecutable"
+                } else {
+                    "dist/wasmJs/productionExecutable"
+                },
+            ).get().asFile
+    val stampHead = sourceHeadVal
+    val stampDirty = sourceDirtyVal
+    val stampDigest = sourceDigestVal
+    inputs.property("pylonSourceHead", stampHead)
+    inputs.property("pylonSourceDirty", stampDirty)
+    inputs.property("pylonSourceDigest", stampDigest)
+    doLast {
+        val head = inputs.properties.getValue("pylonSourceHead") as String
+        val dirty = inputs.properties.getValue("pylonSourceDirty") as Boolean
+        val sourceSha = inputs.properties.getValue("pylonSourceDigest") as String
+        if (distDir.resolve("ui.js").isFile) {
+            val builtAt = Instant.now().truncatedTo(ChronoUnit.SECONDS).toString()
+            val stamp =
+                "{\n" +
+                    "  \"commit\": \"$head\",\n" +
+                    "  \"dirty\": $dirty,\n" +
+                    "  \"source_sha256\": \"$sourceSha\",\n" +
+                    "  \"built_at\": \"$builtAt\"\n" +
+                    "}\n"
+            distDir.resolve("build-stamp.json").writeText(stamp)
+        }
     }
 }
