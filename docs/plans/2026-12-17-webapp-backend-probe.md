@@ -147,6 +147,19 @@ session, against a gated Webapp gateway (:19220) and a standalone dashboard
   `webapp.enabled/host/port` config, and `webapp_up` restarts it onto the
   published port. Verified live: `up`, proxy login, `/api/*`, and
   `/api/auth/ws-ticket` all answer from the Webapp fixture (image v0.23.6).
-- Not yet probed: real Tailscale + `webapp.public_url` Host/Origin behavior,
-  Nous OAuth interactive flow, deployment-session-token provider, and Pylon's
-  wasm/native client against the probe.
+- Not yet probed: Nous OAuth interactive flow, deployment-session-token
+  provider, and Pylon's wasm/native client against the probe.
+
+## Host rollout (2026-12-17)
+
+- The host gateway now serves the Webapp on `127.0.0.1:9119` via the
+  spectacle NixOS managed overlay (`/etc/hermes/default/config.yaml`,
+  `HERMES_MANAGED_DIR` on the default gateway unit only); the standalone
+  dashboard unit was retired in spectacle.
+- Preview rig switched without code changes: `tools/dev-server/serve.py`
+  still proxies `127.0.0.1:9119`; local `:8080` and tailnet `:8445` answer
+  and login works. `webapp.public_url` is
+  `https://serenity.oryx-galaxy.ts.net:8443` (tailnet 8443 health 200).
+- Visual sign-off: done by Likivik (logged in, clicked around over tailnet).
+- Still unprobed: Nous OAuth interactive flow and deployment-session-token
+  provider.

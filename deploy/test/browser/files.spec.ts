@@ -51,7 +51,7 @@ test("the app boots without a composition error", async ({ page }) => {
   await page.goto(`${APP_URL}/?profile=default`);
   await page.waitForTimeout(5_000);
   // "It booted" means the entry actually ran: it publishes its WS diagnostic object as soon
-  // as the client is installed. A dashboard HTML page never does, so this cannot pass
+  // A backend HTML page never does, so this cannot pass
   // vacuously the way the old error-string check did. (A canvas count is the wrong signal
   // here: this build paints into a custom element the walker does not reach.)
   await expect
@@ -96,8 +96,8 @@ test("the socket reaches CONNECTED and never reports a missing seam", async ({ p
 
   await signIn(page);
 
-  // The dashboard answers on 19119 and serves its own HTML; the pylon bundle is the
-  // preview container on 18080. Testing "/" against the dashboard is how the earlier boot
+  // The gateway Webapp answers on 19119 and serves its own HTML; the pylon bundle is the
+  // preview container on 18080. Testing "/" against the backend is how the earlier boot
   // test passed without ever loading the app.
   await page.goto(`${APP_URL}/?profile=default`);
   // Plan §1.5: window.__hermesWsState is published by the web entry, redaction-safe.
