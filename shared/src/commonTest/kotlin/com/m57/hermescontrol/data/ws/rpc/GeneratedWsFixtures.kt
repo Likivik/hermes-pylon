@@ -489,6 +489,65 @@ internal object GeneratedWsFixtures {
                     """.trimIndent(),
             ),
             Entry(
+                id = "session.info.runtime.event",
+                scenario = "approval",
+                source = "recorded",
+                recorded = true,
+                recordedFromVersion = "1.0.8",
+                recordedFromCommit = "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+                recordedFromImageDigest =
+                    "docker.io/nousresearch" +
+                        "/hermes-agent@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58b" +
+                        "e90a0",
+                frame =
+                    """
+                    {
+                      "jsonrpc": "2.0",
+                      "method": "event",
+                      "params": {
+                        "authority_epoch": 29,
+                        "execution_generation": 1,
+                        "admission_id": "scrubbed-id-1",
+                        "type": "session.info",
+                        "session_id": "scrubbed-id-2",
+                        "payload": {
+                          "stored_session_id": "scrubbed-id-2",
+                          "pending": [
+                            {
+                              "admission_id": "scrubbed-id-1",
+                              "ref": {
+                                "profile_id": "scrubbed-id-3",
+                                "session_id": "scrubbed-id-2"
+                              },
+                              "sequence": 84,
+                              "status": "started",
+                              "outcome": null,
+                              "authority_epoch": 29,
+                              "execution_generation": 1,
+                              "input_id": "scrubbed-id-4",
+                              "text": "run a dangerous command",
+                              "controls": [],
+                              "steering": false,
+                              "client": null,
+                              "automation": false,
+                              "display_kind": null,
+                              "detached_hold": null
+                            }
+                          ],
+                          "authority_epoch": 29,
+                          "queue_held": false,
+                          "desktop_protocol": "hermes-gateway-v1",
+                          "running": true,
+                          "execution_generation": 1,
+                          "revision": 0
+                        },
+                        "replay_epoch": "34dc4a626c3c4e4b8b167cdf330a5b69",
+                        "seq": 3
+                      }
+                    }
+                    """.trimIndent(),
+            ),
+            Entry(
                 id = "unknown.event.missing-params",
                 scenario = "legacy",
                 source = "legacy",
