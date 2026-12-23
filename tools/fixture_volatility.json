@@ -19,5 +19,10 @@
     "sessions.get": {
       "/system_prompt": "gateway-generated system prompt text embeds run environment and date; value is volatile, type/length checked"
     }
+  },
+  "optional_paths": {
+    "session.info.runtime.event": {
+      "/params/admission_id": "envelope admission reference is present only while a turn is admitted; nullable optional in the frame contract"
+    }
   }
 }

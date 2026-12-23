@@ -68,6 +68,38 @@ def load_volatility(path: pathlib.Path = VOLATILITY) -> dict[str, set[str]]:
     return out
 
 
+def load_optional_paths(path: pathlib.Path = VOLATILITY) -> dict[str, set[str]]:
+    """Return fixture_id -> json pointers whose key presence may vary (value type stays strict)."""
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    entries = data.get("optional_paths", {}) if isinstance(data, dict) else {}
+    out: dict[str, set[str]] = {}
+    for fixture_id, pointers in entries.items():
+        if isinstance(pointers, dict):
+            out[str(fixture_id)] = {str(p) for p in pointers}
+        elif isinstance(pointers, list):
+            out[str(fixture_id)] = {str(p) for p in pointers}
+    return out
+
+
+def _strip_optional(value: Any, pointers: set[str], pointer: str = "") -> Any:
+    """Drop optional keys that hold a string or null so absence and null/ref agree."""
+    if not pointers:
+        return value
+    if isinstance(value, dict):
+        out = {}
+        for key, item in value.items():
+            child = f"{pointer}/{_escape(str(key))}"
+            if child in pointers and (item is None or isinstance(item, str)):
+                continue
+            out[key] = _strip_optional(item, pointers, child)
+        return out
+    if isinstance(value, list):
+        return [_strip_optional(item, pointers, f"{pointer}/{index}") for index, item in enumerate(value)]
+    return value
+
+
 def _escape(token: str) -> str:
     return token.replace("~", "~0").replace("/", "~1")
 
@@ -170,11 +202,11 @@ def _skeleton_diffs(left: Any, right: Any, pointer: str = "", out: list[str] | N
 
 
 def compare_body(
-    committed: Any, captured: Any, volatile: set[str]
+    committed: Any, captured: Any, volatile: set[str], optional: set[str] | frozenset[str] = frozenset()
 ) -> list[str]:
     """Compare one normalized body/frame pair; return a list of diff descriptions."""
-    committed_norm = fixture_normalize.normalize_body(committed)
-    captured_norm = fixture_normalize.normalize_body(captured)
+    committed_norm = _strip_optional(fixture_normalize.normalize_body(committed), set(optional))
+    captured_norm = _strip_optional(fixture_normalize.normalize_body(captured), set(optional))
     left_skel = _skeleton_masked(committed_norm, volatile)
     right_skel = _skeleton_masked(captured_norm, volatile)
     if left_skel != right_skel:
@@ -241,6 +273,7 @@ def compare(
         "matched": {},
     }
     volatility = load_volatility(volatility_path)
+    optional_paths = load_optional_paths(volatility_path)
 
     committed_http = fixtures / "http"
     for path in sorted(committed_http.glob("*.json")):
@@ -263,7 +296,7 @@ def compare(
             for key in ("method", "path_template", "status", "shape")
             if left[key] != right[key]
         ]
-        body_diffs = compare_body(left["body"], right["body"], vol)
+        body_diffs = compare_body(left["body"], right["body"], vol, optional_paths.get(fixture_id, set()))
         if meta_diffs or body_diffs:
             report["unexplained"].append(fixture_id)
             report["details"][fixture_id] = meta_diffs + body_diffs
@@ -311,7 +344,9 @@ def compare(
             report["provenance_changed"].append(fixture_id)
             continue
         vol = volatility.get(fixture_id, set())
-        diffs = compare_body(committed["frame"], captured["frame"], vol)
+        diffs = compare_body(
+            committed["frame"], captured["frame"], vol, optional_paths.get(fixture_id, set())
+        )
         if diffs:
             report["unexplained"].append(fixture_id)
             report["details"][fixture_id] = [

@@ -368,5 +368,15 @@ class CheckRecordedDriftTest(unittest.TestCase):
             tmp.cleanup()
 
 
+class OptionalPathTest(unittest.TestCase):
+    def test_optional_envelope_key_presence_may_differ(self) -> None:
+        committed = {"params": {"admission_id": "adm-1", "type": "session.info", "payload": {"running": True}}}
+        captured = {"params": {"type": "session.info", "payload": {"running": True}}}
+        self.assertEqual([], check_recorded_drift.compare_body(committed, captured, set(), {"/params/admission_id"}))
+        self.assertTrue(check_recorded_drift.compare_body(committed, captured, set(), set()))
+        wrong_type = {"params": {"admission_id": 7, "type": "session.info", "payload": {"running": True}}}
+        self.assertTrue(check_recorded_drift.compare_body(committed, wrong_type, set(), {"/params/admission_id"}))
+
+
 if __name__ == "__main__":
     unittest.main()
