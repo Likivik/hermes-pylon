@@ -121,7 +121,8 @@ class WsFixturesDecodeTest {
         val approval = event as? WsEvent.ApprovalRequest ?: error("expected ApprovalRequest, got $event")
         assertTrue(!approval.requestId.isBlank())
         assertTrue(!approval.sessionId.isNullOrBlank())
-        assertEquals(1, approval.promptGeneration)
+        // Normalized fixture placeholder: execution_generation is scrubbed to 0.
+        assertEquals(0, approval.promptGeneration)
         assertEquals(300.0, approval.timeoutSeconds)
         assertTrue(!approval.command.isNullOrBlank())
     }
@@ -132,7 +133,8 @@ class WsFixturesDecodeTest {
         val clarify = event as? WsEvent.ClarifyRequest ?: error("expected ClarifyRequest, got $event")
         assertTrue(!clarify.clarifyId.isNullOrBlank())
         assertTrue(!clarify.sessionId.isNullOrBlank())
-        assertEquals(1, clarify.promptGeneration)
+        // Normalized fixture placeholder: execution_generation is scrubbed to 0.
+        assertEquals(0, clarify.promptGeneration)
         assertEquals("Which branch?", clarify.text)
         assertTrue(!clarify.options.isNullOrEmpty())
     }
