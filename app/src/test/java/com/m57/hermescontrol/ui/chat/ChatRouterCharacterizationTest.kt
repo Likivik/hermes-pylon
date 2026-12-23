@@ -93,7 +93,7 @@ class ChatRouterCharacterizationTest {
             selectedGatewayId = { "profile-test" },
             selectedProfileIds = MutableStateFlow("profile-test"),
             store = testAuth,
-        ).also { createdViewModels += it }
+        ).also { it.start() }.also { createdViewModels += it }
 
     /** Gateway up, one session created through the real request path. */
     private suspend fun TestScope.viewModelWithSession(): ChatViewModel {

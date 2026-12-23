@@ -56,7 +56,7 @@ fun PreviewHost(modifier: Modifier = Modifier) {
             selectedProfileIds = MutableStateFlow(previewProfileId),
             profileProvider = ProfileProvider { previewProfileId },
             store = InMemoryAuthStore(),
-        )
+        ).also { it.start() }
     }
     LaunchedEffect(viewModel) {
         viewModel.switchSession(previewSessionId)

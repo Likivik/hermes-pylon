@@ -36,7 +36,7 @@ fun rememberChatViewModel(): ChatViewModel {
                         startCleanup = true,
                         profileProvider = ProfileProvider { ProfileScope.repository.resolve() },
                         profileChanges = ProfileScope.repository.selected,
-                    )
+                    ).also { it.start() }
                 }
             },
     )
