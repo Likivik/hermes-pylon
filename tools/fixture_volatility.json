@@ -9,7 +9,8 @@
       "/disk/total_mb": "live host filesystem total size (MB)",
       "/disk/free_mb": "live host filesystem free space (MB)",
       "/disk/used_percent": "live host filesystem usage percent",
-      "/gateway_heartbeat_stale_s": "live gateway heartbeat age (seconds)"
+      "/gateway_heartbeat_stale_s": "live gateway heartbeat age (seconds)",
+      "/gateway_busy": "live gateway busy flag (turn running during the probe)"
     },
     "cron.jobs.list": {
       "/0/scheduler_heartbeat_age_s": "live scheduler heartbeat age for the first seeded job",

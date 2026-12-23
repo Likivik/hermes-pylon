@@ -342,7 +342,13 @@ def frame_kind(frame: Any) -> str:
                 payload = params.get("payload")
                 if isinstance(payload, dict):
                     if SESSION_INFO_RUNTIME_KEYS & set(payload):
-                        return "session.info.runtime"
+                        # Runtime frames carry an admission id / pending rows while a turn is
+                        # queued or running; idle snapshots have neither. Subdividing keeps the
+                        # role deterministic when a scenario emits both.
+                        pending = payload.get("pending")
+                        if params.get("admission_id") or (isinstance(pending, list) and pending):
+                            return "session.info.runtime.pending"
+                        return "session.info.runtime.idle"
                     if SESSION_INFO_FULL_KEYS & set(payload):
                         return "session.info.full"
                 return "session.info.unknown"
