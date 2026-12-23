@@ -638,7 +638,7 @@ internal object GeneratedHttpFixtures {
                 id = "files.list",
                 method = "GET",
                 pathTemplate = "/api/files",
-                request = "GET /api/files?path=/opt/data/seed",
+                request = "GET /api/files?path=%2Fopt%2Fdata%2Fseed",
                 status = 200,
                 gatewayVersion = "1.0.8",
                 source = "recorded",

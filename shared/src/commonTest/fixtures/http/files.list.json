@@ -2,7 +2,7 @@
   "id": "files.list",
   "method": "GET",
   "path_template": "/api/files",
-  "request": "GET /api/files?path=/opt/data/seed",
+  "request": "GET /api/files?path=%2Fopt%2Fdata%2Fseed",
   "status": 200,
   "gateway_version": "1.0.8",
   "source": "recorded",
