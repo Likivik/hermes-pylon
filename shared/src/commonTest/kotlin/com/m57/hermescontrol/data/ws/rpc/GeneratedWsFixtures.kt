@@ -32,15 +32,15 @@ internal object GeneratedWsFixtures {
                       "jsonrpc": "2.0",
                       "method": "event",
                       "params": {
-                        "authority_epoch": 22,
-                        "execution_generation": 1,
+                        "authority_epoch": 0,
+                        "execution_generation": 0,
                         "admission_id": "scrubbed-id-1",
                         "type": "approval.request",
                         "session_id": "scrubbed-id-2",
                         "payload": {
                           "kind": "approval",
                           "prompt_id": "scrubbed-id-3",
-                          "execution_generation": 1,
+                          "execution_generation": 0,
                           "command": "rm -rf /tmp/pylon-approval-target",
                           "description": "delete in root path",
                           "choices": [
@@ -53,7 +53,7 @@ internal object GeneratedWsFixtures {
                           "created_at": 0.0,
                           "deadline_at": 0.0
                         },
-                        "replay_epoch": "6d3b9869dd6c4ebd9d212d0e95f0058e",
+                        "replay_epoch": "scrubbed-hash-1",
                         "seq": 11
                       }
                     }
@@ -76,15 +76,15 @@ internal object GeneratedWsFixtures {
                       "jsonrpc": "2.0",
                       "method": "event",
                       "params": {
-                        "authority_epoch": 22,
-                        "execution_generation": 1,
+                        "authority_epoch": 0,
+                        "execution_generation": 0,
                         "admission_id": "scrubbed-id-1",
                         "type": "clarify.request",
                         "session_id": "scrubbed-id-2",
                         "payload": {
                           "kind": "clarify",
                           "prompt_id": "scrubbed-id-3",
-                          "execution_generation": 1,
+                          "execution_generation": 0,
                           "question": "Which branch?",
                           "choices": [
                             "main (Recommended)",
@@ -95,7 +95,7 @@ internal object GeneratedWsFixtures {
                           "created_at": 0.0,
                           "deadline_at": 0.0
                         },
-                        "replay_epoch": "ef6965cfcd4b46c585729092940becbc",
+                        "replay_epoch": "scrubbed-hash-1",
                         "seq": 11
                       }
                     }
@@ -197,7 +197,7 @@ internal object GeneratedWsFixtures {
                           "skin_etag": "scrubbed-hash-1",
                           "change_events": true,
                           "heartbeat": true,
-                          "replay_epoch": "43b467587bee4f0a9065770fd4cdd391",
+                          "replay_epoch": "scrubbed-hash-2",
                           "resumed_handshake": true,
                           "session_authority": true,
                           "reply_surface": true,
@@ -400,29 +400,29 @@ internal object GeneratedWsFixtures {
                       "result": {
                         "events": [
                           {
-                            "authority_epoch": 22,
-                            "execution_generation": 1,
+                            "authority_epoch": 0,
+                            "execution_generation": 0,
                             "admission_id": "scrubbed-id-2",
                             "type": "session.info",
                             "session_id": "scrubbed-id-3",
                             "payload": {
                               "stored_session_id": "scrubbed-id-3",
                               "pending": [],
-                              "authority_epoch": 22,
+                              "authority_epoch": 0,
                               "queue_held": false,
                               "desktop_protocol": "hermes-gateway-v1",
                               "running": false,
-                              "execution_generation": 1,
+                              "execution_generation": 0,
                               "revision": 0
                             },
-                            "replay_epoch": "4616beb573924e238d68468ad1990475",
+                            "replay_epoch": "scrubbed-hash-1",
                             "seq": 14
                           }
                         ],
                         "latest_seq": 14,
                         "last_sequence": 14,
-                        "epoch": "4616beb573924e238d68468ad1990475",
-                        "replay_epoch": "4616beb573924e238d68468ad1990475",
+                        "epoch": "scrubbed-hash-1",
+                        "replay_epoch": "scrubbed-hash-1",
                         "truncated": false,
                         "snapshot_required": false,
                         "count": 0,
@@ -448,8 +448,8 @@ internal object GeneratedWsFixtures {
                       "jsonrpc": "2.0",
                       "method": "event",
                       "params": {
-                        "authority_epoch": 22,
-                        "execution_generation": 1,
+                        "authority_epoch": 0,
+                        "execution_generation": 0,
                         "admission_id": "scrubbed-id-1",
                         "type": "session.info",
                         "session_id": "scrubbed-id-2",
@@ -479,10 +479,10 @@ internal object GeneratedWsFixtures {
                           "tool_count": 20,
                           "credential_hint": "***",
                           "approval_mode": "smart",
-                          "execution_generation": 1,
+                          "execution_generation": 0,
                           "revision": 0
                         },
-                        "replay_epoch": "fb545f43545545cab506aa7a0a6e4b48",
+                        "replay_epoch": "scrubbed-hash-1",
                         "seq": 4
                       }
                     }

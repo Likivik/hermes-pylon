@@ -45,23 +45,34 @@ trap cleanup EXIT
 
 say "staging into $STAGE"
 mkdir -p "$STAGE/http" "$STAGE/ws"
+COOKIE_CACHE="$STAGE/.auth-cookies.json"
+# One login per staging run: every recorder invocation shares this cache.
+rm -f "$COOKIE_CACHE"
 
+# Determinism starts from a clean pod data volume and the pinned pod config from
+# pod.sh configure() (local and CI use the same pinned image + config).
+say "wiping pod data volume for a clean recording"
+bash "$HERE/pod.sh" wipe >/dev/null
 bash "$HERE/pod.sh" up
 wait_health
 
+# Sessions come from the fixed fixture store (seed_sessions) so sessions.* fixtures are
+# built from the fixed seeded session set instead of ambient pod state.
 PYLON_TEST_BASE="$BASE" PYLON_TEST_POD="$POD" \
-    python3 "$HERE/seed.py" files env cron webhooks profiles
+    python3 "$HERE/seed.py" files env cron webhooks profiles sessions
 wait_health
 
 say "recording HTTP fixtures"
 python3 "$REPO/tools/gen-rpc-fixtures.py" record \
     --base-url "$BASE" --user seed --password "$PYLON_TEST_PASSWORD" \
-    --out "$STAGE/http" --image-digest "$PYLON_TEST_IMAGE"
+    --out "$STAGE/http" --image-digest "$PYLON_TEST_IMAGE" \
+    --cookie-cache "$COOKIE_CACHE"
 
 say "recording WS scenarios (ready/turn/replay)"
 python3 "$REPO/tools/record_ws_fixtures.py" \
     --base-url "$BASE" --user seed --password "$PYLON_TEST_PASSWORD" \
     --out "$STAGE" --image-digest "$PYLON_TEST_IMAGE" \
+    --cookie-cache "$COOKIE_CACHE" \
     --scenario ready --scenario turn --scenario replay
 
 say "recording WS approval prompt"
@@ -69,6 +80,7 @@ bash "$HERE/pod.sh" provider approval
 python3 "$REPO/tools/record_ws_fixtures.py" \
     --base-url "$BASE" --user seed --password "$PYLON_TEST_PASSWORD" \
     --out "$STAGE" --image-digest "$PYLON_TEST_IMAGE" \
+    --cookie-cache "$COOKIE_CACHE" \
     --scenario approval
 
 say "recording WS clarify prompt"
@@ -76,6 +88,7 @@ bash "$HERE/pod.sh" provider clarify
 python3 "$REPO/tools/record_ws_fixtures.py" \
     --base-url "$BASE" --user seed --password "$PYLON_TEST_PASSWORD" \
     --out "$STAGE" --image-digest "$PYLON_TEST_IMAGE" \
+    --cookie-cache "$COOKIE_CACHE" \
     --scenario clarify
 
 say "done; staged files:"

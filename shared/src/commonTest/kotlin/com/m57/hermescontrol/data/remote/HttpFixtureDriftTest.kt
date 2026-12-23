@@ -222,7 +222,7 @@ class HttpFixtureDriftTest {
             "files.list" to
                 Spec(
                     serializer = ManagedFilesListResponse.serializer(),
-                    call = { api -> api.listManagedFiles() },
+                    call = { api -> api.listManagedFiles("/opt/data/seed") },
                 ),
             "files.read" to
                 Spec(

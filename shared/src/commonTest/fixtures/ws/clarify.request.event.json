@@ -1,6 +1,7 @@
 {
   "id": "clarify.request.event",
   "scenario": "clarify",
+  "frame_kind": "clarify.request",
   "source": "recorded",
   "gateway_version": "1.0.8",
   "recorded": true,
@@ -13,15 +14,15 @@
     "jsonrpc": "2.0",
     "method": "event",
     "params": {
-      "authority_epoch": 22,
-      "execution_generation": 1,
+      "authority_epoch": 0,
+      "execution_generation": 0,
       "admission_id": "scrubbed-id-1",
       "type": "clarify.request",
       "session_id": "scrubbed-id-2",
       "payload": {
         "kind": "clarify",
         "prompt_id": "scrubbed-id-3",
-        "execution_generation": 1,
+        "execution_generation": 0,
         "question": "Which branch?",
         "choices": [
           "main (Recommended)",
@@ -32,7 +33,7 @@
         "created_at": 0.0,
         "deadline_at": 0.0
       },
-      "replay_epoch": "ef6965cfcd4b46c585729092940becbc",
+      "replay_epoch": "scrubbed-hash-1",
       "seq": 11
     }
   }

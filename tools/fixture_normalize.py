@@ -127,6 +127,15 @@ SCRUB_FIELDS: dict[str, frozenset[str]] = {
             "swap_used_mb",
             "free_mb",
             "used_percent",
+            # Live process / host telemetry: placeholdered by name, key stays visible
+            # so the skeleton still sees it. The explicit allowlist lives in
+            # tools/fixture_volatility.json and is reviewed separately.
+            "total_mb",
+            "gateway_heartbeat_stale_s",
+            "uptime_s",
+            "heartbeat_age_s",
+            "avg_tps",
+            "tokens_per_s",
         }
     ),
     "hash": frozenset(
@@ -142,6 +151,10 @@ SCRUB_FIELDS: dict[str, frozenset[str]] = {
             "tool_names",
             "next_cursor",
             "canonical_completions",
+            "epoch",
+            # Replay epochs are opaque hex strings (not numeric); mapped consistently
+            # within a document so cross-references stay visible.
+            "replay_epoch",
         }
     ),
     "json_text": frozenset(
@@ -156,7 +169,8 @@ SCRUB_FIELDS: dict[str, frozenset[str]] = {
             "runtime_generation",
             "revision",
             "generation",
-            "replay_epoch",
+            "authority_epoch",
+            "execution_generation",
         }
     ),
 }
@@ -289,6 +303,101 @@ class _Scrubber:
 def normalize_body(body: Any) -> Any:
     """Return a scrubbed deep copy of a decoded response body."""
     return _Scrubber().scrub(copy.deepcopy(body))
+
+
+# Shape-derived frame identity for WS drift matching. `session.info` has two legitimate
+# emitters: the full settings snapshot (`server._session_info`) and the lean runtime state
+# (`SessionAuthority._publish_pending`). The role is derived from the payload shape, never
+# from sequence number or filename.
+SESSION_INFO_RUNTIME_KEYS = frozenset({"stored_session_id", "pending", "queue_held", "running"})
+SESSION_INFO_FULL_KEYS = frozenset(
+    {
+        "api_mode",
+        "approval_mode",
+        "cwd",
+        "model",
+        "launch_request",
+        "title",
+        "source",
+        "provider",
+        "reasoning_effort",
+        "tool_count",
+        "lazy",
+        "fast",
+        "yolo",
+    }
+)
+
+
+def frame_kind(frame: Any) -> str:
+    """Stable role key derived from a WS frame's kind and payload shape."""
+    if not isinstance(frame, dict):
+        return "unknown"
+    if frame.get("method") == "event":
+        params = frame.get("params")
+        if isinstance(params, dict) and isinstance(params.get("type"), str):
+            type_ = params["type"]
+            if type_ == "session.info":
+                payload = params.get("payload")
+                if isinstance(payload, dict):
+                    if SESSION_INFO_RUNTIME_KEYS & set(payload):
+                        return "session.info.runtime"
+                    if SESSION_INFO_FULL_KEYS & set(payload):
+                        return "session.info.full"
+                return "session.info.unknown"
+            return type_
+        return "event"
+    if isinstance(frame.get("result"), dict):
+        result = frame["result"]
+        if "events" in result and "latest_seq" in result:
+            return "session.events.since.result"
+        return "result"
+    if frame.get("id") is not None:
+        return "response"
+    return "unknown"
+
+
+def skeleton(value: Any) -> Any:
+    """Recursive structure of keys + JSON types; values replaced by type markers.
+
+    Object keys and order are preserved as a set (dict comparison ignores order),
+    list lengths and element order/shape are preserved. ``bool`` is distinct from
+    ``int`` and ``float`` is distinct from ``int`` so a type change is always visible.
+    """
+    if isinstance(value, dict):
+        return {"object": {str(key): skeleton(item) for key, item in value.items()}}
+    if isinstance(value, list):
+        return {"array": [skeleton(item) for item in value]}
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "bool"
+    if isinstance(value, int):
+        return "int"
+    if isinstance(value, float):
+        return "float"
+    if isinstance(value, str):
+        return "str"
+    return type(value).__name__
+
+
+def json_type(value: Any) -> str:
+    """Scalar JSON type name, matching the markers emitted by ``skeleton``."""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "bool"
+    if isinstance(value, int):
+        return "int"
+    if isinstance(value, float):
+        return "float"
+    if isinstance(value, str):
+        return "str"
+    if isinstance(value, dict):
+        return "object"
+    if isinstance(value, list):
+        return "array"
+    return type(value).__name__
 
 
 def decode_response(raw: bytes, content_type: str | None, status: int) -> Any:

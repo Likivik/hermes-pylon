@@ -184,7 +184,7 @@ class HttpRouteDriftTest {
             Case(
                 route = FilesRoutes.list,
                 fixtureId = "files.list",
-                call = { api -> api.listManagedFiles() },
+                call = { api -> api.listManagedFiles("/opt/data/seed") },
             ),
             Case(
                 route = FilesRoutes.read,

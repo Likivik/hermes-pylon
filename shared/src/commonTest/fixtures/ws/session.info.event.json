@@ -1,6 +1,7 @@
 {
   "id": "session.info.event",
   "scenario": "turn",
+  "frame_kind": "session.info.full",
   "source": "recorded",
   "gateway_version": "1.0.8",
   "recorded": true,
@@ -13,8 +14,8 @@
     "jsonrpc": "2.0",
     "method": "event",
     "params": {
-      "authority_epoch": 22,
-      "execution_generation": 1,
+      "authority_epoch": 0,
+      "execution_generation": 0,
       "admission_id": "scrubbed-id-1",
       "type": "session.info",
       "session_id": "scrubbed-id-2",
@@ -44,10 +45,10 @@
         "tool_count": 20,
         "credential_hint": "***",
         "approval_mode": "smart",
-        "execution_generation": 1,
+        "execution_generation": 0,
         "revision": 0
       },
-      "replay_epoch": "fb545f43545545cab506aa7a0a6e4b48",
+      "replay_epoch": "scrubbed-hash-1",
       "seq": 4
     }
   }

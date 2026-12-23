@@ -27,7 +27,7 @@ from seed import (
 
 EXPECTED = {
     "files": len(FIXTURE_FILES),
-    "env": 3,
+    "env": 2,
     "cron": len(CRON_FIXTURE_NAMES),
     "webhooks": len(WEBHOOK_FIXTURE_NAMES),
     "profiles": len(PROFILE_FIXTURE_NAMES),

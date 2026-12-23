@@ -121,7 +121,7 @@
     },
     "disk": {
       "pressure": "ok",
-      "total_mb": 440201,
+      "total_mb": 0,
       "free_mb": 0,
       "used_percent": 0.0
     },

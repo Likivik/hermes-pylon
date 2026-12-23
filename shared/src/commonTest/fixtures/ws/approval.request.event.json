@@ -1,6 +1,7 @@
 {
   "id": "approval.request.event",
   "scenario": "approval",
+  "frame_kind": "approval.request",
   "source": "recorded",
   "gateway_version": "1.0.8",
   "recorded": true,
@@ -13,15 +14,15 @@
     "jsonrpc": "2.0",
     "method": "event",
     "params": {
-      "authority_epoch": 22,
-      "execution_generation": 1,
+      "authority_epoch": 0,
+      "execution_generation": 0,
       "admission_id": "scrubbed-id-1",
       "type": "approval.request",
       "session_id": "scrubbed-id-2",
       "payload": {
         "kind": "approval",
         "prompt_id": "scrubbed-id-3",
-        "execution_generation": 1,
+        "execution_generation": 0,
         "command": "rm -rf /tmp/pylon-approval-target",
         "description": "delete in root path",
         "choices": [
@@ -34,7 +35,7 @@
         "created_at": 0.0,
         "deadline_at": 0.0
       },
-      "replay_epoch": "6d3b9869dd6c4ebd9d212d0e95f0058e",
+      "replay_epoch": "scrubbed-hash-1",
       "seq": 11
     }
   }
