@@ -1,0 +1,12 @@
+{
+  "bytes": 397497,
+  "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+  "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+  "openapi": "3.1.0",
+  "pathCount": 389,
+  "sha256": "016521791bc913cca27ae0e8eee3f19670dc6130472ea10459b6e087202a72fe",
+  "source": "hermes_cli.web_server.app.openapi() in the pinned image",
+  "tag": "v1.0.8",
+  "title": "Hermes Agent",
+  "version": "1.0.8"
+}

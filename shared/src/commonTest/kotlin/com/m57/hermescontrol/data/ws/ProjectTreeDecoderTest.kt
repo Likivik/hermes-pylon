@@ -160,6 +160,45 @@ class ProjectTreeDecoderTest {
     }
 
     @Test
+    fun `decodeTree parses a branch session first message as text`() {
+        val raw =
+            """
+            {
+              "projects": [
+                {
+                  "id": "p-1",
+                  "label": "Hermes",
+                  "isAuto": false,
+                  "isNoProject": false,
+                  "sessionCount": 1,
+                  "lastActive": 1.0,
+                  "totalTokens": 0,
+                  "totalCostUsd": 0.0,
+                  "repos": [],
+                  "previewSessions": [
+                    {
+                      "id": "s-branch",
+                      "first_branch_message": "2026 branch prompt"
+                    }
+                  ],
+                  "sessionIds": ["s-branch"],
+                  "hasMore": false,
+                  "nextCursor": null,
+                  "shelfSessions": []
+                }
+              ],
+              "active_id": "p-1",
+              "scoped_session_ids": ["s-branch"]
+            }
+            """.trimIndent()
+
+        val session =
+            ProjectTreeDecoder.decodeTree(raw).projects.single().previewSessions.single()
+
+        assertEquals("2026 branch prompt", session.firstBranchMessage.toString())
+    }
+
+    @Test
     fun `decodeTree accepts an empty tree`() {
         val tree = ProjectTreeDecoder.decodeTree("""{"projects":[],"active_id":null,"scoped_session_ids":[]}""")
 

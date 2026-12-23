@@ -1,0 +1,161 @@
+{
+  "id": "projects.tree.branch.result",
+  "scenario": "projects_tree_branch",
+  "source": "recorded",
+  "gateway_version": "1.0.8",
+  "recorded": true,
+  "recordedFrom": {
+    "version": "1.0.8",
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "docker.io/nousresearch/hermes-agent@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0"
+  },
+  "frame": {
+    "jsonrpc": "2.0",
+    "id": "scrubbed-id-1",
+    "result": {
+      "projects": [
+        {
+          "id": "__no_project__",
+          "label": "Home",
+          "path": null,
+          "color": null,
+          "icon": null,
+          "isAuto": false,
+          "isNoProject": true,
+          "sessionCount": 6,
+          "lastActive": 1798101747.925344,
+          "totalTokens": 700,
+          "totalCostUsd": 0.0,
+          "repos": [
+            {
+              "id": "__no_project__",
+              "label": "Home",
+              "path": null,
+              "groups": [
+                {
+                  "id": "__no_project__",
+                  "label": "Home",
+                  "path": null,
+                  "isMain": false,
+                  "isKanban": false,
+                  "sessions": []
+                }
+              ],
+              "sessionCount": 6
+            }
+          ],
+          "previewSessions": [
+            {
+              "id": "local-5d380f9fcddb8e5a469a6626bc027ce1025101fc3aa293112f53f262f71e2fe8",
+              "_lineage_root_id": null,
+              "_lineage_ids": null,
+              "parent_session_id": "local-a0366202d64b14b2fc4d391decec0f282149c092b3272c8cf4df734f3b13999e",
+              "_reset_from": null,
+              "_branched_from": "local-a0366202d64b14b2fc4d391decec0f282149c092b3272c8cf4df734f3b13999e",
+              "first_branch_message": "2026 branch seed",
+              "title": null,
+              "title_source": null,
+              "preview": "2026 branch seed",
+              "started_at": 1798100675.347778,
+              "ended_at": null,
+              "last_active": 1798101747.925344,
+              "source": "local",
+              "archived": false,
+              "pinned": true,
+              "message_count": 8,
+              "tool_call_count": 0,
+              "input_tokens": 100,
+              "output_tokens": 20,
+              "actual_cost_usd": null,
+              "estimated_cost_usd": 0.0,
+              "model": "stub-1",
+              "is_active": false,
+              "cwd": "/opt/data",
+              "git_branch": null,
+              "git_repo_root": null,
+              "project_id": null,
+              "profile": "default"
+            },
+            {
+              "id": "local-9eb5f1986b29474c0102eb4a268680a08d16c5e02e73945cc0383cc17a406d1a",
+              "_lineage_root_id": null,
+              "_lineage_ids": null,
+              "parent_session_id": null,
+              "_reset_from": null,
+              "_branched_from": null,
+              "title": "Fake summary of the earlier conversation #3",
+              "title_source": "llm",
+              "preview": "2026 branch seed",
+              "started_at": 1798100894.81174,
+              "ended_at": null,
+              "last_active": 1798100895.2491066,
+              "source": "local",
+              "archived": false,
+              "pinned": false,
+              "message_count": 2,
+              "tool_call_count": 0,
+              "input_tokens": 100,
+              "output_tokens": 20,
+              "actual_cost_usd": null,
+              "estimated_cost_usd": 0.0,
+              "model": "stub-1",
+              "is_active": false,
+              "cwd": "/opt/data",
+              "git_branch": null,
+              "git_repo_root": null,
+              "project_id": null,
+              "profile": "default"
+            },
+            {
+              "id": "local-6e8b2980cc402fcfc2b90370bf89334cf1666bb208a895489a016d03a34f8adf",
+              "_lineage_root_id": null,
+              "_lineage_ids": null,
+              "parent_session_id": null,
+              "_reset_from": null,
+              "_branched_from": null,
+              "title": "run a dangerous command",
+              "title_source": "derived",
+              "preview": "run a dangerous command",
+              "started_at": 1798043648.196608,
+              "ended_at": null,
+              "last_active": 1798043661.5106115,
+              "source": "local",
+              "archived": false,
+              "pinned": false,
+              "message_count": 5,
+              "tool_call_count": 1,
+              "input_tokens": 100,
+              "output_tokens": 10,
+              "actual_cost_usd": null,
+              "estimated_cost_usd": 0.0,
+              "model": "stub-1",
+              "is_active": false,
+              "cwd": "/opt/data",
+              "git_branch": null,
+              "git_repo_root": null,
+              "project_id": null,
+              "profile": "default"
+            }
+          ],
+          "sessionIds": [
+            "local-5d380f9fcddb8e5a469a6626bc027ce1025101fc3aa293112f53f262f71e2fe8",
+            "local-9eb5f1986b29474c0102eb4a268680a08d16c5e02e73945cc0383cc17a406d1a",
+            "local-6e8b2980cc402fcfc2b90370bf89334cf1666bb208a895489a016d03a34f8adf",
+            "local-e32dbf78b87c06cd8d4e1b91ee2b2a645fc983cdbe216f329582ce2ac2a797a4",
+            "local-f07c4434bc137b5a82a0c081334320ecd46e0e938a713f1ee801858e80d65b42",
+            "local-8ef7c757f50cead7d499ca7e21d238af5ab691f768d722c21a59692c3d1cdd2b"
+          ]
+        }
+      ],
+      "active_id": null,
+      "scoped_session_ids": [
+        "local-5d380f9fcddb8e5a469a6626bc027ce1025101fc3aa293112f53f262f71e2fe8",
+        "local-9eb5f1986b29474c0102eb4a268680a08d16c5e02e73945cc0383cc17a406d1a",
+        "local-6e8b2980cc402fcfc2b90370bf89334cf1666bb208a895489a016d03a34f8adf",
+        "local-e32dbf78b87c06cd8d4e1b91ee2b2a645fc983cdbe216f329582ce2ac2a797a4",
+        "local-f07c4434bc137b5a82a0c081334320ecd46e0e938a713f1ee801858e80d65b42",
+        "local-8ef7c757f50cead7d499ca7e21d238af5ab691f768d722c21a59692c3d1cdd2b"
+      ]
+    }
+  }
+}
