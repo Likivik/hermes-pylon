@@ -2,7 +2,7 @@ package com.m57.hermescontrol.data.ws
 
 import com.m57.hermescontrol.data.ws.rpc.GatewayReadyPayload
 import com.m57.hermescontrol.data.ws.rpc.ServerFrame
-import com.m57.hermescontrol.data.ws.rpc.SessionLiveInfo
+import com.m57.hermescontrol.data.ws.rpc.SessionInfoPayload
 
 /** Parsed WebSocket events emitted by [HermesWsClient]. */
 sealed class WsEvent {
@@ -19,8 +19,11 @@ sealed class WsEvent {
     data class SessionInfo(
         val data: Map<String, Any?>?,
         val sessionId: String? = null,
-        /** Typed live-session snapshot decoded from `session.info`; null when the payload is legacy/malformed. */
-        val snapshot: SessionLiveInfo? = null,
+        /**
+         * Typed `session.info` union payload (full settings snapshot or lean runtime state);
+         * null when the payload is legacy/malformed. Fields absent from the emitted shape stay null.
+         */
+        val snapshot: SessionInfoPayload? = null,
     ) : WsEvent()
 
     // ── Message streaming ────────────────────────────────────────────────

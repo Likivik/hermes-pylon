@@ -35,6 +35,7 @@ class WsFixturesDecodeTest {
         val ids = GeneratedWsFixtures.entries.map { it.id }.toSet()
         assertTrue("gateway.ready.event" in ids)
         assertTrue("session.info.event" in ids)
+        assertTrue("session.info.runtime.event" in ids)
         assertTrue("session.events.since.result" in ids)
         assertTrue("approval.request.event" in ids)
         assertTrue("clarify.request.event" in ids)
@@ -65,9 +66,84 @@ class WsFixturesDecodeTest {
     fun recorded_session_info_decodes_to_typed_snapshot() {
         val event = parse(entry("session.info.event"))
         val info = event as? WsEvent.SessionInfo ?: error("expected SessionInfo, got $event")
-        assertNotNull(info.snapshot, "session.info payload did not decode")
+        val snapshot = assertNotNull(info.snapshot, "session.info payload did not decode")
         assertTrue(!info.sessionId.isNullOrBlank())
-        assertTrue(info.snapshot!!.model.isNotBlank())
+        // Full settings-snapshot shape: settings populated, lean runtime keys absent (null).
+        assertTrue(!snapshot.model.isNullOrBlank())
+        assertTrue(!snapshot.cwd.isNullOrBlank())
+        assertEquals("stub-1", snapshot.model)
+        assertEquals("/opt/data", snapshot.cwd)
+        assertEquals("chat_completions", snapshot.apiMode)
+        assertEquals("smart", snapshot.approvalMode)
+        assertEquals(20, snapshot.toolCount)
+        assertTrue(!snapshot.desktopProtocol.isNullOrBlank())
+        assertNull(snapshot.running)
+        assertNull(snapshot.pending)
+        assertNull(snapshot.storedSessionId)
+    }
+
+    @Test
+    fun recorded_runtime_session_info_decodes_lean_shape() {
+        val event = parse(entry("session.info.runtime.event"))
+        val info = event as? WsEvent.SessionInfo ?: error("expected SessionInfo, got $event")
+        val snapshot = assertNotNull(info.snapshot, "lean session.info payload did not decode")
+        assertTrue(!info.sessionId.isNullOrBlank())
+        // Lean runtime-state shape: runtime fields populated, full settings keys absent (null).
+        assertEquals(true, snapshot.running)
+        assertNotNull(snapshot.pending)
+        assertTrue(snapshot.pending!!.isNotEmpty())
+        assertEquals(false, snapshot.queueHeld)
+        assertEquals(29, snapshot.authorityEpoch)
+        assertEquals(1, snapshot.executionGeneration)
+        assertEquals(0, snapshot.revision)
+        assertEquals("hermes-gateway-v1", snapshot.desktopProtocol)
+        assertNotNull(snapshot.storedSessionId)
+        assertNull(snapshot.model)
+        assertNull(snapshot.cwd)
+        assertNull(snapshot.apiMode)
+        assertNull(snapshot.approvalMode)
+        assertNull(snapshot.toolCount)
+    }
+
+    @Test
+    fun session_info_tolerates_unknown_extra_fields() {
+        val frame =
+            """
+            {
+              "jsonrpc": "2.0",
+              "method": "event",
+              "params": {
+                "type": "session.info",
+                "session_id": "runtime-synth",
+                "payload": {
+                  "stored_session_id": "stored-synth",
+                  "authority_epoch": 2,
+                  "execution_generation": 3,
+                  "revision": 4,
+                  "desktop_protocol": "hermes-gateway-v1",
+                  "running": true,
+                  "pending": [],
+                  "queue_held": false,
+                  "model": "synth-model",
+                  "cwd": "/tmp/synth",
+                  "display_version": "1.0.8",
+                  "future_unknown_key": {"nested": [1, 2, 3]}
+                }
+              }
+            }
+            """.trimIndent()
+        val response = HermesJson.instance.decodeFromString<JsonRpcResponse>(frame)
+        val event = EventParser.parse(response, frame)
+        val info = event as? WsEvent.SessionInfo ?: error("expected SessionInfo, got $event")
+        val snapshot = assertNotNull(info.snapshot, "session.info with unknown keys did not decode")
+        assertEquals("runtime-synth", info.sessionId)
+        assertEquals("stored-synth", snapshot.storedSessionId)
+        assertEquals("synth-model", snapshot.model)
+        assertEquals("/tmp/synth", snapshot.cwd)
+        assertEquals(true, snapshot.running)
+        assertEquals(2, snapshot.authorityEpoch)
+        assertEquals(3, snapshot.executionGeneration)
+        assertEquals(4, snapshot.revision)
     }
 
     @Test

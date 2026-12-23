@@ -73,11 +73,61 @@ data class CanonicalReplayEvent(
     @SerialName("admission_id") val admissionId: String? = null,
 )
 
+/**
+ * `session.info` event payload — a union of two real 1.0.8 shapes.
+ *
+ * `SessionAuthority._publish_pending` emits the lean runtime frame
+ * (`stored_session_id`, `pending`, `authority_epoch`, `queue_held`, `desktop_protocol`,
+ * `running`, `execution_generation`, `revision`); `server._session_info` emits the full
+ * settings snapshot (`api_mode`, `approval_mode`, `archived`, `cwd`, `model`, …, extras).
+ * Every field is nullable so a frame carrying only one shape never fails decode and never
+ * invents values for keys the gateway did not send. Unknown extra keys are ignored by
+ * [HermesJson].
+ */
+@Serializable
+data class SessionInfoPayload(
+    // Common identity/runtime-authority fields present in both shapes or shared under replay.
+    @SerialName("session_id") val sessionId: String? = null,
+    @SerialName("stored_session_id") val storedSessionId: String? = null,
+    @SerialName("authority_epoch") val authorityEpoch: Int? = null,
+    @SerialName("execution_generation") val executionGeneration: Int? = null,
+    val revision: Int? = null,
+    @SerialName("desktop_protocol") val desktopProtocol: String? = null,
+    // Lean runtime-state fields (absent from the full settings snapshot).
+    val pending: List<JsonElement>? = null,
+    @SerialName("queue_held") val queueHeld: Boolean? = null,
+    val running: Boolean? = null,
+    // Full settings-snapshot fields (absent from the lean runtime frame).
+    val source: String? = null,
+    val model: String? = null,
+    val provider: String? = null,
+    @SerialName("api_mode") val apiMode: String? = null,
+    @SerialName("approval_mode") val approvalMode: String? = null,
+    val archived: Boolean? = null,
+    val cwd: String? = null,
+    @SerialName("model_config") val modelConfig: JsonElement? = null,
+    @SerialName("credential_hint") val credentialHint: String? = null,
+    @SerialName("launch_request") val launchRequest: JsonElement? = null,
+    val title: String? = null,
+    @SerialName("started_at") val startedAt: Double? = null,
+    @SerialName("last_active_at") val lastActiveAt: Double? = null,
+    val lazy: Boolean? = null,
+    val fast: Boolean? = null,
+    val yolo: Boolean? = null,
+    @SerialName("tool_count") val toolCount: Int? = null,
+    @SerialName("reasoning_effort") val reasoningEffort: String? = null,
+    @SerialName("reasoning_effort_wire") val reasoningEffortWire: String? = null,
+    @SerialName("profile_id") val profileId: String? = null,
+    @SerialName("profile_name") val profileName: String? = null,
+    @SerialName("terminal_backend") val terminalBackend: String? = null,
+    @SerialName("service_tier") val serviceTier: String? = null,
+)
+
 /** Typed decoders for the snapshot/replay payloads; callers keep the raw map for compatibility. */
 object EventPayloads {
     fun decodeGatewayReady(payload: Map<String, Any?>?): GatewayReadyPayload? = decodeEvent(payload)
 
-    fun decodeSessionInfo(payload: Map<String, Any?>?): SessionLiveInfo? = decodeEvent(payload)
+    fun decodeSessionInfo(payload: Map<String, Any?>?): SessionInfoPayload? = decodeEvent(payload)
 
     fun decodeReplayEvent(element: JsonElement): CanonicalReplayEvent? =
         try {
