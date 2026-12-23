@@ -149,7 +149,16 @@ class SkeletonAndRoleTest(unittest.TestCase):
         ready = {"method": "event", "params": {"type": "gateway.ready", "payload": {}}}
         replay = {"id": "1", "result": {"events": [], "latest_seq": 1}}
         self.assertEqual("session.info.full", norm.frame_kind(full))
-        self.assertEqual("session.info.runtime", norm.frame_kind(runtime))
+        self.assertEqual("session.info.runtime.idle", norm.frame_kind(runtime))
+        pending = {
+            "method": "event",
+            "params": {
+                "type": "session.info",
+                "admission_id": "adm-1",
+                "payload": {"stored_session_id": "s", "pending": [{"id": "p"}], "running": True},
+            },
+        }
+        self.assertEqual("session.info.runtime.pending", norm.frame_kind(pending))
         self.assertEqual("gateway.ready", norm.frame_kind(ready))
         self.assertEqual("session.events.since.result", norm.frame_kind(replay))
 

@@ -89,9 +89,9 @@ class WsFixturesDecodeTest {
         val snapshot = assertNotNull(info.snapshot, "lean session.info payload did not decode")
         assertTrue(!info.sessionId.isNullOrBlank())
         // Lean runtime-state shape: runtime fields populated, full settings keys absent (null).
-        assertEquals(true, snapshot.running)
+        assertEquals(false, snapshot.running)
         assertNotNull(snapshot.pending)
-        assertTrue(snapshot.pending!!.isNotEmpty())
+        assertTrue(snapshot.pending!!.isEmpty())
         assertEquals(false, snapshot.queueHeld)
         assertEquals(29, snapshot.authorityEpoch)
         assertEquals(1, snapshot.executionGeneration)

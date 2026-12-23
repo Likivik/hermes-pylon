@@ -9,11 +9,20 @@
       "/disk/total_mb": "live host filesystem total size (MB)",
       "/disk/free_mb": "live host filesystem free space (MB)",
       "/disk/used_percent": "live host filesystem usage percent",
-      "/gateway_heartbeat_stale_s": "live gateway heartbeat age (seconds)"
+      "/gateway_heartbeat_stale_s": "live gateway heartbeat age (seconds)",
+      "/gateway_busy": "live gateway busy flag (turn running during the probe)"
     },
     "cron.jobs.list": {
       "/0/scheduler_heartbeat_age_s": "live scheduler heartbeat age for the first seeded job",
       "/1/scheduler_heartbeat_age_s": "live scheduler heartbeat age for the second seeded job"
+    },
+    "sessions.get": {
+      "/system_prompt": "gateway-generated system prompt text embeds run environment and date; value is volatile, type/length checked"
+    }
+  },
+  "optional_paths": {
+    "session.info.runtime.event": {
+      "/params/admission_id": "envelope admission reference is present only while a turn is admitted; nullable optional in the frame contract"
     }
   }
 }
