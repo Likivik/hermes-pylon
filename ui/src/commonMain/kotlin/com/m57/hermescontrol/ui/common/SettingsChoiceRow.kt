@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -11,6 +12,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import com.m57.hermescontrol.theme.Spacing
 
 /**
@@ -27,6 +29,8 @@ fun <T> SettingsChoiceRow(
     selected: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    labelStyle: TextStyle? = null,
+    labelMaxLines: Int = 1,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(text = title, style = MaterialTheme.typography.bodyLarge)
@@ -38,7 +42,11 @@ fun <T> SettingsChoiceRow(
                     onClick = { onSelect(value) },
                     shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
                 ) {
-                    Text(text = label, maxLines = 1)
+                    Text(
+                        text = label,
+                        style = labelStyle ?: LocalTextStyle.current,
+                        maxLines = labelMaxLines,
+                    )
                 }
             }
         }

@@ -14,9 +14,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,7 +28,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.data.config.ChatItemVisibility
 import com.m57.hermescontrol.data.config.ComposerSendMode
@@ -290,37 +286,21 @@ private fun ChatSettingsControls(
         )
     }
     Spacer(modifier = Modifier.height(16.dp))
-    Text(
-        text = stringResource(Res.string.settings_chat_send_keys),
-        style = MaterialTheme.typography.bodyLarge,
+    SettingsChoiceRow(
+        title = stringResource(Res.string.settings_chat_send_keys),
+        options =
+            listOf(
+                ComposerSendMode.ENTER_SENDS to
+                    stringResource(Res.string.settings_chat_send_keys_enter_sends),
+                ComposerSendMode.SHIFT_ENTER_SENDS to
+                    stringResource(Res.string.settings_chat_send_keys_shift_enter_sends),
+            ),
+        selected = sendMode,
+        onSelect = onSendKeyModeChange,
+        modifier = Modifier.testTag("chat_settings_send_keys"),
+        labelStyle = MaterialTheme.typography.labelSmall,
+        labelMaxLines = 2,
     )
-    Spacer(modifier = Modifier.height(8.dp))
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().testTag("chat_settings_send_keys")) {
-        SegmentedButton(
-            selected = sendMode == ComposerSendMode.ENTER_SENDS,
-            onClick = { onSendKeyModeChange(ComposerSendMode.ENTER_SENDS) },
-            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-            modifier = Modifier.testTag("chat_settings_send_mode_enter"),
-        ) {
-            Text(
-                text = stringResource(Res.string.settings_chat_send_keys_enter_sends),
-                style = MaterialTheme.typography.labelSmall,
-                textAlign = TextAlign.Center,
-            )
-        }
-        SegmentedButton(
-            selected = sendMode == ComposerSendMode.SHIFT_ENTER_SENDS,
-            onClick = { onSendKeyModeChange(ComposerSendMode.SHIFT_ENTER_SENDS) },
-            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-            modifier = Modifier.testTag("chat_settings_send_mode_shift_enter"),
-        ) {
-            Text(
-                text = stringResource(Res.string.settings_chat_send_keys_shift_enter_sends),
-                style = MaterialTheme.typography.labelSmall,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
     Spacer(modifier = Modifier.height(16.dp))
     SettingsSwitchRow(
         title = stringResource(Res.string.settings_item_typing_effect),

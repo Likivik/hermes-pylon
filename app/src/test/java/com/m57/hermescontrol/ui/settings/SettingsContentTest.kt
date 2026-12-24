@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
@@ -124,7 +125,7 @@ class SettingsContentTest {
         runComposeUiTest {
             val written = setSettings(ChatPrefs())
             onNodeWithTag("chat_settings_send_keys").performScrollTo().assertExists()
-            onNodeWithTag("chat_settings_send_mode_shift_enter").performScrollTo().performClick()
+            onNodeWithText("Shift+Enter sends, Enter newline").performScrollTo().performClick()
             assertEquals(ComposerSendMode.SHIFT_ENTER_SENDS, written.last().sendMode)
         }
 
