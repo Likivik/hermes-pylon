@@ -7,7 +7,6 @@ import com.m57.hermescontrol.concurrent.atomicInteger
 import com.m57.hermescontrol.concurrent.concurrentLinkedQueue
 import com.m57.hermescontrol.concurrent.concurrentMutableMap
 import com.m57.hermescontrol.concurrent.ioDispatcher
-import com.m57.hermescontrol.concurrent.removeIfValue
 import com.m57.hermescontrol.data.edge.EdgeTransport
 import com.m57.hermescontrol.data.edge.GatewayEdge
 import com.m57.hermescontrol.data.remote.AuthPayloads
@@ -16,8 +15,10 @@ import com.m57.hermescontrol.data.remote.NetworkMonitor
 import com.m57.hermescontrol.data.session.ActiveSessionHolder
 import com.m57.hermescontrol.data.ws.rpc.CorrectionParams
 import com.m57.hermescontrol.data.ws.rpc.PromptSubmitParams
+import com.m57.hermescontrol.data.ws.rpc.RpcEndpoint
 import com.m57.hermescontrol.data.ws.rpc.ServerFrames
 import com.m57.hermescontrol.data.ws.rpc.WsContracts
+import com.m57.hermescontrol.data.ws.rpc.WsRpcEngine
 import com.m57.hermescontrol.util.HermesLog
 import com.m57.hermescontrol.util.VisibleForTesting
 import io.ktor.client.HttpClient
@@ -135,7 +136,6 @@ object HermesWsClient {
 
     // ── Internal state (all access through synchronized / atomic) ────────
 
-    private val requestId = atomicInteger(0)
     private val connectionGeneration = atomicInteger(0)
     private val socketGeneration = atomicInteger(0)
     private val connected = atomicBoolean(false)
@@ -285,6 +285,7 @@ object HermesWsClient {
     private var currentBackoff = INITIAL_BACKOFF_MS
 
     private val wsScope = CoroutineScope(ioDispatcher + SupervisorJob())
+    private val rpcEngine = WsRpcEngine(wsScope) { HermesRpcException(it) }
 
     @Volatile
     private var reconnectJob: Job? = null
@@ -469,7 +470,7 @@ object HermesWsClient {
         !appInForeground.get() &&
             webSocket != null &&
             !pendingReply &&
-            pendingCalls.isEmpty() &&
+            !rpcEngine.hasPendingCalls() &&
             messageQueue.isEmpty()
 
     private fun scheduleBackgroundIdleCloseLocked() {
@@ -584,7 +585,7 @@ object HermesWsClient {
     @VisibleForTesting
     fun resetRequestCounterForTest(rejectInflight: Boolean = true) {
         if (rejectInflight) rejectAllPending()
-        requestId.set(0)
+        rpcEngine.resetRequestCounter()
     }
 
     /** Open a socket connection using settings from [WsAuthConfig]. */
@@ -796,23 +797,12 @@ object HermesWsClient {
      */
     const val REQUEST_TIMEOUT_MS: Long = 120_000L
 
-    /** A single in-flight [request] awaiting its RPC result/error. */
-    private data class PendingCall(
-        val method: String,
-        val deferred: CompletableDeferred<Any?>,
-        val replayAdmission: ReplayAdmission? = null,
-        var timeoutJob: Job? = null,
-    )
-
     private data class ReplayAdmission(
         val method: String,
         val profileId: String,
         val connectionGeneration: Int,
         val runtimeSessionId: String,
     )
-
-    /** Tracks in-flight [request] calls by their JSON-RPC id. */
-    private val pendingCalls: MutableMap<String, PendingCall> = concurrentMutableMap()
 
     /**
      * Send a JSON-RPC request that expects a result and returns a
@@ -830,24 +820,29 @@ object HermesWsClient {
         timeoutMs: Long = REQUEST_TIMEOUT_MS,
     ): CompletableDeferred<Any?> =
         synchronized(connectionLock) {
-            val deferred = CompletableDeferred<Any?>()
-            val id =
-                send(method, params) { reqId ->
-                    pendingCalls[reqId] =
-                        PendingCall(
-                            method,
-                            deferred,
-                            replayAdmission = replayAdmission(method, params),
-                        )
-                }
-            // Arm the per-request timeout (fires if the server never answers).
-            pendingCalls[id]?.timeoutJob =
-                wsScope.launch {
-                    delay(timeoutMs)
-                    resolvePending(id, null, JsonRpcError(-1, "Request timed out: $method"))
-                }
-            deferred
+            rpcEngine.request(
+                method = method,
+                params = params,
+                timeoutMs = timeoutMs,
+                metadata = replayAdmission(method, params),
+                send = { id, frame ->
+                    sendPrepared(id, method, params, frame)
+                    // The unbound path may queue for a reconnect; the pending
+                    // call and its timeout remain the caller's contract.
+                    true
+                },
+            )
         }
+
+    /** Internal typed adapter proof: encode typed params, await, decode the typed result. */
+    internal suspend fun <P, R> callEndpoint(
+        endpoint: RpcEndpoint<P, R>,
+        params: P,
+        timeoutMs: Long = REQUEST_TIMEOUT_MS,
+    ): R? =
+        endpoint.decodeResult(
+            request(endpoint.method, endpoint.encodeParams(params), timeoutMs).await(),
+        )
 
     /**
      * Answer or cancel exactly one privileged gateway request.
@@ -868,7 +863,6 @@ object HermesWsClient {
         params: Map<String, String> = emptyMap(),
     ): CompletableDeferred<Any?> =
         synchronized(connectionLock) {
-            val deferred = CompletableDeferred<Any?>()
             val ws = webSocket
             if (!appInForeground.get() || !connected.get() || ws == null ||
                 binding.runtimeSessionId.isBlank() ||
@@ -877,32 +871,23 @@ object HermesWsClient {
                 binding.profileId != auth.getSelectedProfileId() ||
                 ActiveSessionHolder.activeSessionId.value != binding.runtimeSessionId
             ) {
+                val deferred = CompletableDeferred<Any?>()
                 deferred.completeExceptionally(HermesRpcException("Privileged request is no longer active"))
                 return@synchronized deferred
             }
-            val id = requestId.incrementAndGet().toString()
-            val allParams =
+            val allParams: Map<String, Any> =
                 params +
                     mapOf(
                         "session_id" to binding.runtimeSessionId,
                         "request_id" to binding.requestId,
                     )
-            val request =
-                JsonRpcRequest(id = id, method = method, params = allParams.mapValues { it.value.toJsonElement() })
-            val json = HermesJson.instance.encodeToString(request)
-            val pending = PendingCall(method, deferred)
-            pendingCalls[id] = pending
-            if (!ws.send(json)) {
-                pendingCalls.remove(id)
-                deferred.completeExceptionally(HermesRpcException("Privileged request was not sent"))
-            } else {
-                pending.timeoutJob =
-                    wsScope.launch {
-                        delay(REQUEST_TIMEOUT_MS)
-                        resolvePending(id, null, JsonRpcError(-1, "Request timed out: $method"))
-                    }
-            }
-            deferred
+            rpcEngine.request(
+                method = method,
+                params = allParams,
+                timeoutMs = REQUEST_TIMEOUT_MS,
+                send = { _, frame -> ws.send(frame) },
+                notSentMessage = "Privileged request was not sent",
+            )
         }
 
     /** Respond only on the socket/profile/session that originated this request. */
@@ -968,7 +953,6 @@ object HermesWsClient {
         timeoutMs: Long = REQUEST_TIMEOUT_MS,
     ): CompletableDeferred<Any?> =
         synchronized(connectionLock) {
-            val deferred = CompletableDeferred<Any?>()
             val runtimeSessionId = wireString(params["session_id"])
             if (!appInForeground.get() ||
                 !connected.get() ||
@@ -979,32 +963,20 @@ object HermesWsClient {
                 runtimeSessionId == null ||
                 ActiveSessionHolder.activeSessionId.value != runtimeSessionId
             ) {
+                val deferred = CompletableDeferred<Any?>()
                 deferred.completeExceptionally(
                     HermesRpcException("socket binding changed — request cancelled"),
                 )
                 return@synchronized deferred
             }
 
-            val id = requestId.incrementAndGet().toString()
-            val request =
-                JsonRpcRequest(
-                    id = id,
-                    method = method,
-                    params = params.mapValues { it.value.toJsonElement() },
-                )
-            val pending = PendingCall(method, deferred)
-            pendingCalls[id] = pending
-            if (!binding.socket.send(HermesJson.instance.encodeToString(request))) {
-                pendingCalls.remove(id)
-                deferred.completeExceptionally(HermesRpcException("Bound request was not sent"))
-            } else {
-                pending.timeoutJob =
-                    wsScope.launch {
-                        delay(timeoutMs)
-                        resolvePending(id, null, JsonRpcError(-1, "Request timed out: $method"))
-                    }
-            }
-            deferred
+            rpcEngine.request(
+                method = method,
+                params = params,
+                timeoutMs = timeoutMs,
+                send = { _, frame -> binding.socket.send(frame) },
+                notSentMessage = "Bound request was not sent",
+            )
         }
 
     /**
@@ -1021,7 +993,6 @@ object HermesWsClient {
         timeoutMs: Long = REQUEST_TIMEOUT_MS,
     ): CompletableDeferred<Any?> =
         synchronized(connectionLock) {
-            val deferred = CompletableDeferred<Any?>()
             if (!appInForeground.get() ||
                 !connected.get() ||
                 webSocket !== binding.socket ||
@@ -1029,32 +1000,20 @@ object HermesWsClient {
                 activeConnectionGeneration != binding.generation ||
                 auth.getSelectedProfileId() != binding.profileId
             ) {
+                val deferred = CompletableDeferred<Any?>()
                 deferred.completeExceptionally(
                     HermesRpcException("socket binding changed — request cancelled"),
                 )
                 return@synchronized deferred
             }
 
-            val id = requestId.incrementAndGet().toString()
-            val request =
-                JsonRpcRequest(
-                    id = id,
-                    method = method,
-                    params = params.mapValues { it.value.toJsonElement() },
-                )
-            val pending = PendingCall(method, deferred)
-            pendingCalls[id] = pending
-            if (!binding.socket.send(HermesJson.instance.encodeToString(request))) {
-                pendingCalls.remove(id)
-                deferred.completeExceptionally(HermesRpcException("Bound request was not sent"))
-            } else {
-                pending.timeoutJob =
-                    wsScope.launch {
-                        delay(timeoutMs)
-                        resolvePending(id, null, JsonRpcError(-1, "Request timed out: $method"))
-                    }
-            }
-            deferred
+            rpcEngine.request(
+                method = method,
+                params = params,
+                timeoutMs = timeoutMs,
+                send = { _, frame -> binding.socket.send(frame) },
+                notSentMessage = "Bound request was not sent",
+            )
         }
 
     suspend fun requestForProfileConnectionAwaited(
@@ -1076,24 +1035,15 @@ object HermesWsClient {
         id: String,
         result: Any?,
         error: JsonRpcError?,
-    ): PendingCall? {
-        val call = pendingCalls.remove(id) ?: return null
-        call.timeoutJob?.cancel()
-        if (error != null) {
-            call.deferred.completeExceptionally(HermesRpcException(error.message))
-        } else {
-            call.deferred.complete(result)
-        }
+    ): WsRpcEngine.Resolution? {
+        val resolution = rpcEngine.resolve(id, result, error) ?: return null
         disconnectIfIdleInBackground()
-        return call
+        return resolution
     }
 
     /** Remove a request abandoned by its owning coroutine and cancel its timeout. */
     private fun cancelPendingRequest(deferred: CompletableDeferred<Any?>) {
-        val entry = pendingCalls.entries.firstOrNull { it.value.deferred === deferred } ?: return
-        if (pendingCalls.removeIfValue(entry.key, entry.value)) {
-            entry.value.timeoutJob?.cancel()
-            deferred.cancel()
+        if (rpcEngine.cancel(deferred)) {
             disconnectIfIdleInBackground()
         }
     }
@@ -1142,15 +1092,8 @@ object HermesWsClient {
         error: HermesRpcException =
             HermesRpcException("Connection lost — request cancelled"),
     ) {
-        val snapshot =
-            synchronized(connectionLock) {
-                if (pendingCalls.isEmpty()) return
-                pendingCalls.toList().also { pendingCalls.clear() }
-            }
-        for ((id, call) in snapshot) {
-            HermesLog.w(TAG, "Rejecting pending request on disconnect: ${call.method} (id=$id)")
-            call.timeoutJob?.cancel()
-            call.deferred.completeExceptionally(error)
+        rpcEngine.rejectAll(error) { id, method ->
+            HermesLog.w(TAG, "Rejecting pending request on disconnect: $method (id=$id)")
         }
     }
 
@@ -1165,10 +1108,20 @@ object HermesWsClient {
         params: Map<String, Any> = emptyMap(),
         onSent: ((String) -> Unit)? = null,
     ): String {
-        val id = requestId.incrementAndGet().toString()
+        val id = rpcEngine.nextId()
         onSent?.invoke(id)
-        val request = JsonRpcRequest(id = id, method = method, params = params.mapValues { it.value.toJsonElement() })
-        val json = HermesJson.instance.encodeToString(request)
+        val json = rpcEngine.encodeRequest(id, method, params)
+        sendPrepared(id, method, params, json)
+        return id
+    }
+
+    /** Queue-or-write an already-encoded frame; policy stays in the client. */
+    private fun sendPrepared(
+        id: String,
+        method: String,
+        params: Map<String, Any>,
+        json: String,
+    ): Boolean {
         HermesLog.d(
             TAG,
             "send method=$method id=$id (${json.length}B) connected=${connected.get()} ws=${webSocket != null}",
@@ -1182,7 +1135,7 @@ object HermesWsClient {
             }
             val ws = webSocket
             if (ws != null && connected.get()) {
-                if (!pendingCalls.containsKey(id)) {
+                if (!rpcEngine.hasPendingCall(id)) {
                     replayAdmission(method, params)?.let { pendingReplayResponses[id] = it }
                 }
                 // OkHttp returns false when the frame could not be enqueued —
@@ -1230,7 +1183,7 @@ object HermesWsClient {
             }
             if (accepted) disconnectIfIdleInBackground()
         }
-        return id
+        return accepted
     }
 
     /**
@@ -1268,7 +1221,7 @@ object HermesWsClient {
                     put("answer", answer)
                     questionId?.let { put("question_id", it) }
                 }
-            val id = requestId.incrementAndGet().toString()
+            val id = rpcEngine.nextId()
             val request =
                 JsonRpcRequest(
                     id = id,
@@ -1471,7 +1424,7 @@ object HermesWsClient {
             ) {
                 return@synchronized false
             }
-            val id = requestId.incrementAndGet().toString()
+            val id = rpcEngine.nextId()
             val request =
                 JsonRpcRequest(
                     id = id,
@@ -1828,8 +1781,7 @@ object HermesWsClient {
     fun cancelBackgroundWorkForTest() {
         reconnectJob?.cancel()
         reconnectJob = null
-        pendingCalls.values.forEach { it.timeoutJob?.cancel() }
-        pendingCalls.clear()
+        rpcEngine.cancelPendingForTest()
         wsScope.coroutineContext[Job]?.cancelChildren()
     }
 
@@ -1839,11 +1791,11 @@ object HermesWsClient {
 
     /** Ids of in-flight requests. */
     @VisibleForTesting
-    fun pendingCallIdsForTest(): Set<String> = pendingCalls.keys
+    fun pendingCallIdsForTest(): Set<String> = rpcEngine.pendingCallIds()
 
     /** Timeout jobs attached to in-flight requests. */
     @VisibleForTesting
-    fun pendingTimeoutJobsForTest(): List<Job> = pendingCalls.values.mapNotNull { it.timeoutJob }
+    fun pendingTimeoutJobsForTest(): List<Job> = rpcEngine.pendingTimeoutJobs()
 
     @VisibleForTesting
     fun pendingPromptSessionCountForTest(): Int = pendingPromptSessions.size
@@ -1970,7 +1922,7 @@ object HermesWsClient {
                 when (event) {
                     is WsEvent.RpcResult -> {
                         val replayAdmission =
-                            resolvePending(event.id, event.result, null)?.replayAdmission
+                            (resolvePending(event.id, event.result, null)?.metadata as? ReplayAdmission)
                                 ?: pendingReplayResponses.remove(event.id)
                         val admittedReplay =
                             replayAdmission?.takeIf { admission ->
