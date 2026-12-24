@@ -14,6 +14,9 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,8 +31,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.data.config.ChatItemVisibility
+import com.m57.hermescontrol.data.config.ComposerSendMode
 import com.m57.hermescontrol.data.local.authStore
 import com.m57.hermescontrol.data.theme.ThemePreference
 import com.m57.hermescontrol.data.theme.ThemePreset
@@ -43,6 +48,9 @@ import com.m57.hermescontrol.generated.resources.settings_chat_hidden_state
 import com.m57.hermescontrol.generated.resources.settings_chat_preview
 import com.m57.hermescontrol.generated.resources.settings_chat_reasoning
 import com.m57.hermescontrol.generated.resources.settings_chat_reset
+import com.m57.hermescontrol.generated.resources.settings_chat_send_keys
+import com.m57.hermescontrol.generated.resources.settings_chat_send_keys_enter_sends
+import com.m57.hermescontrol.generated.resources.settings_chat_send_keys_shift_enter_sends
 import com.m57.hermescontrol.generated.resources.settings_chat_shows
 import com.m57.hermescontrol.generated.resources.settings_chat_shows_state
 import com.m57.hermescontrol.generated.resources.settings_chat_tool_activity
@@ -211,6 +219,8 @@ private fun ChatItemVisibility.labelRes(): StringResource =
 private fun ChatSettingsControls(
     chatFontScale: Float,
     onChatFontScaleChange: (Float) -> Unit,
+    sendMode: ComposerSendMode,
+    onSendKeyModeChange: (ComposerSendMode) -> Unit,
     typingEffectEnabled: Boolean,
     onTypingEffectEnabledChange: (Boolean) -> Unit,
     typingEffectDelayMs: Int,
@@ -278,6 +288,38 @@ private fun ChatSettingsControls(
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 8.dp),
         )
+    }
+    Spacer(modifier = Modifier.height(16.dp))
+    Text(
+        text = stringResource(Res.string.settings_chat_send_keys),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().testTag("chat_settings_send_keys")) {
+        SegmentedButton(
+            selected = sendMode == ComposerSendMode.ENTER_SENDS,
+            onClick = { onSendKeyModeChange(ComposerSendMode.ENTER_SENDS) },
+            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+            modifier = Modifier.testTag("chat_settings_send_mode_enter"),
+        ) {
+            Text(
+                text = stringResource(Res.string.settings_chat_send_keys_enter_sends),
+                style = MaterialTheme.typography.labelSmall,
+                textAlign = TextAlign.Center,
+            )
+        }
+        SegmentedButton(
+            selected = sendMode == ComposerSendMode.SHIFT_ENTER_SENDS,
+            onClick = { onSendKeyModeChange(ComposerSendMode.SHIFT_ENTER_SENDS) },
+            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+            modifier = Modifier.testTag("chat_settings_send_mode_shift_enter"),
+        ) {
+            Text(
+                text = stringResource(Res.string.settings_chat_send_keys_shift_enter_sends),
+                style = MaterialTheme.typography.labelSmall,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
     Spacer(modifier = Modifier.height(16.dp))
     SettingsSwitchRow(
@@ -374,6 +416,8 @@ private fun ChatSettingsControls(
 fun ChatSection(
     chatFontScale: Float,
     onChatFontScaleChange: (Float) -> Unit,
+    sendMode: ComposerSendMode,
+    onSendKeyModeChange: (ComposerSendMode) -> Unit,
     typingEffectEnabled: Boolean,
     onTypingEffectEnabledChange: (Boolean) -> Unit,
     typingEffectDelayMs: Int,
@@ -389,6 +433,8 @@ fun ChatSection(
         ChatSettingsControls(
             chatFontScale = chatFontScale,
             onChatFontScaleChange = onChatFontScaleChange,
+            sendMode = sendMode,
+            onSendKeyModeChange = onSendKeyModeChange,
             typingEffectEnabled = typingEffectEnabled,
             onTypingEffectEnabledChange = onTypingEffectEnabledChange,
             typingEffectDelayMs = typingEffectDelayMs,

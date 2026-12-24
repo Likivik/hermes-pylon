@@ -52,6 +52,7 @@ fun SettingsPage(
 fun SettingsViewModel.callbacks(): SettingsCallbacks =
     SettingsCallbacks(
         onChatFontScaleChange = ::onChatFontScaleChange,
+        onSendKeyModeChange = ::onSendKeyModeChange,
         onTypingEffectEnabledChange = ::onTypingEffectEnabledChange,
         onTypingEffectDelayMsChange = ::onTypingEffectDelayMsChange,
         onReasoningVisibilityChange = ::onReasoningVisibilityChange,

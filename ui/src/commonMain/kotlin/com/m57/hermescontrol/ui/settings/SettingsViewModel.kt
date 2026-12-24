@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.AppEnvironment
 import com.m57.hermescontrol.data.config.ChatItemVisibility
 import com.m57.hermescontrol.data.config.ChatPrefs
+import com.m57.hermescontrol.data.config.ComposerSendMode
 import com.m57.hermescontrol.data.config.GatewayInstance
 import com.m57.hermescontrol.data.config.resolveBaseUrl
 import com.m57.hermescontrol.data.local.AuthDefaults
@@ -420,6 +421,11 @@ class SettingsViewModel(
     fun onAppLanguageChange(code: String) {
         _uiState.update { it.copy(appLanguage = code) }
         store.setAppLanguage(code)
+    }
+
+    fun onSendKeyModeChange(mode: ComposerSendMode) {
+        store.updateChatPrefs { it.copy(sendMode = mode) }
+        _uiState.update { it.copy(chatPrefs = it.chatPrefs.copy(sendMode = mode)) }
     }
 
     fun onTypingEffectEnabledChange(enabled: Boolean) {

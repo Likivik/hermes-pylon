@@ -549,6 +549,7 @@ fun ChatScreen(
                                 onModelTap = { viewModel.openModelPicker() },
                                 onReasoningTap = { level -> viewModel.setReasoningLevel(level) },
                                 glassModifier = glassModifier,
+                                sendKeyMode = chatPrefs.sendMode,
                             )
                         }
                     },

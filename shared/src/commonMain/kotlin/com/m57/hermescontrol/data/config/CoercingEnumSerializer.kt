@@ -47,6 +47,13 @@ object ChatItemVisibilitySerializer :
         ChatItemVisibility.COLLAPSED,
     )
 
+/** [ComposerSendMode] stored by name, tolerant of a name written by a newer build. */
+object ComposerSendModeSerializer :
+    KSerializer<ComposerSendMode> by CoercingEnumSerializer(
+        ComposerSendMode.serializer(),
+        ComposerSendMode.ENTER_SENDS,
+    )
+
 /** [ThemePreference] stored by name, tolerant of a name written by a newer build. */
 object ThemePreferenceSerializer :
     KSerializer<ThemePreference> by CoercingEnumSerializer(

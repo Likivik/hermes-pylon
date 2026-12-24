@@ -18,6 +18,7 @@ class ChatPrefsMappingTest {
             typingDelayMs = 55,
             reasoningVisibility = ChatItemVisibility.HIDDEN,
             toolVisibility = ChatItemVisibility.SHOWN,
+            sendMode = ComposerSendMode.SHIFT_ENTER_SENDS,
         )
 
     @Test
@@ -32,6 +33,11 @@ class ChatPrefsMappingTest {
         val fresh = ServerStoreState()
         assertEquals(ChatItemVisibility.COLLAPSED, fresh.toChatPrefs().reasoningVisibility)
         assertEquals(ChatItemVisibility.COLLAPSED, fresh.toChatPrefs().toolVisibility)
+    }
+
+    @Test
+    fun send_mode_default_is_enter_sends() {
+        assertEquals(ComposerSendMode.ENTER_SENDS, ServerStoreState().toChatPrefs().sendMode)
     }
 
     @Test
