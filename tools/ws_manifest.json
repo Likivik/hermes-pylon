@@ -65,5 +65,182 @@
       "method": "session.title",
       "property": "sessionTitle"
     }
+  ],
+  "wsAll": [
+    {
+      "constant": "APPROVAL_RESPOND",
+      "method": "approval.respond",
+      "typed": true
+    },
+    {
+      "constant": "CLARIFY_RESPOND",
+      "method": "clarify.respond",
+      "typed": true
+    },
+    {
+      "constant": "COMMAND_DISPATCH",
+      "method": "command.dispatch",
+      "typed": false
+    },
+    {
+      "constant": "COMMANDS_CATALOG",
+      "method": "commands.catalog",
+      "typed": false
+    },
+    {
+      "constant": "CONFIG_SET",
+      "method": "config.set",
+      "typed": true
+    },
+    {
+      "constant": "FILE_ATTACH",
+      "method": "file.attach",
+      "typed": false
+    },
+    {
+      "constant": "GATEWAY_PING",
+      "method": "gateway.ping",
+      "typed": false
+    },
+    {
+      "constant": "IMAGE_ATTACH_BYTES",
+      "method": "image.attach_bytes",
+      "typed": false
+    },
+    {
+      "constant": "PROCESS_KILL",
+      "method": "process.kill",
+      "typed": false
+    },
+    {
+      "constant": "PROCESS_LIST",
+      "method": "process.list",
+      "typed": false
+    },
+    {
+      "constant": "PROJECTS_PROJECT_SESSIONS",
+      "method": "projects.project_sessions",
+      "typed": false
+    },
+    {
+      "constant": "PROJECTS_TREE",
+      "method": "projects.tree",
+      "typed": false
+    },
+    {
+      "constant": "PROMPT_SUBMIT",
+      "method": "prompt.submit",
+      "typed": true
+    },
+    {
+      "constant": "SECRET_RESPOND",
+      "method": "secret.respond",
+      "typed": false
+    },
+    {
+      "constant": "SESSION_ACTIVE_LIST",
+      "method": "session.active_list",
+      "typed": true
+    },
+    {
+      "constant": "SESSION_BRANCH",
+      "method": "session.branch",
+      "typed": true
+    },
+    {
+      "constant": "SESSION_CLOSE",
+      "method": "session.close",
+      "typed": true
+    },
+    {
+      "constant": "SESSION_CREATE",
+      "method": "session.create",
+      "typed": true
+    },
+    {
+      "constant": "SESSION_DELETE",
+      "method": "session.delete",
+      "typed": true
+    },
+    {
+      "constant": "SESSION_EVENTS_SINCE",
+      "method": "session.events.since",
+      "typed": true
+    },
+    {
+      "constant": "SESSION_INTERRUPT",
+      "method": "session.interrupt",
+      "typed": true
+    },
+    {
+      "constant": "SESSION_LIST",
+      "method": "session.list",
+      "typed": true
+    },
+    {
+      "constant": "SESSION_REDIRECT",
+      "method": "session.redirect",
+      "typed": true
+    },
+    {
+      "constant": "SESSION_RESUME",
+      "method": "session.resume",
+      "typed": true
+    },
+    {
+      "constant": "SESSION_STEER",
+      "method": "session.steer",
+      "typed": true
+    },
+    {
+      "constant": "SESSION_TITLE",
+      "method": "session.title",
+      "typed": true
+    },
+    {
+      "constant": "SLASH_EXEC",
+      "method": "slash.exec",
+      "typed": false
+    },
+    {
+      "constant": "SUBSCRIPTION_CHANGE",
+      "method": "subscription.change",
+      "typed": false
+    },
+    {
+      "constant": "SUBSCRIPTION_PREVIEW",
+      "method": "subscription.preview",
+      "typed": false
+    },
+    {
+      "constant": "SUBSCRIPTION_RESUME",
+      "method": "subscription.resume",
+      "typed": false
+    },
+    {
+      "constant": "SUBSCRIPTION_STATE",
+      "method": "subscription.state",
+      "typed": false
+    },
+    {
+      "constant": "SUBSCRIPTION_UPGRADE",
+      "method": "subscription.upgrade",
+      "typed": false
+    },
+    {
+      "constant": "SUDO_CANCEL",
+      "method": "sudo.cancel",
+      "typed": false
+    },
+    {
+      "constant": "SUDO_RESPOND",
+      "method": "sudo.respond",
+      "typed": false
+    },
+    {
+      "constant": "USAGE_BARS",
+      "method": "usage.bars",
+      "typed": false
+    }
   ]
 }

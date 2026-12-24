@@ -764,6 +764,18 @@ def _parse_ws_contracts() -> list[dict]:
     return sorted(methods, key=lambda m: m["method"])
 
 
+def _parse_ws_all_methods(typed: list[dict]) -> list[dict]:
+    constants = dict(WS_CONST_RE.findall(WS_METHODS_SRC.read_text()))
+    typed_methods = {entry["method"] for entry in typed}
+    return sorted(
+        (
+            {"constant": const, "method": method, "typed": method in typed_methods}
+            for const, method in constants.items()
+        ),
+        key=lambda m: m["method"],
+    )
+
+
 def _manifest_document(kind: str, entries: list[dict]) -> str:
     payload = {
         "generatedBy": "tools/gen-rpc-fixtures.py route-manifest",
@@ -772,10 +784,20 @@ def _manifest_document(kind: str, entries: list[dict]) -> str:
     return json.dumps(payload, indent=2, sort_keys=True) + "\n"
 
 
+def _ws_manifest_document(typed: list[dict]) -> str:
+    payload = {
+        "generatedBy": "tools/gen-rpc-fixtures.py route-manifest",
+        "ws": typed,
+        "wsAll": _parse_ws_all_methods(typed),
+    }
+    return json.dumps(payload, indent=2, sort_keys=True) + "\n"
+
+
 def cmd_route_manifest(args: argparse.Namespace) -> int:
+    typed_ws = _parse_ws_contracts()
     outputs = [
         (ROUTE_MANIFEST_OUT, _manifest_document("http", _parse_http_routes())),
-        (WS_MANIFEST_OUT, _manifest_document("ws", _parse_ws_contracts())),
+        (WS_MANIFEST_OUT, _ws_manifest_document(typed_ws)),
     ]
     stale: list[pathlib.Path] = []
     for path, text in outputs:

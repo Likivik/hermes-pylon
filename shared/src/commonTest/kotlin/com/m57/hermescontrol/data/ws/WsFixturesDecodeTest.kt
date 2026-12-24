@@ -192,6 +192,20 @@ class WsFixturesDecodeTest {
     }
 
     @Test
+    fun recorded_projects_tree_branch_result_decodes_through_project_tree() {
+        val entry = entry("projects.tree.branch.result")
+        val response = HermesJson.instance.decodeFromString<JsonRpcResponse>(entry.frame)
+        val tree = ProjectTreeDecoder.decodeTree(response.result)
+        val branch =
+            tree.projects
+                .flatMap { it.previewSessions }
+                .firstOrNull { it.firstBranchMessage == "2026 branch seed" }
+        assertNotNull(branch, "branch preview session did not decode")
+        assertNotNull(branch.branchedFrom, "branch marker missing")
+        assertTrue(branch.pinned == true)
+    }
+
+    @Test
     fun recorded_event_shaped_approval_request_decodes() {
         val event = parse(entry("approval.request.event"))
         val approval = event as? WsEvent.ApprovalRequest ?: error("expected ApprovalRequest, got $event")
