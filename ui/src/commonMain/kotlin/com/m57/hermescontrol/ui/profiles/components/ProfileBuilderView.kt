@@ -85,6 +85,7 @@ import com.m57.hermescontrol.generated.resources.profiles_builder_title_model
 import com.m57.hermescontrol.generated.resources.profiles_builder_title_provider
 import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
+import com.m57.hermescontrol.ui.common.ChromeInsets
 import com.m57.hermescontrol.ui.common.LoadingState
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
@@ -97,6 +98,7 @@ fun ProfileBuilderView(
     state: ProfilesUiState,
     viewModel: ProfilesViewModel,
     onCancel: () -> Unit,
+    insets: ChromeInsets = ChromeInsets.Zero,
 ) {
     var step by remember { mutableStateOf(1) }
 
@@ -122,7 +124,12 @@ fun ProfileBuilderView(
         modifier =
             Modifier
                 .fillMaxSize()
-                .padding(Spacing.md),
+                .padding(
+                    start = Spacing.md,
+                    end = Spacing.md,
+                    top = insets.top + Spacing.md,
+                    bottom = Spacing.md,
+                ),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Step Indicator / Stepper Header

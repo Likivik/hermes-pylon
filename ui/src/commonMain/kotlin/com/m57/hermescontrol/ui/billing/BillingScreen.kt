@@ -41,6 +41,7 @@ import com.m57.hermescontrol.generated.resources.billing_usage
 import com.m57.hermescontrol.generated.resources.error_unknown
 import com.m57.hermescontrol.generated.resources.screen_billing
 import com.m57.hermescontrol.theme.Spacing
+import com.m57.hermescontrol.ui.common.ChromeInsets
 import com.m57.hermescontrol.ui.common.ErrorState
 import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.LoadingState
@@ -72,20 +73,21 @@ fun BillingScreen(
         isRefreshing = state.isLoading,
         onRefresh = { viewModel.load() },
         modifier = modifier,
-    ) {
+    ) { insets ->
         when {
             state.featureUnavailable -> {
                 FeatureUnavailableState(onRetry = { viewModel.load() })
             }
 
             state.isLoading && state.subscription == null && state.usage == null -> {
-                LoadingState(modifier = Modifier.fillMaxSize())
+                LoadingState(modifier = Modifier.fillMaxSize().padding(top = insets.top))
             }
 
             state.errorMessage != null && state.subscription == null && state.usage == null -> {
                 ErrorState(
                     message = state.errorMessage ?: stringResource(Res.string.error_unknown),
                     onRetry = { viewModel.load() },
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
@@ -96,6 +98,7 @@ fun BillingScreen(
                     onChange = viewModel::change,
                     onResume = viewModel::resume,
                     onPreview = viewModel::preview,
+                    insets = insets,
                 )
             }
         }
@@ -109,12 +112,13 @@ private fun BillingContent(
     onChange: (String?, Boolean?) -> Unit,
     onResume: () -> Unit,
     onPreview: (String) -> Unit,
+    insets: ChromeInsets,
 ) {
     val subscription = state.subscription
     val usage = state.usage
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = listContentPadding,
+        contentPadding = listContentPadding(insets),
         verticalArrangement = listItemSpacing,
     ) {
         val sub = subscription

@@ -338,24 +338,24 @@ fun McpServersScreen(
                 }
             }
         },
-    ) { paddingValues ->
+    ) { insets ->
         when {
             state.isLoading && state.servers.isEmpty() -> {
-                SkeletonListState(modifier = Modifier.padding(paddingValues))
+                SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
             state.errorMessage != null -> {
                 ErrorState(
                     message = state.errorMessage ?: "",
                     onRetry = { actions.loadServers() },
-                    modifier = Modifier.padding(paddingValues),
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
             else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = listContentPadding,
+                    contentPadding = listContentPadding(insets),
                     verticalArrangement = listItemSpacing,
                 ) {
                     // ── 1. Add server ────────────────────────────────────

@@ -198,17 +198,17 @@ fun AchievementsScreen(
                 }
             }
         },
-    ) { paddingValues ->
+    ) { insets ->
         when {
             state.isLoading && state.achievements.isEmpty() -> {
-                SkeletonListState(modifier = Modifier.padding(paddingValues))
+                SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
             state.errorMessage != null && state.achievements.isEmpty() -> {
                 ErrorState(
                     message = state.errorMessage ?: "",
                     onRetry = { viewModel.loadAchievements() },
-                    modifier = Modifier.padding(paddingValues),
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
@@ -217,14 +217,20 @@ fun AchievementsScreen(
                     title = stringResource(Res.string.achievements_empty_title),
                     subtitle = stringResource(Res.string.achievements_empty_desc),
                     icon = HermesIcon.Refresh,
-                    modifier = Modifier.padding(paddingValues),
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
             else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    contentPadding =
+                        PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = insets.top + 16.dp,
+                            bottom = 16.dp,
+                        ),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     // Search

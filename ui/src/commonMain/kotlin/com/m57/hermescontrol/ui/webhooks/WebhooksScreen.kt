@@ -286,24 +286,24 @@ fun WebhooksScreen(
                 )
             }
         },
-    ) { paddingValues ->
+    ) { insets ->
         when {
             state.isLoading && state.baseUrl == null -> {
-                SkeletonListState(modifier = Modifier.padding(paddingValues))
+                SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
             state.errorMessage != null && state.baseUrl == null -> {
                 ErrorState(
                     message = state.errorMessage ?: "",
                     onRetry = onRetry,
-                    modifier = Modifier.padding(paddingValues),
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
             else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = listContentPadding,
+                    contentPadding = listContentPadding(insets),
                     verticalArrangement = listItemSpacing,
                 ) {
                     // Global Status Switch

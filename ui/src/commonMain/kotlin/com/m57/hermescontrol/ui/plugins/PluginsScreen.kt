@@ -3,7 +3,6 @@ package com.m57.hermescontrol.ui.plugins
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -72,6 +71,7 @@ import com.m57.hermescontrol.generated.resources.plugins_show_in_sidebar
 import com.m57.hermescontrol.generated.resources.screen_plugins
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.Spacing
+import com.m57.hermescontrol.ui.common.ChromeInsets
 import com.m57.hermescontrol.ui.common.DetailDialog
 import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
@@ -188,17 +188,17 @@ fun PluginsScreen(
         isRefreshing = state.isLoading,
         onReload = onRefresh,
         onOpenDrawer = onOpenDrawer,
-    ) { paddingValues ->
+    ) { insets ->
         when {
             state.isLoading && state.plugins.isEmpty() -> {
-                SkeletonListState(modifier = Modifier.padding(paddingValues))
+                SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
             state.errorMessage != null -> {
                 ErrorState(
                     message = state.errorMessage ?: "",
                     onRetry = onRefresh,
-                    modifier = Modifier.padding(paddingValues),
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
@@ -208,23 +208,23 @@ fun PluginsScreen(
                     subtitle = stringResource(Res.string.plugins_empty_desc),
                     onAction = onRefresh,
                     actionLabel = stringResource(Res.string.content_desc_refresh),
-                    modifier = Modifier.padding(paddingValues),
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
             else -> {
-                Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+                Column(modifier = Modifier.fillMaxSize()) {
                     // Pinned above the list: as a list item it sat below the provider and
                     // install sections, which scrolled it off the first screen.
                     SearchBar(
                         query = query,
                         onQueryChange = { query = it },
                         placeholder = "Search plugins...",
-                        modifier = Modifier.padding(horizontal = Spacing.md),
+                        modifier = Modifier.padding(start = Spacing.md, end = Spacing.md, top = insets.top),
                     )
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = listContentPadding,
+                        contentPadding = listContentPadding(ChromeInsets.Zero),
                         verticalArrangement = listItemSpacing,
                     ) {
                         // Provider selection section
@@ -299,7 +299,7 @@ fun PluginsScaffold(
     isRefreshing: Boolean,
     onReload: () -> Unit,
     onOpenDrawer: (() -> Unit)? = null,
-    content: @Composable (PaddingValues) -> Unit,
+    content: @Composable (ChromeInsets) -> Unit,
 ) {
     HermesScaffold(
         title = { Text(stringResource(Res.string.screen_plugins)) },

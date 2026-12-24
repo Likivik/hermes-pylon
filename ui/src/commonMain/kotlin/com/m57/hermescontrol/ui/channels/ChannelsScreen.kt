@@ -222,17 +222,17 @@ fun ChannelsScreen(
         navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
         isRefreshing = state.isLoading,
         onRefresh = onRefresh,
-    ) { paddingValues ->
+    ) { insets ->
         when {
             state.isLoading && state.platforms.isEmpty() -> {
-                SkeletonListState(modifier = Modifier.padding(paddingValues))
+                SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
             state.errorMessage != null && state.platforms.isEmpty() -> {
                 ErrorState(
                     message = state.errorMessage ?: "",
                     onRetry = onRetry,
-                    modifier = Modifier.padding(paddingValues),
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
@@ -242,7 +242,7 @@ fun ChannelsScreen(
                     subtitle = stringResource(Res.string.channels_empty_desc),
                     actionLabel = stringResource(Res.string.empty_action_connect_telegram),
                     onAction = onStartOnboarding,
-                    modifier = Modifier.padding(paddingValues),
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
@@ -257,7 +257,7 @@ fun ChannelsScreen(
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = listContentPadding,
+                    contentPadding = listContentPadding(insets),
                     verticalArrangement = listItemSpacing,
                 ) {
                     if (state.restartNeeded) {

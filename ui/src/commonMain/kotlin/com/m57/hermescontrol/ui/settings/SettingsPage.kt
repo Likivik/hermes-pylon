@@ -38,11 +38,12 @@ fun SettingsPage(
         // A pushed Settings page keeps the drawer gestures of its host screen: the chat door is a
         // drill-down, the drawer door is not.
         drawerGesturesEnabled = !showBack,
-    ) {
+    ) { insets ->
         SettingsContent(
             state = state,
             callbacks = viewModel.callbacks(),
             modifier = modifier,
+            insets = insets,
         )
     }
 }

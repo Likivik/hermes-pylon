@@ -65,6 +65,7 @@ import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
+import com.m57.hermescontrol.ui.common.ChromeInsets
 import com.m57.hermescontrol.ui.common.DetailDialog
 import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
@@ -165,7 +166,7 @@ fun SkillsScreen(
                 null
             },
         onOpenDrawer = onOpenDrawer,
-    ) { padding ->
+    ) { insets ->
         Column(
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -174,7 +175,7 @@ fun SkillsScreen(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = Spacing.sm, vertical = 6.dp),
+                        .padding(start = Spacing.sm, end = Spacing.sm, top = insets.top + 6.dp, bottom = 6.dp),
             ) {
                 SegmentedButton(
                     selected = state.viewMode == SkillsViewMode.INSTALLED,
@@ -263,7 +264,7 @@ fun SkillsScaffold(
     onReload: () -> Unit,
     onUpdateFromHub: (() -> Unit)?,
     onOpenDrawer: () -> Unit = {},
-    content: @Composable (PaddingValues) -> Unit,
+    content: @Composable (ChromeInsets) -> Unit,
 ) {
     HermesScaffold(
         modifier = modifier,
@@ -586,11 +587,12 @@ fun SkillPreviewDialog(
             HermesScaffold(
                 title = { Text(stringResource(Res.string.skills_preview_title, skillName)) },
                 navigationIcon = NavIcon.Back(onBack = onDismiss),
-            ) { padding ->
+            ) { insets ->
                 Box(
                     modifier =
                         Modifier
-                            .fillMaxSize(),
+                            .fillMaxSize()
+                            .padding(top = insets.top),
                 ) {
                     when {
                         isLoading -> {
@@ -602,8 +604,13 @@ fun SkillPreviewDialog(
                                 modifier =
                                     Modifier
                                         .fillMaxSize()
-                                        .padding(Spacing.md)
-                                        .verticalScroll(rememberScrollState()),
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(
+                                            start = Spacing.md,
+                                            end = Spacing.md,
+                                            top = Spacing.md,
+                                            bottom = Spacing.md,
+                                        ),
                             ) {
                                 Text(
                                     text = content,

@@ -361,17 +361,18 @@ fun SystemScreen(
         navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
         isRefreshing = state.isLoading,
         onRefresh = { viewModel.loadAll() },
-    ) {
+    ) { insets ->
         when {
             state.isLoading && state.stats == null && state.doctorReport == null &&
                 state.status == null -> {
-                SkeletonListState()
+                SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
             state.errorMessage != null -> {
                 ErrorState(
                     message = state.errorMessage ?: stringResource(Res.string.error_unknown),
                     onRetry = { viewModel.loadAll() },
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
@@ -379,6 +380,7 @@ fun SystemScreen(
                 EmptyState(
                     title = stringResource(Res.string.system_empty_title),
                     subtitle = stringResource(Res.string.system_empty_desc),
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
@@ -387,8 +389,10 @@ fun SystemScreen(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding =
                         androidx.compose.foundation.layout.PaddingValues(
-                            horizontal = spacing.md,
-                            vertical = spacing.sm,
+                            start = spacing.md,
+                            end = spacing.md,
+                            top = insets.top + spacing.sm,
+                            bottom = spacing.sm,
                         ),
                     verticalArrangement = Arrangement.spacedBy(spacing.sm),
                 ) {

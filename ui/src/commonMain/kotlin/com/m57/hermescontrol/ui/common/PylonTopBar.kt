@@ -53,7 +53,13 @@ fun PylonTopBar(
     fullBleed: Boolean = false,
 ) {
     val shape = MaterialTheme.shapes.large
-    Column(modifier = modifier.fillMaxWidth().then(if (fullBleed) Modifier else Modifier.statusBarsPadding())) {
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .testTag("pylon_top_bar")
+                .then(if (fullBleed) Modifier else Modifier.statusBarsPadding()),
+    ) {
         Surface(
             modifier =
                 Modifier

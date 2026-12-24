@@ -74,6 +74,7 @@ import com.m57.hermescontrol.generated.resources.files_root_label
 import com.m57.hermescontrol.generated.resources.files_scope_note
 import com.m57.hermescontrol.generated.resources.screen_files
 import com.m57.hermescontrol.theme.Spacing
+import com.m57.hermescontrol.ui.common.ChromeInsets
 import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
 import com.m57.hermescontrol.ui.common.HermesIconTile
@@ -93,7 +94,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-private val filesContentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+private fun filesContentPadding(insets: ChromeInsets) =
+    PaddingValues(
+        start = 16.dp,
+        end = 16.dp,
+        top = insets.top + 12.dp,
+        bottom = 12.dp,
+    )
+
 private val filesItemSpacing = Arrangement.spacedBy(8.dp)
 
 /**
@@ -329,18 +337,18 @@ fun FilesScreen(
                 )
             }
         },
-    ) { paddingValues ->
+    ) { insets ->
         Box(modifier = Modifier.fillMaxSize()) {
             when {
                 state.isLoading && !hasEntries -> {
-                    SkeletonListState(modifier = Modifier.padding(paddingValues))
+                    SkeletonListState(modifier = Modifier.padding(top = insets.top))
                 }
 
                 state.errorMessage != null && !hasEntries -> {
                     ErrorState(
                         message = state.errorMessage?.let { filesText(it) }.orEmpty(),
                         onRetry = actions::refresh,
-                        modifier = Modifier.padding(paddingValues),
+                        modifier = Modifier.padding(top = insets.top),
                     )
                 }
 
@@ -350,14 +358,14 @@ fun FilesScreen(
                         subtitle = stringResource(Res.string.files_empty_desc),
                         onAction = actions::refresh,
                         actionLabel = stringResource(Res.string.content_desc_refresh),
-                        modifier = Modifier.padding(paddingValues),
+                        modifier = Modifier.padding(top = insets.top),
                     )
                 }
 
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = filesContentPadding,
+                        contentPadding = filesContentPadding(insets),
                         verticalArrangement = filesItemSpacing,
                     ) {
                         // ── Breadcrumb bar ────────────────────────────────

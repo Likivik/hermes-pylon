@@ -163,10 +163,10 @@ fun LogsScreen(
                 )
             }
         },
-    ) {
+    ) { insets ->
         when {
             state.isLoading && state.logs.isEmpty() -> {
-                SkeletonListState()
+                SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
             state.errorMessage != null -> {
@@ -174,7 +174,12 @@ fun LogsScreen(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .padding(horizontal = spacing.md, vertical = spacing.sm),
+                            .padding(
+                                start = spacing.md,
+                                end = spacing.md,
+                                top = insets.top + spacing.sm,
+                                bottom = spacing.sm,
+                            ),
                 ) {
                     LogsFilterControls(
                         filters = filters,
@@ -193,7 +198,12 @@ fun LogsScreen(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .padding(horizontal = spacing.md, vertical = spacing.sm),
+                            .padding(
+                                start = spacing.md,
+                                end = spacing.md,
+                                top = insets.top + spacing.sm,
+                                bottom = spacing.sm,
+                            ),
                 ) {
                     LogsFilterControls(
                         filters = filters,
@@ -218,8 +228,10 @@ fun LogsScreen(
                                 .background(MaterialTheme.colorScheme.surfaceContainerLowest),
                         contentPadding =
                             PaddingValues(
-                                horizontal = spacing.md,
-                                vertical = spacing.sm,
+                                start = spacing.md,
+                                end = spacing.md,
+                                top = insets.top + spacing.sm,
+                                bottom = spacing.sm,
                             ),
                     ) {
                         // Search bar

@@ -160,24 +160,25 @@ fun ProfilesScreen(
                 }
             }
         },
-    ) { paddingValues ->
+    ) { insets ->
         if (isBuildingProfile) {
             ProfileBuilderView(
                 state = state,
                 viewModel = viewModel,
                 onCancel = { isBuildingProfile = false },
+                insets = insets,
             )
         } else {
             when {
                 state.isLoading && state.profiles.isEmpty() -> {
-                    SkeletonListState(modifier = Modifier.padding(paddingValues))
+                    SkeletonListState(modifier = Modifier.padding(top = insets.top))
                 }
 
                 state.errorMessage != null -> {
                     ErrorState(
                         message = state.errorMessage ?: "",
                         onRetry = { viewModel.loadProfiles() },
-                        modifier = Modifier.padding(paddingValues),
+                        modifier = Modifier.padding(top = insets.top),
                     )
                 }
 
@@ -187,7 +188,7 @@ fun ProfilesScreen(
                         subtitle = stringResource(Res.string.profiles_empty_desc),
                         onAction = { viewModel.loadProfiles() },
                         actionLabel = stringResource(Res.string.content_desc_refresh),
-                        modifier = Modifier.padding(paddingValues),
+                        modifier = Modifier.padding(top = insets.top),
                     )
                 }
 
@@ -199,7 +200,7 @@ fun ProfilesScreen(
                         subtitle = stringResource(Res.string.profiles_all_hidden_desc),
                         onAction = viewModel::toggleShowHidden,
                         actionLabel = stringResource(Res.string.profiles_toggle_hidden),
-                        modifier = Modifier.padding(paddingValues),
+                        modifier = Modifier.padding(top = insets.top),
                     )
                 }
 
@@ -221,7 +222,13 @@ fun ProfilesScreen(
                         } else {
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(16.dp),
+                                contentPadding =
+                                    PaddingValues(
+                                        start = 16.dp,
+                                        end = 16.dp,
+                                        top = insets.top + 16.dp,
+                                        bottom = 16.dp,
+                                    ),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 val pending = state.pendingProfileName

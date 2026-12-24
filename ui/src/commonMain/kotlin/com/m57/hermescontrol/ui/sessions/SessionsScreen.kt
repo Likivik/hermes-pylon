@@ -529,17 +529,21 @@ fun SessionsScreen(
         isRefreshing = state.isLoading,
         onRefresh = { screenViewModel.loadSessions() },
         modifier = modifier,
-    ) {
-        // Single scrolling column: search bar pinned on top, list fills below.
-        // (The scaffold already applies top-bar padding via its inner Box, so we
-        //  must NOT re-apply paddingValues here.)
+    ) { insets ->
+        // Fixed header controls clear the floating bar; lists below scroll in their own
+        // containers.
         Column(modifier = Modifier.fillMaxSize()) {
             // ── History section tabs ──────────────────────────────
             Row(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = spacing.md, vertical = spacing.sm),
+                        .padding(
+                            start = spacing.md,
+                            end = spacing.md,
+                            top = insets.top + spacing.sm,
+                            bottom = spacing.sm,
+                        ),
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
                 FilterChip(
