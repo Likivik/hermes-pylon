@@ -1,0 +1,20 @@
+{
+  "ws": {
+    "prompt.submit.params.submission_id": "Client-supplied idempotency key accepted by the live gateway; omitted from generated PromptSubmitParams.",
+    "session.interrupt.params.execution_generation": "Live gateway requires the turn generation; generated SessionInterruptParams omits it.",
+    "session.interrupt.params.hold_queue": "Live gateway accepts the Stop queue-hold flag; generated SessionInterruptParams omits it.",
+    "session.redirect.params.execution_generation": "Live gateway requires the turn generation; generated SessionCorrectionParams omits it.",
+    "session.redirect.result.execution_generation": "Live gateway returns the new generation; generated correction result omits it.",
+    "session.steer.params.execution_generation": "Live gateway requires the turn generation; generated SessionCorrectionParams omits it.",
+    "session.steer.result.execution_generation": "Live gateway returns the new generation; generated correction result omits it.",
+    "approval.respond.params.execution_generation": "Live gateway requires the turn generation; generated ApprovalRespondParams omits it.",
+    "approval.respond.params.prompt_id": "Live gateway identifies prompts by prompt_id; generated ApprovalRespondParams omits it.",
+    "approval.respond.result.status": "Live gateway returns the admission status; generated PromptResponseResult under-declares fields.",
+    "approval.respond.result.prompt_id": "Live gateway echoes prompt_id; generated PromptResponseResult under-declares fields.",
+    "session.resume.result.*": "Generated CanonicalSnapshot under-declares live gateway response fields (epochs, sequence, revision, queue state, prompts, messages).",
+    "session.create.result.*": "Generated CanonicalSnapshot under-declares live gateway response fields (epochs, sequence, revision, queue state, prompts, messages).",
+    "session.events.since.result.*": "Generated SessionEventsSinceResult under-declares live gateway response fields (sequence, replay epoch, snapshot flag).",
+    "session.list.result.*": "Generated CanonicalListResult under-declares live gateway session summary fields and pagination metadata.",
+    "config.set.result.*": "Generated ConfigSetResult under-declares live gateway provider/model fields."
+  }
+}

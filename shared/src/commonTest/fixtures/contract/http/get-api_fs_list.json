@@ -1,0 +1,51 @@
+{
+  "routeId": "GET /api/fs/list",
+  "verb": "GET",
+  "path": "/api/fs/list",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "entries": [
+      {
+        "name": "empty",
+        "path": "/opt/data/seed/empty",
+        "isDirectory": true
+      },
+      {
+        "name": "r1-dir",
+        "path": "/opt/data/seed/r1-dir",
+        "isDirectory": true
+      },
+      {
+        "name": "archive.zip",
+        "path": "/opt/data/seed/archive.zip",
+        "isDirectory": false
+      },
+      {
+        "name": "diagram.png",
+        "path": "/opt/data/seed/diagram.png",
+        "isDirectory": false
+      },
+      {
+        "name": "notes.md",
+        "path": "/opt/data/seed/notes.md",
+        "isDirectory": false
+      },
+      {
+        "name": "r1-upload.txt",
+        "path": "/opt/data/seed/r1-upload.txt",
+        "isDirectory": false
+      },
+      {
+        "name": "stream.txt",
+        "path": "/opt/data/seed/stream.txt",
+        "isDirectory": false
+      }
+    ]
+  }
+}

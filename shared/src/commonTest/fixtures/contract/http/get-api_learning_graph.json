@@ -1,0 +1,32 @@
+{
+  "routeId": "GET /api/learning/graph",
+  "verb": "GET",
+  "path": "/api/learning/graph",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "nodes": [],
+    "edges": [],
+    "clusters": [],
+    "memory": [],
+    "stats": {
+      "nodes": 0,
+      "related_edges": 0,
+      "edges_per_node": 0.0,
+      "linked_nodes": 0,
+      "isolated_pct": 100.0,
+      "categories": 0,
+      "agent_created": 0,
+      "used": 0,
+      "top_categories": [],
+      "memory_nodes": 0,
+      "memory_skill_edges": 0,
+      "learned_skills": 0
+    }
+  }
+}

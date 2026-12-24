@@ -1,0 +1,49 @@
+# Optional. Manual dispatch only - no scheduled drift runs and no automatic captures.
+# Runs the hermetic contract checks against the committed vendored artifacts:
+#   * vendored OpenRPC/OpenAPI hashes and derived surfaces are in sync;
+#   * route/WS manifests are current;
+#   * schema conformance + capture-decode tests pass.
+# See docs/plans/2026-12-24-full-surface-contract.md.
+name: Contract drift (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          validate-wrappers: true
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTED_KEY }}
+
+      - name: Contract vendoring + surface integrity
+        run: python3 tools/contracts/check_drift.py --online
+
+      - name: Route and WS manifests
+        run: python3 tools/gen-rpc-fixtures.py route-manifest --check
+
+      - name: Static gap checklist
+        run: python3 tools/contracts/static_gaps.py --check
+
+      - name: Contract conformance and capture decoding
+        run: |
+          ./gradlew :shared:jvmTest \
+            --tests 'com.m57.hermescontrol.data.ws.ContractConformanceTest' \
+            --tests 'com.m57.hermescontrol.data.ws.WsFixturesDecodeTest' \
+            --tests 'com.m57.hermescontrol.data.ws.ProjectTreeDecoderTest' \
+            --tests 'com.m57.hermescontrol.data.remote.HttpCaptureDecodeTest' \
+            --console=plain

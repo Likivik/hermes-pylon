@@ -1,0 +1,22 @@
+{
+  "routeId": "GET /api/hermes/update/check",
+  "verb": "GET",
+  "path": "/api/hermes/update/check",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "install_method": "managed-runtime",
+    "current_version": "1.0.8",
+    "behind": null,
+    "update_available": false,
+    "can_apply": false,
+    "channel_selectable": false,
+    "update_command": "",
+    "message": "Hermes updates are managed outside this dashboard in containerized environments."
+  }
+}

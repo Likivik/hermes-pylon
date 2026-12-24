@@ -1,0 +1,46 @@
+{
+  "routeId": "GET /api/dashboard/plugins",
+  "verb": "GET",
+  "path": "/api/dashboard/plugins",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": [
+    {
+      "name": "hermes-achievements",
+      "label": "Achievements",
+      "description": "Steam-style achievements for vibe coding and agentic Hermes workflows.",
+      "icon": "Star",
+      "version": "0.4.0",
+      "tab": {
+        "path": "/achievements",
+        "position": "after:analytics"
+      },
+      "slots": [],
+      "entry": "dist/index.js",
+      "css": "dist/style.css",
+      "has_api": true,
+      "source": "bundled"
+    },
+    {
+      "name": "kanban",
+      "label": "Kanban",
+      "description": "Multi-agent collaboration board — drag-drop cards across columns, read comment threads, see which profile is running what",
+      "icon": "Package",
+      "version": "1.0.0",
+      "tab": {
+        "path": "/kanban",
+        "position": "after:skills"
+      },
+      "slots": [],
+      "entry": "dist/index.js",
+      "css": "dist/style.css",
+      "has_api": true,
+      "source": "bundled"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "routeId": "GET /api/portal",
+  "verb": "GET",
+  "path": "/api/portal",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "logged_in": false,
+    "portal_url": null,
+    "inference_url": null,
+    "provider": "custom:stub",
+    "free_tier": false,
+    "account_tier": null,
+    "subscription_url": "https://portal.nousresearch.com/manage-subscription",
+    "features": [
+      {
+        "label": "Web tools",
+        "state": "not configured"
+      },
+      {
+        "label": "Image generation",
+        "state": "not configured"
+      },
+      {
+        "label": "Video generation",
+        "state": "not configured"
+      },
+      {
+        "label": "OpenAI TTS",
+        "state": "Edge TTS"
+      },
+      {
+        "label": "Speech-to-text",
+        "state": "Local faster-whisper"
+      },
+      {
+        "label": "Browser automation",
+        "state": "Local browser"
+      },
+      {
+        "label": "Modal execution",
+        "state": "local"
+      }
+    ]
+  }
+}

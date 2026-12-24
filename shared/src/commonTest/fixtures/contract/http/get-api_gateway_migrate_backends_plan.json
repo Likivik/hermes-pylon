@@ -1,0 +1,65 @@
+{
+  "routeId": "GET /api/gateway/migrate/backends/plan",
+  "verb": "GET",
+  "path": "/api/gateway/migrate/backends/plan",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "applied": false,
+    "dry_run": true,
+    "exit_code": 0,
+    "plan": {
+      "home": "/opt/data",
+      "old_backend": null,
+      "old_address": null,
+      "new_address": null,
+      "keep_webapp_address": false,
+      "copy_env_keys": [],
+      "generate_secret": false,
+      "public_url": null,
+      "auth_before": null,
+      "gateway": {},
+      "linger": null,
+      "webapp_bundle_missing": null,
+      "running_turns": null,
+      "blockers": [],
+      "forceable_blockers": [],
+      "takes_over": [],
+      "unsupported": [],
+      "notices": [],
+      "nothing_to_do": true,
+      "steps": [],
+      "text": [
+        "Backend migration plan (dry run — nothing changed)",
+        "  home:          /opt/data",
+        "  ✓ No old backend (hermes -p default dashboard / serve) serves this home: nothing to migrate."
+      ],
+      "expect_token": null,
+      "found": false
+    },
+    "report": [],
+    "run": {
+      "state": "none",
+      "step": "",
+      "steps": [],
+      "message": "",
+      "old_address": "",
+      "new_address": "",
+      "started_at": 0.0,
+      "finished_at": null,
+      "manual_steps": [],
+      "reason": null
+    },
+    "profile": "default",
+    "commands": {
+      "status": "HERMES_HOME=/opt/data hermes -p default gateway migrate --backends --status",
+      "restore": "HERMES_HOME=/opt/data hermes -p default gateway migrate --backends --restore",
+      "webapp": "HERMES_HOME=/opt/data hermes -p default webapp"
+    }
+  }
+}

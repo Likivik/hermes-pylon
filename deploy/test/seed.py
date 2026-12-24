@@ -67,9 +67,13 @@ FIXTURE_FILES = {
 
 # The names this fixture owns. `verify.py` counts only these, so a pod that carries other
 # profiles, jobs or hooks (a human used it, another session added one) still verifies.
-CRON_FIXTURE_NAMES = ("daily-digest", "weekly-report")
+CRON_FIXTURE_NAMES = ("daily-digest", "weekly-report", "interval-digest")
 WEBHOOK_FIXTURE_NAMES = ("seed-message", "seed-session")
 PROFILE_FIXTURE_NAMES = ("default", "seed-bot")
+KANBAN_BOARD_SLUG = "seed-board"
+KANBAN_TASK_TITLE = "Seed task"
+PLUGIN_FIXTURE_NAME = "kanban"
+PLUGIN_ABSENT_NAME = "seed-absent-plugin"
 
 
 def call(method: str, path: str, body: dict | None = None) -> tuple[int, object]:
@@ -138,6 +142,12 @@ def seed_cron() -> int:
             "prompt": "Write the weekly report.",
             "enabled": False,
         },
+        {
+            "name": "interval-digest",
+            "schedule": "every 2h",
+            "prompt": "Check the queue.",
+            "enabled": True,
+        },
     ]
     # The endpoint appends and has no upsert: a second run used to leave two jobs per name and
     # `verify.py` then failed on a pod that was merely seeded twice. Delete this fixture's own
@@ -164,6 +174,52 @@ def seed_webhooks() -> int:
     for hook in hooks:
         require("POST", "api/webhooks", hook)
     return len(hooks)
+
+
+def seed_kanban() -> int:
+    status, body = call("GET", "api/plugins/kanban/boards")
+    if status != 200 or not isinstance(body, dict):
+        raise SystemExit(f"GET api/plugins/kanban/boards -> {status}")
+    boards = body.get("boards") or []
+    if not any(isinstance(row, dict) and row.get("slug") == KANBAN_BOARD_SLUG for row in boards):
+        require(
+            "POST",
+            "api/plugins/kanban/boards",
+            {
+                "slug": KANBAN_BOARD_SLUG,
+                "name": "Seed Board",
+                "description": "Fixed board for contract captures.",
+                "switch": False,
+            },
+        )
+    status, board = call("GET", f"api/plugins/kanban/board?board={KANBAN_BOARD_SLUG}")
+    if status != 200 or not isinstance(board, dict):
+        raise SystemExit(f"GET api/plugins/kanban/board?board={KANBAN_BOARD_SLUG} -> {status}")
+    tasks = [task for column in board.get("columns", []) for task in column.get("tasks", [])]
+    if not any(isinstance(task, dict) and task.get("title") == KANBAN_TASK_TITLE for task in tasks):
+        require(
+            "POST",
+            f"api/plugins/kanban/tasks?board={KANBAN_BOARD_SLUG}",
+            {"title": KANBAN_TASK_TITLE, "body": "Fixed task for contract captures.", "priority": 1},
+        )
+    return 2
+
+
+def seed_plugins() -> int:
+    status, payload = call("GET", "api/dashboard/plugins")
+    if status != 200 or not isinstance(payload, list):
+        raise SystemExit(f"GET api/dashboard/plugins -> {status}")
+    names = {row.get("name") for row in payload if isinstance(row, dict)}
+    if PLUGIN_FIXTURE_NAME not in names:
+        raise SystemExit(f"bundled plugin {PLUGIN_FIXTURE_NAME!r} is missing")
+    if PLUGIN_ABSENT_NAME in names:
+        raise SystemExit(f"unexpected plugin {PLUGIN_ABSENT_NAME!r} is installed")
+    require(
+        "POST",
+        f"api/dashboard/plugins/{PLUGIN_FIXTURE_NAME}/visibility",
+        {"hidden": False},
+    )
+    return 2
 
 
 def seed_profiles() -> int:
@@ -239,6 +295,8 @@ SEEDS = {
     "env": seed_env,
     "cron": seed_cron,
     "webhooks": seed_webhooks,
+    "kanban": seed_kanban,
+    "plugins": seed_plugins,
     "profiles": seed_profiles,
     "sessions": seed_sessions,
 }

@@ -1,0 +1,187 @@
+{
+  "routeId": "GET /api/plugins/hermes-achievements/recent-unlocks",
+  "verb": "GET",
+  "path": "/api/plugins/hermes-achievements/recent-unlocks",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": [
+    {
+      "id": "scrubbed-id-1",
+      "name": "Forgot The Env Var",
+      "description": "Auth or configuration failed because an environment variable was missing.",
+      "category": "Debugging Chaos",
+      "kind": "lifetime",
+      "icon": "key",
+      "secret": true,
+      "threshold_metric": "env_var_error_events",
+      "tiers": [
+        {
+          "name": "Copper",
+          "threshold": 5000
+        },
+        {
+          "name": "Silver",
+          "threshold": 15000
+        },
+        {
+          "name": "Gold",
+          "threshold": 40000
+        },
+        {
+          "name": "Diamond",
+          "threshold": 100000
+        },
+        {
+          "name": "Olympian",
+          "threshold": 250000
+        }
+      ],
+      "unlocked": true,
+      "discovered": true,
+      "state": "unlocked",
+      "tier": "Copper",
+      "progress": 6114,
+      "next_tier": "Silver",
+      "next_threshold": 15000,
+      "progress_pct": 11,
+      "unlocked_at": 0,
+      "evidence": null,
+      "criteria": "Requirement: missing auth/config/environment-variable events. Tier ladder: Copper 5000, Silver 15000, Gold 40000, Diamond 100000, Olympian 250000."
+    },
+    {
+      "id": "scrubbed-id-2",
+      "name": "Test Suite Tamer",
+      "description": "Run enough verification commands that green text becomes part of the ritual.",
+      "category": "Tool Mastery",
+      "kind": "lifetime",
+      "icon": "daemon",
+      "threshold_metric": "test_events",
+      "tiers": [
+        {
+          "name": "Copper",
+          "threshold": 100
+        },
+        {
+          "name": "Silver",
+          "threshold": 300
+        },
+        {
+          "name": "Gold",
+          "threshold": 800
+        },
+        {
+          "name": "Diamond",
+          "threshold": 2400
+        },
+        {
+          "name": "Olympian",
+          "threshold": 6000
+        }
+      ],
+      "unlocked": true,
+      "discovered": true,
+      "state": "unlocked",
+      "tier": "Copper",
+      "progress": 115,
+      "next_tier": "Silver",
+      "next_threshold": 300,
+      "progress_pct": 7,
+      "unlocked_at": 0,
+      "evidence": null,
+      "criteria": "Requirement: test/check/verification command mentions. Tier ladder: Copper 100, Silver 300, Gold 800, Diamond 2400, Olympian 6000."
+    },
+    {
+      "id": "scrubbed-id-3",
+      "name": "Marathon Operator",
+      "description": "Accumulate a serious number of Hermes sessions.",
+      "category": "Lifestyle",
+      "kind": "lifetime",
+      "icon": "marathon",
+      "threshold_metric": "session_count",
+      "tiers": [
+        {
+          "name": "Copper",
+          "threshold": 75
+        },
+        {
+          "name": "Silver",
+          "threshold": 200
+        },
+        {
+          "name": "Gold",
+          "threshold": 500
+        },
+        {
+          "name": "Diamond",
+          "threshold": 1500
+        },
+        {
+          "name": "Olympian",
+          "threshold": 5000
+        }
+      ],
+      "unlocked": true,
+      "discovered": true,
+      "state": "unlocked",
+      "tier": "Copper",
+      "progress": 128,
+      "next_tier": "Silver",
+      "next_threshold": 200,
+      "progress_pct": 42,
+      "unlocked_at": 0,
+      "evidence": null,
+      "criteria": "Requirement: Hermes sessions. Tier ladder: Copper 75, Silver 200, Gold 500, Diamond 1500, Olympian 5000."
+    },
+    {
+      "id": "scrubbed-id-4",
+      "name": "This Was Supposed To Be Quick",
+      "description": "A tiny ask becomes an entire expedition.",
+      "category": "Vibe Coding",
+      "kind": "best_session",
+      "icon": "melting_clock",
+      "threshold_metric": "max_messages_in_session",
+      "tiers": [
+        {
+          "name": "Copper",
+          "threshold": 300
+        },
+        {
+          "name": "Silver",
+          "threshold": 600
+        },
+        {
+          "name": "Gold",
+          "threshold": 1200
+        },
+        {
+          "name": "Diamond",
+          "threshold": 2500
+        },
+        {
+          "name": "Olympian",
+          "threshold": 6000
+        }
+      ],
+      "unlocked": true,
+      "discovered": true,
+      "state": "unlocked",
+      "tier": "Gold",
+      "progress": 2080,
+      "next_tier": "Diamond",
+      "next_threshold": 2500,
+      "progress_pct": 67,
+      "unlocked_at": 0,
+      "evidence": {
+        "session_id": "scrubbed-id-5",
+        "title": "Walk me through what you changed in the last commit. (turn 1...",
+        "value": 2080
+      },
+      "criteria": "Requirement: messages in one session. Tier ladder: Copper 300, Silver 600, Gold 1200, Diamond 2500, Olympian 6000."
+    }
+  ]
+}

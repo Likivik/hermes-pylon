@@ -1,0 +1,23 @@
+{
+  "routeId": "GET /api/local-models/hardware",
+  "verb": "GET",
+  "path": "/api/local-models/hardware",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "uma": true,
+    "vram_total_bytes": 16697110528,
+    "vram_usable_bytes": 3327426560,
+    "ram_total_bytes": 16697110528,
+    "ram_available_bytes": 4159283200,
+    "vram_label": "15.6 GB",
+    "gpu_name": null,
+    "gpu_util_percent": null,
+    "vram_used_bytes": null
+  }
+}

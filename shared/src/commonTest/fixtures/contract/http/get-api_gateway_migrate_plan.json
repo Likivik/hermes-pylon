@@ -1,0 +1,59 @@
+{
+  "routeId": "GET /api/gateway/migrate/plan",
+  "verb": "GET",
+  "path": "/api/gateway/migrate/plan",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "default_home": "/opt/data",
+    "profiles": [
+      {
+        "profile": "default",
+        "home": "/opt/data",
+        "pid": 193,
+        "service": {
+          "kind": "s6",
+          "system": false
+        },
+        "services": [
+          {
+            "kind": "s6",
+            "system": false
+          }
+        ],
+        "run_as_user": null,
+        "uid": 10000,
+        "runtime_home": null
+      },
+      {
+        "profile": "seed-bot",
+        "home": "/opt/data/profiles/seed-bot",
+        "pid": null,
+        "service": null,
+        "services": [],
+        "run_as_user": null,
+        "uid": 10000,
+        "runtime_home": null
+      }
+    ],
+    "standalone_by_config": [],
+    "multiplex_flag_on": true,
+    "live_served": [
+      "default",
+      "seed-bot"
+    ],
+    "already_multiplexed": true,
+    "interrupted": false,
+    "blockers": [],
+    "notices": [
+      "Profiles created after the migration are served by the running multiplexer as soon as they exist (it rescans profiles/ on create/delete and every 30s)."
+    ],
+    "eligible": false,
+    "command": "hermes gateway migrate --multiplex"
+  }
+}

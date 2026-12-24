@@ -1,0 +1,50 @@
+{
+  "routeId": "GET /api/system/stats",
+  "verb": "GET",
+  "path": "/api/system/stats",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "os": "Linux",
+    "os_release": "6.18.62",
+    "os_version": "#1-NixOS SMP PREEMPT_DYNAMIC @1793989057",
+    "platform": "Linux-6.18.62-x86_64-with-glibc2.41",
+    "arch": "x86_64",
+    "hostname": "pylon-test",
+    "python_version": "3.14.9",
+    "python_impl": "CPython",
+    "hermes_version": "1.0.8",
+    "cpu_count": 6,
+    "memory": {
+      "total": 0,
+      "available": 4154949632,
+      "used": 12542160896,
+      "percent": 75.1
+    },
+    "disk": {
+      "total": 0,
+      "used": 313126744064,
+      "free": 124935888896,
+      "percent": 71.5
+    },
+    "cpu_percent": 4.9,
+    "load_avg": [
+      0.73388671875,
+      1.21337890625,
+      1.3330078125
+    ],
+    "uptime_seconds": 2116749,
+    "process": {
+      "pid": 193,
+      "rss": 556122112,
+      "create_time": 0,
+      "num_threads": 45
+    },
+    "psutil": true
+  }
+}

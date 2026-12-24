@@ -1,0 +1,48 @@
+{
+  "routeId": "GET /api/sessions/{session_id}/messages/{message_id}",
+  "verb": "GET",
+  "path": "/api/sessions/{session_id}/messages/{message_id}",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "session_id": "scrubbed-id-1",
+    "profile": "default",
+    "message": {
+      "id": 2,
+      "session_id": "scrubbed-id-1",
+      "role": "user",
+      "content": "Which file owns that behaviour? (turn 1)",
+      "tool_call_id": null,
+      "tool_calls": null,
+      "tool_name": null,
+      "effect_disposition": null,
+      "timestamp": 0.0,
+      "token_count": null,
+      "finish_reason": null,
+      "reasoning": null,
+      "reasoning_content": null,
+      "reasoning_details": null,
+      "codex_reasoning_items": null,
+      "codex_message_items": null,
+      "platform_message_id": "scrubbed-id-3",
+      "observed": 0,
+      "active": 1,
+      "compacted": 0,
+      "api_content": null,
+      "display_kind": null,
+      "display_metadata": {
+        "gateway_input_owner": "scrubbed-id-4",
+        "submission_id": "scrubbed-id-5"
+      },
+      "message_uid": "scrubbed-id-6",
+      "absorbed_message_uids": null,
+      "tool_call_uids": null,
+      "tool_call_uid": null
+    }
+  }
+}

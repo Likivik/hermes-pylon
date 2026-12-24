@@ -1,0 +1,28 @@
+{
+  "routeId": "GET /api/local-models/status",
+  "verb": "GET",
+  "path": "/api/local-models/status",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "enabled": false,
+    "tag": "b12969",
+    "configured_tag": "b12969",
+    "update_available": false,
+    "runtime_installed": false,
+    "runtime_backend": null,
+    "server_running": false,
+    "server_base_url": null,
+    "active_model_id": null,
+    "loaded_models": {},
+    "loading": {},
+    "placement": {},
+    "models": [],
+    "models_dir": "/opt/data/models"
+  }
+}

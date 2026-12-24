@@ -1,0 +1,22 @@
+{
+  "routeId": "GET /api/files/read",
+  "verb": "GET",
+  "path": "/api/files/read",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "name": "notes.md",
+    "path": "/opt/data/seed/notes.md",
+    "size": 1040,
+    "mime_type": "text/markdown",
+    "data_url": "data:text/markdown;base64,IyBTZWVkZWQgbm90ZXMKCkZpeGVkIGNvbnRlbnQgZm9yIHRoZSBGaWxlcyBzY3JlZW4uCiMgU2VlZGVkIG5vdGVzCgpGaXhlZCBjb250ZW50IGZvciB0aGUgRmlsZXMgc2NyZWVuLgojIFNlZWRlZCBub3RlcwoKRml4ZWQgY29udGVudCBmb3IgdGhlIEZpbGVzIHNjcmVlbi4KIyBTZWVkZWQgbm90ZXMKCkZpeGVkIGNvbnRlbnQgZm9yIHRoZSBGaWxlcyBzY3JlZW4uCiMgU2VlZGVkIG5vdGVzCgpGaXhlZCBjb250ZW50IGZvciB0aGUgRmlsZXMgc2NyZWVuLgojIFNlZWRlZCBub3RlcwoKRml4ZWQgY29udGVudCBmb3IgdGhlIEZpbGVzIHNjcmVlbi4KIyBTZWVkZWQgbm90ZXMKCkZpeGVkIGNvbnRlbnQgZm9yIHRoZSBGaWxlcyBzY3JlZW4uCiMgU2VlZGVkIG5vdGVzCgpGaXhlZCBjb250ZW50IGZvciB0aGUgRmlsZXMgc2NyZWVuLgojIFNlZWRlZCBub3RlcwoKRml4ZWQgY29udGVudCBmb3IgdGhlIEZpbGVzIHNjcmVlbi4KIyBTZWVkZWQgbm90ZXMKCkZpeGVkIGNvbnRlbnQgZm9yIHRoZSBGaWxlcyBzY3JlZW4uCiMgU2VlZGVkIG5vdGVzCgpGaXhlZCBjb250ZW50IGZvciB0aGUgRmlsZXMgc2NyZWVuLgojIFNlZWRlZCBub3RlcwoKRml4ZWQgY29udGVudCBmb3IgdGhlIEZpbGVzIHNjcmVlbi4KIyBTZWVkZWQgbm90ZXMKCkZpeGVkIGNvbnRlbnQgZm9yIHRoZSBGaWxlcyBzY3JlZW4uCiMgU2VlZGVkIG5vdGVzCgpGaXhlZCBjb250ZW50IGZvciB0aGUgRmlsZXMgc2NyZWVuLgojIFNlZWRlZCBub3RlcwoKRml4ZWQgY29udGVudCBmb3IgdGhlIEZpbGVzIHNjcmVlbi4KIyBTZWVkZWQgbm90ZXMKCkZpeGVkIGNvbnRlbnQgZm9yIHRoZSBGaWxlcyBzY3JlZW4uCiMgU2VlZGVkIG5vdGVzCgpGaXhlZCBjb250ZW50IGZvciB0aGUgRmlsZXMgc2NyZWVuLgojIFNlZWRlZCBub3RlcwoKRml4ZWQgY29udGVudCBmb3IgdGhlIEZpbGVzIHNjcmVlbi4KIyBTZWVkZWQgbm90ZXMKCkZpeGVkIGNvbnRlbnQgZm9yIHRoZSBGaWxlcyBzY3JlZW4uCiMgU2VlZGVkIG5vdGVzCgpGaXhlZCBjb250ZW50IGZvciB0aGUgRmlsZXMgc2NyZWVuLgo=",
+    "root": "/opt/data",
+    "locked_root": "/opt/data",
+    "can_change_path": false
+  }
+}

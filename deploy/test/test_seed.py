@@ -120,6 +120,62 @@ class SeedProfilesTest(unittest.TestCase):
                 seed.seed_profiles()
 
 
+class SeedKanbanTest(unittest.TestCase):
+    def test_absent_board_and_task_are_created(self) -> None:
+        seen: list[tuple[str, str]] = []
+
+        def call(method: str, path: str, body=None):
+            seen.append((method, path))
+            if path == "api/plugins/kanban/boards":
+                return 200, {"boards": []}
+            if path.startswith("api/plugins/kanban/board?board="):
+                return 200, {"columns": [{"tasks": []}]}
+            return 200, {"ok": True}
+
+        with mock.patch.object(seed, "call", call):
+            self.assertEqual(seed.seed_kanban(), 2)
+        self.assertIn(("POST", "api/plugins/kanban/boards"), seen)
+        self.assertIn(("POST", "api/plugins/kanban/tasks?board=seed-board"), seen)
+
+    def test_existing_board_and_task_are_not_posted_again(self) -> None:
+        posted: list[str] = []
+
+        def call(method: str, path: str, body=None):
+            if method == "GET" and path == "api/plugins/kanban/boards":
+                return 200, {"boards": [{"slug": "seed-board"}]}
+            if method == "GET" and path.startswith("api/plugins/kanban/board?board="):
+                return 200, {"columns": [{"tasks": [{"title": "Seed task"}]}]}
+            posted.append(f"{method} {path}")
+            return 200, {"ok": True}
+
+        with mock.patch.object(seed, "call", call):
+            self.assertEqual(seed.seed_kanban(), 2)
+        self.assertEqual(posted, [], "nothing to create when board and task already exist")
+
+
+class SeedPluginsTest(unittest.TestCase):
+    def test_installed_plugin_is_present_and_absent_plugin_is_not(self) -> None:
+        seen: list[tuple[str, str, object]] = []
+
+        def call(method: str, path: str, body=None):
+            seen.append((method, path, body))
+            if method == "GET" and path == "api/dashboard/plugins":
+                return 200, [{"name": "kanban"}, {"name": "hermes-achievements"}]
+            return 200, {"ok": True}
+
+        with mock.patch.object(seed, "call", call):
+            self.assertEqual(seed.seed_plugins(), 2)
+        self.assertIn(("POST", "api/dashboard/plugins/kanban/visibility", {"hidden": False}), seen)
+
+    def test_missing_bundled_plugin_fails(self) -> None:
+        def call(method: str, path: str, body=None):
+            return 200, [{"name": "hermes-achievements"}]
+
+        with mock.patch.object(seed, "call", call):
+            with self.assertRaises(SystemExit):
+                seed.seed_plugins()
+
+
 class SeedCronTest(unittest.TestCase):
     """The endpoint appends, so a second seed used to leave two jobs per name."""
 
@@ -132,15 +188,19 @@ class SeedCronTest(unittest.TestCase):
                 return 200, [
                     {"id": "a1", "name": "daily-digest"},
                     {"id": "a2", "name": "weekly-report"},
+                    {"id": "a3", "name": "interval-digest"},
                 ]
             return 200, {"ok": True}
 
         with mock.patch.object(seed, "call", call):
-            self.assertEqual(seed.seed_cron(), 2)
+            self.assertEqual(seed.seed_cron(), 3)
 
         deletes = [path for method, path in seen if method == "DELETE"]
-        self.assertEqual(deletes, ["api/cron/jobs/a1", "api/cron/jobs/a2"])
-        self.assertEqual(sum(1 for method, _ in seen if method == "POST"), 2)
+        self.assertEqual(
+            deletes,
+            ["api/cron/jobs/a1", "api/cron/jobs/a2", "api/cron/jobs/a3"],
+        )
+        self.assertEqual(sum(1 for method, _ in seen if method == "POST"), 3)
 
     def test_other_jobs_are_left_alone(self) -> None:
         seen: list[tuple[str, str]] = []

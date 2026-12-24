@@ -1,0 +1,581 @@
+{
+  "routeId": "GET /api/files",
+  "verb": "GET",
+  "path": "/api/files",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "path": "/opt/data",
+    "parent": null,
+    "entries": [
+      {
+        "name": ".local",
+        "path": "/opt/data/.local",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "audio_cache",
+        "path": "/opt/data/audio_cache",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "backups",
+        "path": "/opt/data/backups",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "cache",
+        "path": "/opt/data/cache",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "cron",
+        "path": "/opt/data/cron",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "desktop-plugins",
+        "path": "/opt/data/desktop-plugins",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "gateway",
+        "path": "/opt/data/gateway",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "home",
+        "path": "/opt/data/home",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "hooks",
+        "path": "/opt/data/hooks",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "image_cache",
+        "path": "/opt/data/image_cache",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "installs",
+        "path": "/opt/data/installs",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "kanban",
+        "path": "/opt/data/kanban",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "logs",
+        "path": "/opt/data/logs",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "memories",
+        "path": "/opt/data/memories",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "pending_messages",
+        "path": "/opt/data/pending_messages",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "plans",
+        "path": "/opt/data/plans",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "platforms",
+        "path": "/opt/data/platforms",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "plugin-data",
+        "path": "/opt/data/plugin-data",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "plugin-update-checks",
+        "path": "/opt/data/plugin-update-checks",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "plugins",
+        "path": "/opt/data/plugins",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "profiles",
+        "path": "/opt/data/profiles",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "proxy",
+        "path": "/opt/data/proxy",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "runtime",
+        "path": "/opt/data/runtime",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "seed",
+        "path": "/opt/data/seed",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "sessions",
+        "path": "/opt/data/sessions",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "skills",
+        "path": "/opt/data/skills",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "skins",
+        "path": "/opt/data/skins",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "state",
+        "path": "/opt/data/state",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": "workspace",
+        "path": "/opt/data/workspace",
+        "is_directory": true,
+        "size": null,
+        "mtime": 0.0,
+        "mime_type": null
+      },
+      {
+        "name": ".bash_logout",
+        "path": "/opt/data/.bash_logout",
+        "is_directory": false,
+        "size": 220,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": ".bashrc",
+        "path": "/opt/data/.bashrc",
+        "is_directory": false,
+        "size": 3526,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": ".disk_reserve",
+        "path": "/opt/data/.disk_reserve",
+        "is_directory": false,
+        "size": 16777216,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": ".install_id.lock",
+        "path": "/opt/data/.install_id.lock",
+        "is_directory": false,
+        "size": 0,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": ".profile",
+        "path": "/opt/data/.profile",
+        "is_directory": false,
+        "size": 807,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": ".skills_prompt_snapshot.json",
+        "path": "/opt/data/.skills_prompt_snapshot.json",
+        "is_directory": false,
+        "size": 33481,
+        "mtime": 0.0,
+        "mime_type": "application/json"
+      },
+      {
+        "name": ".webhook_subscriptions.lock",
+        "path": "/opt/data/.webhook_subscriptions.lock",
+        "is_directory": false,
+        "size": 0,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "channel_directory.json",
+        "path": "/opt/data/channel_directory.json",
+        "is_directory": false,
+        "size": 67,
+        "mtime": 0.0,
+        "mime_type": "application/json"
+      },
+      {
+        "name": "config.yaml.lock",
+        "path": "/opt/data/config.yaml.lock",
+        "is_directory": false,
+        "size": 0,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "context_length_cache.yaml",
+        "path": "/opt/data/context_length_cache.yaml",
+        "is_directory": false,
+        "size": 60,
+        "mtime": 0.0,
+        "mime_type": "application/yaml"
+      },
+      {
+        "name": "context_length_cache.yaml.lock",
+        "path": "/opt/data/context_length_cache.yaml.lock",
+        "is_directory": false,
+        "size": 0,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "gateway-starts.log",
+        "path": "/opt/data/gateway-starts.log",
+        "is_directory": false,
+        "size": 465,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "gateway.lock",
+        "path": "/opt/data/gateway.lock",
+        "is_directory": false,
+        "size": 165,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "gateway.pid",
+        "path": "/opt/data/gateway.pid",
+        "is_directory": false,
+        "size": 165,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "gateway.sock",
+        "path": "/opt/data/gateway.sock",
+        "is_directory": false,
+        "size": 0,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "gateway_state.json",
+        "path": "/opt/data/gateway_state.json",
+        "is_directory": false,
+        "size": 1519,
+        "mtime": 0.0,
+        "mime_type": "application/json"
+      },
+      {
+        "name": "install_id",
+        "path": "/opt/data/install_id",
+        "is_directory": false,
+        "size": 33,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "kanban.db",
+        "path": "/opt/data/kanban.db",
+        "is_directory": false,
+        "size": 122880,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "kanban.db-shm",
+        "path": "/opt/data/kanban.db-shm",
+        "is_directory": false,
+        "size": 32768,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "kanban.db-wal",
+        "path": "/opt/data/kanban.db-wal",
+        "is_directory": false,
+        "size": 0,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "kanban.db.dispatch.lock",
+        "path": "/opt/data/kanban.db.dispatch.lock",
+        "is_directory": false,
+        "size": 0,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "kanban.db.init.lock",
+        "path": "/opt/data/kanban.db.init.lock",
+        "is_directory": false,
+        "size": 0,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "log_hash_salt",
+        "path": "/opt/data/log_hash_salt",
+        "is_directory": false,
+        "size": 32,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "projects.db",
+        "path": "/opt/data/projects.db",
+        "is_directory": false,
+        "size": 65536,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "provider_models_cache.json",
+        "path": "/opt/data/provider_models_cache.json",
+        "is_directory": false,
+        "size": 1972,
+        "mtime": 0.0,
+        "mime_type": "application/json"
+      },
+      {
+        "name": "provider_models_cache.json.lock",
+        "path": "/opt/data/provider_models_cache.json.lock",
+        "is_directory": false,
+        "size": 0,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "pylon_seed_sessions.json",
+        "path": "/opt/data/pylon_seed_sessions.json",
+        "is_directory": false,
+        "size": 1480,
+        "mtime": 0.0,
+        "mime_type": "application/json"
+      },
+      {
+        "name": "response_store.db",
+        "path": "/opt/data/response_store.db",
+        "is_directory": false,
+        "size": 57344,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "response_store.db-shm",
+        "path": "/opt/data/response_store.db-shm",
+        "is_directory": false,
+        "size": 32768,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "response_store.db-wal",
+        "path": "/opt/data/response_store.db-wal",
+        "is_directory": false,
+        "size": 0,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "runs_idempotency.db",
+        "path": "/opt/data/runs_idempotency.db",
+        "is_directory": false,
+        "size": 16384,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "runs_idempotency.db-shm",
+        "path": "/opt/data/runs_idempotency.db-shm",
+        "is_directory": false,
+        "size": 32768,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "runs_idempotency.db-wal",
+        "path": "/opt/data/runs_idempotency.db-wal",
+        "is_directory": false,
+        "size": 0,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "SOUL.md",
+        "path": "/opt/data/SOUL.md",
+        "is_directory": false,
+        "size": 668,
+        "mtime": 0.0,
+        "mime_type": "text/markdown"
+      },
+      {
+        "name": "spawn-ledger.json",
+        "path": "/opt/data/spawn-ledger.json",
+        "is_directory": false,
+        "size": 587,
+        "mtime": 0.0,
+        "mime_type": "application/json"
+      },
+      {
+        "name": "spawn-ledger.json.lock",
+        "path": "/opt/data/spawn-ledger.json.lock",
+        "is_directory": false,
+        "size": 0,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "state.db",
+        "path": "/opt/data/state.db",
+        "is_directory": false,
+        "size": 55701504,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "state.db-shm",
+        "path": "/opt/data/state.db-shm",
+        "is_directory": false,
+        "size": 32768,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "state.db-wal",
+        "path": "/opt/data/state.db-wal",
+        "is_directory": false,
+        "size": 1310192,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "state.db.fts_rebuild.lock",
+        "path": "/opt/data/state.db.fts_rebuild.lock",
+        "is_directory": false,
+        "size": 0,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      },
+      {
+        "name": "state.db.quarantine.lock",
+        "path": "/opt/data/state.db.quarantine.lock",
+        "is_directory": false,
+        "size": 0,
+        "mtime": 0.0,
+        "mime_type": "application/octet-stream"
+      }
+    ],
+    "root": "/opt/data",
+    "locked_root": "/opt/data",
+    "can_change_path": false
+  }
+}

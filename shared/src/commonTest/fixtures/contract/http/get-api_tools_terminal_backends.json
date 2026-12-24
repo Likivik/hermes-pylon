@@ -1,0 +1,57 @@
+{
+  "routeId": "GET /api/tools/terminal/backends",
+  "verb": "GET",
+  "path": "/api/tools/terminal/backends",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "active": "local",
+    "backends": [
+      {
+        "name": "local",
+        "label": "Local",
+        "description": "Run commands directly on this machine. No isolation.",
+        "active": true,
+        "status": "ready",
+        "detail": ""
+      },
+      {
+        "name": "docker",
+        "label": "Docker / Podman",
+        "description": "Run commands in an isolated Docker or Podman container with a persistent workspace.",
+        "active": false,
+        "status": "unavailable",
+        "detail": "Hermes runs inside a container with no Docker engine attached, so it cannot start Docker sandboxes. Run the container with the host's Docker socket mounted to use this backend."
+      },
+      {
+        "name": "modal",
+        "label": "Modal",
+        "description": "Run commands in a Modal cloud sandbox.",
+        "active": false,
+        "status": "needs_setup",
+        "detail": "Modal credentials not found — set MODAL_TOKEN_ID and MODAL_TOKEN_SECRET (or run `modal setup`)."
+      },
+      {
+        "name": "daytona",
+        "label": "Daytona",
+        "description": "Run commands in a Daytona cloud sandbox.",
+        "active": false,
+        "status": "needs_setup",
+        "detail": "Set DAYTONA_API_KEY to use the Daytona backend."
+      },
+      {
+        "name": "ssh",
+        "label": "SSH",
+        "description": "Run commands on a remote host over SSH.",
+        "active": false,
+        "status": "needs_setup",
+        "detail": "Set terminal.ssh_host and terminal.ssh_user in config.yaml (or the matching TERMINAL_SSH_* env vars)."
+      }
+    ]
+  }
+}

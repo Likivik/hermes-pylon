@@ -1,0 +1,15 @@
+{
+  "routeId": "GET /api/egress/status",
+  "verb": "GET",
+  "path": "/api/egress/status",
+  "status": 200,
+  "recordedFrom": {
+    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
+    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+    "tag": "v1.0.8",
+    "version": "1.0.8"
+  },
+  "body": {
+    "text": "Egress proxy status\n\nEnabled: no\nBinary: (missing)\nBinary version: (unknown)\nConfig: (not generated)\nCA cert: (not generated)\nTunnel port: 9090\nProcess: (stopped)\nListening: no\nCredential src: env\nDocker enforce: yes\nScope: Docker backend only in this release"
+  }
+}
