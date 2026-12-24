@@ -1,6 +1,5 @@
 package com.m57.hermescontrol.data.ws
 
-import java.io.File
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.SerialKind
@@ -8,10 +7,10 @@ import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -39,7 +38,11 @@ class ContractConformanceTest {
         return json.parseToJsonElement(file.readText()).jsonObject
     }
 
-    private fun methodSchema(openrpc: JsonObject, method: String, part: String): JsonObject {
+    private fun methodSchema(
+        openrpc: JsonObject,
+        method: String,
+        part: String,
+    ): JsonObject {
         val methodObject =
             openrpc["methods"]
                 ?.jsonArray
@@ -50,7 +53,10 @@ class ContractConformanceTest {
             ?: error("$method has no $part schema")
     }
 
-    private fun component(openrpc: JsonObject, name: String): JsonObject =
+    private fun component(
+        openrpc: JsonObject,
+        name: String,
+    ): JsonObject =
         openrpc["components"]
             ?.jsonObject
             ?.get("schemas")
@@ -59,7 +65,11 @@ class ContractConformanceTest {
             ?.jsonObject
             ?: error("missing OpenRPC component schema $name")
 
-    private fun resolve(openrpc: JsonObject, schema: JsonObject, path: String): JsonObject {
+    private fun resolve(
+        openrpc: JsonObject,
+        schema: JsonObject,
+        path: String,
+    ): JsonObject {
         val ref = schema["\$ref"]?.jsonPrimitive?.content ?: return schema
         val prefix = "#/components/schemas/"
         assertTrue(ref.startsWith(prefix), "$path: unsupported \$ref $ref")
