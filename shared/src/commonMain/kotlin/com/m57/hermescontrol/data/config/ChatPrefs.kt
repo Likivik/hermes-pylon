@@ -12,6 +12,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class ChatItemVisibility { SHOWN, COLLAPSED, HIDDEN }
 
+/** Which Enter combination submits the composer. Other modifier combos are not handled. */
+@Serializable
+enum class ComposerSendMode { ENTER_SENDS, SHIFT_ENTER_SENDS }
+
 /**
  * The chat settings, with their rules in one place.
  *
@@ -26,6 +30,7 @@ data class ChatPrefs(
     val typingDelayMs: Int = 30,
     val reasoningVisibility: ChatItemVisibility = ChatItemVisibility.COLLAPSED,
     val toolVisibility: ChatItemVisibility = ChatItemVisibility.COLLAPSED,
+    val sendMode: ComposerSendMode = ComposerSendMode.ENTER_SENDS,
 ) {
     fun normalized(): ChatPrefs =
         copy(
@@ -54,6 +59,7 @@ fun ServerStoreState.toChatPrefs(): ChatPrefs =
         typingDelayMs = typingEffectDelayMs,
         reasoningVisibility = reasoningVisibility,
         toolVisibility = toolVisibility,
+        sendMode = composerSendMode,
     ).normalized()
 
 /** The write half of [toChatPrefs]. */
@@ -65,5 +71,6 @@ fun ServerStoreState.withChatPrefs(prefs: ChatPrefs): ServerStoreState {
         typingEffectDelayMs = next.typingDelayMs,
         reasoningVisibility = next.reasoningVisibility,
         toolVisibility = next.toolVisibility,
+        composerSendMode = next.sendMode,
     )
 }

@@ -48,6 +48,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +66,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.m57.hermescontrol.data.config.ComposerSendMode
 import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.ws.CommandBlocklist
 import com.m57.hermescontrol.data.ws.CommandCatalog
@@ -71,6 +81,8 @@ import com.m57.hermescontrol.theme.HermesCardBorder
 import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.chat.ChatInputPolicy
+import com.m57.hermescontrol.ui.chat.ComposerEnterAction
+import com.m57.hermescontrol.ui.chat.ComposerEnterKeyPolicy
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
 import com.m57.hermescontrol.ui.media.HermesRemoteImage
@@ -107,6 +119,7 @@ fun ChatInputBar(
     onModelTap: () -> Unit = {},
     onReasoningTap: (String?) -> Unit = {},
     glassModifier: Modifier = Modifier,
+    sendKeyMode: ComposerSendMode = ComposerSendMode.ENTER_SENDS,
 ) {
     // Allow sending while the agent is mid-turn or awaiting approval: the
     // gateway's prompt.submit busy-input policy queues it as the next turn
@@ -269,6 +282,30 @@ fun ChatInputBar(
                                     .heightIn(min = ChatMetrics.FIELD_MIN_HEIGHT, max = ChatMetrics.FIELD_MAX_HEIGHT)
                                     .padding(vertical = Spacing.xs)
                                     .onFocusChanged { isFocused = it.isFocused }
+                                    .onPreviewKeyEvent { event ->
+                                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                        if (event.key != Key.Enter && event.key != Key.NumPadEnter) {
+                                            return@onPreviewKeyEvent false
+                                        }
+                                        val action =
+                                            ComposerEnterKeyPolicy.resolve(
+                                                text = inputFieldValue.text,
+                                                mode = sendKeyMode,
+                                                shift = event.isShiftPressed,
+                                                ctrl = event.isCtrlPressed,
+                                                meta = event.isMetaPressed,
+                                                alt = event.isAltPressed,
+                                                composing = inputFieldValue.composition != null,
+                                            )
+                                        when (action) {
+                                            ComposerEnterAction.SEND -> {
+                                                if (canSend) onSend()
+                                                true
+                                            }
+                                            ComposerEnterAction.CONSUME -> true
+                                            ComposerEnterAction.PASS_THROUGH -> false
+                                        }
+                                    }
                                     .testTag("chat_input"),
                             enabled = isConnected,
                             textStyle =

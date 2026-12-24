@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.data.config.ChatItemVisibility
 import com.m57.hermescontrol.data.config.ChatPrefs
+import com.m57.hermescontrol.data.config.ComposerSendMode
 import com.m57.hermescontrol.data.theme.ThemePreference
 import com.m57.hermescontrol.data.theme.ThemePreset
 import com.m57.hermescontrol.generated.resources.Res
@@ -64,6 +65,8 @@ fun SettingsContent(
         ChatSection(
             chatFontScale = prefs.fontScale,
             onChatFontScaleChange = callbacks.onChatFontScaleChange,
+            sendMode = prefs.sendMode,
+            onSendKeyModeChange = callbacks.onSendKeyModeChange,
             typingEffectEnabled = prefs.typingEffectEnabled,
             onTypingEffectEnabledChange = callbacks.onTypingEffectEnabledChange,
             typingEffectDelayMs = prefs.typingDelayMs,
@@ -117,6 +120,7 @@ fun SettingsContent(
  */
 data class SettingsCallbacks(
     val onChatFontScaleChange: (Float) -> Unit = {},
+    val onSendKeyModeChange: (ComposerSendMode) -> Unit = {},
     val onTypingEffectEnabledChange: (Boolean) -> Unit = {},
     val onTypingEffectDelayMsChange: (Int) -> Unit = {},
     val onReasoningVisibilityChange: (ChatItemVisibility) -> Unit = {},

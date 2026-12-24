@@ -4,10 +4,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import com.m57.hermescontrol.data.config.ChatPrefs
+import com.m57.hermescontrol.data.config.ComposerSendMode
 import com.m57.hermescontrol.theme.HermesControlTheme
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -37,6 +39,11 @@ class SettingsContentTest {
                     callbacks =
                         SettingsCallbacks(
                             onChatFontScaleChange = { scale -> prefs.value = prefs.value.copy(fontScale = scale) },
+                            onSendKeyModeChange = { mode ->
+                                val next = prefs.value.copy(sendMode = mode)
+                                written += next
+                                prefs.value = next
+                            },
                             onTypingEffectEnabledChange = { enabled ->
                                 val next = prefs.value.copy(typingEffectEnabled = enabled)
                                 written += next
@@ -111,6 +118,23 @@ class SettingsContentTest {
             setSettings(ChatPrefs(typingEffectEnabled = false))
 
             onNodeWithTag("chat_settings_typing_delay").assertDoesNotExist()
+        }
+
+    @Test
+    fun sendModeRowExistsAndWritesThePref() =
+        runComposeUiTest {
+            val written = setSettings(ChatPrefs())
+            onNodeWithTag("chat_settings_send_keys").performScrollTo().assertExists()
+            onNodeWithText("Shift+Enter sends, Enter newline").performScrollTo().performClick()
+            assertEquals(ComposerSendMode.SHIFT_ENTER_SENDS, written.last().sendMode)
+        }
+
+    @Test
+    fun resetReturnsSendModeToEnterSends() =
+        runComposeUiTest {
+            val written = setSettings(ChatPrefs(sendMode = ComposerSendMode.SHIFT_ENTER_SENDS))
+            onNodeWithTag("chat_settings_reset").performScrollTo().performClick()
+            assertEquals(ComposerSendMode.ENTER_SENDS, written.last().sendMode)
         }
 
     @Test
