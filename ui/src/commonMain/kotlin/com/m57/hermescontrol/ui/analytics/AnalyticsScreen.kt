@@ -63,6 +63,7 @@ import com.m57.hermescontrol.generated.resources.screen_analytics
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
+import com.m57.hermescontrol.ui.common.ChromeInsets
 import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
 import com.m57.hermescontrol.ui.common.HermesScaffold
@@ -97,16 +98,17 @@ fun AnalyticsScreen(
         isRefreshing = state.isLoading,
         onRefresh = { viewModel.load() },
         modifier = modifier,
-    ) {
+    ) { insets ->
         when {
             state.isLoading && state.usage == null && state.models == null -> {
-                SkeletonListState()
+                SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
             state.errorMessage != null && state.usage == null && state.models == null -> {
                 ErrorState(
                     message = state.errorMessage ?: stringResource(Res.string.error_unknown),
                     onRetry = { viewModel.load() },
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
@@ -117,6 +119,7 @@ fun AnalyticsScreen(
                     icon = HermesIcon.BarChart,
                     actionLabel = stringResource(Res.string.empty_action_explore),
                     onAction = { NavigationController.navigateTo(SkillsScreen) },
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
@@ -124,6 +127,7 @@ fun AnalyticsScreen(
                 AnalyticsContent(
                     state = state,
                     onDaysSelected = viewModel::setDays,
+                    insets = insets,
                 )
             }
         }
@@ -134,6 +138,7 @@ fun AnalyticsScreen(
 private fun AnalyticsContent(
     state: AnalyticsUiState,
     onDaysSelected: (Int) -> Unit,
+    insets: ChromeInsets,
 ) {
     val usage = state.usage
     val models = state.models
@@ -142,7 +147,7 @@ private fun AnalyticsContent(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = listContentPadding,
+        contentPadding = listContentPadding(insets),
         verticalArrangement = listItemSpacing,
     ) {
         item {

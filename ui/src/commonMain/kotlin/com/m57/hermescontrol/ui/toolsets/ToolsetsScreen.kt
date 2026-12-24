@@ -89,17 +89,17 @@ fun ToolsetsScreen(
         navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
         isRefreshing = state.isLoading,
         onRefresh = { viewModel.loadToolsets() },
-    ) { paddingValues ->
+    ) { insets ->
         when {
             state.isLoading && state.toolsets.isEmpty() -> {
-                SkeletonListState(modifier = Modifier.padding(paddingValues))
+                SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
             state.errorMessage != null -> {
                 ErrorState(
                     message = state.errorMessage ?: "",
                     onRetry = { viewModel.loadToolsets() },
-                    modifier = Modifier.padding(paddingValues),
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
@@ -109,7 +109,7 @@ fun ToolsetsScreen(
                     subtitle = stringResource(Res.string.toolsets_empty_desc),
                     onAction = { viewModel.loadToolsets() },
                     actionLabel = stringResource(Res.string.content_desc_refresh),
-                    modifier = Modifier.padding(paddingValues),
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
@@ -134,7 +134,7 @@ fun ToolsetsScreen(
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = listContentPadding,
+                            contentPadding = listContentPadding(insets),
                             verticalArrangement = listItemSpacing,
                         ) {
                             item {

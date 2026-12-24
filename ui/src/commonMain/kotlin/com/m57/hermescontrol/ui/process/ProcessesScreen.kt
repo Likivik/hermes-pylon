@@ -82,24 +82,26 @@ fun ProcessesScreen(
         isRefreshing = state.isLoading,
         onRefresh = { viewModel.load() },
         modifier = modifier,
-    ) {
+    ) { insets ->
         when {
             state.sessionId == null -> {
                 EmptyState(
                     title = stringResource(Res.string.processes_no_session_title),
                     subtitle = stringResource(Res.string.processes_no_session_desc),
                     icon = HermesIcon.Memory,
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
             state.isLoading && state.processes.isEmpty() -> {
-                SkeletonListState()
+                SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
             state.errorMessage != null -> {
                 ErrorState(
                     message = state.errorMessage ?: stringResource(Res.string.error_unknown),
                     onRetry = { viewModel.load() },
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
@@ -108,13 +110,14 @@ fun ProcessesScreen(
                     title = stringResource(Res.string.processes_empty_title),
                     subtitle = stringResource(Res.string.processes_empty_desc),
                     icon = HermesIcon.Memory,
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
             else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = listContentPadding,
+                    contentPadding = listContentPadding(insets),
                     verticalArrangement = listItemSpacing,
                 ) {
                     items(state.processes, key = { it.sessionId }) { process ->

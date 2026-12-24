@@ -21,6 +21,7 @@ import com.m57.hermescontrol.generated.resources.settings_sec_chat
 import com.m57.hermescontrol.generated.resources.settings_sec_language
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.theme.UiFont
+import com.m57.hermescontrol.ui.common.ChromeInsets
 import com.m57.hermescontrol.ui.common.SectionHeader
 import com.m57.hermescontrol.ui.settings.components.AppearanceSection
 import com.m57.hermescontrol.ui.settings.components.BehaviorSection
@@ -40,6 +41,7 @@ fun SettingsContent(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
     modifier: Modifier = Modifier,
+    insets: ChromeInsets = ChromeInsets.Zero,
 ) {
     val prefs = state.chatPrefs
     Column(
@@ -47,7 +49,12 @@ fun SettingsContent(
             modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                .padding(
+                    start = Spacing.md,
+                    end = Spacing.md,
+                    top = insets.top + Spacing.sm,
+                    bottom = Spacing.sm,
+                ),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SectionHeader(

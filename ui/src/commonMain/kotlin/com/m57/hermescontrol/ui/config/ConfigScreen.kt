@@ -79,6 +79,7 @@ import com.m57.hermescontrol.generated.resources.config_yaml_editor_label
 import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
+import com.m57.hermescontrol.ui.common.ChromeInsets
 import com.m57.hermescontrol.ui.common.ErrorState
 import com.m57.hermescontrol.ui.common.ExposedDropdownField
 import com.m57.hermescontrol.ui.common.HermesScaffold
@@ -125,17 +126,17 @@ fun ConfigScreen(
                 }
             }
         },
-    ) { paddingValues ->
+    ) { insets ->
         when {
             state.isLoading && state.values == null -> {
-                SkeletonListState(modifier = Modifier.padding(paddingValues))
+                SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
             state.errorMessage != null && state.values == null -> {
                 ErrorState(
                     message = stringResource(Res.string.config_load_failed, state.errorMessage.orEmpty()),
                     onRetry = { viewModel.loadAll() },
-                    modifier = Modifier.padding(paddingValues),
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
@@ -156,6 +157,7 @@ fun ConfigScreen(
                     onYamlRetry = viewModel::loadYaml,
                     onResetCategory = viewModel::resetCategoryToDefaults,
                     modifier = modifier,
+                    insets = insets,
                 )
             }
         }
@@ -179,6 +181,7 @@ private fun ConfigContent(
     onYamlRetry: () -> Unit,
     onResetCategory: (String) -> Unit,
     modifier: Modifier = Modifier,
+    insets: ChromeInsets = ChromeInsets.Zero,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         // ── Non-scrollable top section ──
@@ -186,7 +189,7 @@ private fun ConfigContent(
             modifier =
                 Modifier
                     .padding(horizontal = Spacing.md)
-                    .padding(top = Spacing.sm),
+                    .padding(top = insets.top + Spacing.sm),
         ) {
             // Path display
             state.path?.let { path ->

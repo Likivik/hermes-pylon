@@ -100,17 +100,17 @@ fun KanbanScreen(
         navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
         isRefreshing = state.isLoading,
         onRefresh = { viewModel.loadBoards() },
-    ) { paddingValues ->
+    ) { insets ->
         when {
             state.isLoading && state.boards.isEmpty() -> {
-                SkeletonListState(modifier = Modifier.padding(paddingValues))
+                SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
             state.errorMessage != null -> {
                 ErrorState(
                     message = state.errorMessage ?: "",
                     onRetry = { viewModel.loadBoards() },
-                    modifier = Modifier.padding(paddingValues),
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
@@ -122,7 +122,7 @@ fun KanbanScreen(
                         Text(
                             text = state.errorMessage ?: "",
                             color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(paddingValues),
+                            modifier = Modifier.padding(top = insets.top),
                         )
                     } else {
                         Column(
@@ -132,7 +132,13 @@ fun KanbanScreen(
                                 query = query,
                                 onQueryChange = { query = it },
                                 placeholder = "Filter tasks by title, status, or assignee...",
-                                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                                modifier =
+                                    Modifier.padding(
+                                        start = Spacing.md,
+                                        end = Spacing.md,
+                                        top = insets.top + Spacing.sm,
+                                        bottom = Spacing.sm,
+                                    ),
                             )
                             // Board selector tab row
                             if (state.boards.isNotEmpty()) {

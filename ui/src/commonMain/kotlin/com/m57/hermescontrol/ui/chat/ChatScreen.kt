@@ -108,16 +108,12 @@ import com.m57.hermescontrol.ui.chat.rail.SessionRail
 import com.m57.hermescontrol.ui.common.AutoScrollingTitleText
 import com.m57.hermescontrol.ui.common.CloseOnBackHandler
 import com.m57.hermescontrol.ui.common.CredentialWarningBanner
-import com.m57.hermescontrol.ui.common.HermesScaffold
+import com.m57.hermescontrol.ui.common.HermesScreenChrome
 import com.m57.hermescontrol.ui.common.NavIcon
 import com.m57.hermescontrol.ui.common.PylonTopBar
 import com.m57.hermescontrol.ui.common.SecureGatewayMediaPlayer
+import com.m57.hermescontrol.ui.common.rememberHermesGlassModifier
 import com.m57.hermescontrol.ui.model.components.ModelPickerDialog
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.hazeBlur
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -343,21 +339,8 @@ fun ChatScreen(
         viewModel = viewModel,
     )
 
-    val hazeState = rememberHazeState()
-    val glassColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
-    val glassStyle =
-        remember(glassColor) {
-            HazeBlurStyle {
-                backgroundColor(glassColor)
-                blurRadius(24.dp)
-            }
-        }
-    val glassModifier = Modifier.hazeBlur(input = HazeInput.Backdrop(hazeState), style = glassStyle)
-
-    HermesScaffold(
+    HermesScreenChrome(
         modifier = modifier,
-        title = {},
-        showTopBar = false,
         snackbarHost = {
             SnackbarHost(snackbarHostState) { data ->
                 Snackbar(
@@ -367,7 +350,8 @@ fun ChatScreen(
                 )
             }
         },
-    ) { _ ->
+    ) { hazeState ->
+        val glassModifier = rememberHermesGlassModifier(hazeState)
         // Innermost handler, so back closes search before the drawer or the screen.
         CloseOnBackHandler(enabled = state.isSearchActive) { viewModel.clearSearch() }
         // Likivik patch: Telegram-style session rail on the leading edge.
@@ -401,12 +385,7 @@ fun ChatScreen(
                     .fillMaxSize()
                     .imePadding(),
         ) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .hazeSource(hazeState),
-            ) {
+            Box(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier =
                         Modifier

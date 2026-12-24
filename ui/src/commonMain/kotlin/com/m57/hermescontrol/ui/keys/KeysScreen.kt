@@ -96,6 +96,7 @@ import com.m57.hermescontrol.generated.resources.screen_keys
 import com.m57.hermescontrol.theme.LocalPylonType
 import com.m57.hermescontrol.theme.Radius
 import com.m57.hermescontrol.theme.Spacing
+import com.m57.hermescontrol.ui.common.ChromeInsets
 import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
 import com.m57.hermescontrol.ui.common.HermesIconTile
@@ -116,7 +117,14 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val FILTER_ALL = "ALL"
 
-private val keysContentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+private fun keysContentPadding(insets: ChromeInsets) =
+    PaddingValues(
+        start = 16.dp,
+        end = 16.dp,
+        top = insets.top + 12.dp,
+        bottom = 12.dp,
+    )
+
 private val keysItemSpacing = Arrangement.spacedBy(12.dp)
 
 // ── Route  ─────────────────────────────────────────────────────────────
@@ -270,18 +278,18 @@ fun KeysScreen(
                 )
             }
         },
-    ) { paddingValues ->
+    ) { insets ->
         Box(modifier = Modifier.fillMaxSize()) {
             when {
                 state.isLoading && !hasAnyVars -> {
-                    SkeletonListState(modifier = Modifier.padding(paddingValues))
+                    SkeletonListState(modifier = Modifier.padding(top = insets.top))
                 }
 
                 state.errorMessage != null && !hasAnyVars -> {
                     ErrorState(
                         message = state.errorMessage,
                         onRetry = onRetry,
-                        modifier = Modifier.padding(paddingValues),
+                        modifier = Modifier.padding(top = insets.top),
                     )
                 }
 
@@ -291,14 +299,14 @@ fun KeysScreen(
                         subtitle = stringResource(Res.string.keys_empty_desc),
                         onAction = onRefresh,
                         actionLabel = stringResource(Res.string.content_desc_refresh),
-                        modifier = Modifier.padding(paddingValues),
+                        modifier = Modifier.padding(top = insets.top),
                     )
                 }
 
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = keysContentPadding,
+                        contentPadding = keysContentPadding(insets),
                         verticalArrangement = keysItemSpacing,
                     ) {
                         // ── 1. Restart banner (pinned at top when dirty) ─────

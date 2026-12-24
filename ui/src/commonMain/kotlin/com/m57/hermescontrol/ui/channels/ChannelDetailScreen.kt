@@ -80,12 +80,12 @@ fun ChannelDetailRoute(
             title = { Text("Channel") },
             navigationIcon = NavIcon.Back(onBack),
             drawerGesturesEnabled = false,
-        ) { paddingValues ->
+        ) { insets ->
             EmptyState(
                 title = "Channel not found",
                 actionLabel = "Back",
                 onAction = onBack,
-                modifier = Modifier.padding(paddingValues),
+                modifier = Modifier.padding(top = insets.top),
             )
         }
         return
@@ -119,12 +119,12 @@ fun ChannelDetailScreen(
             title = { Text("Channel") },
             navigationIcon = NavIcon.Back(onBack),
             drawerGesturesEnabled = false,
-        ) { paddingValues ->
+        ) { insets ->
             EmptyState(
                 title = "Channel not found",
                 actionLabel = "Back",
                 onAction = onBack,
-                modifier = Modifier.padding(paddingValues),
+                modifier = Modifier.padding(top = insets.top),
             )
         }
         return
@@ -138,13 +138,13 @@ fun ChannelDetailScreen(
         title = { Text("Channel") },
         navigationIcon = NavIcon.Back(onBack),
         drawerGesturesEnabled = false,
-    ) { paddingValues ->
+    ) { insets ->
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(paddingValues)
+                    .padding(top = insets.top)
                     .padding(vertical = Spacing.sm),
         ) {
             // ── Header ──

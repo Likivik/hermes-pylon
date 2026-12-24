@@ -122,11 +122,12 @@ fun SkillEditorDialog(
                         }
                     }
                 },
-            ) { padding ->
+            ) { insets ->
                 Box(
                     modifier =
                         Modifier
-                            .fillMaxSize(),
+                            .fillMaxSize()
+                            .padding(top = insets.top),
                 ) {
                     when {
                         isLoading -> {

@@ -285,7 +285,7 @@ private fun SkeletonRow(height: Dp) {
  * @param rowHeight height of each placeholder row (default 72dp — same as a
  *   one-line `NavigationDrawerItem`). Override per-screen to match real row
  *   geometry when known.
- * @param modifier outer modifier; pass `Modifier.padding(paddingValues)` from
+ * @param modifier outer modifier; pass `Modifier.padding(top = insets.top)` from
  *   the scaffold so the skeleton offsets for the top bar like real content does.
  */
 @Composable
@@ -308,6 +308,16 @@ fun SkeletonListState(
 
 // ── Padding conventions ──────────────────────────────────────────────
 
-val listContentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+fun listContentPadding(
+    insets: ChromeInsets,
+    horizontal: Dp = 12.dp,
+    vertical: Dp = 8.dp,
+): PaddingValues =
+    PaddingValues(
+        start = horizontal,
+        end = horizontal,
+        top = insets.top + vertical,
+        bottom = insets.bottom + vertical,
+    )
 
 val listItemSpacing = Arrangement.spacedBy(6.dp)

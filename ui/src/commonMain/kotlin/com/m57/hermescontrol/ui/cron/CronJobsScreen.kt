@@ -210,16 +210,17 @@ fun CronJobsScreen(
                 )
             }
         },
-    ) {
+    ) { insets ->
         when {
             state.isLoading && state.jobs.isEmpty() -> {
-                SkeletonListState()
+                SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
             state.errorMessage != null -> {
                 ErrorState(
                     message = state.errorMessage ?: "Unknown error",
                     onRetry = onRetry,
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
@@ -230,13 +231,14 @@ fun CronJobsScreen(
                     subtitle = stringResource(Res.string.cron_empty_desc),
                     actionLabel = stringResource(Res.string.empty_action_create_job),
                     onAction = onAddJob,
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
             else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
-                    contentPadding = listContentPadding,
+                    contentPadding = listContentPadding(insets),
                     verticalArrangement = listItemSpacing,
                 ) {
                     items(state.jobs, key = { it.id }) { job ->
@@ -565,16 +567,21 @@ fun CronJobEditorDialog(
                         }
                     }
                 },
-            ) { padding ->
+            ) { insets ->
                 if (state.isLoading) {
-                    LoadingState(modifier = Modifier.padding(padding))
+                    LoadingState(modifier = Modifier.padding(top = insets.top))
                 } else {
                     Column(
                         modifier =
                             Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = Spacing.md, vertical = Spacing.md)
-                                .verticalScroll(rememberScrollState()),
+                                .verticalScroll(rememberScrollState())
+                                .padding(
+                                    start = Spacing.md,
+                                    end = Spacing.md,
+                                    top = insets.top + Spacing.md,
+                                    bottom = Spacing.md,
+                                ),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         // Name

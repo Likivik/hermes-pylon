@@ -74,15 +74,19 @@ fun DetailDialog(
                 title = { Text(title, style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = NavIcon.Back(onDismiss),
                 isRefreshing = false,
-            ) { padding ->
+            ) { insets ->
                 val visibleRows = rows.filter { !it.value.isNullOrBlank() }
                 Column(
                     modifier =
                         Modifier
-                            .padding(padding)
                             .fillMaxWidth()
                             .verticalScroll(rememberScrollState())
-                            .padding(Spacing.md),
+                            .padding(
+                                start = Spacing.md,
+                                end = Spacing.md,
+                                top = insets.top + Spacing.md,
+                                bottom = Spacing.md,
+                            ),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     visibleRows.forEachIndexed { index, (label, value, tone) ->

@@ -129,17 +129,17 @@ fun ProvidersScreen(
         navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
         isRefreshing = state.isLoading,
         onRefresh = onRefresh,
-    ) { paddingValues ->
+    ) { insets ->
         when {
             state.isLoading && state.providers.isEmpty() -> {
-                SkeletonListState(modifier = Modifier.padding(paddingValues))
+                SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
             state.errorMessage != null && state.providers.isEmpty() -> {
                 ErrorState(
                     message = state.errorMessage ?: "",
                     onRetry = onRefresh,
-                    modifier = Modifier.padding(paddingValues),
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
@@ -147,14 +147,14 @@ fun ProvidersScreen(
                 EmptyState(
                     title = stringResource(Res.string.providers_empty_title),
                     subtitle = stringResource(Res.string.providers_empty_desc),
-                    modifier = Modifier.padding(paddingValues),
+                    modifier = Modifier.padding(top = insets.top),
                 )
             }
 
             else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = listContentPadding,
+                    contentPadding = listContentPadding(insets),
                     verticalArrangement = listItemSpacing,
                 ) {
                     items(state.providers, key = { it.id }) { provider ->

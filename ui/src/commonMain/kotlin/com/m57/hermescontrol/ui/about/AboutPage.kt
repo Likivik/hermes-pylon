@@ -38,13 +38,18 @@ fun AboutPage(
     HermesScaffold(
         title = { Text(stringResource(Res.string.settings_sec_about)) },
         navigationIcon = NavIcon.Menu(onOpenDrawer),
-    ) {
+    ) { insets ->
         Column(
             modifier =
                 modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                    .padding(
+                        start = Spacing.md,
+                        end = Spacing.md,
+                        top = insets.top + Spacing.sm,
+                        bottom = Spacing.sm,
+                    ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Box(modifier = Modifier.fillMaxWidth().testTag("about_build_info")) { AboutSection() }

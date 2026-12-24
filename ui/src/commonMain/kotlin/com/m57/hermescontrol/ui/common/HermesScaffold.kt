@@ -1,25 +1,20 @@
 package com.m57.hermescontrol.ui.common
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -97,14 +92,12 @@ fun DisableDrawerGestures() {
 }
 
 /**
- * Shared Scaffold wrapper that standardizes the TopAppBar.
+ * Shared screen wrapper that standardizes the floating [PylonTopBar].
  *
- * Improvements (v2):
- *  - Scroll-aware top bar (pinned collapse on scroll)
- *  - Uses Spacing tokens internally
- *  - Simplified API: [navigationIcon] replaces the old showBack/onBack/onOpenDrawer trio
- *  - Safe-area aware via Scaffold insets
- *  - Drawer-gesture aware via [drawerGesturesEnabled] (issue #619)
+ * The bar is always shown and always frosted. Content receives [ChromeInsets] measured in
+ * the same pass as the bar: scroll containers should put `insets.top` into their
+ * `contentPadding` so items start below the bar at rest and slide under it when scrolled;
+ * static content should use `Modifier.padding(top = insets.top)`.
  *
  * Screens that still need a Back arrow instead of a Menu icon can set
  * `navigationIcon = NavIcon.Back { … }` instead.
@@ -127,59 +120,52 @@ fun HermesScaffold(
     drawerGesturesEnabled: Boolean = true,
     onRefresh: (() -> Unit)? = null,
     isRefreshing: Boolean = false,
-    /**
-     * Set `false` when the screen draws its own [PylonTopBar] over its content (chat does this
-     * for the glass bar). No space is reserved at the top; the content fills the screen.
-     */
-    showTopBar: Boolean = true,
     snackbarHost: @Composable () -> Unit = {},
     actions: @Composable () -> Unit = {},
-    content: @Composable (PaddingValues) -> Unit,
+    content: @Composable (ChromeInsets) -> Unit,
 ) {
-    val gestureController = LocalDrawerGestureController.current
-    SideEffect { gestureController?.reconcile(drawerGesturesEnabled) }
-
-    Scaffold(
+    HermesScreenChrome(
         modifier = modifier,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { snackbarHost() },
-        topBar = {
-            if (showTopBar) {
+        drawerGesturesEnabled = drawerGesturesEnabled,
+        snackbarHost = snackbarHost,
+    ) { hazeState ->
+        val glassModifier = rememberHermesGlassModifier(hazeState)
+        ScreenChromeLayout(
+            modifier = Modifier.fillMaxSize(),
+            topBar = {
                 PylonTopBar(
                     title = title,
                     navigationIcon = navigationIcon,
                     actions = { actions() },
+                    glassModifier = glassModifier,
+                    glassed = true,
                 )
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) { paddingValues ->
-        val layoutDirection = LocalLayoutDirection.current
-        val refreshContent: @Composable () -> Unit = {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(
-                            start = paddingValues.calculateStartPadding(layoutDirection),
-                            end = paddingValues.calculateEndPadding(layoutDirection),
-                            bottom = paddingValues.calculateBottomPadding(),
-                        ),
-            ) {
-                content(paddingValues)
-            }
-        }
-
-        if (onRefresh != null) {
-            PullToRefreshBox(
-                isRefreshing = isRefreshing,
-                onRefresh = onRefresh,
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                refreshContent()
-            }
-        } else {
-            refreshContent()
-        }
+            },
+            content = { insets ->
+                val body: @Composable () -> Unit = { content(insets) }
+                if (onRefresh != null) {
+                    val pullState = rememberPullToRefreshState()
+                    PullToRefreshBox(
+                        state = pullState,
+                        isRefreshing = isRefreshing,
+                        onRefresh = onRefresh,
+                        modifier = Modifier.fillMaxSize(),
+                        indicator = {
+                            PullToRefreshDefaults.Indicator(
+                                state = pullState,
+                                isRefreshing = isRefreshing,
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.TopCenter)
+                                        .padding(top = insets.top),
+                            )
+                        },
+                        content = { body() },
+                    )
+                } else {
+                    body()
+                }
+            },
+        )
     }
 }
