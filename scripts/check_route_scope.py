@@ -41,8 +41,9 @@ def client_sources() -> list[Path]:
     found = {API}
     for root in CLIENT_ROOTS:
         for path in root.rglob("*.kt"):
-            if "Test" not in path.name:
-                found.add(path)
+            if "Test" in path.name or "generated" in path.parts:
+                continue
+            found.add(path)
     return sorted(found)
 
 

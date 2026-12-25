@@ -792,6 +792,13 @@ class GatewayResponse<out T>(
     }
 }
 
+/** Maps the decoded body while preserving status and error text. */
+fun <T, R> GatewayResponse<T>.mapBody(transform: (T) -> R): GatewayResponse<R> {
+    if (!isSuccessful) return GatewayResponse.error(code, errorBody())
+    val current = body() ?: return GatewayResponse(code, null, null)
+    return GatewayResponse(code, transform(current), null)
+}
+
 /** Compatibility adapter: a [GatewayResponse] as the shared typed outcome. */
 fun <T> GatewayResponse<T>.toGatewayResult(): GatewayResult<T> {
     if (!isSuccessful) {

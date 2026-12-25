@@ -30,6 +30,7 @@ SURFACE_WS = CONTRACTS / "surface.ws.json"
 SURFACE_HTTP = CONTRACTS / "surface.http.json"
 sys.path.insert(0, str(CONTRACTS))
 import surface as surface_builder  # noqa: E402
+import generate_wire_contracts as wire_generator  # noqa: E402
 
 
 def _sha(path: pathlib.Path) -> str:
@@ -86,6 +87,11 @@ def main() -> int:
     expected_coverage = surface_builder.render_coverage(built_http, built_ws)
     if not coverage_path.exists() or coverage_path.read_text(encoding="utf-8") != expected_coverage:
         errors.append("contract-coverage.md is stale; run tools/contracts/surface.py coverage")
+    for generated_path, generated_text in wire_generator.build_outputs().items():
+        if not generated_path.exists() or generated_path.read_text(encoding="utf-8") != generated_text:
+            errors.append(
+                f"{generated_path.relative_to(ROOT)} is stale; run tools/contracts/generate_wire_contracts.py"
+            )
 
     if args.openapi is not None:
         fresh = json.loads(args.openapi.read_text(encoding="utf-8"))

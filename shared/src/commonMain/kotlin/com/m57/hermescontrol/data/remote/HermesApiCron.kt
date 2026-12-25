@@ -3,6 +3,12 @@ package com.m57.hermescontrol.data.remote
 import com.m57.hermescontrol.data.model.CreateCronJobRequest
 import com.m57.hermescontrol.data.model.CronJob
 import com.m57.hermescontrol.data.model.UpdateCronJobRequest
+import com.m57.hermescontrol.data.remote.generated.CreateCronJobApiCronJobsPostResponse
+import com.m57.hermescontrol.data.remote.generated.CronJobCreate
+import com.m57.hermescontrol.data.remote.generated.CronJobUpdate
+import com.m57.hermescontrol.data.remote.generated.GetCronJobApiCronJobsJobIdGetResponse
+import com.m57.hermescontrol.data.remote.generated.ListCronJobsApiCronJobsGetResponseItem
+import com.m57.hermescontrol.data.remote.generated.UpdateCronJobApiCronJobsJobIdPutResponse
 import kotlinx.serialization.builtins.ListSerializer
 
 // ── cron: typed requests ─────────────────────────────────────────────────────────────────────
@@ -26,37 +32,37 @@ internal data class CronJobIdRequest(
 /** Every typed cron-domain HTTP route. */
 internal object CronRoutes {
     val list =
-        HttpRoute<Unit, List<CronJob>>(
+        HttpRoute<Unit, List<ListCronJobsApiCronJobsGetResponseItem>>(
             verb = HttpVerb.GET,
             pathTemplate = "/api/cron/jobs",
             pathBuilder = { "api/cron/jobs" },
-            resultSerializer = ListSerializer(CronJob.serializer()),
+            resultSerializer = ListSerializer(ListCronJobsApiCronJobsGetResponseItem.serializer()),
         )
 
     val get =
-        HttpRoute<CronJobGetRequest, CronJob>(
+        HttpRoute<CronJobGetRequest, GetCronJobApiCronJobsJobIdGetResponse>(
             verb = HttpVerb.GET,
             pathTemplate = "/api/cron/jobs/{job_id}",
             pathBuilder = { request -> cronJobPath(request.jobId) },
-            resultSerializer = CronJob.serializer(),
+            resultSerializer = GetCronJobApiCronJobsJobIdGetResponse.serializer(),
         )
 
     val create =
-        HttpRoute<CreateCronJobRequest, CronJob>(
+        HttpRoute<CreateCronJobRequest, CreateCronJobApiCronJobsPostResponse>(
             verb = HttpVerb.POST,
             pathTemplate = "/api/cron/jobs",
             pathBuilder = { "api/cron/jobs" },
-            resultSerializer = CronJob.serializer(),
-            bodyBuilder = { body -> HttpBody.Json(CreateCronJobRequest.serializer(), body) },
+            resultSerializer = CreateCronJobApiCronJobsPostResponse.serializer(),
+            bodyBuilder = { body -> HttpBody.Json(CronJobCreate.serializer(), body.toWire()) },
         )
 
     val update =
-        HttpRoute<CronJobUpdateRequest, CronJob>(
+        HttpRoute<CronJobUpdateRequest, UpdateCronJobApiCronJobsJobIdPutResponse>(
             verb = HttpVerb.PUT,
             pathTemplate = "/api/cron/jobs/{job_id}",
             pathBuilder = { request -> cronJobPath(request.jobId) },
-            resultSerializer = CronJob.serializer(),
-            bodyBuilder = { request -> HttpBody.Json(UpdateCronJobRequest.serializer(), request.body) },
+            resultSerializer = UpdateCronJobApiCronJobsJobIdPutResponse.serializer(),
+            bodyBuilder = { request -> HttpBody.Json(CronJobUpdate.serializer(), request.body.toWire()) },
         )
 
     /**
@@ -100,18 +106,20 @@ private fun cronJobPath(jobId: String): String = "api/cron/jobs/$jobId"
 internal class CronDomain(
     private val executor: HttpExecutor,
 ) {
-    suspend fun getCronJobs(): GatewayResponse<List<CronJob>> = executor.execute(CronRoutes.list, Unit)
+    suspend fun getCronJobs(): GatewayResponse<List<CronJob>> =
+        executor.execute(CronRoutes.list, Unit).mapBody { items -> items.map { it.toDomain() } }
 
     suspend fun getCronJob(id: String): GatewayResponse<CronJob> =
-        executor.execute(CronRoutes.get, CronJobGetRequest(id))
+        executor.execute(CronRoutes.get, CronJobGetRequest(id)).mapBody { it.toDomain() }
 
     suspend fun createCronJob(body: CreateCronJobRequest): GatewayResponse<CronJob> =
-        executor.execute(CronRoutes.create, body)
+        executor.execute(CronRoutes.create, body).mapBody { it.toDomain() }
 
     suspend fun updateCronJob(
         id: String,
         body: UpdateCronJobRequest,
-    ): GatewayResponse<CronJob> = executor.execute(CronRoutes.update, CronJobUpdateRequest(jobId = id, body = body))
+    ): GatewayResponse<CronJob> =
+        executor.execute(CronRoutes.update, CronJobUpdateRequest(jobId = id, body = body)).mapBody { it.toDomain() }
 
     suspend fun pauseCronJob(id: String): GatewayResponse<Unit> =
         executor.execute(CronRoutes.pause, CronJobIdRequest(id))

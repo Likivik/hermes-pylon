@@ -13,34 +13,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ModelSerializationTest {
-    @Test
-    fun sessionMessageDeserializesDisplayKind() {
-        val message =
-            json.decodeFromString<SessionMessage>(
-                """{"role":"user","content":"notice","display_kind":"model_switch"}""",
-            )
-
-        assertEquals("model_switch", message.displayKind)
-    }
-
-    @Test
-    fun sessionStats_decodesServerMessageCount() {
-        val stats = json.decodeFromString<SessionStatsResponse>("""{"total":12,"messages":345}""")
-
-        assertEquals(12, stats.total)
-        assertEquals(345, stats.messages)
-    }
-
-    @Test
-    fun sessionInfo_decodesTerminalBackend() {
-        val session =
-            json.decodeFromString<SessionInfo>(
-                """{"id":"session-1","terminal_backend":"ssh"}""",
-            )
-
-        assertEquals("ssh", session.terminal_backend)
-    }
-
     private val json = HermesJson.instance
 
     @Test
@@ -79,79 +51,6 @@ class ModelSerializationTest {
     }
 
     @Test
-    fun testCronJobSerialization() {
-        val job =
-            CronJob(
-                id = "job-123",
-                name = "Daily Backup",
-                schedule = JsonPrimitive("0 0 * * *"),
-                state = "active",
-                last_run_status = null,
-                next_run = null,
-            )
-        val jsonStr = json.encodeToString(job)
-        val deserialized = json.decodeFromString<CronJob>(jsonStr)
-        assertEquals(job.id, deserialized.id)
-        assertEquals(job.name, deserialized.name)
-        assertEquals(job.schedule, deserialized.schedule)
-        assertEquals(job.state, deserialized.state)
-    }
-
-    @Test
-    fun testCronJobDeserialization() {
-        val jsonStr =
-            """
-            {
-                "id": "job-123",
-                "name": "Daily Backup",
-                "schedule": "0 0 * * *",
-                "state": "active"
-            }
-            """.trimIndent()
-        val job = json.decodeFromString<CronJob>(jsonStr)
-        assertEquals("job-123", job.id)
-        assertEquals("Daily Backup", job.name)
-        assertEquals("0 0 * * *", job.scheduleText)
-        assertEquals("active", job.state)
-    }
-
-    @Test
-    fun cronJob_decodesNestedLastFireError() {
-        val job =
-            json.decodeFromString<CronJob>(
-                """
-                {
-                    "id": "job-fire-error",
-                    "name": "Scheduled digest",
-                    "last_fire_error": {
-                        "at": "2026-08-18T09:00:00Z",
-                        "detail": "gateway unreachable"
-                    }
-                }
-                """.trimIndent(),
-            )
-
-        assertEquals("2026-08-18T09:00:00Z", job.last_fire_error?.at)
-        assertEquals("gateway unreachable", job.last_fire_error?.detail)
-    }
-
-    @Test
-    fun cronJob_allowsMissingAndPartialLastFireError() {
-        val missing =
-            json.decodeFromString<CronJob>(
-                """{"id":"job-missing","name":"Missing"}""",
-            )
-        val partial =
-            json.decodeFromString<CronJob>(
-                """{"id":"job-partial","name":"Partial","last_fire_error":{"detail":"offline"}}""",
-            )
-
-        assertNull(missing.last_fire_error)
-        assertNull(partial.last_fire_error?.at)
-        assertEquals("offline", partial.last_fire_error?.detail)
-    }
-
-    @Test
     fun testToggleSkillRequestSerialization() {
         val request = ToggleSkillRequest(name = "weather", enabled = false)
         val jsonStr = json.encodeToString(request)
@@ -180,38 +79,6 @@ class ModelSerializationTest {
             """.trimIndent()
         org.junit.jupiter.api.Assertions.assertThrows(kotlinx.serialization.SerializationException::class.java) {
             json.decodeFromString<Skill>(jsonStr)
-        }
-    }
-
-    @Test
-    fun testCronJobDeserialization_missingRequiredFields() {
-        val jsonStr = "{}"
-        org.junit.jupiter.api.Assertions.assertThrows(kotlinx.serialization.SerializationException::class.java) {
-            json.decodeFromString<CronJob>(jsonStr)
-        }
-    }
-
-    @Test
-    fun testSessionListResponseDeserialization_missingRequiredFields() {
-        val jsonStr = "{}"
-        org.junit.jupiter.api.Assertions.assertThrows(kotlinx.serialization.SerializationException::class.java) {
-            json.decodeFromString<SessionListResponse>(jsonStr)
-        }
-    }
-
-    @Test
-    fun testSessionInfoDeserialization_missingRequiredFields() {
-        val jsonStr = "{}"
-        org.junit.jupiter.api.Assertions.assertThrows(kotlinx.serialization.SerializationException::class.java) {
-            json.decodeFromString<SessionInfo>(jsonStr)
-        }
-    }
-
-    @Test
-    fun testSessionMessagesResponseDeserialization_missingRequiredFields() {
-        val jsonStr = "{}"
-        org.junit.jupiter.api.Assertions.assertThrows(kotlinx.serialization.SerializationException::class.java) {
-            json.decodeFromString<SessionMessagesResponse>(jsonStr)
         }
     }
 
@@ -294,51 +161,6 @@ class ModelSerializationTest {
             """.trimIndent()
         org.junit.jupiter.api.Assertions.assertThrows(kotlinx.serialization.SerializationException::class.java) {
             json.decodeFromString<Skill>(jsonStr)
-        }
-    }
-
-    @Test
-    fun testCronJobDeserialization_missingId_causesNullOnNonNullableField() {
-        val jsonStr =
-            """
-            {
-                "name": "Daily Backup",
-                "schedule": "0 0 * * *",
-                "state": "active"
-            }
-            """.trimIndent()
-        org.junit.jupiter.api.Assertions.assertThrows(kotlinx.serialization.SerializationException::class.java) {
-            json.decodeFromString<CronJob>(jsonStr)
-        }
-    }
-
-    @Test
-    fun testSessionListResponseDeserialization_missingSessions_causesNullOnNonNullableField() {
-        val jsonStr = "{}"
-        org.junit.jupiter.api.Assertions.assertThrows(kotlinx.serialization.SerializationException::class.java) {
-            json.decodeFromString<SessionListResponse>(jsonStr)
-        }
-    }
-
-    @Test
-    fun testSessionInfoDeserialization_missingId_causesNullOnNonNullableField() {
-        val jsonStr =
-            """
-            {
-                "title": "My Session",
-                "created_at": "2026-06-15T12:00:00Z"
-            }
-            """.trimIndent()
-        org.junit.jupiter.api.Assertions.assertThrows(kotlinx.serialization.SerializationException::class.java) {
-            json.decodeFromString<SessionInfo>(jsonStr)
-        }
-    }
-
-    @Test
-    fun testSessionMessagesResponseDeserialization_missingMessages_causesNullOnNonNullableField() {
-        val jsonStr = "{}"
-        org.junit.jupiter.api.Assertions.assertThrows(kotlinx.serialization.SerializationException::class.java) {
-            json.decodeFromString<SessionMessagesResponse>(jsonStr)
         }
     }
 

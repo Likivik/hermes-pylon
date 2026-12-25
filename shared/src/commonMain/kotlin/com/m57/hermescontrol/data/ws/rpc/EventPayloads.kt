@@ -5,8 +5,8 @@ import com.m57.hermescontrol.data.ws.toContractElement
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
+import com.m57.hermescontrol.data.ws.rpc.generated.CanonicalReplayEvent as WireCanonicalReplayEvent
 
 /**
  * Typed snapshot/replay event payloads the client actually receives from the gateway.
@@ -44,7 +44,6 @@ data class GatewayReadyPayload(
     @SerialName("resumed_handshake") val resumedHandshake: Boolean? = null,
 )
 
-@Serializable
 data class SessionEventsSinceResult(
     val events: List<CanonicalReplayEvent>,
     @SerialName("latest_seq") val latestSeq: Int,
@@ -61,7 +60,6 @@ data class SessionEventsSinceResult(
 )
 
 /** One replayed event frame (`session.events.since`): the event payload plus its sequence stamp. */
-@Serializable
 data class CanonicalReplayEvent(
     val type: String,
     @SerialName("session_id") val sessionId: String,
@@ -131,19 +129,17 @@ object EventPayloads {
 
     fun decodeReplayEvent(element: JsonElement): CanonicalReplayEvent? =
         try {
-            HermesJson.instance.decodeFromJsonElement<CanonicalReplayEvent>(element)
+            HermesJson.instance.decodeFromJsonElement<WireCanonicalReplayEvent>(element).toDomain()
         } catch (_: Exception) {
             null
         }
 
-    fun decodeReplayResult(result: Any?): SessionEventsSinceResult? {
-        val element = result.toContractElement() as? JsonObject ?: return null
-        return try {
-            HermesJson.instance.decodeFromJsonElement<SessionEventsSinceResult>(element)
+    fun decodeReplayResult(result: Any?): SessionEventsSinceResult? =
+        try {
+            WsContracts.sessionEventsSince.decodeResult(result)
         } catch (_: Exception) {
             null
         }
-    }
 
     private inline fun <reified T> decodeEvent(payload: Map<String, Any?>?): T? {
         if (payload.isNullOrEmpty()) return null

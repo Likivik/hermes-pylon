@@ -131,7 +131,8 @@ internal class WsRpcEngine(
                 val entry =
                     pendingCalls.entries.firstOrNull { it.value.deferred === deferred }
                         ?: return@synchronized null
-                if (pendingCalls.removeIfValue(entry.key, entry.value)) entry.value else null
+                val call = entry.value
+                if (pendingCalls.removeIfValue(entry.key, call)) call else null
             } ?: return false
         call.timeoutJob?.cancel()
         deferred.cancel()

@@ -12,6 +12,13 @@ import com.m57.hermescontrol.data.model.SessionMutationSnapshot
 import com.m57.hermescontrol.data.model.SessionRenameRequest
 import com.m57.hermescontrol.data.model.SessionSearchResponse
 import com.m57.hermescontrol.data.model.SessionStatsResponse
+import com.m57.hermescontrol.data.remote.generated.GetSessionDetailApiSessionsSessionIdGetResponse
+import com.m57.hermescontrol.data.remote.generated.GetSessionLatestDescendantApiSessionsSessionIdLatestDescendantGetResponse
+import com.m57.hermescontrol.data.remote.generated.GetSessionMessagesApiSessionsSessionIdMessagesGetResponse
+import com.m57.hermescontrol.data.remote.generated.GetSessionMutationSnapshotApiSessionsSessionIdMutationSnapshotGetResponse
+import com.m57.hermescontrol.data.remote.generated.GetSessionStatsApiSessionsStatsGetResponse
+import com.m57.hermescontrol.data.remote.generated.GetSessionsApiSessionsGetResponse
+import com.m57.hermescontrol.data.remote.generated.SearchSessionsApiSessionsSearchGetResponse
 
 // ── sessions: typed requests ─────────────────────────────────────────────────────────────────
 
@@ -72,7 +79,7 @@ internal data class SessionDeleteRequest(
 /** Every typed sessions-domain HTTP route. */
 internal object SessionsRoutes {
     val list =
-        HttpRoute<SessionListRequest, SessionListResponse>(
+        HttpRoute<SessionListRequest, GetSessionsApiSessionsGetResponse>(
             verb = HttpVerb.GET,
             pathTemplate = "/api/sessions",
             pathBuilder = { request ->
@@ -86,19 +93,19 @@ internal object SessionsRoutes {
                     "profile" to request.profile,
                 )
             },
-            resultSerializer = SessionListResponse.serializer(),
+            resultSerializer = GetSessionsApiSessionsGetResponse.serializer(),
         )
 
     val get =
-        HttpRoute<SessionGetRequest, SessionInfo>(
+        HttpRoute<SessionGetRequest, GetSessionDetailApiSessionsSessionIdGetResponse>(
             verb = HttpVerb.GET,
             pathTemplate = "/api/sessions/{session_id}",
             pathBuilder = { request -> sessionPath(request.sessionId) },
-            resultSerializer = SessionInfo.serializer(),
+            resultSerializer = GetSessionDetailApiSessionsSessionIdGetResponse.serializer(),
         )
 
     val messages =
-        HttpRoute<SessionMessagesRequest, SessionMessagesResponse>(
+        HttpRoute<SessionMessagesRequest, GetSessionMessagesApiSessionsSessionIdMessagesGetResponse>(
             verb = HttpVerb.GET,
             pathTemplate = "/api/sessions/{session_id}/messages",
             pathBuilder = { request ->
@@ -110,11 +117,11 @@ internal object SessionsRoutes {
                     "order" to request.order,
                 )
             },
-            resultSerializer = SessionMessagesResponse.serializer(),
+            resultSerializer = GetSessionMessagesApiSessionsSessionIdMessagesGetResponse.serializer(),
         )
 
     val search =
-        HttpRoute<SessionSearchRequest, SessionSearchResponse>(
+        HttpRoute<SessionSearchRequest, SearchSessionsApiSessionsSearchGetResponse>(
             verb = HttpVerb.GET,
             pathTemplate = "/api/sessions/search",
             pathBuilder = { request ->
@@ -126,19 +133,22 @@ internal object SessionsRoutes {
                     "exclude_sources" to request.excludeSources,
                 )
             },
-            resultSerializer = SessionSearchResponse.serializer(),
+            resultSerializer = SearchSessionsApiSessionsSearchGetResponse.serializer(),
         )
 
     val stats =
-        HttpRoute<Unit, SessionStatsResponse>(
+        HttpRoute<Unit, GetSessionStatsApiSessionsStatsGetResponse>(
             verb = HttpVerb.GET,
             pathTemplate = "/api/sessions/stats",
             pathBuilder = { "api/sessions/stats" },
-            resultSerializer = SessionStatsResponse.serializer(),
+            resultSerializer = GetSessionStatsApiSessionsStatsGetResponse.serializer(),
         )
 
     val mutationSnapshot =
-        HttpRoute<SessionMutationSnapshotRequest, SessionMutationSnapshot>(
+        HttpRoute<
+            SessionMutationSnapshotRequest,
+            GetSessionMutationSnapshotApiSessionsSessionIdMutationSnapshotGetResponse,
+        >(
             verb = HttpVerb.GET,
             pathTemplate = "/api/sessions/{session_id}/mutation-snapshot",
             pathBuilder = { request ->
@@ -147,15 +157,19 @@ internal object SessionsRoutes {
                     "profile" to request.profile,
                 )
             },
-            resultSerializer = SessionMutationSnapshot.serializer(),
+            resultSerializer = GetSessionMutationSnapshotApiSessionsSessionIdMutationSnapshotGetResponse.serializer(),
         )
 
     val latestDescendant =
-        HttpRoute<SessionLatestDescendantRequest, SessionLatestDescendantResponse>(
+        HttpRoute<
+            SessionLatestDescendantRequest,
+            GetSessionLatestDescendantApiSessionsSessionIdLatestDescendantGetResponse,
+        >(
             verb = HttpVerb.GET,
             pathTemplate = "/api/sessions/{session_id}/latest-descendant",
             pathBuilder = { request -> "${sessionPath(request.sessionId)}/latest-descendant" },
-            resultSerializer = SessionLatestDescendantResponse.serializer(),
+            resultSerializer =
+                GetSessionLatestDescendantApiSessionsSessionIdLatestDescendantGetResponse.serializer(),
         )
 
     val delete =
@@ -202,10 +216,10 @@ internal class SessionsDomain(
                 excludeSources = excludeSources,
                 profile = profile,
             ),
-        )
+        ).mapBody { it.toDomain() }
 
     suspend fun getSession(sessionId: String): GatewayResponse<SessionInfo> =
-        executor.execute(SessionsRoutes.get, SessionGetRequest(sessionId))
+        executor.execute(SessionsRoutes.get, SessionGetRequest(sessionId)).mapBody { it.toDomain() }
 
     suspend fun getSessionMutationSnapshot(
         sessionId: String,
@@ -214,10 +228,11 @@ internal class SessionsDomain(
         executor.execute(
             SessionsRoutes.mutationSnapshot,
             SessionMutationSnapshotRequest(sessionId = sessionId, profile = profile),
-        )
+        ).mapBody { it.toDomain() }
 
     suspend fun getSessionLatestDescendant(sessionId: String): GatewayResponse<SessionLatestDescendantResponse> =
         executor.execute(SessionsRoutes.latestDescendant, SessionLatestDescendantRequest(sessionId))
+            .mapBody { it.toDomain() }
 
     suspend fun searchSessions(
         q: String,
@@ -228,7 +243,7 @@ internal class SessionsDomain(
         executor.execute(
             SessionsRoutes.search,
             SessionSearchRequest(q = q, profile = profile, source = source, excludeSources = excludeSources),
-        )
+        ).mapBody { it.toDomain() }
 
     suspend fun getSessionMessages(
         sessionId: String,
@@ -246,9 +261,10 @@ internal class SessionsDomain(
                 includeCompacted = includeCompacted,
                 order = order,
             ),
-        )
+        ).mapBody { it.toDomain() }
 
-    suspend fun getSessionStats(): GatewayResponse<SessionStatsResponse> = executor.execute(SessionsRoutes.stats, Unit)
+    suspend fun getSessionStats(): GatewayResponse<SessionStatsResponse> =
+        executor.execute(SessionsRoutes.stats, Unit).mapBody { it.toDomain() }
 
     /**
      * Rename or flag a session.

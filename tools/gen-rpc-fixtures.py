@@ -73,6 +73,10 @@ HTTP_ROUTE_SOURCES = ROOT / "shared/src/commonMain/kotlin/com/m57/hermescontrol/
 RPC_CONTRACTS_SRC = (
     ROOT / "shared/src/commonMain/kotlin/com/m57/hermescontrol/data/ws/rpc/RpcContracts.kt"
 )
+GENERATED_RPC_CONTRACTS_SRC = (
+    ROOT
+    / "shared/src/commonMain/kotlin/com/m57/hermescontrol/data/ws/rpc/generated/GeneratedWsContracts.kt"
+)
 WS_METHODS_SRC = ROOT / "shared/src/commonMain/kotlin/com/m57/hermescontrol/data/ws/WsMethods.kt"
 HTTP_METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
 HTTP_SHAPES = {"object", "list", "map", "any"}
@@ -726,12 +730,16 @@ WS_ENDPOINT_RE = re.compile(
     r"val\s+(?P<prop>\w+)\s*=\s*RpcEndpoint\(\s*method\s*=\s*WsMethods\.(?P<const>\w+)",
     re.S,
 )
+WS_GENERATED_ENDPOINT_RE = re.compile(
+    r"val\s+(?P<prop>\w+)\s*=\s*RpcEndpoint\(\s*method\s*=\s*\"(?P<method>[^\"]+)\"",
+    re.S,
+)
 WS_CONST_RE = re.compile(r'const\s+val\s+(\w+)\s*=\s*"([^"]+)"')
 
 
 def _parse_http_routes() -> list[dict]:
     routes: list[dict] = []
-    for path in sorted(HTTP_ROUTE_SOURCES.glob("*.kt")):
+    for path in sorted(HTTP_ROUTE_SOURCES.rglob("*.kt")):
         if path.name == "HttpRoute.kt":  # the descriptor class itself, not a route declaration
             continue
         text = path.read_text()
@@ -759,6 +767,10 @@ def _parse_ws_contracts() -> list[dict]:
         if const not in constants:
             raise SystemExit(f"route-manifest: WsMethods.{const} has no string constant")
         methods.append({"property": match.group("prop"), "method": constants[const]})
+    if GENERATED_RPC_CONTRACTS_SRC.exists():
+        gen_text = GENERATED_RPC_CONTRACTS_SRC.read_text()
+        for match in WS_GENERATED_ENDPOINT_RE.finditer(gen_text):
+            methods.append({"property": match.group("prop"), "method": match.group("method")})
     if not methods:
         raise SystemExit("route-manifest: no WsContracts endpoints found")
     return sorted(methods, key=lambda m: m["method"])
@@ -767,13 +779,14 @@ def _parse_ws_contracts() -> list[dict]:
 def _parse_ws_all_methods(typed: list[dict]) -> list[dict]:
     constants = dict(WS_CONST_RE.findall(WS_METHODS_SRC.read_text()))
     typed_methods = {entry["method"] for entry in typed}
-    return sorted(
-        (
-            {"constant": const, "method": method, "typed": method in typed_methods}
-            for const, method in constants.items()
-        ),
-        key=lambda m: m["method"],
-    )
+    by_method = {
+        method: {"constant": const, "method": method, "typed": method in typed_methods}
+        for const, method in constants.items()
+    }
+    for method in typed_methods:
+        if method not in by_method:
+            by_method[method] = {"constant": "", "method": method, "typed": True}
+    return sorted(by_method.values(), key=lambda m: m["method"])
 
 
 def _manifest_document(kind: str, entries: list[dict]) -> str:

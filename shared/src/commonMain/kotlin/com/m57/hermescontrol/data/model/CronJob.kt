@@ -1,22 +1,18 @@
 package com.m57.hermescontrol.data.model
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-@Serializable
 data class CronJobRepeat(
     val times: Int? = null,
     val completed: Int = 0,
 )
 
-@Serializable
 data class CronJobFireError(
     val at: String? = null,
     val detail: String? = null,
 )
 
-@Serializable
 data class CronJob(
     val id: String,
     val name: String,
