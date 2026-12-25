@@ -1,19 +1,8 @@
 package com.m57.hermescontrol.data.model
 
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.descriptors.SerialDescriptor
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.encoding.Encoder
-import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonEncoder
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
-@Serializable
 data class SessionMessagesResponse(
     val session_id: String? = null,
     val profile: String? = null,
@@ -21,7 +10,6 @@ data class SessionMessagesResponse(
     val pagination: SessionMessagePagination? = null,
 )
 
-@Serializable
 data class SessionMessagePagination(
     val limit: Int? = null,
     val offset: Int = 0,
@@ -32,24 +20,16 @@ data class SessionMessagePagination(
     val next_cursor: String? = null,
 )
 
-@Serializable
 data class SessionMessage(
     val id: Int? = null,
     val role: String? = null,
-    @Serializable(with = JsonElementStringSerializer::class)
     val content: String? = null,
     val timestamp: JsonElement? = null,
     val type: String? = null,
-    @SerialName("tool_call_id")
     val toolCallId: String? = null,
-    @SerialName("tool_name")
     val toolName: String? = null,
-    @Serializable(with = JsonElementStringSerializer::class)
     val reasoning: String? = null,
-    @SerialName("reasoning_text")
-    @Serializable(with = JsonElementStringSerializer::class)
     val legacyReasoningText: String? = null,
-    @SerialName("display_kind")
     val displayKind: String? = null,
     /**
      * The store's stable message identity, minted at insert (`message_uid` on the wire).
@@ -58,7 +38,6 @@ data class SessionMessage(
      * (`serverMessageIndex` parses it for paging), while this is the one thing that does not move when
      * compaction writes the same logical message to a new row.
      */
-    @SerialName("message_uid")
     val messageUid: String? = null,
 ) {
     val timestampText: String?
@@ -69,34 +48,4 @@ data class SessionMessage(
 
     val reasoningText: String
         get() = reasoning ?: legacyReasoningText.orEmpty()
-}
-
-internal object JsonElementStringSerializer : KSerializer<String?> {
-    override val descriptor: SerialDescriptor =
-        JsonElement.serializer().descriptor
-
-    override fun deserialize(decoder: Decoder): String? {
-        val jsonDecoder =
-            decoder as? JsonDecoder
-                ?: throw SerializationException("Expected a JSON decoder")
-        return when (val element = jsonDecoder.decodeJsonElement()) {
-            JsonNull -> null
-            is JsonPrimitive -> {
-                if (element.isString) element.content else element.toString()
-            }
-            else -> element.toString()
-        }
-    }
-
-    override fun serialize(
-        encoder: Encoder,
-        value: String?,
-    ) {
-        val jsonEncoder =
-            encoder as? JsonEncoder
-                ?: throw SerializationException("Expected a JSON encoder")
-        jsonEncoder.encodeJsonElement(
-            value?.let(::JsonPrimitive) ?: JsonNull,
-        )
-    }
 }

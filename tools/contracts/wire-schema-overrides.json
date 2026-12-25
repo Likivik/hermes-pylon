@@ -1,0 +1,687 @@
+{
+  "responses": {
+    "GET /api/cron/jobs": {
+      "reason": "Live cron job payload carries fields that older fixtures do not include; keep them in the generated wire DTO.",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "last_run_status": {
+              "type": "string"
+            },
+            "next_run": {
+              "type": "string"
+            },
+            "last_fire_error": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              }
+            },
+            "latest_execution": {},
+            "live_execution": {},
+            "fire_claim": {},
+            "last_run_silent": {
+              "type": "boolean"
+            },
+            "canonical_completions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "schedule": {
+              "type": "json"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ]
+        }
+      }
+    },
+    "GET /api/cron/jobs/{job_id}": {
+      "reason": "Live cron job payload carries fields that older fixtures do not include; keep them in the generated wire DTO.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "last_run_status": {
+            "type": "string"
+          },
+          "next_run": {
+            "type": "string"
+          },
+          "last_fire_error": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          },
+          "latest_execution": {},
+          "live_execution": {},
+          "fire_claim": {},
+          "last_run_silent": {
+            "type": "boolean"
+          },
+          "canonical_completions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "schedule": {
+            "type": "json"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      }
+    },
+    "POST /api/cron/jobs": {
+      "reason": "Live cron job payload carries fields that older fixtures do not include; keep them in the generated wire DTO.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "last_run_status": {
+            "type": "string"
+          },
+          "next_run": {
+            "type": "string"
+          },
+          "last_fire_error": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          },
+          "latest_execution": {},
+          "live_execution": {},
+          "fire_claim": {},
+          "last_run_silent": {
+            "type": "boolean"
+          },
+          "canonical_completions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "schedule": {
+            "type": "json"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      }
+    },
+    "PUT /api/cron/jobs/{job_id}": {
+      "reason": "Live cron job payload carries fields that older fixtures do not include; keep them in the generated wire DTO.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "last_run_status": {
+            "type": "string"
+          },
+          "next_run": {
+            "type": "string"
+          },
+          "last_fire_error": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          },
+          "latest_execution": {},
+          "live_execution": {},
+          "fire_claim": {},
+          "last_run_silent": {
+            "type": "boolean"
+          },
+          "canonical_completions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "schedule": {
+            "type": "json"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      }
+    },
+    "POST /api/cron/jobs/{job_id}/pause": {
+      "reason": "Live cron job payload carries fields that older fixtures do not include; keep them in the generated wire DTO.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "last_run_status": {
+            "type": "string"
+          },
+          "next_run": {
+            "type": "string"
+          },
+          "last_fire_error": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          },
+          "latest_execution": {},
+          "live_execution": {},
+          "fire_claim": {},
+          "last_run_silent": {
+            "type": "boolean"
+          },
+          "canonical_completions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "schedule": {
+            "type": "json"
+          }
+        }
+      }
+    },
+    "POST /api/cron/jobs/{job_id}/resume": {
+      "reason": "Live cron job payload carries fields that older fixtures do not include; keep them in the generated wire DTO.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "last_run_status": {
+            "type": "string"
+          },
+          "next_run": {
+            "type": "string"
+          },
+          "last_fire_error": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          },
+          "latest_execution": {},
+          "live_execution": {},
+          "fire_claim": {},
+          "last_run_silent": {
+            "type": "boolean"
+          },
+          "canonical_completions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "schedule": {
+            "type": "json"
+          }
+        }
+      }
+    },
+    "POST /api/cron/jobs/{job_id}/trigger": {
+      "reason": "Live cron job payload carries fields that older fixtures do not include; keep them in the generated wire DTO.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "last_run_status": {
+            "type": "string"
+          },
+          "next_run": {
+            "type": "string"
+          },
+          "last_fire_error": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          },
+          "latest_execution": {},
+          "live_execution": {},
+          "fire_claim": {},
+          "last_run_silent": {
+            "type": "boolean"
+          },
+          "canonical_completions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "schedule": {
+            "type": "json"
+          }
+        }
+      }
+    },
+    "GET /api/sessions": {
+      "reason": "Session list rows carry live fields and boolean/0-1 flags absent from the fixture shape.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "sessions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "created_at": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "_lineage_root_id": {
+                  "type": "string"
+                },
+                "terminal_backend": {
+                  "type": "string"
+                },
+                "pinned": {
+                  "type": "json"
+                },
+                "archived": {
+                  "type": "json"
+                },
+                "auto_archived": {
+                  "type": "json"
+                },
+                "hidden": {
+                  "type": "json"
+                },
+                "model_config": {
+                  "type": "string"
+                },
+                "system_prompt": {
+                  "type": "string"
+                },
+                "system_prompt_hash": {
+                  "type": "string"
+                },
+                "git_metadata_generation": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          }
+        },
+        "required": [
+          "sessions"
+        ]
+      }
+    },
+    "GET /api/sessions/{session_id}": {
+      "reason": "Session detail rows carry live fields and boolean/0-1 flags absent from the fixture shape.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "created_at": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "_lineage_root_id": {
+            "type": "string"
+          },
+          "terminal_backend": {
+            "type": "string"
+          },
+          "pinned": {
+            "type": "json"
+          },
+          "archived": {
+            "type": "json"
+          },
+          "auto_archived": {
+            "type": "json"
+          },
+          "hidden": {
+            "type": "json"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "GET /api/sessions/{session_id}/messages": {
+      "reason": "Message payloads may carry JSON content/reasoning and extra pagination fields not present in one capture.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "content": {
+                  "type": "json"
+                },
+                "timestamp": {
+                  "type": "json"
+                },
+                "reasoning": {
+                  "type": "json"
+                },
+                "reasoning_text": {
+                  "type": "json"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "display_kind": {
+                  "type": "json"
+                }
+              }
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "required": [
+          "messages"
+        ]
+      }
+    },
+    "GET /api/sessions/search": {
+      "reason": "Search hits are typed live payloads; the captured success body was empty.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "session_id": {
+                  "type": "string"
+                },
+                "snippet": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "session_started": {
+                  "type": "number"
+                },
+                "lineage_root": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "GET /api/sessions/stats": {
+      "reason": "Stats by_source is an open source-to-count map; preserve arbitrary source keys.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "by_source": {
+            "type": "json"
+          }
+        }
+      }
+    }
+  },
+  "schemas": {
+    "CronJobCreate": {
+      "reason": "Live gateway accepts monitor_script and monitor_url on job creation; the vendored OpenAPI schema omits them.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "monitor_script": {
+            "type": "string"
+          },
+          "monitor_url": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "wsSchemas": {
+    "PromptSubmitParams": {
+      "reason": "Live 1.0.8 requires client idempotency key submission_id and string text; OpenRPC omits submission_id and leaves text untyped.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "submission_id": {
+            "type": "string"
+          },
+          "text": {
+            "x-replace": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "submission_id",
+          "text"
+        ]
+      }
+    },
+    "SessionInterruptParams": {
+      "reason": "Live gateway requires execution_generation and accepts hold_queue; OpenRPC omits both.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "execution_generation": {
+            "type": "integer"
+          },
+          "hold_queue": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "execution_generation"
+        ]
+      }
+    },
+    "ApprovalRespondParams": {
+      "reason": "Live gateway identifies prompts by prompt_id and requires execution_generation and a non-null choice; OpenRPC omits prompt_id/execution_generation and leaves choice nullable.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "execution_generation": {
+            "type": "integer"
+          },
+          "prompt_id": {
+            "type": "string"
+          },
+          "choice": {
+            "x-replace": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "execution_generation",
+          "prompt_id",
+          "choice"
+        ]
+      }
+    },
+    "SessionCorrectionParams": {
+      "reason": "Live gateway requires execution_generation for redirect/steer; OpenRPC omits it.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "execution_generation": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "execution_generation"
+        ]
+      }
+    },
+    "SessionCorrectionResult": {
+      "reason": "Live redirect/steer ack returns the new execution_generation; OpenRPC omits it.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "execution_generation": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "SessionEventsSinceParams": {
+      "reason": "Live replay requires replay_epoch and last_seen; OpenRPC marks both nullable/optional.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "replay_epoch": {
+            "x-replace": true,
+            "type": "string"
+          },
+          "last_seen": {
+            "x-replace": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "replay_epoch",
+          "last_seen"
+        ]
+      }
+    },
+    "SessionEventsSinceResult": {
+      "reason": "Live replay envelope types events as CanonicalReplayEvent and adds last_sequence/replay_epoch/snapshot_required; OpenRPC under-declares the result.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "x-replace": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CanonicalReplayEvent"
+            }
+          },
+          "last_sequence": {
+            "type": "integer"
+          },
+          "replay_epoch": {
+            "type": "string"
+          },
+          "snapshot_required": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "PromptResponseResult": {
+      "reason": "Live approval/clarify acks may omit prompt_id; OpenRPC marks it required.",
+      "schema": {
+        "type": "object",
+        "x-optional": [
+          "prompt_id"
+        ]
+      }
+    },
+    "ConfigSetResult": {
+      "reason": "Live model-switch replies include provider/model and legacy acks may omit key; OpenRPC under-declares the result.",
+      "schema": {
+        "type": "object",
+        "x-optional": [
+          "key"
+        ],
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "wsMethods": {
+    "session.resume": {
+      "reason": "Live session.resume returns the full CanonicalSnapshot; OpenRPC SessionResumeResult under-declares it.",
+      "result": {
+        "$ref": "#/components/schemas/CanonicalSnapshot"
+      }
+    },
+    "session.create": {
+      "reason": "Live session.create returns the full CanonicalSnapshot; OpenRPC SessionCreateResult under-declares it.",
+      "result": {
+        "$ref": "#/components/schemas/CanonicalSnapshot"
+      }
+    },
+    "session.list": {
+      "reason": "Live session.list returns CanonicalListResult; OpenRPC SessionListResult under-declares it.",
+      "result": {
+        "$ref": "#/components/schemas/CanonicalListResult"
+      }
+    },
+    "approval.respond": {
+      "reason": "Live approval.respond returns the admission PromptResponseResult; OpenRPC ApprovalRespondResult carries a resolved counter instead.",
+      "result": {
+        "$ref": "#/components/schemas/PromptResponseResult"
+      }
+    }
+  }
+}

@@ -2,26 +2,32 @@ package com.m57.hermescontrol.data.remote
 
 import com.m57.hermescontrol.data.model.ActiveProfileResponse
 import com.m57.hermescontrol.data.model.CreateCronJobRequest
-import com.m57.hermescontrol.data.model.CronJob
 import com.m57.hermescontrol.data.model.ManagedDirectoryCreate
-import com.m57.hermescontrol.data.model.ManagedFileActionResponse
 import com.m57.hermescontrol.data.model.ManagedFileDelete
-import com.m57.hermescontrol.data.model.ManagedFileRead
 import com.m57.hermescontrol.data.model.ManagedFileUpload
-import com.m57.hermescontrol.data.model.ManagedFilesListResponse
 import com.m57.hermescontrol.data.model.ModelInfoResponse
 import com.m57.hermescontrol.data.model.ModelOptionsResponse
 import com.m57.hermescontrol.data.model.ProfilesResponse
 import com.m57.hermescontrol.data.model.SessionFence
-import com.m57.hermescontrol.data.model.SessionInfo
-import com.m57.hermescontrol.data.model.SessionLatestDescendantResponse
-import com.m57.hermescontrol.data.model.SessionListResponse
-import com.m57.hermescontrol.data.model.SessionMessagesResponse
-import com.m57.hermescontrol.data.model.SessionMutationSnapshot
-import com.m57.hermescontrol.data.model.SessionSearchResponse
-import com.m57.hermescontrol.data.model.SessionStatsResponse
 import com.m57.hermescontrol.data.model.StatusResponse
 import com.m57.hermescontrol.data.model.UpdateCronJobRequest
+import com.m57.hermescontrol.data.remote.generated.CreateCronJobApiCronJobsPostResponse
+import com.m57.hermescontrol.data.remote.generated.CreateManagedDirectoryApiFilesMkdirPostResponse
+import com.m57.hermescontrol.data.remote.generated.DeleteManagedFileApiFilesDeleteResponse
+import com.m57.hermescontrol.data.remote.generated.GetCronJobApiCronJobsJobIdGetResponse
+import com.m57.hermescontrol.data.remote.generated.GetSessionDetailApiSessionsSessionIdGetResponse
+import com.m57.hermescontrol.data.remote.generated.GetSessionLatestDescendantApiSessionsSessionIdLatestDescendantGetResponse
+import com.m57.hermescontrol.data.remote.generated.GetSessionMessagesApiSessionsSessionIdMessagesGetResponse
+import com.m57.hermescontrol.data.remote.generated.GetSessionMutationSnapshotApiSessionsSessionIdMutationSnapshotGetResponse
+import com.m57.hermescontrol.data.remote.generated.GetSessionStatsApiSessionsStatsGetResponse
+import com.m57.hermescontrol.data.remote.generated.GetSessionsApiSessionsGetResponse
+import com.m57.hermescontrol.data.remote.generated.ListCronJobsApiCronJobsGetResponseItem
+import com.m57.hermescontrol.data.remote.generated.ListManagedFilesApiFilesGetResponse
+import com.m57.hermescontrol.data.remote.generated.ReadManagedFileApiFilesReadGetResponse
+import com.m57.hermescontrol.data.remote.generated.SearchSessionsApiSessionsSearchGetResponse
+import com.m57.hermescontrol.data.remote.generated.UpdateCronJobApiCronJobsJobIdPutResponse
+import com.m57.hermescontrol.data.remote.generated.UploadManagedFileApiFilesUploadPostResponse
+import com.m57.hermescontrol.data.remote.generated.UploadManagedFileStreamApiFilesUploadStreamPostResponse
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.ContentType
@@ -94,27 +100,27 @@ class HttpFixtureDriftTest {
                 Spec(call = { api -> api.loginWithPassword("""{"password":"nope"}""") }),
             "sessions.list" to
                 Spec(
-                    serializer = SessionListResponse.serializer(),
+                    serializer = GetSessionsApiSessionsGetResponse.serializer(),
                     call = { api -> api.getSessions() },
                 ),
             "sessions.get" to
                 Spec(
-                    serializer = SessionInfo.serializer(),
+                    serializer = GetSessionDetailApiSessionsSessionIdGetResponse.serializer(),
                     call = { api -> api.getSession("session-abc") },
                 ),
             "sessions.messages" to
                 Spec(
-                    serializer = SessionMessagesResponse.serializer(),
+                    serializer = GetSessionMessagesApiSessionsSessionIdMessagesGetResponse.serializer(),
                     call = { api -> api.getSessionMessages("2026/abc", limit = 50, offset = 0) },
                 ),
             "sessions.messages.tool-content" to
                 Spec(
-                    serializer = SessionMessagesResponse.serializer(),
+                    serializer = GetSessionMessagesApiSessionsSessionIdMessagesGetResponse.serializer(),
                     call = { api -> api.getSessionMessages("tool-history", limit = 50, offset = 0) },
                 ),
             "sessions.messages.compacted" to
                 Spec(
-                    serializer = SessionMessagesResponse.serializer(),
+                    serializer = GetSessionMessagesApiSessionsSessionIdMessagesGetResponse.serializer(),
                     call = { api ->
                         api.getSessionMessages(
                             "long-session",
@@ -127,22 +133,22 @@ class HttpFixtureDriftTest {
                 ),
             "sessions.mutation-snapshot" to
                 Spec(
-                    serializer = SessionMutationSnapshot.serializer(),
+                    serializer = GetSessionMutationSnapshotApiSessionsSessionIdMutationSnapshotGetResponse.serializer(),
                     call = { api -> api.getSessionMutationSnapshot("session-abc", profile = "default") },
                 ),
             "sessions.search" to
                 Spec(
-                    serializer = SessionSearchResponse.serializer(),
+                    serializer = SearchSessionsApiSessionsSearchGetResponse.serializer(),
                     call = { api -> api.searchSessions(q = "hello") },
                 ),
             "sessions.stats" to
                 Spec(
-                    serializer = SessionStatsResponse.serializer(),
+                    serializer = GetSessionStatsApiSessionsStatsGetResponse.serializer(),
                     call = { api -> api.getSessionStats() },
                 ),
             "sessions.latest-descendant" to
                 Spec(
-                    serializer = SessionLatestDescendantResponse.serializer(),
+                    serializer = GetSessionLatestDescendantApiSessionsSessionIdLatestDescendantGetResponse.serializer(),
                     call = { api -> api.getSessionLatestDescendant("session-abc") },
                 ),
             "profiles.list" to
@@ -180,17 +186,17 @@ class HttpFixtureDriftTest {
                 Spec(call = { api -> api.getSessionMessages("session-abc") }),
             "cron.jobs.list" to
                 Spec(
-                    serializer = ListSerializer(CronJob.serializer()),
+                    serializer = ListSerializer(ListCronJobsApiCronJobsGetResponseItem.serializer()),
                     call = { api -> api.getCronJobs() },
                 ),
             "cron.jobs.get" to
                 Spec(
-                    serializer = CronJob.serializer(),
+                    serializer = GetCronJobApiCronJobsJobIdGetResponse.serializer(),
                     call = { api -> api.getCronJob("job_1") },
                 ),
             "cron.jobs.create" to
                 Spec(
-                    serializer = CronJob.serializer(),
+                    serializer = CreateCronJobApiCronJobsPostResponse.serializer(),
                     call = { api ->
                         api.createCronJob(
                             CreateCronJobRequest(
@@ -203,7 +209,7 @@ class HttpFixtureDriftTest {
                 ),
             "cron.jobs.update" to
                 Spec(
-                    serializer = CronJob.serializer(),
+                    serializer = UpdateCronJobApiCronJobsJobIdPutResponse.serializer(),
                     call = { api ->
                         api.updateCronJob(
                             "job_1",
@@ -221,19 +227,19 @@ class HttpFixtureDriftTest {
                 Spec(call = { api -> api.deleteCronJob("job_1") }),
             "files.list" to
                 Spec(
-                    serializer = ManagedFilesListResponse.serializer(),
+                    serializer = ListManagedFilesApiFilesGetResponse.serializer(),
                     call = { api -> api.listManagedFiles("/opt/data/seed") },
                 ),
             "files.read" to
                 Spec(
-                    serializer = ManagedFileRead.serializer(),
+                    serializer = ReadManagedFileApiFilesReadGetResponse.serializer(),
                     call = { api -> api.readManagedFile("/opt/data/seed/notes.md") },
                 ),
             "files.download" to
                 Spec(call = { api -> api.downloadManagedFile("/opt/data/seed/diagram.png") }),
             "files.upload" to
                 Spec(
-                    serializer = ManagedFileActionResponse.serializer(),
+                    serializer = UploadManagedFileApiFilesUploadPostResponse.serializer(),
                     call = { api ->
                         api.uploadManagedFile(
                             ManagedFileUpload(
@@ -245,7 +251,7 @@ class HttpFixtureDriftTest {
                 ),
             "files.upload-stream" to
                 Spec(
-                    serializer = ManagedFileActionResponse.serializer(),
+                    serializer = UploadManagedFileStreamApiFilesUploadStreamPostResponse.serializer(),
                     call = { api ->
                         api.uploadManagedFileStream(
                             path = "seed/stream.txt",
@@ -257,7 +263,7 @@ class HttpFixtureDriftTest {
                 ),
             "files.mkdir" to
                 Spec(
-                    serializer = ManagedFileActionResponse.serializer(),
+                    serializer = CreateManagedDirectoryApiFilesMkdirPostResponse.serializer(),
                     call = {
                             api ->
                         api.createManagedDirectory(ManagedDirectoryCreate(path = "/opt/data/seed/r1-dir"))
@@ -265,7 +271,7 @@ class HttpFixtureDriftTest {
                 ),
             "files.delete" to
                 Spec(
-                    serializer = ManagedFileActionResponse.serializer(),
+                    serializer = DeleteManagedFileApiFilesDeleteResponse.serializer(),
                     call = { api -> api.deleteManagedFile(ManagedFileDelete(path = "/opt/data/seed/r1-delete.txt")) },
                 ),
         )

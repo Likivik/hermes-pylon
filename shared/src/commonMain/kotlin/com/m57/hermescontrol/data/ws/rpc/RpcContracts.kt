@@ -2,10 +2,9 @@ package com.m57.hermescontrol.data.ws.rpc
 
 import com.m57.hermescontrol.data.remote.HermesJson
 import com.m57.hermescontrol.data.ws.WsMethods
+import com.m57.hermescontrol.data.ws.rpc.generated.GeneratedWsContracts
 import com.m57.hermescontrol.data.ws.toContractElement
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -23,7 +22,8 @@ import kotlinx.serialization.json.encodeToJsonElement
 class RpcEndpoint<P, R>(
     val method: String,
     internal val paramsSerializer: KSerializer<P>,
-    private val resultSerializer: KSerializer<R>,
+    internal val resultSerializer: KSerializer<R>,
+    internal val emittedParamFields: Set<String>? = null,
 ) {
     internal val paramsDescriptor get() = paramsSerializer.descriptor
     internal val resultDescriptor get() = resultSerializer.descriptor
@@ -50,45 +50,40 @@ class RpcEndpoint<P, R>(
 
 // ── Correction verbs (`session.redirect`, `session.steer`) ─────────────────────────────────────
 
-@Serializable
 data class CorrectionParams(
-    @SerialName("session_id") val sessionId: String,
+    val sessionId: String,
     val text: String,
     /**
      * The turn's execution generation. Required by the gateway's canonical contract for redirect
      * and steer (`4001 invalid_params` without it); callers without a known generation must send
      * a plain prompt instead, so this field is non-null and never omitted from the wire.
      */
-    @SerialName("execution_generation") val executionGeneration: Int,
+    val executionGeneration: Int,
 )
 
-@Serializable
 data class CorrectionAck(
     val status: String,
     val text: String = "",
-    @SerialName("execution_generation") val executionGeneration: Int? = null,
+    val executionGeneration: Int? = null,
 )
 
-@Serializable
 data class PromptSubmitParams(
-    @SerialName("session_id") val sessionId: String,
+    val sessionId: String,
     val text: String,
     /** Client-generated idempotency key; the live gateway (1.0.8) rejects prompt.submit without it (4001). */
-    @SerialName("submission_id") val submissionId: String,
+    val submissionId: String,
     /** Only present when true: ask the gateway to queue behind a running turn. */
     val queued: Boolean? = null,
 )
 
 /** Session reads and lifecycle: `session.resume`, `session.list`, `session.create`. */
-@Serializable
 data class SessionResumeParams(
-    @SerialName("session_id") val sessionId: String,
+    val sessionId: String,
     /** Skip the transcript when the caller only needs the runtime id or a rename ack. */
-    @SerialName("omit_messages") val omitMessages: Boolean? = null,
+    val omitMessages: Boolean? = null,
     val profile: String? = null,
 )
 
-@Serializable
 data class SessionCreateParams(
     /** Origin hint; the desktop app identifies itself. */
     val source: String? = null,
@@ -100,27 +95,24 @@ data class SessionCreateParams(
  * session snapshot/replay frames, never `gateway.ready`'s process epoch; it is non-null and
  * non-optional so a replay request without a per-session epoch is unrepresentable on the wire.
  */
-@Serializable
 data class SessionEventsSinceParams(
-    @SerialName("session_id") val sessionId: String,
-    @SerialName("replay_epoch") val replayEpoch: String,
-    @SerialName("last_seen") val lastSeen: Int,
+    val sessionId: String,
+    val replayEpoch: String,
+    val lastSeen: Int,
 )
 
-@Serializable
 data class SessionListParams(
     val profile: String? = null,
 )
 
 /** `config.set`: one typed envelope for every per-session/global setting write. */
-@Serializable
 data class ConfigSetParams(
     val key: String,
     /** Values vary by key (model spec string, reasoning level, booleans); JSON type is the contract. */
     val value: JsonElement,
-    @SerialName("session_id") val sessionId: String? = null,
+    val sessionId: String? = null,
     /** Only present when true: the user accepted an expensive-model warning. */
-    @SerialName("confirm_expensive_model") val confirmExpensiveModel: Boolean? = null,
+    val confirmExpensiveModel: Boolean? = null,
     val profile: String? = null,
     val scope: String? = null,
 )
@@ -129,194 +121,199 @@ data class ConfigSetParams(
 // The installed gateway registers these in the legacy registry (not the canonical one), so their
 // params models are the legacy shapes: required ids plus optional fields, extra keys tolerated.
 
-@Serializable
 data class SessionDeleteParams(
-    @SerialName("session_id") val sessionId: String,
+    val sessionId: String,
     val profile: String? = null,
 )
 
-@Serializable
 data class SessionBranchParams(
-    @SerialName("session_id") val sessionId: String,
+    val sessionId: String,
     val name: String? = null,
     val profile: String? = null,
 )
 
-@Serializable
 data class SessionTitleParams(
-    @SerialName("session_id") val sessionId: String,
+    val sessionId: String,
     val title: String? = null,
     val profile: String? = null,
 )
 
-@Serializable
 data class SessionCloseParams(
-    @SerialName("session_id") val sessionId: String,
+    val sessionId: String,
     val profile: String? = null,
 )
 
-@Serializable
 data class SessionActiveListParams(
-    @SerialName("current_session_id") val currentSessionId: String? = null,
+    val currentSessionId: String? = null,
     val profile: String? = null,
 )
 
-@Serializable
 data class InterruptParams(
-    @SerialName("session_id") val sessionId: String,
+    val sessionId: String,
     /**
      * The turn generation to stop. Required: the live gateway refuses `session.interrupt` without
      * it as `stale_generation`, so callers with no known generation must not send the verb.
      */
-    @SerialName("execution_generation") val executionGeneration: Int,
+    val executionGeneration: Int,
     /** A person's Stop holds the queued input; send-now omits it. */
-    @SerialName("hold_queue") val holdQueue: Boolean? = null,
+    val holdQueue: Boolean? = null,
 )
 
 /** The wire keys an endpoint's params serializer can emit, for contract-drift checks. */
 internal fun RpcEndpoint<*, *>.paramFieldNames(): Set<String> =
-    (0 until paramsSerializer.descriptor.elementsCount).map { paramsSerializer.descriptor.getElementName(it) }.toSet()
+    emittedParamFields
+        ?: (0 until paramsSerializer.descriptor.elementsCount)
+            .map { paramsSerializer.descriptor.getElementName(it) }
+            .toSet()
 
 /**
  * Canonical approval answer. The gateway identifies the prompt by `prompt_id` from the
  * `approval.request` event and requires the turn's `execution_generation`; a missing prompt or a
  * stale generation is refused, never replayed.
  */
-@Serializable
 data class ApprovalRespondParams(
-    @SerialName("session_id") val sessionId: String,
-    @SerialName("execution_generation") val executionGeneration: Int,
-    @SerialName("prompt_id") val promptId: String,
+    val sessionId: String,
+    val executionGeneration: Int,
+    val promptId: String,
     val choice: String,
 )
 
 /** Canonical clarify answer; same identity rule as approval, with a free-text `answer`. */
-@Serializable
 data class ClarifyRespondParams(
-    @SerialName("session_id") val sessionId: String,
-    @SerialName("execution_generation") val executionGeneration: Int,
-    @SerialName("prompt_id") val promptId: String,
+    val sessionId: String,
+    val executionGeneration: Int,
+    val promptId: String,
     val answer: String,
 )
 
-@Serializable
 data class PromptResponseResult(
     val status: String,
-    @SerialName("prompt_id") val promptId: String? = null,
+    val promptId: String? = null,
 )
 
 /** Every typed gateway verb this client speaks. Add new verbs here, never as raw param maps. */
 object WsContracts {
     val promptSubmit =
-        RpcEndpoint(
-            method = WsMethods.PROMPT_SUBMIT,
-            paramsSerializer = PromptSubmitParams.serializer(),
-            resultSerializer = JsonElement.serializer(),
+        mappedRawEndpoint(
+            GeneratedWsContracts.promptSubmit,
+            { params: PromptSubmitParams -> params.toWire() },
+            paramFields = setOf("session_id", "text", "submission_id", "queued"),
         )
 
     val sessionInterrupt =
-        RpcEndpoint(
-            method = WsMethods.SESSION_INTERRUPT,
-            paramsSerializer = InterruptParams.serializer(),
-            resultSerializer = JsonElement.serializer(),
+        mappedRawEndpoint(
+            GeneratedWsContracts.sessionInterrupt,
+            { params: InterruptParams -> params.toWire() },
+            paramFields = setOf("session_id", "execution_generation", "hold_queue"),
         )
 
     val sessionRedirect =
-        RpcEndpoint(
-            method = WsMethods.SESSION_REDIRECT,
-            paramsSerializer = CorrectionParams.serializer(),
-            resultSerializer = CorrectionAck.serializer(),
+        mappedEndpoint(
+            GeneratedWsContracts.sessionRedirect,
+            { params: CorrectionParams -> params.toWire() },
+            { result -> result.toDomain() },
+            paramFields = setOf("session_id", "text", "execution_generation"),
         )
 
     val sessionSteer =
-        RpcEndpoint(
-            method = WsMethods.SESSION_STEER,
-            paramsSerializer = CorrectionParams.serializer(),
-            resultSerializer = CorrectionAck.serializer(),
+        mappedEndpoint(
+            GeneratedWsContracts.sessionSteer,
+            { params: CorrectionParams -> params.toWire() },
+            { result -> result.toDomain() },
+            paramFields = setOf("session_id", "text", "execution_generation"),
         )
 
-    val clarifyRespond =
-        RpcEndpoint(
-            method = WsMethods.CLARIFY_RESPOND,
-            paramsSerializer = ClarifyRespondParams.serializer(),
-            resultSerializer = PromptResponseResult.serializer(),
-        )
+    val clarifyRespond = clarifyRespondEndpoint()
 
     val approvalRespond =
-        RpcEndpoint(
-            method = WsMethods.APPROVAL_RESPOND,
-            paramsSerializer = ApprovalRespondParams.serializer(),
-            resultSerializer = PromptResponseResult.serializer(),
+        mappedEndpoint(
+            GeneratedWsContracts.approvalRespond,
+            { params: ApprovalRespondParams -> params.toWire() },
+            { result -> result.toDomain() },
+            paramFields = setOf("session_id", "execution_generation", "prompt_id", "choice"),
         )
 
     val sessionResume =
-        RpcEndpoint(
-            method = WsMethods.SESSION_RESUME,
-            paramsSerializer = SessionResumeParams.serializer(),
-            resultSerializer = CanonicalSnapshot.serializer(),
+        mappedEndpoint(
+            GeneratedWsContracts.sessionResume,
+            { params: SessionResumeParams -> params.toWire() },
+            { result -> result.toDomain() },
+            paramFields = setOf("session_id", "omit_messages", "profile"),
         )
 
     val sessionCreate =
-        RpcEndpoint(
-            method = WsMethods.SESSION_CREATE,
-            paramsSerializer = SessionCreateParams.serializer(),
-            resultSerializer = CanonicalSnapshot.serializer(),
+        mappedEndpoint(
+            GeneratedWsContracts.sessionCreate,
+            { params: SessionCreateParams -> params.toWire() },
+            { result -> result.toDomain() },
+            paramFields = setOf("source", "profile"),
         )
 
     val sessionEventsSince =
-        RpcEndpoint(
-            method = WsMethods.SESSION_EVENTS_SINCE,
-            paramsSerializer = SessionEventsSinceParams.serializer(),
-            resultSerializer = SessionEventsSinceResult.serializer(),
+        mappedEndpoint(
+            GeneratedWsContracts.sessionEventsSince,
+            { params: SessionEventsSinceParams -> params.toWire() },
+            { result -> result.toDomain() },
+            paramFields = setOf("session_id", "replay_epoch", "last_seen"),
         )
 
     val sessionList =
-        RpcEndpoint(
-            method = WsMethods.SESSION_LIST,
-            paramsSerializer = SessionListParams.serializer(),
-            resultSerializer = CanonicalListResult.serializer(),
+        mappedEndpoint(
+            GeneratedWsContracts.sessionList,
+            { params: SessionListParams -> params.toWire() },
+            { result -> result.toDomain() },
+            paramFields = setOf("profile"),
         )
 
     val configSet =
-        RpcEndpoint(
-            method = WsMethods.CONFIG_SET,
-            paramsSerializer = ConfigSetParams.serializer(),
-            resultSerializer = ConfigSetResult.serializer(),
+        mappedEndpoint(
+            GeneratedWsContracts.configSet,
+            { params: ConfigSetParams -> params.toWire() },
+            { result -> result.toDomain() },
+            paramFields =
+                setOf(
+                    "key",
+                    "value",
+                    "session_id",
+                    "confirm_expensive_model",
+                    "profile",
+                    "scope",
+                ),
         )
 
     val sessionDelete =
-        RpcEndpoint(
-            method = WsMethods.SESSION_DELETE,
-            paramsSerializer = SessionDeleteParams.serializer(),
-            resultSerializer = JsonElement.serializer(),
+        mappedRawEndpoint(
+            GeneratedWsContracts.sessionDelete,
+            { params: SessionDeleteParams -> params.toWire() },
+            paramFields = setOf("session_id", "profile"),
         )
 
     val sessionBranch =
-        RpcEndpoint(
-            method = WsMethods.SESSION_BRANCH,
-            paramsSerializer = SessionBranchParams.serializer(),
-            resultSerializer = JsonElement.serializer(),
+        mappedRawEndpoint(
+            GeneratedWsContracts.sessionBranch,
+            { params: SessionBranchParams -> params.toWire() },
+            paramFields = setOf("session_id", "name", "profile"),
         )
 
     val sessionTitle =
-        RpcEndpoint(
-            method = WsMethods.SESSION_TITLE,
-            paramsSerializer = SessionTitleParams.serializer(),
-            resultSerializer = JsonElement.serializer(),
+        mappedRawEndpoint(
+            GeneratedWsContracts.sessionTitle,
+            { params: SessionTitleParams -> params.toWire() },
+            paramFields = setOf("session_id", "title", "profile"),
         )
 
     val sessionClose =
-        RpcEndpoint(
-            method = WsMethods.SESSION_CLOSE,
-            paramsSerializer = SessionCloseParams.serializer(),
-            resultSerializer = JsonElement.serializer(),
+        mappedRawEndpoint(
+            GeneratedWsContracts.sessionClose,
+            { params: SessionCloseParams -> params.toWire() },
+            paramFields = setOf("session_id", "profile"),
         )
 
     val sessionActiveList =
-        RpcEndpoint(
-            method = WsMethods.SESSION_ACTIVE_LIST,
-            paramsSerializer = SessionActiveListParams.serializer(),
-            resultSerializer = JsonElement.serializer(),
+        mappedRawEndpoint(
+            GeneratedWsContracts.sessionActiveList,
+            { params: SessionActiveListParams -> params.toWire() },
+            paramFields = setOf("current_session_id", "profile"),
         )
 
     /** Every declared endpoint; the contract-drift test walks this. */

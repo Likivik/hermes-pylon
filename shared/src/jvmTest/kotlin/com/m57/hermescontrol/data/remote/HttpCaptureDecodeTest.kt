@@ -1,11 +1,13 @@
 package com.m57.hermescontrol.data.remote
 
+import com.m57.hermescontrol.data.remote.generated.GeneratedHttpRouteDescriptors
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -28,7 +30,12 @@ class HttpCaptureDecodeTest {
     @Test
     fun captured_http_payloads_decode_through_pylon_typed_routes() {
         val typedRoutes = mutableListOf<Pair<HttpRoute<*, *>, KSerializer<Any?>>>()
-        for (route in CronRoutes.all + SessionsRoutes.all + FilesRoutes.all) {
+        val routes =
+            CronRoutes.all +
+                SessionsRoutes.all +
+                FilesRoutes.all +
+                GeneratedHttpRouteDescriptors.all
+        for (route in routes) {
             @Suppress("UNCHECKED_CAST")
             val serializer = route.resultSerializer as? KSerializer<Any?> ?: continue
             typedRoutes += route to serializer
@@ -52,6 +59,11 @@ class HttpCaptureDecodeTest {
         assertTrue(
             decoded.isNotEmpty(),
             "none of ${files.size} captures matched a Pylon typed route",
+        )
+        assertEquals(
+            files.size,
+            decoded.size,
+            "captures without a typed route: ${files.size - decoded.size}",
         )
     }
 }

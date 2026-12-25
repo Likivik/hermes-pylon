@@ -2,36 +2,784 @@
   "generatedBy": "tools/gen-rpc-fixtures.py route-manifest",
   "ws": [
     {
+      "method": "agents.list",
+      "property": "agentsList"
+    },
+    {
+      "method": "approval.pending",
+      "property": "approvalPending"
+    },
+    {
+      "method": "approval.received",
+      "property": "approvalReceived"
+    },
+    {
       "method": "approval.respond",
       "property": "approvalRespond"
     },
     {
-      "method": "clarify.respond",
-      "property": "clarifyRespond"
+      "method": "billing.auto_reload",
+      "property": "billingAutoReload"
+    },
+    {
+      "method": "billing.charge",
+      "property": "billingCharge"
+    },
+    {
+      "method": "billing.charge_status",
+      "property": "billingChargeStatus"
+    },
+    {
+      "method": "billing.keep_going_on_credits",
+      "property": "billingKeepGoingOnCredits"
+    },
+    {
+      "method": "billing.state",
+      "property": "billingState"
+    },
+    {
+      "method": "billing.step_up",
+      "property": "billingStepUp"
+    },
+    {
+      "method": "bot_delivery.list",
+      "property": "botDeliveryList"
+    },
+    {
+      "method": "bot_relay.deliver",
+      "property": "botRelayDeliver"
+    },
+    {
+      "method": "bot_relay.outbox.drain",
+      "property": "botRelayOutboxDrain"
+    },
+    {
+      "method": "bot_relay.reply",
+      "property": "botRelayReply"
+    },
+    {
+      "method": "bot_relay.roster.sync",
+      "property": "botRelayRosterSync"
+    },
+    {
+      "method": "browser.manage",
+      "property": "browserManage"
+    },
+    {
+      "method": "clarify.lock",
+      "property": "clarifyLock"
+    },
+    {
+      "method": "cli.exec",
+      "property": "cliExec"
+    },
+    {
+      "method": "client.activity",
+      "property": "clientActivity"
+    },
+    {
+      "method": "client.capabilities",
+      "property": "clientCapabilities"
+    },
+    {
+      "method": "clipboard.paste",
+      "property": "clipboardPaste"
+    },
+    {
+      "method": "command.dispatch",
+      "property": "commandDispatch"
+    },
+    {
+      "method": "command.resolve",
+      "property": "commandResolve"
+    },
+    {
+      "method": "commands.catalog",
+      "property": "commandsCatalog"
+    },
+    {
+      "method": "complete.path",
+      "property": "completePath"
+    },
+    {
+      "method": "complete.slash",
+      "property": "completeSlash"
+    },
+    {
+      "method": "config.get",
+      "property": "configGet"
     },
     {
       "method": "config.set",
       "property": "configSet"
     },
     {
+      "method": "config.show",
+      "property": "configShow"
+    },
+    {
+      "method": "connection.respond",
+      "property": "connectionRespond"
+    },
+    {
+      "method": "connectors.accounts",
+      "property": "connectorsAccounts"
+    },
+    {
+      "method": "connectors.accounts.remove",
+      "property": "connectorsAccountsRemove"
+    },
+    {
+      "method": "connectors.accounts.rename",
+      "property": "connectorsAccountsRename"
+    },
+    {
+      "method": "connectors.catalog",
+      "property": "connectorsCatalog"
+    },
+    {
+      "method": "connectors.connect",
+      "property": "connectorsConnect"
+    },
+    {
+      "method": "connectors.list",
+      "property": "connectorsList"
+    },
+    {
+      "method": "connectors.operation.status",
+      "property": "connectorsOperationStatus"
+    },
+    {
+      "method": "connectors.operation.wake",
+      "property": "connectorsOperationWake"
+    },
+    {
+      "method": "connectors.policy.get",
+      "property": "connectorsPolicyGet"
+    },
+    {
+      "method": "connectors.policy.set",
+      "property": "connectorsPolicySet"
+    },
+    {
+      "method": "connectors.tools",
+      "property": "connectorsTools"
+    },
+    {
+      "method": "cron.manage",
+      "property": "cronManage"
+    },
+    {
+      "method": "delegation.pause",
+      "property": "delegationPause"
+    },
+    {
+      "method": "delegation.status",
+      "property": "delegationStatus"
+    },
+    {
+      "method": "diagnostics.share_nous",
+      "property": "diagnosticsShareNous"
+    },
+    {
+      "method": "display.install",
+      "property": "displayInstall"
+    },
+    {
+      "method": "display.lease.acquire",
+      "property": "displayLeaseAcquire"
+    },
+    {
+      "method": "display.lease.release",
+      "property": "displayLeaseRelease"
+    },
+    {
+      "method": "display.observe",
+      "property": "displayObserve"
+    },
+    {
+      "method": "display.start",
+      "property": "displayStart"
+    },
+    {
+      "method": "display.status",
+      "property": "displayStatus"
+    },
+    {
+      "method": "display.stop",
+      "property": "displayStop"
+    },
+    {
+      "method": "display.switchSandboxImage",
+      "property": "displaySwitchSandboxImage"
+    },
+    {
+      "method": "display.thumbnail",
+      "property": "displayThumbnail"
+    },
+    {
+      "method": "file.attach",
+      "property": "fileAttach"
+    },
+    {
+      "method": "free_tier.ack_notice",
+      "property": "freeTierAckNotice"
+    },
+    {
+      "method": "free_tier.challenge_result",
+      "property": "freeTierChallengeResult"
+    },
+    {
+      "method": "free_tier.claim_nudge",
+      "property": "freeTierClaimNudge"
+    },
+    {
+      "method": "free_tier.provision",
+      "property": "freeTierProvision"
+    },
+    {
+      "method": "free_tier.status",
+      "property": "freeTierStatus"
+    },
+    {
+      "method": "gateway.capabilities",
+      "property": "gatewayCapabilities"
+    },
+    {
+      "method": "groups.approve",
+      "property": "groupsApprove"
+    },
+    {
+      "method": "groups.attachment.download",
+      "property": "groupsAttachmentDownload"
+    },
+    {
+      "method": "groups.attachment.upload",
+      "property": "groupsAttachmentUpload"
+    },
+    {
+      "method": "groups.capabilities",
+      "property": "groupsCapabilities"
+    },
+    {
+      "method": "groups.context",
+      "property": "groupsContext"
+    },
+    {
+      "method": "groups.continue",
+      "property": "groupsContinue"
+    },
+    {
+      "method": "groups.create",
+      "property": "groupsCreate"
+    },
+    {
+      "method": "groups.demote",
+      "property": "groupsDemote"
+    },
+    {
+      "method": "groups.disband",
+      "property": "groupsDisband"
+    },
+    {
+      "method": "groups.discard",
+      "property": "groupsDiscard"
+    },
+    {
+      "method": "groups.list",
+      "property": "groupsList"
+    },
+    {
+      "method": "groups.list_all",
+      "property": "groupsListAll"
+    },
+    {
+      "method": "groups.log",
+      "property": "groupsLog"
+    },
+    {
+      "method": "groups.members.update",
+      "property": "groupsMembersUpdate"
+    },
+    {
+      "method": "groups.peer.invite",
+      "property": "groupsPeerInvite"
+    },
+    {
+      "method": "groups.peer.register",
+      "property": "groupsPeerRegister"
+    },
+    {
+      "method": "groups.peer.revoke",
+      "property": "groupsPeerRevoke"
+    },
+    {
+      "method": "groups.promote",
+      "property": "groupsPromote"
+    },
+    {
+      "method": "groups.rename",
+      "property": "groupsRename"
+    },
+    {
+      "method": "groups.replica_state",
+      "property": "groupsReplicaState"
+    },
+    {
+      "method": "groups.replicate",
+      "property": "groupsReplicate"
+    },
+    {
+      "method": "groups.retry",
+      "property": "groupsRetry"
+    },
+    {
+      "method": "groups.send",
+      "property": "groupsSend"
+    },
+    {
+      "method": "groups.state",
+      "property": "groupsState"
+    },
+    {
+      "method": "groups.stop",
+      "property": "groupsStop"
+    },
+    {
+      "method": "handoff.fail",
+      "property": "handoffFail"
+    },
+    {
+      "method": "handoff.request",
+      "property": "handoffRequest"
+    },
+    {
+      "method": "handoff.state",
+      "property": "handoffState"
+    },
+    {
+      "method": "i18n.catalog",
+      "property": "i18nCatalog"
+    },
+    {
+      "method": "i18n.languages",
+      "property": "i18nLanguages"
+    },
+    {
+      "method": "image.attach",
+      "property": "imageAttach"
+    },
+    {
+      "method": "image.attach_bytes",
+      "property": "imageAttachBytes"
+    },
+    {
+      "method": "image.detach",
+      "property": "imageDetach"
+    },
+    {
+      "method": "image.generate",
+      "property": "imageGenerate"
+    },
+    {
+      "method": "image.render",
+      "property": "imageRender"
+    },
+    {
+      "method": "input.detect_drop",
+      "property": "inputDetectDrop"
+    },
+    {
+      "method": "insights.get",
+      "property": "insightsGet"
+    },
+    {
+      "method": "learning.delete",
+      "property": "learningDelete"
+    },
+    {
+      "method": "learning.detail",
+      "property": "learningDetail"
+    },
+    {
+      "method": "learning.edit",
+      "property": "learningEdit"
+    },
+    {
+      "method": "learning.frames",
+      "property": "learningFrames"
+    },
+    {
+      "method": "llm.oneshot",
+      "property": "llmOneshot"
+    },
+    {
+      "method": "machine.facts",
+      "property": "machineFacts"
+    },
+    {
+      "method": "mcp.catalog",
+      "property": "mcpCatalog"
+    },
+    {
+      "method": "mcp.servers.add",
+      "property": "mcpServersAdd"
+    },
+    {
+      "method": "mcp.servers.list",
+      "property": "mcpServersList"
+    },
+    {
+      "method": "mcp.servers.oauth.callback",
+      "property": "mcpServersOauthCallback"
+    },
+    {
+      "method": "mcp.servers.oauth.cancel",
+      "property": "mcpServersOauthCancel"
+    },
+    {
+      "method": "mcp.servers.oauth.poll",
+      "property": "mcpServersOauthPoll"
+    },
+    {
+      "method": "mcp.servers.oauth.start",
+      "property": "mcpServersOauthStart"
+    },
+    {
+      "method": "mcp.servers.remove",
+      "property": "mcpServersRemove"
+    },
+    {
+      "method": "mcp.servers.set_api_key",
+      "property": "mcpServersSetApiKey"
+    },
+    {
+      "method": "mcp.servers.status",
+      "property": "mcpServersStatus"
+    },
+    {
+      "method": "mcp.servers.test",
+      "property": "mcpServersTest"
+    },
+    {
+      "method": "media.attach",
+      "property": "mediaAttach"
+    },
+    {
+      "method": "media.attach_bytes",
+      "property": "mediaAttachBytes"
+    },
+    {
+      "method": "message.react",
+      "property": "messageReact"
+    },
+    {
+      "method": "model.disconnect",
+      "property": "modelDisconnect"
+    },
+    {
+      "method": "model.options",
+      "property": "modelOptions"
+    },
+    {
+      "method": "model.save_key",
+      "property": "modelSaveKey"
+    },
+    {
+      "method": "onboarding.set_run",
+      "property": "onboardingSetRun"
+    },
+    {
+      "method": "onboarding.skip",
+      "property": "onboardingSkip"
+    },
+    {
+      "method": "onboarding.start",
+      "property": "onboardingStart"
+    },
+    {
+      "method": "onboarding.state",
+      "property": "onboardingState"
+    },
+    {
+      "method": "paste.collapse",
+      "property": "pasteCollapse"
+    },
+    {
+      "method": "pdf.attach",
+      "property": "pdfAttach"
+    },
+    {
+      "method": "pet.cancel",
+      "property": "petCancel"
+    },
+    {
+      "method": "pet.cells",
+      "property": "petCells"
+    },
+    {
+      "method": "pet.disable",
+      "property": "petDisable"
+    },
+    {
+      "method": "pet.export",
+      "property": "petExport"
+    },
+    {
+      "method": "pet.gallery",
+      "property": "petGallery"
+    },
+    {
+      "method": "pet.generate",
+      "property": "petGenerate"
+    },
+    {
+      "method": "pet.generate.status",
+      "property": "petGenerateStatus"
+    },
+    {
+      "method": "pet.hatch",
+      "property": "petHatch"
+    },
+    {
+      "method": "pet.info",
+      "property": "petInfo"
+    },
+    {
+      "method": "pet.info.meta",
+      "property": "petInfoMeta"
+    },
+    {
+      "method": "pet.remove",
+      "property": "petRemove"
+    },
+    {
+      "method": "pet.rename",
+      "property": "petRename"
+    },
+    {
+      "method": "pet.scale",
+      "property": "petScale"
+    },
+    {
+      "method": "pet.select",
+      "property": "petSelect"
+    },
+    {
+      "method": "pet.thumb",
+      "property": "petThumb"
+    },
+    {
+      "method": "ping",
+      "property": "ping"
+    },
+    {
+      "method": "plugins.catalog.lookup",
+      "property": "pluginsCatalogLookup"
+    },
+    {
+      "method": "plugins.list",
+      "property": "pluginsList"
+    },
+    {
+      "method": "plugins.manage",
+      "property": "pluginsManage"
+    },
+    {
+      "method": "preview.restart",
+      "property": "previewRestart"
+    },
+    {
+      "method": "process.kill",
+      "property": "processKill"
+    },
+    {
+      "method": "process.list",
+      "property": "processList"
+    },
+    {
+      "method": "process.stop",
+      "property": "processStop"
+    },
+    {
+      "method": "profiles.configure",
+      "property": "profilesConfigure"
+    },
+    {
+      "method": "profiles.create",
+      "property": "profilesCreate"
+    },
+    {
+      "method": "profiles.describe",
+      "property": "profilesDescribe"
+    },
+    {
+      "method": "profiles.get_asset",
+      "property": "profilesGetAsset"
+    },
+    {
+      "method": "profiles.list",
+      "property": "profilesList"
+    },
+    {
+      "method": "profiles.set_asset",
+      "property": "profilesSetAsset"
+    },
+    {
+      "method": "project.facts",
+      "property": "projectFacts"
+    },
+    {
+      "method": "projects.add_folder",
+      "property": "projectsAddFolder"
+    },
+    {
+      "method": "projects.archive",
+      "property": "projectsArchive"
+    },
+    {
+      "method": "projects.create",
+      "property": "projectsCreate"
+    },
+    {
+      "method": "projects.delete",
+      "property": "projectsDelete"
+    },
+    {
+      "method": "projects.discover_repos",
+      "property": "projectsDiscoverRepos"
+    },
+    {
+      "method": "projects.for_cwd",
+      "property": "projectsForCwd"
+    },
+    {
+      "method": "projects.get",
+      "property": "projectsGet"
+    },
+    {
+      "method": "projects.list",
+      "property": "projectsList"
+    },
+    {
+      "method": "projects.project_sessions",
+      "property": "projectsProjectSessions"
+    },
+    {
+      "method": "projects.record_repos",
+      "property": "projectsRecordRepos"
+    },
+    {
+      "method": "projects.remove_folder",
+      "property": "projectsRemoveFolder"
+    },
+    {
+      "method": "projects.set_active",
+      "property": "projectsSetActive"
+    },
+    {
+      "method": "projects.set_agents",
+      "property": "projectsSetAgents"
+    },
+    {
+      "method": "projects.set_primary",
+      "property": "projectsSetPrimary"
+    },
+    {
+      "method": "projects.tree",
+      "property": "projectsTree"
+    },
+    {
+      "method": "projects.update",
+      "property": "projectsUpdate"
+    },
+    {
+      "method": "prompt.background",
+      "property": "promptBackground"
+    },
+    {
+      "method": "prompt.btw",
+      "property": "promptBtw"
+    },
+    {
       "method": "prompt.submit",
       "property": "promptSubmit"
+    },
+    {
+      "method": "reload.env",
+      "property": "reloadEnv"
+    },
+    {
+      "method": "reload.mcp",
+      "property": "reloadMcp"
+    },
+    {
+      "method": "request.answer",
+      "property": "requestAnswer"
+    },
+    {
+      "method": "rollback.diff",
+      "property": "rollbackDiff"
+    },
+    {
+      "method": "rollback.list",
+      "property": "rollbackList"
+    },
+    {
+      "method": "rollback.restore",
+      "property": "rollbackRestore"
+    },
+    {
+      "method": "session.activate",
+      "property": "sessionActivate"
     },
     {
       "method": "session.active_list",
       "property": "sessionActiveList"
     },
     {
+      "method": "session.archive",
+      "property": "sessionArchive"
+    },
+    {
       "method": "session.branch",
       "property": "sessionBranch"
+    },
+    {
+      "method": "session.branch_stored",
+      "property": "sessionBranchStored"
+    },
+    {
+      "method": "session.branch_whole",
+      "property": "sessionBranchWhole"
     },
     {
       "method": "session.close",
       "property": "sessionClose"
     },
     {
+      "method": "session.compress",
+      "property": "sessionCompress"
+    },
+    {
+      "method": "session.context_breakdown",
+      "property": "sessionContextBreakdown"
+    },
+    {
+      "method": "session.control",
+      "property": "sessionControl"
+    },
+    {
+      "method": "session.control.read",
+      "property": "sessionControlRead"
+    },
+    {
       "method": "session.create",
       "property": "sessionCreate"
+    },
+    {
+      "method": "session.cwd.set",
+      "property": "sessionCwdSet"
     },
     {
       "method": "session.delete",
@@ -42,12 +790,36 @@
       "property": "sessionEventsSince"
     },
     {
+      "method": "session.events.stats",
+      "property": "sessionEventsStats"
+    },
+    {
+      "method": "session.foreign.import",
+      "property": "sessionForeignImport"
+    },
+    {
+      "method": "session.foreign.list",
+      "property": "sessionForeignList"
+    },
+    {
+      "method": "session.foreign.preview",
+      "property": "sessionForeignPreview"
+    },
+    {
+      "method": "session.history",
+      "property": "sessionHistory"
+    },
+    {
       "method": "session.interrupt",
       "property": "sessionInterrupt"
     },
     {
       "method": "session.list",
       "property": "sessionList"
+    },
+    {
+      "method": "session.most_recent",
+      "property": "sessionMostRecent"
     },
     {
       "method": "session.redirect",
@@ -58,34 +830,406 @@
       "property": "sessionResume"
     },
     {
+      "method": "session.save",
+      "property": "sessionSave"
+    },
+    {
+      "method": "session.set_hidden",
+      "property": "sessionSetHidden"
+    },
+    {
+      "method": "session.status",
+      "property": "sessionStatus"
+    },
+    {
       "method": "session.steer",
       "property": "sessionSteer"
     },
     {
       "method": "session.title",
       "property": "sessionTitle"
+    },
+    {
+      "method": "session.undo",
+      "property": "sessionUndo"
+    },
+    {
+      "method": "session.usage",
+      "property": "sessionUsage"
+    },
+    {
+      "method": "session.workspace.move",
+      "property": "sessionWorkspaceMove"
+    },
+    {
+      "method": "setup.runtime_check",
+      "property": "setupRuntimeCheck"
+    },
+    {
+      "method": "setup.status",
+      "property": "setupStatus"
+    },
+    {
+      "method": "shared_metrics.desktop_connections",
+      "property": "sharedMetricsDesktopConnections"
+    },
+    {
+      "method": "shared_metrics.desktop_daily",
+      "property": "sharedMetricsDesktopDaily"
+    },
+    {
+      "method": "shared_metrics.desktop_dislike",
+      "property": "sharedMetricsDesktopDislike"
+    },
+    {
+      "method": "shared_metrics.desktop_feature_use",
+      "property": "sharedMetricsDesktopFeatureUse"
+    },
+    {
+      "method": "shared_metrics.desktop_friction",
+      "property": "sharedMetricsDesktopFriction"
+    },
+    {
+      "method": "shared_metrics.desktop_long_frames",
+      "property": "sharedMetricsDesktopLongFrames"
+    },
+    {
+      "method": "shared_metrics.desktop_onboarding",
+      "property": "sharedMetricsDesktopOnboarding"
+    },
+    {
+      "method": "shared_metrics.set",
+      "property": "sharedMetricsSet"
+    },
+    {
+      "method": "shared_metrics.slash_command",
+      "property": "sharedMetricsSlashCommand"
+    },
+    {
+      "method": "shared_metrics.startup_latency",
+      "property": "sharedMetricsStartupLatency"
+    },
+    {
+      "method": "shared_metrics.status",
+      "property": "sharedMetricsStatus"
+    },
+    {
+      "method": "shared_metrics.update_run",
+      "property": "sharedMetricsUpdateRun"
+    },
+    {
+      "method": "shell.exec",
+      "property": "shellExec"
+    },
+    {
+      "method": "skills.manage",
+      "property": "skillsManage"
+    },
+    {
+      "method": "skills.reload",
+      "property": "skillsReload"
+    },
+    {
+      "method": "slash.exec",
+      "property": "slashExec"
+    },
+    {
+      "method": "spawn_tree.list",
+      "property": "spawnTreeList"
+    },
+    {
+      "method": "spawn_tree.load",
+      "property": "spawnTreeLoad"
+    },
+    {
+      "method": "spawn_tree.save",
+      "property": "spawnTreeSave"
+    },
+    {
+      "method": "subagent.interrupt",
+      "property": "subagentInterrupt"
+    },
+    {
+      "method": "subagent.list",
+      "property": "subagentList"
+    },
+    {
+      "method": "subagent.roster",
+      "property": "subagentRoster"
+    },
+    {
+      "method": "subagent.steer",
+      "property": "subagentSteer"
+    },
+    {
+      "method": "subagent.tail",
+      "property": "subagentTail"
+    },
+    {
+      "method": "subscription.change",
+      "property": "subscriptionChange"
+    },
+    {
+      "method": "subscription.preview",
+      "property": "subscriptionPreview"
+    },
+    {
+      "method": "subscription.resume",
+      "property": "subscriptionResume"
+    },
+    {
+      "method": "subscription.state",
+      "property": "subscriptionState"
+    },
+    {
+      "method": "subscription.upgrade",
+      "property": "subscriptionUpgrade"
+    },
+    {
+      "method": "system.battery",
+      "property": "systemBattery"
+    },
+    {
+      "method": "terminal.resize",
+      "property": "terminalResize"
+    },
+    {
+      "method": "tools.configure",
+      "property": "toolsConfigure"
+    },
+    {
+      "method": "tools.list",
+      "property": "toolsList"
+    },
+    {
+      "method": "tools.show",
+      "property": "toolsShow"
+    },
+    {
+      "method": "toolsets.list",
+      "property": "toolsetsList"
+    },
+    {
+      "method": "usage.bars",
+      "property": "usageBars"
+    },
+    {
+      "method": "vault.add",
+      "property": "vaultAdd"
+    },
+    {
+      "method": "vault.list",
+      "property": "vaultList"
+    },
+    {
+      "method": "vault.lock",
+      "property": "vaultLock"
+    },
+    {
+      "method": "vault.preview.fill",
+      "property": "vaultPreviewFill"
+    },
+    {
+      "method": "vault.remove",
+      "property": "vaultRemove"
+    },
+    {
+      "method": "vault.source.set",
+      "property": "vaultSourceSet"
+    },
+    {
+      "method": "vault.sources",
+      "property": "vaultSources"
+    },
+    {
+      "method": "vault.unlock",
+      "property": "vaultUnlock"
+    },
+    {
+      "method": "vault.update",
+      "property": "vaultUpdate"
+    },
+    {
+      "method": "verification.status",
+      "property": "verificationStatus"
+    },
+    {
+      "method": "voice.record",
+      "property": "voiceRecord"
+    },
+    {
+      "method": "voice.toggle",
+      "property": "voiceToggle"
+    },
+    {
+      "method": "voice.tts",
+      "property": "voiceTts"
+    },
+    {
+      "method": "wake.feed",
+      "property": "wakeFeed"
+    },
+    {
+      "method": "wake.pause",
+      "property": "wakePause"
+    },
+    {
+      "method": "wake.resume",
+      "property": "wakeResume"
+    },
+    {
+      "method": "wake.start",
+      "property": "wakeStart"
+    },
+    {
+      "method": "wake.status",
+      "property": "wakeStatus"
+    },
+    {
+      "method": "wake.stop",
+      "property": "wakeStop"
     }
   ],
   "wsAll": [
+    {
+      "constant": "",
+      "method": "agents.list",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "approval.pending",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "approval.received",
+      "typed": true
+    },
     {
       "constant": "APPROVAL_RESPOND",
       "method": "approval.respond",
       "typed": true
     },
     {
+      "constant": "",
+      "method": "billing.auto_reload",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "billing.charge",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "billing.charge_status",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "billing.keep_going_on_credits",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "billing.state",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "billing.step_up",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "bot_delivery.list",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "bot_relay.deliver",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "bot_relay.outbox.drain",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "bot_relay.reply",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "bot_relay.roster.sync",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "browser.manage",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "clarify.lock",
+      "typed": true
+    },
+    {
       "constant": "CLARIFY_RESPOND",
       "method": "clarify.respond",
+      "typed": false
+    },
+    {
+      "constant": "",
+      "method": "cli.exec",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "client.activity",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "client.capabilities",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "clipboard.paste",
       "typed": true
     },
     {
       "constant": "COMMAND_DISPATCH",
       "method": "command.dispatch",
-      "typed": false
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "command.resolve",
+      "typed": true
     },
     {
       "constant": "COMMANDS_CATALOG",
       "method": "commands.catalog",
-      "typed": false
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "complete.path",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "complete.slash",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "config.get",
+      "typed": true
     },
     {
       "constant": "CONFIG_SET",
@@ -93,9 +1237,169 @@
       "typed": true
     },
     {
+      "constant": "",
+      "method": "config.show",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "connection.respond",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "connectors.accounts",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "connectors.accounts.remove",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "connectors.accounts.rename",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "connectors.catalog",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "connectors.connect",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "connectors.list",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "connectors.operation.status",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "connectors.operation.wake",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "connectors.policy.get",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "connectors.policy.set",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "connectors.tools",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "cron.manage",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "delegation.pause",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "delegation.status",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "diagnostics.share_nous",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "display.install",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "display.lease.acquire",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "display.lease.release",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "display.observe",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "display.start",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "display.status",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "display.stop",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "display.switchSandboxImage",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "display.thumbnail",
+      "typed": true
+    },
+    {
       "constant": "FILE_ATTACH",
       "method": "file.attach",
-      "typed": false
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "free_tier.ack_notice",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "free_tier.challenge_result",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "free_tier.claim_nudge",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "free_tier.provision",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "free_tier.status",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "gateway.capabilities",
+      "typed": true
     },
     {
       "constant": "GATEWAY_PING",
@@ -103,33 +1407,608 @@
       "typed": false
     },
     {
+      "constant": "",
+      "method": "groups.approve",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.attachment.download",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.attachment.upload",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.capabilities",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.context",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.continue",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.create",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.demote",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.disband",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.discard",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.list",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.list_all",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.log",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.members.update",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.peer.invite",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.peer.register",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.peer.revoke",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.promote",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.rename",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.replica_state",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.replicate",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.retry",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.send",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.state",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "groups.stop",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "handoff.fail",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "handoff.request",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "handoff.state",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "i18n.catalog",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "i18n.languages",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "image.attach",
+      "typed": true
+    },
+    {
       "constant": "IMAGE_ATTACH_BYTES",
       "method": "image.attach_bytes",
-      "typed": false
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "image.detach",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "image.generate",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "image.render",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "input.detect_drop",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "insights.get",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "learning.delete",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "learning.detail",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "learning.edit",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "learning.frames",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "llm.oneshot",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "machine.facts",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "mcp.catalog",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "mcp.servers.add",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "mcp.servers.list",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "mcp.servers.oauth.callback",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "mcp.servers.oauth.cancel",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "mcp.servers.oauth.poll",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "mcp.servers.oauth.start",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "mcp.servers.remove",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "mcp.servers.set_api_key",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "mcp.servers.status",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "mcp.servers.test",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "media.attach",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "media.attach_bytes",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "message.react",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "model.disconnect",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "model.options",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "model.save_key",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "onboarding.set_run",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "onboarding.skip",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "onboarding.start",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "onboarding.state",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "paste.collapse",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "pdf.attach",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "pet.cancel",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "pet.cells",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "pet.disable",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "pet.export",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "pet.gallery",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "pet.generate",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "pet.generate.status",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "pet.hatch",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "pet.info",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "pet.info.meta",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "pet.remove",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "pet.rename",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "pet.scale",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "pet.select",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "pet.thumb",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "ping",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "plugins.catalog.lookup",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "plugins.list",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "plugins.manage",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "preview.restart",
+      "typed": true
     },
     {
       "constant": "PROCESS_KILL",
       "method": "process.kill",
-      "typed": false
+      "typed": true
     },
     {
       "constant": "PROCESS_LIST",
       "method": "process.list",
-      "typed": false
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "process.stop",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "profiles.configure",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "profiles.create",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "profiles.describe",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "profiles.get_asset",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "profiles.list",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "profiles.set_asset",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "project.facts",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "projects.add_folder",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "projects.archive",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "projects.create",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "projects.delete",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "projects.discover_repos",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "projects.for_cwd",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "projects.get",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "projects.list",
+      "typed": true
     },
     {
       "constant": "PROJECTS_PROJECT_SESSIONS",
       "method": "projects.project_sessions",
-      "typed": false
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "projects.record_repos",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "projects.remove_folder",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "projects.set_active",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "projects.set_agents",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "projects.set_primary",
+      "typed": true
     },
     {
       "constant": "PROJECTS_TREE",
       "method": "projects.tree",
-      "typed": false
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "projects.update",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "prompt.background",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "prompt.btw",
+      "typed": true
     },
     {
       "constant": "PROMPT_SUBMIT",
       "method": "prompt.submit",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "reload.env",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "reload.mcp",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "request.answer",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "rollback.diff",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "rollback.list",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "rollback.restore",
       "typed": true
     },
     {
@@ -138,8 +2017,18 @@
       "typed": false
     },
     {
+      "constant": "",
+      "method": "session.activate",
+      "typed": true
+    },
+    {
       "constant": "SESSION_ACTIVE_LIST",
       "method": "session.active_list",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "session.archive",
       "typed": true
     },
     {
@@ -148,13 +2037,48 @@
       "typed": true
     },
     {
+      "constant": "",
+      "method": "session.branch_stored",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "session.branch_whole",
+      "typed": true
+    },
+    {
       "constant": "SESSION_CLOSE",
       "method": "session.close",
       "typed": true
     },
     {
+      "constant": "",
+      "method": "session.compress",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "session.context_breakdown",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "session.control",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "session.control.read",
+      "typed": true
+    },
+    {
       "constant": "SESSION_CREATE",
       "method": "session.create",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "session.cwd.set",
       "typed": true
     },
     {
@@ -168,6 +2092,31 @@
       "typed": true
     },
     {
+      "constant": "",
+      "method": "session.events.stats",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "session.foreign.import",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "session.foreign.list",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "session.foreign.preview",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "session.history",
+      "typed": true
+    },
+    {
       "constant": "SESSION_INTERRUPT",
       "method": "session.interrupt",
       "typed": true
@@ -175,6 +2124,11 @@
     {
       "constant": "SESSION_LIST",
       "method": "session.list",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "session.most_recent",
       "typed": true
     },
     {
@@ -188,6 +2142,21 @@
       "typed": true
     },
     {
+      "constant": "",
+      "method": "session.save",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "session.set_hidden",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "session.status",
+      "typed": true
+    },
+    {
       "constant": "SESSION_STEER",
       "method": "session.steer",
       "typed": true
@@ -198,34 +2167,174 @@
       "typed": true
     },
     {
+      "constant": "",
+      "method": "session.undo",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "session.usage",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "session.workspace.move",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "setup.runtime_check",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "setup.status",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "shared_metrics.desktop_connections",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "shared_metrics.desktop_daily",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "shared_metrics.desktop_dislike",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "shared_metrics.desktop_feature_use",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "shared_metrics.desktop_friction",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "shared_metrics.desktop_long_frames",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "shared_metrics.desktop_onboarding",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "shared_metrics.set",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "shared_metrics.slash_command",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "shared_metrics.startup_latency",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "shared_metrics.status",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "shared_metrics.update_run",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "shell.exec",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "skills.manage",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "skills.reload",
+      "typed": true
+    },
+    {
       "constant": "SLASH_EXEC",
       "method": "slash.exec",
-      "typed": false
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "spawn_tree.list",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "spawn_tree.load",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "spawn_tree.save",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "subagent.interrupt",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "subagent.list",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "subagent.roster",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "subagent.steer",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "subagent.tail",
+      "typed": true
     },
     {
       "constant": "SUBSCRIPTION_CHANGE",
       "method": "subscription.change",
-      "typed": false
+      "typed": true
     },
     {
       "constant": "SUBSCRIPTION_PREVIEW",
       "method": "subscription.preview",
-      "typed": false
+      "typed": true
     },
     {
       "constant": "SUBSCRIPTION_RESUME",
       "method": "subscription.resume",
-      "typed": false
+      "typed": true
     },
     {
       "constant": "SUBSCRIPTION_STATE",
       "method": "subscription.state",
-      "typed": false
+      "typed": true
     },
     {
       "constant": "SUBSCRIPTION_UPGRADE",
       "method": "subscription.upgrade",
-      "typed": false
+      "typed": true
     },
     {
       "constant": "SUDO_CANCEL",
@@ -238,9 +2347,134 @@
       "typed": false
     },
     {
+      "constant": "",
+      "method": "system.battery",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "terminal.resize",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "tools.configure",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "tools.list",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "tools.show",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "toolsets.list",
+      "typed": true
+    },
+    {
       "constant": "USAGE_BARS",
       "method": "usage.bars",
-      "typed": false
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "vault.add",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "vault.list",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "vault.lock",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "vault.preview.fill",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "vault.remove",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "vault.source.set",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "vault.sources",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "vault.unlock",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "vault.update",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "verification.status",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "voice.record",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "voice.toggle",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "voice.tts",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "wake.feed",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "wake.pause",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "wake.resume",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "wake.start",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "wake.status",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "wake.stop",
+      "typed": true
     }
   ]
 }

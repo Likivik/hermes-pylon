@@ -16,7 +16,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.longOrNull
 
-@Serializable
 data class SessionListResponse(
     val sessions: List<SessionInfo>,
     val total: Int = 0,
@@ -25,7 +24,6 @@ data class SessionListResponse(
     val storage: JsonElement? = null,
 )
 
-@Serializable
 data class SessionInfo(
     val id: String,
     val title: String? = null,
@@ -51,7 +49,6 @@ data class SessionInfo(
      * REST returns this flag as a JSON boolean on list rows and as `0`/`1` on
      * single-session rows (1.0.8); [LenientBooleanSerializer] accepts both.
      */
-    @Serializable(with = LenientBooleanSerializer::class)
     val pinned: Boolean? = null,
     /** Optimistic-concurrency fence for session mutations (gateway `runtime_revision`). */
     @SerialName("runtime_revision")
@@ -121,7 +118,6 @@ data class SessionInfo(
     val is_default_profile: Boolean? = null,
 )
 
-@Serializable
 data class SessionStatsResponse(
     val total: Int = 0,
     val messages: Int = 0,
@@ -130,7 +126,6 @@ data class SessionStatsResponse(
     val by_source: Map<String, Int>? = null,
 )
 
-@Serializable
 data class SessionLatestDescendantResponse(
     val session_id: String,
     val requested_session_id: String? = null,
@@ -173,7 +168,6 @@ object LenientBooleanSerializer : KSerializer<Boolean?> {
     }
 }
 
-@Serializable
 data class SessionMutationSnapshot(
     @SerialName("session_id") val sessionId: String,
     val exists: Boolean = false,
