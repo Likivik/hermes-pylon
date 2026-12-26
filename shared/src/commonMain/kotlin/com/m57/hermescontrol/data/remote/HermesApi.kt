@@ -148,6 +148,11 @@ class HermesApi(
     private val profiles = ProfilesDomain(executor)
     private val logs = LogsDomain(executor)
     private val health = HealthDomain(executor)
+    private val config = ConfigDomain(executor)
+    private val system = SystemDomain(executor)
+    private val models = ModelsDomain(executor)
+    private val plugins = PluginsDomain(executor)
+    private val operations = OperationsDomain(executor)
 
     /**
      * Password login — the one call the app makes before it has a session.
@@ -300,11 +305,9 @@ class HermesApi(
         executor.putUnit("api/skills/toggle", body)
 
     // ── plugins: hermes-achievements ──────────────────────────────────────
-    suspend fun getAchievements(): GatewayResponse<AchievementsResponse> =
-        executor.get("api/plugins/hermes-achievements/achievements")
+    suspend fun getAchievements(): GatewayResponse<AchievementsResponse> = plugins.getAchievements()
 
-    suspend fun getAchievementScanStatus(): GatewayResponse<ScanStatus> =
-        executor.get("api/plugins/hermes-achievements/scan-status")
+    suspend fun getAchievementScanStatus(): GatewayResponse<ScanStatus> = plugins.getAchievementScanStatus()
 
     suspend fun rescanAchievements(): GatewayResponse<AchievementsResponse> =
         executor.post("api/plugins/hermes-achievements/rescan")
@@ -312,8 +315,7 @@ class HermesApi(
     suspend fun resetAchievementState(): GatewayResponse<Unit> =
         executor.postUnit("api/plugins/hermes-achievements/reset-state")
 
-    suspend fun getRecentUnlocks(): GatewayResponse<List<RecentUnlock>> =
-        executor.get("api/plugins/hermes-achievements/recent-unlocks")
+    suspend fun getRecentUnlocks(): GatewayResponse<List<RecentUnlock>> = plugins.getRecentUnlocks()
 
     /** Pinned by testRescanPlugins: a GET that answers with an empty body. */
     suspend fun rescanPlugins(): GatewayResponse<Unit> = executor.getUnit("api/dashboard/plugins/rescan")
@@ -473,7 +475,7 @@ class HermesApi(
     ): GatewayResponse<Unit> = executor.putUnit("api/profiles/$name/description", body)
 
     // ── tools ─────────────────────────────────────────────────────────────
-    suspend fun getToolsets(): GatewayResponse<List<Toolset>> = executor.get("api/tools/toolsets")
+    suspend fun getToolsets(): GatewayResponse<List<Toolset>> = system.getToolsets()
 
     suspend fun toggleToolset(
         name: String,
@@ -494,15 +496,15 @@ class HermesApi(
     suspend fun getConfig(): GatewayResponse<Map<String, kotlinx.serialization.json.JsonElement>> =
         executor.get("api/config")
 
-    suspend fun getConfigSchema(): GatewayResponse<ConfigSchemaResponse> = executor.get("api/config/schema")
+    suspend fun getConfigSchema(): GatewayResponse<ConfigSchemaResponse> = config.getConfigSchema()
 
     suspend fun getConfigDefaults(): GatewayResponse<Map<String, kotlinx.serialization.json.JsonElement>> =
-        executor.get("api/config/defaults")
+        config.getConfigDefaults()
 
     suspend fun updateConfig(body: ConfigUpdateRequest): GatewayResponse<Unit> = executor.putUnit("api/config", body)
 
     // ── webhooks ──────────────────────────────────────────────────────────
-    suspend fun getWebhooks(): GatewayResponse<WebhooksResponse> = executor.get("api/webhooks")
+    suspend fun getWebhooks(): GatewayResponse<WebhooksResponse> = operations.getWebhooks()
 
     suspend fun toggleWebhooks(body: WebhooksToggleRequest): GatewayResponse<Unit> =
         executor.postUnit("api/webhooks/enable", body)
@@ -519,7 +521,7 @@ class HermesApi(
     ): GatewayResponse<Unit> = executor.putUnit("api/webhooks/$name/enabled", body)
 
     // ── model ─────────────────────────────────────────────────────────────
-    override suspend fun getModelInfo(): GatewayResponse<ModelInfoResponse> = executor.get("api/model/info")
+    override suspend fun getModelInfo(): GatewayResponse<ModelInfoResponse> = models.getModelInfo()
 
     override suspend fun getModelOptions(
         refresh: Boolean,
@@ -533,7 +535,7 @@ class HermesApi(
             ),
         )
 
-    suspend fun getAuxiliaryModels(): GatewayResponse<AuxiliaryModelsResponse> = executor.get("api/model/auxiliary")
+    suspend fun getAuxiliaryModels(): GatewayResponse<AuxiliaryModelsResponse> = models.getAuxiliaryModels()
 
     suspend fun getMoaModels(): GatewayResponse<MoaConfigResponse> = executor.get("api/model/moa")
 
@@ -634,7 +636,7 @@ class HermesApi(
         executor.deleteUnit("api/providers/oauth/sessions/$sessionId")
 
     // ── env vars ──────────────────────────────────────────────────────────
-    suspend fun getEnvVars(): GatewayResponse<Map<String, EnvVarConfig>> = executor.get("api/env")
+    suspend fun getEnvVars(): GatewayResponse<Map<String, EnvVarConfig>> = config.getEnvVars()
 
     suspend fun updateEnvVar(body: EnvVarUpdate): GatewayResponse<Unit> = executor.putUnit("api/env", body)
 
@@ -647,20 +649,20 @@ class HermesApi(
 
     // ── admin: Hermes update ──────────────────────────────────────────────
     suspend fun checkHermesUpdate(force: Boolean = false): GatewayResponse<UpdateCheckResponse> =
-        executor.get(queryPath("api/hermes/update/check", "force" to force.toString()))
+        operations.checkHermesUpdate(force)
 
     suspend fun updateHermes(): GatewayResponse<ActionResponse> = executor.post("api/hermes/update")
 
     suspend fun getUpdateReceipt(): GatewayResponse<UpdateReceiptResponse> = executor.get("api/hermes/update/receipt")
 
     // ── admin: portal / learning ──────────────────────────────────────────
-    suspend fun getPortal(): GatewayResponse<PortalResponse> = executor.get("api/portal")
+    suspend fun getPortal(): GatewayResponse<PortalResponse> = operations.getPortal()
 
     suspend fun getLearningGraph(profile: String? = null): GatewayResponse<LearningGraphResponse> =
         executor.get(queryPath("api/learning/graph", "profile" to profile))
 
     // ── admin: curator ────────────────────────────────────────────────────
-    suspend fun getCurator(): GatewayResponse<CuratorResponse> = executor.get("api/curator")
+    suspend fun getCurator(): GatewayResponse<CuratorResponse> = operations.getCurator()
 
     /** `Map<String, Any>` in Retrofit; using `JsonObject` to make it actually serialise. */
     suspend fun setCuratorPaused(body: JsonObject): GatewayResponse<JsonObject> =
@@ -669,13 +671,13 @@ class HermesApi(
     suspend fun runCurator(): GatewayResponse<ActionResponse> = executor.post("api/curator/run")
 
     // ── admin: memory ─────────────────────────────────────────────────────
-    suspend fun getMemory(): GatewayResponse<MemoryResponse> = executor.get("api/memory")
+    suspend fun getMemory(): GatewayResponse<MemoryResponse> = system.getMemory()
 
     suspend fun resetMemory(body: MemoryResetRequest): GatewayResponse<MemoryResetResponse> =
         executor.post("api/memory/reset", body)
 
     // ── admin: credential pool ────────────────────────────────────────────
-    suspend fun getCredentialPool(): GatewayResponse<CredentialPoolResponse> = executor.get("api/credentials/pool")
+    suspend fun getCredentialPool(): GatewayResponse<CredentialPoolResponse> = operations.getCredentialPool()
 
     /** Retrofit `@Body body: Map<String, String>`; kotlinx encodes a `Map<String, String>` fine. */
     suspend fun addCredentialPoolEntry(body: Map<String, String>): GatewayResponse<JsonObject> =

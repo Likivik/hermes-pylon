@@ -4,7 +4,6 @@ import com.m57.hermescontrol.data.model.CreateCronJobRequest
 import com.m57.hermescontrol.data.model.ManagedDirectoryCreate
 import com.m57.hermescontrol.data.model.ManagedFileDelete
 import com.m57.hermescontrol.data.model.ManagedFileUpload
-import com.m57.hermescontrol.data.model.ModelInfoResponse
 import com.m57.hermescontrol.data.model.ModelOptionsResponse
 import com.m57.hermescontrol.data.model.ProfilesResponse
 import com.m57.hermescontrol.data.model.SessionFence
@@ -16,6 +15,7 @@ import com.m57.hermescontrol.data.remote.generated.DeleteManagedFileApiFilesDele
 import com.m57.hermescontrol.data.remote.generated.GetActiveProfileEndpointApiProfilesActiveGetResponse
 import com.m57.hermescontrol.data.remote.generated.GetCronJobApiCronJobsJobIdGetResponse
 import com.m57.hermescontrol.data.remote.generated.GetHealthApiHealthGetResponse
+import com.m57.hermescontrol.data.remote.generated.GetModelInfoApiModelInfoGetResponse
 import com.m57.hermescontrol.data.remote.generated.GetSessionDetailApiSessionsSessionIdGetResponse
 import com.m57.hermescontrol.data.remote.generated.GetSessionLatestDescendantApiSessionsSessionIdLatestDescendantGetResponse
 import com.m57.hermescontrol.data.remote.generated.GetSessionMessagesApiSessionsSessionIdMessagesGetResponse
@@ -164,8 +164,7 @@ class HttpFixtureDriftTest {
                 ),
             "model.info" to
                 Spec(
-                    serializer = ModelInfoResponse.serializer(),
-                    allowExtra = setOf("capabilities"),
+                    serializer = GetModelInfoApiModelInfoGetResponse.serializer(),
                     call = { api -> api.getModelInfo() },
                 ),
             "model.options" to

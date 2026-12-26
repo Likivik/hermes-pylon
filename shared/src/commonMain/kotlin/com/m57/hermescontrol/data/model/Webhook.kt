@@ -1,7 +1,6 @@
 package com.m57.hermescontrol.data.model
 import kotlinx.serialization.Serializable
 
-@Serializable
 data class WebhooksResponse(
     val enabled: Boolean,
     val base_url: String? = null,

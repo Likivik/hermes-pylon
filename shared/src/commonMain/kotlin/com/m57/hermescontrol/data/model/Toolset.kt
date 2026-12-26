@@ -1,7 +1,6 @@
 package com.m57.hermescontrol.data.model
 import kotlinx.serialization.Serializable
 
-@Serializable
 data class Toolset(
     val name: String,
     val label: String? = null,
