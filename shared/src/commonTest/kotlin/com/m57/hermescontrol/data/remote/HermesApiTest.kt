@@ -37,6 +37,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.buildJsonObject
@@ -46,6 +47,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -77,6 +79,14 @@ class HermesApiTest {
             headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
         )
     }
+
+    @Test
+    fun getHealth_propagatesCancellation() =
+        runTest {
+            val engine = MockEngine { throw CancellationException("stop") }
+
+            assertFailsWith<CancellationException> { api(engine).getHealth() }
+        }
 
     @Test
     fun getStatus_requestsApiStatusAndDecodesSnakeCase() =
@@ -1065,6 +1075,7 @@ class HermesApiTest {
             assertEquals("POST", method)
             assertEquals("""{"name":"work"}""", body)
             assertTrue(response.isSuccessful)
+            assertEquals(Unit, response.body())
         }
 
     @Test
@@ -1099,6 +1110,20 @@ class HermesApiTest {
             assertEquals("PUT", method)
             assertEquals("""{"content":"v2"}""", body)
             assertTrue(response.isSuccessful)
+            assertEquals(Unit, response.body())
+        }
+
+    @Test
+    fun setActiveProfile_emptyBodyErrorPreservesGatewayErrorMapping() =
+        runTest {
+            val engine = jsonResponder("""{"detail":"nope"}""", HttpStatusCode.BadRequest)
+
+            val response = api(engine).setActiveProfile(SetActiveProfileRequest(name = "work"))
+
+            assertFalse(response.isSuccessful)
+            assertEquals(400, response.code)
+            assertNull(response.body())
+            assertEquals(GatewayError.Refused(400, "nope", "nope"), response.error)
         }
 
     @Test
@@ -1522,6 +1547,17 @@ class HermesApiTest {
             api(engine).getLogs(file = "gateway", lines = 50)
 
             assertEquals("/api/logs?file=gateway&lines=50&level=ALL&component=all", pathAndQuery)
+        }
+
+    @Test
+    fun getLogs_encodesQueryValues() =
+        runTest {
+            var pathAndQuery: String? = null
+            val engine = jsonResponder("""{"lines":[]}""") { p, _, _ -> pathAndQuery = p }
+
+            api(engine).getLogs(file = "a b+c", lines = 5, level = "ERR OR", component = "x/y")
+
+            assertEquals("/api/logs?file=a%20b%2Bc&lines=5&level=ERR%20OR&component=x%2Fy", pathAndQuery)
         }
 
     // ── dashboard plugins ─────────────────────────────────────────────────

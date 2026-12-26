@@ -2,7 +2,6 @@ package com.m57.hermescontrol.data.remote
 
 import com.m57.hermescontrol.util.HermesLog
 import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.Serializable
 
 /**
  * Server identity self-reported by `GET /api/health`.
@@ -10,7 +9,6 @@ import kotlinx.serialization.Serializable
  * `version` + `commit` are the authoritative server identity. Packaging metadata is
  * untrustworthy: container and nix-env packages both report `0.0.0`.
  */
-@Serializable
 data class HealthResponse(
     val ok: Boolean? = null,
     val version: String? = null,

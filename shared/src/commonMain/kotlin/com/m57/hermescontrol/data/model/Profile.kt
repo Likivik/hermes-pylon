@@ -89,23 +89,19 @@ data class BotAvatarMeta(
     val icon: String? = null,
 )
 
-@Serializable
 data class ActiveProfileResponse(
     val active: String,
     val current: String? = null,
 )
 
-@Serializable
 data class SetActiveProfileRequest(
     val name: String,
 )
 
-@Serializable
 data class ProfileSoulResponse(
     val content: String,
 )
 
-@Serializable
 data class UpdateProfileSoulRequest(
     val content: String,
 )
