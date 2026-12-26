@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.data.remote
 
+import com.m57.hermescontrol.data.remote.generated.GetHealthApiHealthGetResponse
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.ContentType
@@ -140,11 +141,13 @@ class ServerSupportTest {
     @Test
     fun health_response_decodes_the_self_reported_identity() {
         val health =
-            HermesJson.instance.decodeFromString<HealthResponse>(
-                """
-                {"ok":true,"version":"1.0.8","commit":"${SupportedServers.TESTED_COMMIT}","auth_required":true,"extra":1}
-                """.trimIndent(),
-            )
+            HermesJson.instance
+                .decodeFromString(
+                    GetHealthApiHealthGetResponse.serializer(),
+                    """
+                    {"ok":true,"version":"1.0.8","commit":"${SupportedServers.TESTED_COMMIT}","auth_required":true,"extra":1}
+                    """.trimIndent(),
+                ).toDomain()
         assertEquals(true, health.ok)
         assertEquals("1.0.8", health.version)
         assertEquals(SupportedServers.TESTED_COMMIT, health.commit)

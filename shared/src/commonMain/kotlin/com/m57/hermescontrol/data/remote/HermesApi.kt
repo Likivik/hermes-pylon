@@ -145,6 +145,9 @@ class HermesApi(
     private val sessions = SessionsDomain(executor)
     private val cron = CronDomain(executor)
     private val files = FilesDomain(executor)
+    private val profiles = ProfilesDomain(executor)
+    private val logs = LogsDomain(executor)
+    private val health = HealthDomain(executor)
 
     /**
      * Password login — the one call the app makes before it has a session.
@@ -170,7 +173,7 @@ class HermesApi(
     suspend fun getStatus(): GatewayResponse<StatusResponse> = executor.get("api/status")
 
     /** Server self-report (`ok`, `version`, `commit`, `auth_required`); the support policy's input. */
-    suspend fun getHealth(): GatewayResponse<HealthResponse> = executor.get("api/health")
+    suspend fun getHealth(): GatewayResponse<HealthResponse> = health.getHealth()
 
     suspend fun getSkills(): GatewayResponse<List<Skill>> = executor.get("api/skills")
 
@@ -448,18 +451,16 @@ class HermesApi(
     suspend fun createProfile(body: CreateProfileRequest): GatewayResponse<Unit> =
         executor.postUnit("api/profiles", body)
 
-    suspend fun getActiveProfile(): GatewayResponse<ActiveProfileResponse> = executor.get("api/profiles/active")
+    suspend fun getActiveProfile(): GatewayResponse<ActiveProfileResponse> = profiles.getActiveProfile()
 
-    suspend fun setActiveProfile(body: SetActiveProfileRequest): GatewayResponse<Unit> =
-        executor.postUnit("api/profiles/active", body)
+    suspend fun setActiveProfile(body: SetActiveProfileRequest): GatewayResponse<Unit> = profiles.setActiveProfile(body)
 
-    suspend fun getProfileSoul(name: String): GatewayResponse<ProfileSoulResponse> =
-        executor.get("api/profiles/$name/soul")
+    suspend fun getProfileSoul(name: String): GatewayResponse<ProfileSoulResponse> = profiles.getProfileSoul(name)
 
     suspend fun updateProfileSoul(
         name: String,
         body: UpdateProfileSoulRequest,
-    ): GatewayResponse<Unit> = executor.putUnit("api/profiles/$name/soul", body)
+    ): GatewayResponse<Unit> = profiles.updateProfileSoul(name, body)
 
     suspend fun updateProfileModel(
         name: String,
@@ -548,16 +549,7 @@ class HermesApi(
         lines: Int = 100,
         level: String = "ALL",
         component: String = "all",
-    ): GatewayResponse<LogResponse> =
-        executor.get(
-            queryPath(
-                "api/logs",
-                "file" to file,
-                "lines" to lines.toString(),
-                "level" to level,
-                "component" to component,
-            ),
-        )
+    ): GatewayResponse<LogResponse> = logs.getLogs(file, lines, level, component)
 
     // ── dashboard plugins ─────────────────────────────────────────────────
     suspend fun getPlugins(): GatewayResponse<PluginsHubResponse> = executor.get("api/dashboard/plugins/hub")

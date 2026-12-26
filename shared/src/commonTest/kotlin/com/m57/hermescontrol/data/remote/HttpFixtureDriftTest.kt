@@ -1,6 +1,5 @@
 package com.m57.hermescontrol.data.remote
 
-import com.m57.hermescontrol.data.model.ActiveProfileResponse
 import com.m57.hermescontrol.data.model.CreateCronJobRequest
 import com.m57.hermescontrol.data.model.ManagedDirectoryCreate
 import com.m57.hermescontrol.data.model.ManagedFileDelete
@@ -14,7 +13,9 @@ import com.m57.hermescontrol.data.model.UpdateCronJobRequest
 import com.m57.hermescontrol.data.remote.generated.CreateCronJobApiCronJobsPostResponse
 import com.m57.hermescontrol.data.remote.generated.CreateManagedDirectoryApiFilesMkdirPostResponse
 import com.m57.hermescontrol.data.remote.generated.DeleteManagedFileApiFilesDeleteResponse
+import com.m57.hermescontrol.data.remote.generated.GetActiveProfileEndpointApiProfilesActiveGetResponse
 import com.m57.hermescontrol.data.remote.generated.GetCronJobApiCronJobsJobIdGetResponse
+import com.m57.hermescontrol.data.remote.generated.GetHealthApiHealthGetResponse
 import com.m57.hermescontrol.data.remote.generated.GetSessionDetailApiSessionsSessionIdGetResponse
 import com.m57.hermescontrol.data.remote.generated.GetSessionLatestDescendantApiSessionsSessionIdLatestDescendantGetResponse
 import com.m57.hermescontrol.data.remote.generated.GetSessionMessagesApiSessionsSessionIdMessagesGetResponse
@@ -85,7 +86,7 @@ class HttpFixtureDriftTest {
         mapOf(
             "health" to
                 Spec(
-                    serializer = HealthResponse.serializer(),
+                    serializer = GetHealthApiHealthGetResponse.serializer(),
                     allowExtra = setOf("displayVersion"),
                     call = { api -> api.getHealth() },
                 ),
@@ -158,7 +159,7 @@ class HttpFixtureDriftTest {
                 ),
             "profiles.active" to
                 Spec(
-                    serializer = ActiveProfileResponse.serializer(),
+                    serializer = GetActiveProfileEndpointApiProfilesActiveGetResponse.serializer(),
                     call = { api -> api.getActiveProfile() },
                 ),
             "model.info" to
