@@ -2,7 +2,6 @@ package com.m57.hermescontrol.data.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-@Serializable
 data class EnvVarConfig(
     @SerialName("is_set") val isSet: Boolean,
     @SerialName("redacted_value") val redactedValue: String? = null,

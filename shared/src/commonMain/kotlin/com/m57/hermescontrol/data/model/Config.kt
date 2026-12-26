@@ -14,13 +14,11 @@ data class UpdateRawConfigRequest(
     val profile: String? = null,
 )
 
-@Serializable
 data class ConfigSchemaResponse(
     val fields: Map<String, SchemaField>,
     val category_order: List<String>,
 )
 
-@Serializable
 data class SchemaField(
     val type: String,
     val description: String? = null,

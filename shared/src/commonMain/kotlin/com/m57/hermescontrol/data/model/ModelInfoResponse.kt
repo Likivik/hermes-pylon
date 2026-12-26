@@ -1,7 +1,6 @@
 package com.m57.hermescontrol.data.model
 
 import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
 
 /**
  * Response from `GET /api/model/info`.
@@ -19,7 +18,6 @@ import kotlinx.serialization.Serializable
  * [com.m57.hermescontrol.data.remote.OkHttpProvider.json]), so `capabilities`
  * and any later backend additions are tolerated without modelling them.
  */
-@Serializable
 data class ModelInfoResponse(
     val model: String? = null,
     val provider: String? = null,

@@ -1,7 +1,6 @@
 package com.m57.hermescontrol.data.model
 import kotlinx.serialization.Serializable
 
-@Serializable
 data class AuxiliaryTaskAssignment(
     val task: String,
     val provider: String,
@@ -9,13 +8,11 @@ data class AuxiliaryTaskAssignment(
     val base_url: String? = null,
 )
 
-@Serializable
 data class AuxiliaryModelsResponse(
     val tasks: List<AuxiliaryTaskAssignment>,
     val main: MainModelAssignment,
 )
 
-@Serializable
 data class MainModelAssignment(
     val provider: String,
     val model: String,

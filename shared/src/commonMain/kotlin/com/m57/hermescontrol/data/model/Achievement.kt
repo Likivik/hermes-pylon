@@ -1,8 +1,6 @@
 package com.m57.hermescontrol.data.model
 import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
 
-@Serializable
 data class AchievementsResponse(
     val achievements: List<Achievement>? = emptyList(),
     @SerialName("unlocked_count") val unlockedCount: Int = 0,
@@ -15,12 +13,10 @@ data class AchievementsResponse(
     val error: String? = null,
 )
 
-@Serializable
 data class ScanMeta(
     val status: ScanStatus? = null,
 )
 
-@Serializable
 data class ScanStatus(
     val state: String = "idle",
     @SerialName("started_at") val startedAt: Long? = null,
@@ -30,7 +26,6 @@ data class ScanStatus(
     @SerialName("run_count") val runCount: Int = 0,
 )
 
-@Serializable
 data class RecentUnlock(
     val id: String,
     val name: String,
@@ -51,7 +46,6 @@ data class RecentUnlock(
     val criteria: String? = null,
 )
 
-@Serializable
 data class Achievement(
     val id: String,
     val name: String,

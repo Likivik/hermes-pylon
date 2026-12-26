@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.data.model
 
+import com.m57.hermescontrol.data.remote.generated.GetModelInfoApiModelInfoGetResponse
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -10,7 +11,7 @@ class ModelInfoResponseTest {
     @Test
     fun deserialize_readsEffectiveContextLengthAndIgnoresCapabilities() {
         val response =
-            json.decodeFromString<ModelInfoResponse>(
+            json.decodeFromString<GetModelInfoApiModelInfoGetResponse>(
                 """
                 {
                   "model": "gpt-5.6-sol",
@@ -28,7 +29,6 @@ class ModelInfoResponseTest {
         assertEquals(272_000L, response.autoContextLength)
         assertEquals(0L, response.configContextLength)
         assertEquals(272_000L, response.effectiveContextLength)
-        assertEquals("openai-codex/gpt-5.6-sol", response.qualifiedModel)
     }
 
     @Test
