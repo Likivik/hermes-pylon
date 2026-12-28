@@ -46,7 +46,7 @@ class KanbanViewModel(
         val generation = ++boardLoadGeneration
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
-            apiCall = { safeApiCall { source.getKanbanBoards() } },
+            apiCall = { safeApiCall(operation = "load kanban boards") { source.getKanbanBoards() } },
             onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
             onSuccess = { data ->
                 if (generation != boardLoadGeneration) return@safeLaunchLoad
@@ -83,7 +83,7 @@ class KanbanViewModel(
         viewModelScope.launch {
             val switchResult =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.switchKanbanBoard(board.id) }
+                    safeApiCall(operation = "switch kanban board") { source.switchKanbanBoard(board.id) }
                 }
             if (switchResult is NetworkResult.Failure) {
                 if (isCurrentBoardLoad(board.id, generation)) {
@@ -111,7 +111,7 @@ class KanbanViewModel(
         boardId: String,
         generation: Long,
     ) {
-        when (val result = withContext(ioDispatcher) { safeApiCall { source.getKanbanBoard() } }) {
+        when (val result = withContext(ioDispatcher) { safeApiCall(operation = "load kanban board") { source.getKanbanBoard() } }) {
             is NetworkResult.Success -> {
                 if (!isCurrentBoardLoad(boardId, generation)) return
                 val columns = result.data.columns
@@ -147,7 +147,7 @@ class KanbanViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "create kanban task") {
                         source.createKanbanTask(
                             board = board.id,
                             task =
@@ -193,7 +193,7 @@ class KanbanViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.updateKanbanTask(task.id, mapOf("status" to newStatus)) }
+                    safeApiCall(operation = "update kanban task") { source.updateKanbanTask(task.id, mapOf("status" to newStatus)) }
                 }
             if (result is NetworkResult.Failure) {
                 revertTaskMove(task.id, originalStatus, "Failed to move task: ${result.error.message}")

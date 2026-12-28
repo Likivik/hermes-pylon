@@ -211,7 +211,7 @@ class SessionsViewModel(
                 currentJob = loadJob,
                 ioDispatcher = ioDispatcher,
                 apiCall = {
-                    safeApiCall {
+                    safeApiCall(operation = "load sessions") {
                         source.getSessions(
                             limit = PAGE_SIZE,
                             offset = 0,
@@ -262,7 +262,7 @@ class SessionsViewModel(
         loadMoreJob =
             viewModelScope.launch {
                 val result =
-                    safeApiCall {
+                    safeApiCall(operation = "load more sessions") {
                         // Paginate strictly on the server window: the offset counts rows the
                         // server returned, never the locally merged or filtered row count.
                         source.getSessions(
@@ -401,7 +401,7 @@ class SessionsViewModel(
                     return@launch
                 }
                 val result =
-                    safeApiCall {
+                    safeApiCall(operation = "search sessions") {
                         source.searchSessions(
                             q = query,
                             profile = null,
@@ -457,7 +457,7 @@ class SessionsViewModel(
                 currentJob = statsJob,
                 ioDispatcher = ioDispatcher,
                 apiCall = {
-                    safeApiCall { source.getSessionStats() }
+                    safeApiCall(operation = "load session stats") { source.getSessionStats() }
                 },
                 onStart = { _uiState.update { it.copy(isLoadingStats = true, statsError = null) } },
                 onSuccess = { data ->
@@ -533,7 +533,7 @@ class SessionsViewModel(
             }
             val profile = requireProfile() ?: return@launch
             val result =
-                safeApiCall {
+                safeApiCall(operation = "rename session") {
                     source.renameSession(
                         sessionId = sessionId,
                         body =
@@ -611,7 +611,7 @@ class SessionsViewModel(
                 return@launch
             }
             val result =
-                safeApiCall {
+                safeApiCall(operation = "delete session") {
                     source.deleteSession(
                         sessionId = sessionId,
                         fence = fence,
@@ -667,7 +667,7 @@ class SessionsViewModel(
         action: String,
     ): SessionFence? {
         row?.let { SessionFence.forRow(it) }?.takeIf { it.revision != null }?.let { return it }
-        val fresh = withTimeoutOrNull(FENCE_RESOLVE_TIMEOUT_MS) { safeApiCall { source.getSession(sessionId) } }
+        val fresh = withTimeoutOrNull(FENCE_RESOLVE_TIMEOUT_MS) { safeApiCall(operation = "load session") { source.getSession(sessionId) } }
         if (fresh == null) {
             _uiState.update { it.copy(toastMessage = "$action paused: the gateway did not answer — retry") }
             return null
@@ -777,7 +777,7 @@ class SessionsViewModel(
                 return@launch
             }
             val result =
-                safeApiCall {
+                safeApiCall(operation = "bulk delete sessions") {
                     source.bulkDeleteSessions(
                         request = BulkDeleteRequest(ids = ids, profile = profile),
                     )
@@ -853,7 +853,7 @@ class SessionsViewModel(
                 return@launch
             }
             val result =
-                safeApiCall {
+                safeApiCall(operation = "prune sessions") {
                     source.pruneSessions(
                         body = PruneRequest(olderThanDays = days, profile = profile),
                     )

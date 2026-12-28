@@ -73,7 +73,7 @@ class ProvidersViewModel(
 
     fun load() {
         safeLaunchLoad(
-            apiCall = { safeApiCall { source.getOAuthProviders() } },
+            apiCall = { safeApiCall(operation = "load oauth providers") { source.getOAuthProviders() } },
             onStart = {
                 _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             },
@@ -100,7 +100,7 @@ class ProvidersViewModel(
     fun disconnectProvider(providerId: String) {
         _uiState.update { it.copy(actingId = providerId) }
         safeLaunchLoad(
-            apiCall = { safeApiCall { source.disconnectOAuthProvider(providerId) } },
+            apiCall = { safeApiCall(operation = "disconnect oauth provider") { source.disconnectOAuthProvider(providerId) } },
             onStart = {},
             onSuccess = {
                 _uiState.update {
@@ -162,7 +162,7 @@ class ProvidersViewModel(
             )
         }
         viewModelScope.launch {
-            val result = safeApiCall { source.startOAuthLogin(provider.id) }
+            val result = safeApiCall(operation = "start oauth login") { source.startOAuthLogin(provider.id) }
             when (result) {
                 is NetworkResult.Success -> {
                     val start = result.data
@@ -210,7 +210,7 @@ class ProvidersViewModel(
         _uiState.update { it.copy(flowStatus = "pending", flowErrorMessage = null) }
         viewModelScope.launch {
             val result =
-                safeApiCall {
+                safeApiCall(operation = "submit oauth code") {
                     source.submitOAuthCode(
                         state.flowProviderId,
                         OAuthSubmitRequest(sessionId = state.flowSessionId, code = code),
@@ -253,7 +253,7 @@ class ProvidersViewModel(
                 while (_uiState.value.flowPhase == OAuthFlowPhase.POLLING) {
                     delay((_uiState.value.flowStart?.pollInterval ?: 5).toLong() * 1000)
                     val result =
-                        safeApiCall {
+                        safeApiCall(operation = "poll oauth session") {
                             source.pollOAuthSession(providerId, sessionId)
                         }
                     when (result) {
@@ -350,7 +350,7 @@ class ProvidersViewModel(
         }
         if (sessionId.isNotEmpty()) {
             viewModelScope.launch {
-                safeApiCall { source.cancelOAuthSession(sessionId) }
+                safeApiCall(operation = "cancel oauth session") { source.cancelOAuthSession(sessionId) }
             }
         }
     }

@@ -54,7 +54,7 @@ class WebhooksViewModel(
 
     fun loadWebhooks() {
         safeLaunchLoad(
-            apiCall = { safeApiCall { source.getWebhooks() } },
+            apiCall = { safeApiCall(operation = "load webhooks") { source.getWebhooks() } },
             onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
             onSuccess = { data ->
                 val body = data
@@ -85,7 +85,7 @@ class WebhooksViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.toggleWebhooks(WebhooksToggleRequest(targetEnabled)) }
+                    safeApiCall(operation = "toggle webhooks") { source.toggleWebhooks(WebhooksToggleRequest(targetEnabled)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -168,7 +168,7 @@ class WebhooksViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "create webhook") {
                         source.createWebhook(
                             CreateWebhookRequest(
                                 name = name,
@@ -215,7 +215,7 @@ class WebhooksViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "toggle webhook") {
                         source.setWebhookEnabled(
                             name = name,
                             body = WebhookToggleSubscriptionRequest(enabled = enabled),
@@ -259,7 +259,7 @@ class WebhooksViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.deleteWebhook(target.name) }
+                    safeApiCall(operation = "delete webhook") { source.deleteWebhook(target.name) }
                 }
             _uiState.update { it.copy(isDeleting = false, deleteTarget = null) }
             when (result) {

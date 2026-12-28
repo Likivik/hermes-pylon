@@ -107,7 +107,7 @@ class KeysViewModel(
     fun loadKeys() {
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
-            apiCall = { safeApiCall { source.getEnvVars() } },
+            apiCall = { safeApiCall(operation = "load env vars") { source.getEnvVars() } },
             onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
             onSuccess = { data ->
                 val envVars = data.orEmpty()
@@ -184,7 +184,7 @@ class KeysViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.updateEnvVar(EnvVarUpdate(key, value)) }
+                    safeApiCall(operation = "add env var") { source.updateEnvVar(EnvVarUpdate(key, value)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -232,7 +232,7 @@ class KeysViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.deleteEnvVar(EnvVarDeleteRequest(key)) }
+                    safeApiCall(operation = "delete env var") { source.deleteEnvVar(EnvVarDeleteRequest(key)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -263,7 +263,7 @@ class KeysViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.revealEnvVar(EnvVarRevealRequest(key)) }
+                    safeApiCall(operation = "reveal env var") { source.revealEnvVar(EnvVarRevealRequest(key)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -297,7 +297,7 @@ class KeysViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.updateEnvVar(EnvVarUpdate(key, value)) }
+                    safeApiCall(operation = "update env var") { source.updateEnvVar(EnvVarUpdate(key, value)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {

@@ -113,7 +113,7 @@ class SkillsViewModel(
             safeLaunchLoad(
                 currentJob = loadJob,
                 ioDispatcher = ioDispatcher,
-                apiCall = { safeApiCall { source.getSkills() } },
+                apiCall = { safeApiCall(operation = "load skills") { source.getSkills() } },
                 onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
                 onSuccess = { data ->
                     _uiState.update { it.copy(isLoading = false, skills = data.orEmpty()) }
@@ -158,7 +158,7 @@ class SkillsViewModel(
                 currentJob = searchJob,
                 ioDispatcher = ioDispatcher,
                 apiCall = {
-                    safeApiCall { source.searchSkillsHub(q = query) }
+                    safeApiCall(operation = "search hub skills") { source.searchSkillsHub(q = query) }
                 },
                 onStart = { _uiState.update { it.copy(isHubSearching = true) } },
                 onSuccess = { data ->
@@ -205,7 +205,7 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.previewHubSkill(identifier = identifier) }
+                    safeApiCall(operation = "preview hub skill") { source.previewHubSkill(identifier = identifier) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -241,7 +241,7 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.installHubSkill(SkillHubInstallRequest(identifier = identifier)) }
+                    safeApiCall(operation = "install hub skill") { source.installHubSkill(SkillHubInstallRequest(identifier = identifier)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -279,7 +279,7 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.uninstallHubSkill(SkillHubUninstallRequest(name = name)) }
+                    safeApiCall(operation = "uninstall hub skill") { source.uninstallHubSkill(SkillHubUninstallRequest(name = name)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -334,7 +334,7 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.toggleSkill(ToggleSkillRequest(skill.name, targetEnabled)) }
+                    safeApiCall(operation = "toggle skill") { source.toggleSkill(ToggleSkillRequest(skill.name, targetEnabled)) }
                 }
             if (result is NetworkResult.Failure) {
                 revertSkillToggle(
@@ -374,7 +374,7 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.getSkillContent(skillName) }
+                    safeApiCall(operation = "load skill content") { source.getSkillContent(skillName) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -407,7 +407,7 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "save skill content") {
                         source.saveSkillContent(
                             SaveSkillContentRequest(
                                 name = skillName,
@@ -445,7 +445,7 @@ class SkillsViewModel(
             _uiState.update { it.copy(toastMessage = "Updating skills from hub…") }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.updateSkillsFromHub() }
+                    safeApiCall(operation = "update skills") { source.updateSkillsFromHub() }
                 }
             when (result) {
                 is NetworkResult.Success -> {
