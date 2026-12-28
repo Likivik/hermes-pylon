@@ -95,6 +95,52 @@ class ProcessesViewModelTest {
     }
 
     @Test
+    fun `cancelled process kill rethrows without reporting or toast`() {
+        val pending = CompletableDeferred<Any?>()
+        HermesLog.ring.clear()
+        val vm =
+            ProcessesViewModel { method, _ ->
+                when (method) {
+                    WsMethods.PROCESS_KILL -> pending
+                    else -> CompletableDeferred(mapOf("processes" to emptyList<Any>()))
+                }
+            }
+
+        vm.kill("p1")
+        pending.cancel()
+
+        assertEquals("p1", vm.uiState.value.killingId)
+        assertNull(vm.uiState.value.toastMessage)
+        assertTrue(HermesLog.records.value.isEmpty())
+    }
+
+    @Test
+    fun `failed process kill reports once and shows fixed safe toast`() {
+        val failed = CompletableDeferred<Any?>()
+        failed.completeExceptionally(IllegalStateException("raw secret failure"))
+        HermesLog.ring.clear()
+        val vm =
+            ProcessesViewModel { method, _ ->
+                when (method) {
+                    WsMethods.PROCESS_KILL -> failed
+                    else -> CompletableDeferred(mapOf("processes" to emptyList<Any>()))
+                }
+            }
+
+        vm.kill("p1")
+
+        assertNull(vm.uiState.value.killingId)
+        assertEquals("Could not kill process", vm.uiState.value.toastMessage)
+        val records = HermesLog.records.value
+        assertEquals(1, records.size)
+        assertEquals("ProcessesViewModel", records.single().component)
+        assertEquals("kill process", records.single().message)
+        assertEquals("IllegalStateException", records.single().errorType)
+        assertTrue(records.single().diagnosticId != null)
+        assertFalse(records.single().render().contains("raw secret failure"))
+    }
+
+    @Test
     fun `kill issues process kill with session-scoped params then refreshes`() {
         var listCalls = 0
         var killParams: Map<String, Any>? = null

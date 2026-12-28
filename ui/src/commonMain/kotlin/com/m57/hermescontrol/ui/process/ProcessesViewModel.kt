@@ -130,11 +130,20 @@ class ProcessesViewModel(
                 ).await()
                 _uiState.update { it.copy(killingId = null, toastMessage = "Process killed") }
                 load()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                val failure =
+                    UiFailure.unexpected(
+                        component = "ProcessesViewModel",
+                        operation = "kill process",
+                        error = e,
+                        message = "Could not kill process",
+                    )
                 _uiState.update {
                     it.copy(
                         killingId = null,
-                        toastMessage = "Kill failed: ${e.message ?: e::class.simpleName ?: "error"}",
+                        toastMessage = failure.message,
                     )
                 }
             }

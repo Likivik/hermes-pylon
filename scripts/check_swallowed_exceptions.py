@@ -249,19 +249,13 @@ def expected_marker_allows(kind: str, catch_type: str, body: str, site_kind: str
 
 
 def assignment_exposes_exception(rhs: str, variable: str) -> bool:
-    """The assigned value itself surfaces the caught exception's message/type."""
-    if not variable or variable == "_":
-        return False
-    escaped = re.escape(variable)
-    return (
-        re.match(
-            rf"\s*\(?\s*{escaped}\s*\.\s*(?:message|localizedMessage|toString)\b",
-            rhs,
-        )
-        is not None
-        or re.match(rf"\s*\(?\s*\"\$\{{?\s*{escaped}\b", rhs) is not None
-        or re.match(rf"\s*\(?\s*{escaped}\s*::\s*class\b", rhs) is not None
-    )
+    """The assigned value surfaces the caught exception's message/type, including interpolation."""
+    return references_exception(rhs, variable)
+
+
+UI_MESSAGE_CALL_RE = re.compile(
+    r"\b(?:showToast|showSnackbar|showBanner)\s*\("
+)
 
 
 def is_cancellation_rethrow(kind: str, catch_type: str, variable: str, body: str) -> bool:
@@ -316,6 +310,16 @@ def visible_exception_sites(root: Path) -> list[str]:
                         if assignment_exposes_exception(rhs, variable):
                             found.append((assignment.start(), "raw_message_exposure"))
                             break
+                    if not found:
+                        for call in UI_MESSAGE_CALL_RE.finditer(body):
+                            paren = call.end() - 1
+                            paren_end = balanced_end(body, paren, "(", ")", limit=1200)
+                            arguments = body[
+                                paren + 1 : paren_end if paren_end >= 0 else min(len(body), paren + 1200)
+                            ]
+                            if references_exception(arguments, variable):
+                                found.append((call.start(), "raw_message_call"))
+                                break
             for offset, site_kind in found:
                 absolute = opening + 1 + offset
                 line_no = text[:absolute].count("\n") + 1

@@ -293,6 +293,72 @@ class VisibleExceptionTest(unittest.TestCase):
 
         self.assertEqual([], guard.visible_exception_sites(root))
 
+    def test_interpolated_exception_message_with_prefix_fails(self) -> None:
+        root = build(
+            {
+                PLATFORM: (
+                    "fun f() {\n"
+                    "    try { work() } catch (e: Exception) {\n"
+                    "        _uiState.update {\n"
+                    "            it.copy(toastMessage = \"Kill failed: ${e.message ?: e::class.simpleName ?: \\\"error\\\"}\")\n"
+                    "        }\n"
+                    "    }\n"
+                    "}\n"
+                )
+            }
+        )
+
+        self.assertEqual(1, len(guard.visible_exception_sites(root)))
+
+    def test_nested_list_of_exception_message_in_show_toast_fails(self) -> None:
+        root = build(
+            {
+                PLATFORM: (
+                    "fun f() {\n"
+                    "    try { work() } catch (e: Exception) {\n"
+                    "        actions.showToast(\n"
+                    "            FilesUiText(Res.string.files_error_open, listOf(e.message.orEmpty())),\n"
+                    "        )\n"
+                    "    }\n"
+                    "}\n"
+                )
+            }
+        )
+
+        self.assertEqual(1, len(guard.visible_exception_sites(root)))
+
+    def test_on_failure_nested_it_message_in_show_toast_fails(self) -> None:
+        root = build(
+            {
+                PLATFORM: (
+                    "fun f() {\n"
+                    "    platform.open().onFailure {\n"
+                    "        actions.showToast(\n"
+                    "            FilesUiText(Res.string.files_error_open, listOf(it.message.orEmpty())),\n"
+                    "        )\n"
+                    "    }\n"
+                    "}\n"
+                )
+            }
+        )
+
+        self.assertEqual(1, len(guard.visible_exception_sites(root)))
+
+    def test_show_toast_with_safe_message_passes(self) -> None:
+        root = build(
+            {
+                PLATFORM: (
+                    "fun f() {\n"
+                    "    platform.open().onFailure {\n"
+                    "        actions.showToast(FilesUiText(Res.string.files_error_open_failed, listOf(\"Could not open file\")))\n"
+                    "    }\n"
+                    "}\n"
+                )
+            }
+        )
+
+        self.assertEqual([], guard.visible_exception_sites(root))
+
     def test_handled_inventory_does_not_excuse_raw_technical_exception_to_ui(self) -> None:
         root = build(
             {

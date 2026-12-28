@@ -280,15 +280,15 @@ class ConfigViewModel(
                             val failureResult =
                                 (configResult as? NetworkResult.Failure)
                                     ?: (schemaResult as? NetworkResult.Failure)
-                            val errorMsg = failureResult?.error?.message.orEmpty()
+                            val failure =
+                                failureResult?.let {
+                                    UiFailure.fromNetwork(it, "Failed to load configuration")
+                                } ?: UiFailure.expected("Failed to load configuration")
                             _uiState.update {
                                 it.copy(
                                     isLoading = false,
-                                    errorMessage =
-                                        failureResult?.let {
-                                            UiFailure.fromNetwork(it, "Failed to load configuration")
-                                        } ?: UiFailure.expected("Failed to load configuration"),
-                                    toastMessage = ConfigUiText(Res.string.config_load_failed, listOf(errorMsg)),
+                                    errorMessage = failure,
+                                    toastMessage = ConfigUiText(Res.string.config_load_failed, listOf(failure.message)),
                                 )
                             }
                         }
