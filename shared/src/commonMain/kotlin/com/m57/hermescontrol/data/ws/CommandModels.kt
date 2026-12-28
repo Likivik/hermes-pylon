@@ -1,6 +1,9 @@
 package com.m57.hermescontrol.data.ws
 
+import com.m57.hermescontrol.data.remote.HermesJson
+import com.m57.hermescontrol.util.HermesLog
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.decodeFromJsonElement
 
 /**
  * Response from `commands.catalog` RPC — full catalog of available
@@ -15,6 +18,20 @@ data class CommandCatalog(
     val skillCount: Double = 0.0,
     val warning: String = "",
 )
+
+/**
+ * Parse a `commands.catalog` RPC result from the untyped RPC edge into [CommandCatalog].
+ *
+ * The number boundary is explicit here: [toContractElement] restores integral Doubles widened
+ * by the `toAny()` bridge before the typed decode.
+ */
+fun parseCommandCatalogResult(result: Any?): CommandCatalog? =
+    try {
+        HermesJson.instance.decodeFromJsonElement<CommandCatalog>(result.toContractElement())
+    } catch (e: Exception) {
+        HermesLog.e("CommandModels", "Failed to parse command catalog (${e::class.simpleName})")
+        null
+    }
 
 /**
  * A named category within the command catalog.
