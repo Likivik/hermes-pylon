@@ -156,6 +156,8 @@ sealed class WsEvent {
         val connectionGeneration: Int? = null,
         val serverRequestId: String? = null,
         val lockedAnswers: Map<String, String> = emptyMap(),
+        /** Plugin/command owner reported by the gateway for attribution. */
+        val owner: String? = null,
         /**
          * Turn generation of a canonical `clarify.request` event. Non-null means the prompt is
          * answered with the canonical `clarify.respond` (prompt id + generation), not the legacy

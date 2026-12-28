@@ -34,6 +34,13 @@ internal object GeneratedWsContracts {
             resultSerializer = PromptResponseResult.serializer(),
         )
 
+    val approvalSaveRule =
+        RpcEndpoint(
+            method = "approval.save_rule",
+            paramsSerializer = ApprovalSaveRuleParams.serializer(),
+            resultSerializer = ApprovalSaveRuleResult.serializer(),
+        )
+
     val billingAutoReload =
         RpcEndpoint(
             method = "billing.auto_reload",
@@ -1238,6 +1245,20 @@ internal object GeneratedWsContracts {
             resultSerializer = PromptSubmitResult.serializer(),
         )
 
+    val providerAuthRefresh =
+        RpcEndpoint(
+            method = "provider.auth.refresh",
+            paramsSerializer = ProviderAuthRefreshParams.serializer(),
+            resultSerializer = ProviderAuthRefreshResult.serializer(),
+        )
+
+    val providerAuthStatus =
+        RpcEndpoint(
+            method = "provider.auth.status",
+            paramsSerializer = ProviderAuthStatusParams.serializer(),
+            resultSerializer = ProviderAuthStatusResult.serializer(),
+        )
+
     val reloadEnv =
         RpcEndpoint(
             method = "reload.env",
@@ -1915,6 +1936,7 @@ internal object GeneratedWsContracts {
         approvalPending,
         approvalReceived,
         approvalRespond,
+        approvalSaveRule,
         billingAutoReload,
         billingCharge,
         billingChargeStatus,
@@ -2087,6 +2109,8 @@ internal object GeneratedWsContracts {
         promptBackground,
         promptBtw,
         promptSubmit,
+        providerAuthRefresh,
+        providerAuthStatus,
         reloadEnv,
         reloadMcp,
         requestAnswer,

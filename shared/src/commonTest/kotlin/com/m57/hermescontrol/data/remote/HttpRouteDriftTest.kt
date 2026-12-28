@@ -6,6 +6,7 @@ import com.m57.hermescontrol.data.model.ManagedFileDelete
 import com.m57.hermescontrol.data.model.ManagedFileUpload
 import com.m57.hermescontrol.data.model.SessionFence
 import com.m57.hermescontrol.data.model.UpdateCronJobRequest
+import com.m57.hermescontrol.data.remote.generated.GeneratedHttpRouteDescriptors
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.ContentType
@@ -296,6 +297,19 @@ class HttpRouteDriftTest {
                 }
             }
         }
+
+    @Test
+    fun generatedContractContainsPluginHostSurface() {
+        val templates = GeneratedHttpRouteDescriptors.all.map { it.pathTemplate }.toSet()
+
+        assertTrue("/api/dashboard/plugins/hub" in templates)
+        assertTrue("/api/dashboard/plugins/catalog" in templates)
+        assertTrue("/api/webapp/socket-ticket" in templates)
+        assertTrue(
+            templates.any { it.startsWith("/api/plugins/") },
+            "the generated contract must keep a plugin REST API prefix for plugin pages",
+        )
+    }
 
     @Suppress("UNCHECKED_CAST")
     private fun assertDtoKeysMatch(

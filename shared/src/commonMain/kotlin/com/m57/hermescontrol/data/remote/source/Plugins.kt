@@ -1,7 +1,12 @@
 package com.m57.hermescontrol.data.remote.source
 
 import com.m57.hermescontrol.data.model.AgentPluginInstallBody
+import com.m57.hermescontrol.data.model.PluginAutoUpdateState
+import com.m57.hermescontrol.data.model.PluginCatalogResponse
+import com.m57.hermescontrol.data.model.PluginInstallResult
 import com.m57.hermescontrol.data.model.PluginProvidersPutRequest
+import com.m57.hermescontrol.data.model.PluginUpdateAllResult
+import com.m57.hermescontrol.data.model.PluginUpdateResult
 import com.m57.hermescontrol.data.model.PluginsHubResponse
 import com.m57.hermescontrol.data.remote.GatewayResponse
 
@@ -20,7 +25,25 @@ interface Plugins {
 
     suspend fun installPlugin(body: AgentPluginInstallBody): GatewayResponse<Unit>
 
+    suspend fun installPluginResult(body: AgentPluginInstallBody): GatewayResponse<PluginInstallResult>
+
     suspend fun rescanPlugins(): GatewayResponse<Unit>
+
+    suspend fun updatePlugin(name: String): GatewayResponse<Unit>
+
+    suspend fun updatePluginResult(
+        name: String,
+        acceptCapabilities: Boolean = false,
+        force: Boolean = false,
+    ): GatewayResponse<PluginUpdateResult>
+
+    suspend fun updateAllPlugins(): GatewayResponse<PluginUpdateAllResult>
+
+    suspend fun getPluginCatalog(): GatewayResponse<PluginCatalogResponse>
+
+    suspend fun getPluginAutoUpdate(): GatewayResponse<PluginAutoUpdateState>
+
+    suspend fun setPluginAutoUpdate(enabled: Boolean): GatewayResponse<PluginAutoUpdateState>
 
     suspend fun savePluginProviders(body: PluginProvidersPutRequest): GatewayResponse<Unit>
 
@@ -30,6 +53,4 @@ interface Plugins {
     ): GatewayResponse<Unit>
 
     suspend fun uninstallPlugin(name: String): GatewayResponse<Unit>
-
-    suspend fun updatePlugin(name: String): GatewayResponse<Unit>
 }

@@ -98,13 +98,13 @@ fun createHermesHttpClient(
  * the log it replaces. The URL is stored without its query string, because
  * gateway URLs can carry tickets and tokens.
  */
-private fun HttpClient.withNetworkLog(): HttpClient =
+internal fun HttpClient.withNetworkLog(): HttpClient =
     apply {
         plugin(HttpSend).intercept { request ->
             val requestId = newRequestId()
             request.headers[REQUEST_ID_HEADER] = requestId
             val mark = NetworkLog.start()
-            val url = request.url.toString()
+            val url = request.headers[PluginApi.ROUTE_TEMPLATE_HEADER] ?: request.url.toString()
             val method = request.method.value
             try {
                 val call = execute(request)

@@ -61,7 +61,12 @@ import com.m57.hermescontrol.data.model.OAuthProvidersResponse
 import com.m57.hermescontrol.data.model.OAuthStartResponse
 import com.m57.hermescontrol.data.model.OAuthSubmitRequest
 import com.m57.hermescontrol.data.model.OAuthSubmitResponse
+import com.m57.hermescontrol.data.model.PluginAutoUpdateState
+import com.m57.hermescontrol.data.model.PluginCatalogResponse
+import com.m57.hermescontrol.data.model.PluginInstallResult
 import com.m57.hermescontrol.data.model.PluginProvidersPutRequest
+import com.m57.hermescontrol.data.model.PluginUpdateAllResult
+import com.m57.hermescontrol.data.model.PluginUpdateResult
 import com.m57.hermescontrol.data.model.PluginsHubResponse
 import com.m57.hermescontrol.data.model.PortalResponse
 import com.m57.hermescontrol.data.model.ProfileSoulResponse
@@ -312,7 +317,27 @@ class DefaultPlugins(private val api: HermesApi) : Plugins {
 
     override suspend fun installPlugin(body: AgentPluginInstallBody): GatewayResponse<Unit> = api.installPlugin(body)
 
+    override suspend fun installPluginResult(body: AgentPluginInstallBody): GatewayResponse<PluginInstallResult> =
+        api.installPluginResult(body)
+
     override suspend fun rescanPlugins(): GatewayResponse<Unit> = api.rescanPlugins()
+
+    override suspend fun updatePlugin(name: String): GatewayResponse<Unit> = api.updatePlugin(name)
+
+    override suspend fun updatePluginResult(
+        name: String,
+        acceptCapabilities: Boolean,
+        force: Boolean,
+    ): GatewayResponse<PluginUpdateResult> = api.updatePluginResult(name, acceptCapabilities, force)
+
+    override suspend fun updateAllPlugins(): GatewayResponse<PluginUpdateAllResult> = api.updateAllPlugins()
+
+    override suspend fun getPluginCatalog(): GatewayResponse<PluginCatalogResponse> = api.getPluginCatalog()
+
+    override suspend fun getPluginAutoUpdate(): GatewayResponse<PluginAutoUpdateState> = api.getPluginAutoUpdate()
+
+    override suspend fun setPluginAutoUpdate(enabled: Boolean): GatewayResponse<PluginAutoUpdateState> =
+        api.setPluginAutoUpdate(enabled)
 
     override suspend fun savePluginProviders(body: PluginProvidersPutRequest): GatewayResponse<Unit> =
         api.savePluginProviders(body)
@@ -323,8 +348,6 @@ class DefaultPlugins(private val api: HermesApi) : Plugins {
     ): GatewayResponse<Unit> = api.setPluginVisibility(name, body)
 
     override suspend fun uninstallPlugin(name: String): GatewayResponse<Unit> = api.uninstallPlugin(name)
-
-    override suspend fun updatePlugin(name: String): GatewayResponse<Unit> = api.updatePlugin(name)
 }
 
 class DefaultProfiles(private val api: HermesApi) : Profiles {

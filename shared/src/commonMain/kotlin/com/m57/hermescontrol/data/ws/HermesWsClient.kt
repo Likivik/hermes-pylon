@@ -19,6 +19,9 @@ import com.m57.hermescontrol.data.ws.rpc.RpcEndpoint
 import com.m57.hermescontrol.data.ws.rpc.ServerFrames
 import com.m57.hermescontrol.data.ws.rpc.WsContracts
 import com.m57.hermescontrol.data.ws.rpc.WsRpcEngine
+import com.m57.hermescontrol.data.ws.rpc.generated.ClientCapabilitiesParams
+import com.m57.hermescontrol.data.ws.rpc.generated.ClientCapabilitiesResult
+import com.m57.hermescontrol.data.ws.rpc.generated.PluginRequestResult
 import com.m57.hermescontrol.util.HermesLog
 import com.m57.hermescontrol.util.VisibleForTesting
 import io.ktor.client.HttpClient
@@ -50,6 +53,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
 import kotlin.concurrent.Volatile
 import kotlin.random.Random
@@ -138,6 +142,7 @@ object HermesWsClient {
 
     private val connectionGeneration = atomicInteger(0)
     private val socketGeneration = atomicInteger(0)
+    private val serverCapabilityAdvertisedGeneration = atomicInteger(-1)
     private val connected = atomicBoolean(false)
     private val intentionalClose = atomicBoolean(false)
     private val ticketAuthRetryUsed = atomicBoolean(false)
@@ -1041,6 +1046,80 @@ object HermesWsClient {
         return resolution
     }
 
+    /**
+     * Tell the gateway this connection can receive server-initiated requests.
+     *
+     * The handshake is tied to the exact socket generation so a reconnect gets a
+     * fresh capability advertisement, while duplicate `gateway.ready` frames on
+     * one socket do not. A call that cannot be sent on this binding simply fails
+     * its pending entry; it must never leak to the next connection.
+     */
+    private fun advertiseClientCapabilities(
+        socket: WsSocket,
+        profileId: String?,
+        eventSocketGeneration: Int,
+    ) {
+        if (serverCapabilityAdvertisedGeneration.get() == eventSocketGeneration) return
+        serverCapabilityAdvertisedGeneration.set(eventSocketGeneration)
+        rpcEngine.request(
+            method = WsMethods.CLIENT_CAPABILITIES,
+            params =
+                WsContracts.clientCapabilities.encodeParams(
+                    ClientCapabilitiesParams(serverRequests = true),
+                ),
+            timeoutMs = REQUEST_TIMEOUT_MS,
+            metadata = ClientCapabilityRequest(eventSocketGeneration),
+            send = { _, frame ->
+                synchronized(connectionLock) {
+                    if (!connected.get() ||
+                        socket !== webSocket ||
+                        activeConnectionGeneration != eventSocketGeneration ||
+                        activeConnectionProfileId != profileId
+                    ) {
+                        return@synchronized false
+                    }
+                    socket.send(frame)
+                }
+            },
+            notSentMessage = "client.capabilities was not sent",
+        )
+    }
+
+    /**
+     * Close a server-initiated request Pylon cannot answer.
+     *
+     * Leaving it unanswered blocks the gateway turn forever. Unknown methods and
+     * malformed frames get a JSON-RPC error on the same socket; callers keep the
+     * event visible only for diagnostics.
+     */
+    private fun rejectUnsupportedServerRequest(
+        socket: WsSocket,
+        requestId: String,
+        method: String,
+    ) {
+        val response =
+            if (method == "plugin.request") {
+                JsonRpcResponse(
+                    jsonrpc = "2.0",
+                    id = requestId,
+                    result =
+                        HermesJson.instance.encodeToJsonElement(
+                            PluginRequestResult(
+                                ok = false,
+                                error = "Pylon is not a plugin desktop host",
+                            ),
+                        ),
+                )
+            } else {
+                JsonRpcResponse(
+                    jsonrpc = "2.0",
+                    id = requestId,
+                    error = JsonRpcError(-32601, "Method not supported: $method"),
+                )
+            }
+        socket.send(HermesJson.instance.encodeToString(response))
+    }
+
     /** Remove a request abandoned by its owning coroutine and cancel its timeout. */
     private fun cancelPendingRequest(deferred: CompletableDeferred<Any?>) {
         if (rpcEngine.cancel(deferred)) {
@@ -1049,6 +1128,13 @@ object HermesWsClient {
     }
 
     private val pendingReplayResponses: MutableMap<String, ReplayAdmission> = concurrentMutableMap()
+    private val clientCapabilityResults: MutableMap<Int, ClientCapabilitiesResult> = concurrentMutableMap()
+
+    private data class ClientCapabilityRequest(val connectionGeneration: Int)
+
+    @VisibleForTesting
+    fun clientCapabilitiesForGenerationForTest(generation: Int): ClientCapabilitiesResult? =
+        clientCapabilityResults[generation]
 
     /**
      * Admission to mint for a replayed `session.resume`, or null when the frame is not a replay.
@@ -1920,9 +2006,27 @@ object HermesWsClient {
                     ticketAuthRetryUsed.set(false)
                 }
                 when (event) {
+                    is WsEvent.GatewayReady -> {
+                        advertiseClientCapabilities(socket, profileId, eventSocketGeneration)
+                    }
+                    is WsEvent.ServerRequest -> {
+                        if (event.frame == null) {
+                            rejectUnsupportedServerRequest(socket, event.id, event.method)
+                        }
+                    }
                     is WsEvent.RpcResult -> {
+                        val resolution = resolvePending(event.id, event.result, null)
+                        (resolution?.metadata as? ClientCapabilityRequest)?.let { capabilityRequest ->
+                            if (capabilityRequest.connectionGeneration == eventSocketGeneration) {
+                                runCatching {
+                                    WsContracts.clientCapabilities.decodeResult(event.result)
+                                }.getOrNull()?.let { capabilities ->
+                                    clientCapabilityResults[capabilityRequest.connectionGeneration] = capabilities
+                                }
+                            }
+                        }
                         val replayAdmission =
-                            (resolvePending(event.id, event.result, null)?.metadata as? ReplayAdmission)
+                            (resolution?.metadata as? ReplayAdmission)
                                 ?: pendingReplayResponses.remove(event.id)
                         val admittedReplay =
                             replayAdmission?.takeIf { admission ->
@@ -1945,6 +2049,11 @@ object HermesWsClient {
                             @Suppress("UNCHECKED_CAST")
                             val params = openRequest["params"] as? Map<String, Any?> ?: return@forEach
                             if (wireString(params["session_id"]) != replaySessionId) return@forEach
+                            val frame = ServerFrames.decode(method, params)
+                            if (frame == null) {
+                                rejectUnsupportedServerRequest(socket, openId, method)
+                                return@forEach
+                            }
                             parsedEvents.tryEmit(
                                 SourcedWsEvent(
                                     event =
@@ -1955,7 +2064,7 @@ object HermesWsClient {
                                             replayed = true,
                                             sourceProfileId = profileId,
                                             connectionGeneration = eventSocketGeneration,
-                                            frame = ServerFrames.decode(method, params),
+                                            frame = frame,
                                         ),
                                     profileId = profileId,
                                     connectionGeneration = eventSocketGeneration,

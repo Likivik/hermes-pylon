@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.m57.hermescontrol.data.model.AgentPluginScanFinding
+import com.m57.hermescontrol.data.model.PluginCatalogEntry
 import com.m57.hermescontrol.data.model.PluginInfo
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.common_cancel
@@ -96,7 +98,11 @@ fun PluginsRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(Unit) { viewModel.loadPlugins() }
+    LaunchedEffect(Unit) {
+        viewModel.loadPlugins()
+        viewModel.loadPluginCatalog()
+        viewModel.loadPluginAutoUpdate()
+    }
 
     ToastEffect(toastMessage = state.toastMessage, onClearToast = viewModel::clearToast)
 
@@ -119,6 +125,16 @@ fun PluginsRoute(
         onRequestRemove = viewModel::requestRemovePlugin,
         onConfirmRemove = viewModel::confirmRemovePlugin,
         onCancelRemove = viewModel::cancelRemovePlugin,
+        onConfirmInstallReview = viewModel::confirmInstallReview,
+        onCancelInstallReview = viewModel::cancelInstallReview,
+        onRequestCatalogInstall = viewModel::requestCatalogInstall,
+        onLoadCatalog = viewModel::loadPluginCatalog,
+        onUpdateAllPlugins = viewModel::updateAllPlugins,
+        onSetAutoUpdate = viewModel::setPluginAutoUpdate,
+        onConfirmUpdateConsent = viewModel::confirmUpdateConsent,
+        onCancelUpdateConsent = viewModel::cancelUpdateConsent,
+        onConfirmUpdateScan = viewModel::confirmUpdateScan,
+        onCancelUpdateScan = viewModel::cancelUpdateScan,
     )
 }
 
@@ -143,6 +159,16 @@ fun PluginsScreen(
     onRequestRemove: (String) -> Unit,
     onConfirmRemove: () -> Unit,
     onCancelRemove: () -> Unit,
+    onConfirmInstallReview: () -> Unit = {},
+    onCancelInstallReview: () -> Unit = {},
+    onRequestCatalogInstall: (PluginCatalogEntry) -> Unit = {},
+    onLoadCatalog: () -> Unit = {},
+    onUpdateAllPlugins: () -> Unit = {},
+    onSetAutoUpdate: (Boolean) -> Unit = {},
+    onConfirmUpdateConsent: () -> Unit = {},
+    onCancelUpdateConsent: () -> Unit = {},
+    onConfirmUpdateScan: () -> Unit = {},
+    onCancelUpdateScan: () -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     var showDetail by remember { mutableStateOf<PluginInfo?>(null) }
@@ -154,6 +180,112 @@ fun PluginsScreen(
                     plugin.description?.contains(query, ignoreCase = true) == true
             }
         }
+
+    // Install capability/scan review dialog
+    state.installReview?.let { review ->
+        val caution = review.scanVerdict == "caution" && !review.blocking
+        AlertDialog(
+            onDismissRequest = onCancelInstallReview,
+            title = {
+                Text(
+                    when {
+                        review.blocking -> "Install blocked"
+                        caution -> "Security scan warning"
+                        else -> "Install ${review.catalogEntry?.name ?: review.body.identifier}"
+                    },
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    review.catalogEntry?.let { entry ->
+                        if (entry.description.isNotBlank()) Text(entry.description)
+                        Text(entry.capabilityDisclosure())
+                    }
+                    if (review.scanFindings.isNotEmpty()) {
+                        Text(formatScanFindings(review.scanFindings))
+                    }
+                    if (review.scanVerdict != null) {
+                        Text("Scan verdict: ${review.scanVerdict}")
+                    }
+                    when {
+                        review.blocking -> Text("The security scan blocked this install.")
+                        caution -> Text("The scan found warnings. Install anyway?")
+                        else -> Text("Install this plugin on the gateway?")
+                    }
+                }
+            },
+            confirmButton = {
+                if (!review.blocking) {
+                    TextButton(onClick = onConfirmInstallReview, enabled = !state.installBusy) {
+                        Text(if (caution) "Install anyway" else "Install")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onCancelInstallReview, enabled = !state.installBusy) {
+                    Text(stringResource(Res.string.common_cancel))
+                }
+            },
+        )
+    }
+
+    // Plugin update capability consent dialog
+    state.updateConsent?.let { consent ->
+        AlertDialog(
+            onDismissRequest = onCancelUpdateConsent,
+            title = { Text("Capabilities changed for ${consent.name}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (consent.sha != null) Text("New revision: ${consent.sha}")
+                    if (consent.deltaLines.isNotEmpty()) {
+                        Text(consent.deltaLines.joinToString("\n"))
+                    } else {
+                        Text("The update changes the capabilities this plugin declares.")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = onConfirmUpdateConsent) { Text("Accept and update") }
+            },
+            dismissButton = {
+                TextButton(onClick = onCancelUpdateConsent) {
+                    Text(stringResource(Res.string.common_cancel))
+                }
+            },
+        )
+    }
+
+    // Plugin update scan review dialog
+    state.updateScan?.let { scan ->
+        val caution = scan.verdict == "caution"
+        AlertDialog(
+            onDismissRequest = onCancelUpdateScan,
+            title = { Text(if (caution) "Security scan warning" else "Update blocked") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(formatScanFindings(scan.findings))
+                    if (scan.verdict != null) Text("Scan verdict: ${scan.verdict}")
+                    Text(
+                        if (caution) {
+                            "The scan found warnings for ${scan.name}. Update anyway?"
+                        } else {
+                            "The security scan blocked the update for ${scan.name}."
+                        },
+                    )
+                }
+            },
+            confirmButton = {
+                if (caution) {
+                    TextButton(onClick = onConfirmUpdateScan) { Text("Update anyway") }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onCancelUpdateScan) {
+                    Text(stringResource(Res.string.common_cancel))
+                }
+            },
+        )
+    }
 
     // Remove confirmation dialog
     if (state.removeConfirmPlugin != null) {
@@ -247,6 +379,18 @@ fun PluginsScreen(
                                 onForceChange = onInstallForceChange,
                                 onEnableChange = onInstallEnableChange,
                                 onInstall = onInstall,
+                            )
+                        }
+
+                        // Catalog and update controls
+                        item(key = "catalog") {
+                            CatalogSection(
+                                state = state,
+                                query = query,
+                                onLoadCatalog = onLoadCatalog,
+                                onRequestCatalogInstall = onRequestCatalogInstall,
+                                onUpdateAllPlugins = onUpdateAllPlugins,
+                                onSetAutoUpdate = onSetAutoUpdate,
                             )
                         }
 
@@ -697,5 +841,176 @@ private fun OrphanPluginCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CatalogSection(
+    state: PluginsUiState,
+    query: String,
+    onLoadCatalog: () -> Unit,
+    onRequestCatalogInstall: (PluginCatalogEntry) -> Unit,
+    onUpdateAllPlugins: () -> Unit,
+    onSetAutoUpdate: (Boolean) -> Unit,
+) {
+    val entries =
+        remember(query, state.catalog) {
+            state.catalog.filter { entry ->
+                query.isBlank() ||
+                    entry.name.contains(query, ignoreCase = true) ||
+                    entry.description.contains(query, ignoreCase = true) ||
+                    entry.capabilitySummary.contains(query, ignoreCase = true)
+            }
+        }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+    ) {
+        Column(modifier = Modifier.padding(Spacing.md)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Plugin catalog",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onLoadCatalog, enabled = !state.catalogBusy) {
+                    Text(if (state.catalogBusy) "Loading..." else "Refresh")
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Plugin auto-update",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = state.autoUpdate?.autoApply ?: false,
+                    onCheckedChange = onSetAutoUpdate,
+                    enabled = state.autoUpdate != null && !state.autoUpdateBusy,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = onUpdateAllPlugins,
+                enabled = !state.updateAllBusy,
+            ) {
+                if (state.updateAllBusy) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+                Text("Update all plugins")
+            }
+
+            if (entries.isEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = if (state.catalogBusy) "Loading catalog..." else "No catalog entries",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                entries.forEach { entry ->
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = entry.name,
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            if (entry.description.isNotBlank()) {
+                                Text(
+                                    text = entry.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Text(
+                                text = entry.capabilityDisclosure(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (entry.installed && entry.updateAvailable) {
+                                Text(
+                                    text = "Update available",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.tertiary,
+                                )
+                            }
+                        }
+                        if (entry.installed) {
+                            Text(
+                                text = "Installed",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            Button(
+                                onClick = { onRequestCatalogInstall(entry) },
+                                enabled = !state.installBusy,
+                            ) {
+                                Text("Install")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun PluginCatalogEntry.capabilityDisclosure(): String {
+    if (capabilitySummary.isNotBlank()) return capabilitySummary
+    val parts =
+        buildList {
+            if (capabilities.providesTools.isNotEmpty()) {
+                add("Tools: ${capabilities.providesTools.joinToString(", ")}")
+            }
+            if (capabilities.providesHooks.isNotEmpty()) {
+                add("Hooks: ${capabilities.providesHooks.joinToString(", ")}")
+            }
+            if (capabilities.providesMiddleware.isNotEmpty()) {
+                add("Middleware: ${capabilities.providesMiddleware.joinToString(", ")}")
+            }
+            if (capabilities.requiresEnv.isNotEmpty()) {
+                add("Env: ${capabilities.requiresEnv.joinToString(", ")}")
+            }
+        }
+    return if (parts.isEmpty()) {
+        "No declared tools, hooks, middleware, or env requirements"
+    } else {
+        parts.joinToString(" · ")
+    }
+}
+
+private fun formatScanFindings(findings: List<AgentPluginScanFinding>): String {
+    if (findings.isEmpty()) return "No findings reported."
+    return findings.joinToString("\n") { finding ->
+        val location =
+            when {
+                finding.file.isBlank() -> ""
+                finding.line > 0 -> "${finding.file}:${finding.line}"
+                else -> finding.file
+            }
+        listOf(finding.severity, finding.category, location, finding.description)
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
     }
 }

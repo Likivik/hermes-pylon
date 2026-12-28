@@ -66,7 +66,12 @@ import com.m57.hermescontrol.data.model.OAuthProvidersResponse
 import com.m57.hermescontrol.data.model.OAuthStartResponse
 import com.m57.hermescontrol.data.model.OAuthSubmitRequest
 import com.m57.hermescontrol.data.model.OAuthSubmitResponse
+import com.m57.hermescontrol.data.model.PluginAutoUpdateState
+import com.m57.hermescontrol.data.model.PluginCatalogResponse
+import com.m57.hermescontrol.data.model.PluginInstallResult
 import com.m57.hermescontrol.data.model.PluginProvidersPutRequest
+import com.m57.hermescontrol.data.model.PluginUpdateAllResult
+import com.m57.hermescontrol.data.model.PluginUpdateResult
 import com.m57.hermescontrol.data.model.PluginsHubResponse
 import com.m57.hermescontrol.data.model.PortalResponse
 import com.m57.hermescontrol.data.model.ProfileSoulResponse
@@ -152,6 +157,7 @@ class HermesApi(
     private val system = SystemDomain(executor)
     private val models = ModelsDomain(executor)
     private val plugins = PluginsDomain(executor)
+    private val pluginSocketTickets = PluginSocketTicketDomain(executor)
     private val operations = OperationsDomain(executor)
 
     /**
@@ -557,14 +563,31 @@ class HermesApi(
     suspend fun getPlugins(): GatewayResponse<PluginsHubResponse> = executor.get("api/dashboard/plugins/hub")
 
     suspend fun installPlugin(body: AgentPluginInstallBody): GatewayResponse<Unit> =
-        executor.postUnit("api/dashboard/agent-plugins/install", body)
+        plugins.installPluginResult(body).mapBody { Unit }
+
+    suspend fun installPluginResult(body: AgentPluginInstallBody): GatewayResponse<PluginInstallResult> =
+        plugins.installPluginResult(body)
 
     /** Plugin names preserve slashes (`owner/repo`); issue #468. */
     suspend fun uninstallPlugin(name: String): GatewayResponse<Unit> =
         executor.deleteUnit("api/dashboard/agent-plugins/$name")
 
-    suspend fun updatePlugin(name: String): GatewayResponse<Unit> =
-        executor.postUnit("api/dashboard/agent-plugins/$name/update")
+    suspend fun updatePlugin(name: String): GatewayResponse<Unit> = plugins.updatePluginResult(name).mapBody { Unit }
+
+    suspend fun updatePluginResult(
+        name: String,
+        acceptCapabilities: Boolean = false,
+        force: Boolean = false,
+    ): GatewayResponse<PluginUpdateResult> = plugins.updatePluginResult(name, acceptCapabilities, force)
+
+    suspend fun updateAllPlugins(): GatewayResponse<PluginUpdateAllResult> = plugins.updateAllPlugins()
+
+    suspend fun getPluginCatalog(): GatewayResponse<PluginCatalogResponse> = plugins.getPluginsCatalog()
+
+    suspend fun getPluginAutoUpdate(): GatewayResponse<PluginAutoUpdateState> = plugins.getAutoUpdate()
+
+    suspend fun setPluginAutoUpdate(enabled: Boolean): GatewayResponse<PluginAutoUpdateState> =
+        plugins.setAutoUpdate(enabled)
 
     suspend fun enablePlugin(name: String): GatewayResponse<Unit> =
         executor.postUnit("api/dashboard/agent-plugins/$name/enable")
@@ -579,6 +602,20 @@ class HermesApi(
         name: String,
         body: Map<String, Boolean>,
     ): GatewayResponse<Unit> = executor.postUnit("api/dashboard/plugins/$name/visibility", body)
+
+    suspend fun mintPluginSocketTicket(
+        pluginId: String,
+        profile: String? = null,
+    ): GatewayResponse<PluginSocketTicket> = pluginSocketTickets.mint(pluginId, profile)
+
+    suspend fun pluginApi(pluginId: String): PluginApi {
+        PluginApiPath.requirePluginId(pluginId)
+        val hub =
+            getPlugins().body()
+                ?: throw IllegalStateException("Plugin hub response is unavailable")
+        val installedPluginIds = hub.plugins.filter { it.installed }.map { it.name }.toSet()
+        return PluginApi(client, baseUrl, installedPluginIds, pluginId)
+    }
 
     // ── messaging platforms ───────────────────────────────────────────────
     suspend fun getMessagingPlatforms(profile: String? = null): GatewayResponse<MessagingPlatformResponse> =

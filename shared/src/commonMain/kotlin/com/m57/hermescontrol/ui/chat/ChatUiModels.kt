@@ -164,6 +164,8 @@ data class ClarifyUi(
     val connectionGeneration: Int? = null,
     val serverRequestBinding: ServerRequestBinding? = null,
     val lockedAnswers: Map<String, String> = emptyMap(),
+    /** Plugin/command owner reported by the gateway, when present. */
+    val owner: String? = null,
     /** Non-null for a canonical clarify prompt; answers use [clarify.respond] with this generation. */
     val promptGeneration: Int? = null,
 ) {
