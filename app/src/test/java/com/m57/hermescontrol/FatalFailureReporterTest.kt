@@ -4,10 +4,6 @@ import com.m57.hermescontrol.ui.common.FatalFailureReporterInstaller
 import com.m57.hermescontrol.util.FatalFailureReporter
 import com.m57.hermescontrol.util.HermesLog
 import com.m57.hermescontrol.util.LogSeverity
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -16,9 +12,9 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import java.util.concurrent.CountDownLatch
+import java.io.File
+import java.nio.file.Files
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Android/JVM outermost fatal installation reports once, chains to the previous
@@ -97,31 +93,40 @@ class FatalFailureReporterTest {
 
     @Test
     fun `root coroutine failure is reported once through the outermost handler`() {
-        val calls = AtomicInteger(0)
-        val latch = CountDownLatch(1)
-        Thread.setDefaultUncaughtExceptionHandler { _, _ ->
-            calls.incrementAndGet()
-            latch.countDown()
+        val java = File(System.getProperty("java.home"), "bin/java").path
+        val classpath = System.getProperty("java.class.path")
+        assertNotNull(classpath, "test JVM did not expose java.class.path")
+
+        // The Android unit-test classpath is too large for the argv limit, so
+        // hand java the same classpath through an @argfile.
+        val argFile = Files.createTempFile("fatal-coroutine-probe", ".args")
+        val process =
+            try {
+                argFile.toFile().writeText("-cp\n$classpath\n${FatalCoroutineCrashProbe::class.java.name}\n")
+                ProcessBuilder(java, "@${argFile.toAbsolutePath()}")
+                    .redirectErrorStream(true)
+                    .start()
+            } catch (error: Throwable) {
+                Files.deleteIfExists(argFile)
+                throw error
+            }
+        val finished: Boolean
+        val output: String
+        try {
+            finished = process.waitFor(30, TimeUnit.SECONDS)
+            if (!finished) {
+                process.destroyForcibly()
+            }
+            output = process.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            Files.deleteIfExists(argFile)
         }
-        val installer = FatalFailureReporterInstaller()
-        installer.install()
 
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        scope.launch {
-            throw IllegalArgumentException("coroutine root crash")
-        }
-
-        assertTrue(latch.await(10, TimeUnit.SECONDS), "the uncaught coroutine failure was not delegated")
-        // Let the coroutine machinery finish any remaining unwind before counting.
-        Thread.sleep(100)
-
-        assertEquals(1, calls.get(), "root coroutine failure must delegate to the previous handler once")
-        val records = HermesLog.records.value
-        assertEquals(1, records.size, "root coroutine failure must not be double-reported")
-        val record = records.single()
-        assertEquals("fatal", record.component)
-        assertEquals("uncaught failure", record.message)
-        assertEquals("IllegalArgumentException", record.errorType)
-        assertTrue(record.diagnosticId!!.startsWith("pf-"))
+        assertTrue(finished, "fatal coroutine probe timed out:\n$output")
+        assertEquals(0, process.exitValue(), "fatal coroutine probe failed:\n$output")
+        assertTrue(
+            output.contains(FatalCoroutineCrashProbe.OK_MARKER),
+            "fatal coroutine probe did not report success:\n$output",
+        )
     }
 }
