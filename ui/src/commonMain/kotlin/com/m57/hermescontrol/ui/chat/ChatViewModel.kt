@@ -2754,10 +2754,7 @@ class ChatViewModel(
             if (state.currentSessionId != sessionId) return@update state
             val hasTranscript =
                 !replaceExisting &&
-                    state.messages.any { message ->
-                        message.origin is MessageOrigin.Rest ||
-                            message.role != MessageRole.SYSTEM
-                    }
+                    state.messages.let(::hasEstablishedTranscript)
             if (hasTranscript) {
                 state.copy(
                     transcript = state.transcript.copy(isLoading = false),

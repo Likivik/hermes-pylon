@@ -19,7 +19,8 @@ class ChatSearchController {
             .asSequence()
             .withIndex()
             .filter { (_, message) ->
-                (message.role == MessageRole.USER || message.role == MessageRole.ASSISTANT) &&
+                val row = resolveTranscriptRow(message)
+                (row is TranscriptRow.User || row is TranscriptRow.Assistant) &&
                     message.content.contains(query, ignoreCase = true)
             }
             .map { it.index }

@@ -218,11 +218,13 @@ class ChatMessageMapperTest {
                 toolStatus = ToolStatus.COMPLETED,
                 attachments = listOf(attachment),
                 displayKind = "internal_notification",
+                displayText = "Background Process Finished: verify",
             )
 
         val restored = message.toEntity("session").toUiModel()
 
         assertEquals("internal_notification", restored.displayKind)
+        assertEquals("Background Process Finished: verify", restored.displayText)
         assertEquals("reasoning", restored.reasoningText)
         assertEquals("call-1", restored.toolCallId)
         assertEquals(listOf(attachment), restored.attachments)

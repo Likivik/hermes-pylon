@@ -230,6 +230,7 @@ fun renderFingerprint(message: ChatMessage): String =
         message.toolCallId.orEmpty(),
         message.toolStatus?.name.orEmpty(),
         message.displayKind.toString(),
+        message.displayText.toString(),
         message.approvalInfo?.toString().orEmpty(),
         message.clarifyInfo?.toString().orEmpty(),
         message.isStreaming.toString(),

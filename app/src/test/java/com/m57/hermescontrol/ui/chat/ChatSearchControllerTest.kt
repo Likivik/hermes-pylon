@@ -14,6 +14,10 @@ class ChatSearchControllerTest {
                 ChatMessage(role = MessageRole.TOOL, content = "deploy secret payload"),
                 ChatMessage(role = MessageRole.SYSTEM, content = "deploy status"),
                 ChatMessage(
+                    role = MessageRole.USER,
+                    content = "[IMPORTANT: Background process deploy finished]",
+                ),
+                ChatMessage(
                     role = MessageRole.ASSISTANT,
                     content = "Done",
                     reasoningText = "deploy reasoning",
@@ -21,7 +25,7 @@ class ChatSearchControllerTest {
             )
 
         assertEquals(listOf(0), controller.findMatches(messages, "deploy"))
-        assertEquals(listOf(3), controller.findMatches(messages, "done"))
+        assertEquals(listOf(4), controller.findMatches(messages, "done"))
     }
 
     @Test

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import com.m57.hermescontrol.theme.HermesControlTheme
 import com.m57.hermescontrol.ui.chat.SystemTimelineEvent
+import com.m57.hermescontrol.ui.chat.TimelineKind
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.robolectric.annotation.Config
@@ -25,7 +26,7 @@ class SystemTimelineMarkerRenderTest {
                 HermesControlTheme {
                     SystemTimelineMarker(
                         SystemTimelineEvent(
-                            kind = "process_complete",
+                            kind = TimelineKind.PROCESS_COMPLETE,
                             displayText = "Background Process Finished: verify",
                         ),
                     )
@@ -40,7 +41,7 @@ class SystemTimelineMarkerRenderTest {
         runComposeUiTest {
             setContent {
                 HermesControlTheme {
-                    SystemTimelineMarker(SystemTimelineEvent(kind = "process_complete"))
+                    SystemTimelineMarker(SystemTimelineEvent(kind = TimelineKind.PROCESS_COMPLETE))
                 }
             }
             onNodeWithText("Background process finished").assertIsDisplayed()

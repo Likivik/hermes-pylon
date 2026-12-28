@@ -40,6 +40,7 @@ fun ChatMessageRow.toUiModel(): ChatMessage =
                 else -> null
             },
         displayKind = displayKind,
+        displayText = displayText,
     )
 
 private fun decodeAttachments(value: String): List<Attachment> =

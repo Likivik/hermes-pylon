@@ -36,6 +36,20 @@ class ChatMessageContentTypeTest {
     }
 
     @Test
+    fun `untagged background notifications use the timeline layout type`() {
+        val marker =
+            ChatMessage(
+                role = MessageRole.USER,
+                content = "[IMPORTANT: Background process proc_1 finished]",
+            )
+        assertEquals("system_event", chatMessageContentType(marker))
+        assertNotEquals(
+            chatMessageContentType(ChatMessage(role = MessageRole.USER, content = "hello")),
+            chatMessageContentType(marker),
+        )
+    }
+
+    @Test
     fun `hidden tool rows use a distinct layout type`() {
         val tool = ChatMessage(role = MessageRole.TOOL, content = "{}")
         assertEquals("tool_activity_hidden", chatMessageContentType(tool, hiddenTool = true))

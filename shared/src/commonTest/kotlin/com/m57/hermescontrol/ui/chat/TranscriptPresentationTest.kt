@@ -32,19 +32,19 @@ class TranscriptPresentationTest {
     @Test
     fun `tools are never rendered as message bubbles`() {
         val tool = ChatMessage(role = MessageRole.TOOL, content = "{}", toolStatus = ToolStatus.COMPLETED)
-        assertFalse(presentationFor(tool, prefs()).bubble)
+        assertFalse(resolveTranscriptRow(tool).bubble)
     }
 
     @Test
     fun `an answer with content renders a bubble`() {
-        assertTrue(presentationFor(assistant(), prefs()).bubble)
+        assertTrue(resolveTranscriptRow(assistant()).bubble)
     }
 
     @Test
     fun `reasoning without answer text does not create an empty bubble`() {
         val onlyThinking = assistant(content = "", reasoning = "thinking")
         assertFalse(
-            presentationFor(onlyThinking, prefs(reasoning = ChatItemVisibility.SHOWN)).bubble,
+            resolveTranscriptRow(onlyThinking).bubble,
             "the activity strip owns reasoning; an empty answer bubble is not an answer",
         )
     }
@@ -53,7 +53,7 @@ class TranscriptPresentationTest {
     fun `a streaming answer still shows while reasoning is hidden`() {
         val streaming = assistant(content = "", reasoning = "thinking", streaming = true)
         assertTrue(
-            presentationFor(streaming, prefs(reasoning = ChatItemVisibility.HIDDEN)).bubble,
+            resolveTranscriptRow(streaming).bubble,
             "the streaming bubble is still the live answer surface",
         )
     }
@@ -63,15 +63,13 @@ class TranscriptPresentationTest {
         // Approvals arrive as SYSTEM. A visibility setting that could hide this would leave the agent
         // waiting on an answer nobody can see.
         val approval = ChatMessage(role = MessageRole.SYSTEM, content = "approve?")
-        val p =
-            presentationFor(approval, prefs(tool = ChatItemVisibility.HIDDEN, reasoning = ChatItemVisibility.HIDDEN))
-        assertTrue(p.bubble)
+        assertTrue(resolveTranscriptRow(approval).bubble)
     }
 
     @Test
     fun `user messages are never suppressed`() {
         val user = ChatMessage(role = MessageRole.USER, content = "hi")
-        assertTrue(presentationFor(user, prefs(tool = ChatItemVisibility.HIDDEN)).bubble)
+        assertTrue(resolveTranscriptRow(user).bubble)
     }
 
     @Test

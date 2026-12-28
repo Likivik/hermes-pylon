@@ -46,7 +46,8 @@ fun turnActivities(
     val turns = mutableListOf<TurnBuilder>()
     var current: TurnBuilder? = null
     for (message in messages) {
-        if (message.role == MessageRole.USER) {
+        val row = resolveTranscriptRow(message)
+        if (row is TranscriptRow.User) {
             val next = TurnBuilder(key = message.key, userTimestamp = message.timestamp)
             next.messages += message
             turns += next
@@ -90,7 +91,7 @@ private class TurnBuilder(
     ): TurnActivity? {
         val steps =
             messages
-                .filter { it.role == MessageRole.TOOL }
+                .filter { resolveTranscriptRow(it) is TranscriptRow.ToolActivity }
                 .map { message ->
                     ActivityStep(
                         key = message.key,
@@ -102,7 +103,7 @@ private class TurnBuilder(
                         risk = message.toolOutputRiskData,
                     )
                 }
-        val assistants = messages.filter { it.role == MessageRole.ASSISTANT }
+        val assistants = messages.filter { resolveTranscriptRow(it) is TranscriptRow.Assistant }
         val stream = streamingMessage.takeIf { isActive }
         val reasoning =
             buildList {

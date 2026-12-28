@@ -44,4 +44,6 @@ data class ChatMessageEntity(
     override val attachmentsJson: String = "[]",
     @ColumnInfo(name = "display_kind")
     override val displayKind: String? = null,
+    @ColumnInfo(name = "display_text")
+    override val displayText: String? = null,
 ) : ChatMessageRow
