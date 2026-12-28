@@ -7,6 +7,7 @@ import com.m57.hermescontrol.generated.resources.timeline_marker_internal_notifi
 import com.m57.hermescontrol.generated.resources.timeline_marker_max_iterations
 import com.m57.hermescontrol.generated.resources.timeline_marker_model_switch
 import com.m57.hermescontrol.generated.resources.timeline_marker_personality_switch
+import com.m57.hermescontrol.generated.resources.timeline_marker_process_complete
 import com.m57.hermescontrol.generated.resources.timeline_marker_skill_invocation
 import com.m57.hermescontrol.generated.resources.timeline_marker_system_notice
 import com.m57.hermescontrol.ui.chat.modelFromTimelineContent
@@ -26,6 +27,10 @@ class SystemTimelineMarkerTest {
         assertEquals(
             Res.string.timeline_marker_delegation_complete,
             timelineEventLabel("async_delegation_complete"),
+        )
+        assertEquals(
+            Res.string.timeline_marker_process_complete,
+            timelineEventLabel("process_complete"),
         )
         assertEquals(Res.string.timeline_marker_skill_invocation, timelineEventLabel("skill_invocation"))
         assertEquals(

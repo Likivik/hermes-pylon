@@ -31,6 +31,7 @@ data class SessionMessage(
     val reasoning: String? = null,
     val legacyReasoningText: String? = null,
     val displayKind: String? = null,
+    val displayMetadata: JsonElement? = null,
     /**
      * The store's stable message identity, minted at insert (`message_uid` on the wire).
      *

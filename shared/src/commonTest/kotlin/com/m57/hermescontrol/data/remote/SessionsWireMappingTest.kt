@@ -10,6 +10,7 @@ import com.m57.hermescontrol.data.remote.generated.SearchSessionsApiSessionsSear
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -93,7 +94,8 @@ class SessionsWireMappingTest {
                 {"session_id":"s","profile":"default",
                  "messages":[{"id":5,"role":"assistant","content":{"text":"structured"},
                   "timestamp":"2026-01-01T00:00:00Z","reasoning":"because",
-                  "reasoning_text":"legacy","display_kind":"thought","type":"message",
+                  "reasoning_text":"legacy","display_kind":"thought",
+                  "display_metadata":{"display_text":"Background Process Finished: verify"},"type":"message",
                   "tool_call_id":"c1","tool_name":"shell","message_uid":"uid-1"}],
                  "pagination":{"limit":50,"offset":0,"order":"latest","returned":1,
                   "total":10,"has_more":true,"next_cursor":"cursor-1"}}
@@ -110,6 +112,10 @@ class SessionsWireMappingTest {
         assertEquals("legacy", message.legacyReasoningText)
         assertEquals("because", message.reasoningText)
         assertEquals("thought", message.displayKind)
+        assertEquals(
+            "Background Process Finished: verify",
+            message.displayMetadata?.jsonObject?.get("display_text")?.jsonPrimitive?.content,
+        )
         assertEquals("message", message.type)
         assertEquals("c1", message.toolCallId)
         assertEquals("shell", message.toolName)

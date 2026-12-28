@@ -126,6 +126,7 @@ object ServerMessageMapper {
                     toolCallId = msg.toolCallId,
                     toolStatus = if (role == MessageRole.TOOL) ToolStatus.COMPLETED else null,
                     displayKind = msg.displayKind,
+                    displayText = displayTextFromMetadata(msg.displayMetadata),
                 )
             },
         )

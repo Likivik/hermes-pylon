@@ -419,6 +419,9 @@
                 },
                 "display_kind": {
                   "type": "json"
+                },
+                "display_metadata": {
+                  "type": "json"
                 }
               }
             }

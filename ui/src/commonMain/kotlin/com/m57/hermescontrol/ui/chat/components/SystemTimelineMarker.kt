@@ -20,6 +20,7 @@ import com.m57.hermescontrol.generated.resources.timeline_marker_max_iterations
 import com.m57.hermescontrol.generated.resources.timeline_marker_model_switch
 import com.m57.hermescontrol.generated.resources.timeline_marker_model_switch_to
 import com.m57.hermescontrol.generated.resources.timeline_marker_personality_switch
+import com.m57.hermescontrol.generated.resources.timeline_marker_process_complete
 import com.m57.hermescontrol.generated.resources.timeline_marker_skill_invocation
 import com.m57.hermescontrol.generated.resources.timeline_marker_system_notice
 import com.m57.hermescontrol.theme.Spacing
@@ -33,6 +34,7 @@ fun timelineEventLabel(kind: String): StringResource =
         "personality_switch" -> Res.string.timeline_marker_personality_switch
         "auto_continue" -> Res.string.timeline_marker_auto_continue
         "async_delegation_complete" -> Res.string.timeline_marker_delegation_complete
+        "process_complete" -> Res.string.timeline_marker_process_complete
         "skill_invocation" -> Res.string.timeline_marker_skill_invocation
         "internal_notification" -> Res.string.timeline_marker_internal_notification
         "max_iterations_reached" -> Res.string.timeline_marker_max_iterations
@@ -45,10 +47,13 @@ fun SystemTimelineMarker(
     modifier: Modifier = Modifier,
 ) {
     val text =
-        if (event.kind == "model_switch" && event.model != null) {
-            stringResource(Res.string.timeline_marker_model_switch_to, requireNotNull(event.model))
-        } else {
-            stringResource(timelineEventLabel(event.kind))
+        when {
+            event.kind == "model_switch" && event.model != null ->
+                stringResource(Res.string.timeline_marker_model_switch_to, requireNotNull(event.model))
+            event.displayText != null &&
+                (event.kind == "process_complete" || event.kind == "async_delegation_complete") ->
+                requireNotNull(event.displayText)
+            else -> stringResource(timelineEventLabel(event.kind))
         }
     Box(
         modifier = modifier.fillMaxWidth().padding(vertical = Spacing.xs).testTag("system_timeline_event"),
