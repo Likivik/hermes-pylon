@@ -90,7 +90,9 @@ suspend inline fun <reified T> safeApiCall(
     // One renewal per call, not one per attempt: each renewal rotates the credential, so a loop
     // that renews on every 401 could rotate it repeatedly while the gateway keeps refusing.
     var renewed = false
-    for (attempt in 0..retries) {
+    // The extra slot is reachable only by a renewal: a 401 can arrive on the last budgeted
+    // attempt (or with retries = 0), and that credential still deserves its one renewal try.
+    for (attempt in 0..retries + 1) {
         try {
             val response = call()
             if (response.isSuccessful) {
@@ -120,8 +122,9 @@ suspend inline fun <reified T> safeApiCall(
                 if (reportAuthExpiry && error is NetworkError.AuthExpired) {
                     // A renewable credential gets one more attempt before the session is
                     // declared over. Without this, a rotated or expired bearer token signs the
-                    // user out even though a refresh would have recovered it.
-                    if (!renewed && attempt < retries && AuthRenewal.renew?.invoke() == true) {
+                    // user out even though a refresh would have recovered it. The renewal is
+                    // granted even when the ordinary retry budget is already spent.
+                    if (!renewed && AuthRenewal.renew?.invoke() == true) {
                         renewed = true
                         continue
                     }
@@ -147,7 +150,7 @@ suspend inline fun <reified T> safeApiCall(
             throw e
         } catch (e: IOException) {
             lastException = e
-            if (attempt == retries || !isRetryable(e)) {
+            if (attempt >= retries || !isRetryable(e)) {
                 val unavailable =
                     e.toGatewayError() as? GatewayError.Unavailable ?: GatewayError.Unavailable(
                         "Unknown connection error",
