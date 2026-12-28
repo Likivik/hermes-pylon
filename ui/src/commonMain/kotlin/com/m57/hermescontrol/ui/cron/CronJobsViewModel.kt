@@ -14,6 +14,7 @@ import com.m57.hermescontrol.data.remote.source.CronJobs
 import com.m57.hermescontrol.data.remote.source.DefaultCronJobs
 import com.m57.hermescontrol.data.ws.toJsonElement
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +29,7 @@ import kotlinx.serialization.json.JsonPrimitive
 data class CronJobsUiState(
     val isLoading: Boolean = false,
     val jobs: List<CronJob> = emptyList(),
-    val errorMessage: String? = null,
+    val error: UiFailure? = null,
     val toastMessage: String? = null,
     val deleteTarget: CronJob? = null,
     // Editor state
@@ -53,15 +54,15 @@ class CronJobsViewModel(
                 currentJob = loadJob,
                 ioDispatcher = ioDispatcher,
                 apiCall = { safeApiCall(operation = "load cron jobs") { source.getCronJobs() } },
-                onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
+                onStart = { _uiState.update { it.copy(isLoading = true, error = null) } },
                 onSuccess = { data ->
                     _uiState.update { it.copy(isLoading = false, jobs = data.orEmpty()) }
                 },
-                onError = { errorMsg ->
+                onError = { result ->
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = "Failed to load cron jobs: $errorMsg",
+                            error = UiFailure.fromNetwork(result, "Failed to load cron jobs"),
                         )
                     }
                 },

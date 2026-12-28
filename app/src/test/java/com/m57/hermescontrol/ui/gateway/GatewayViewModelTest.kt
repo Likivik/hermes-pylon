@@ -60,14 +60,14 @@ class GatewayViewModelTest {
 
             // Assert loading state (before coroutine executes)
             assertTrue(viewModel.uiState.value.isLoading)
-            assertNull(viewModel.uiState.value.errorMessage)
+            assertNull(viewModel.uiState.value.error)
 
             testDispatcher.scheduler.advanceUntilIdle()
 
             // Assert final state
             assertFalse(viewModel.uiState.value.isLoading)
             assertEquals(mockResponse, viewModel.uiState.value.status)
-            assertNull(viewModel.uiState.value.errorMessage)
+            assertNull(viewModel.uiState.value.error)
         }
 
     @Test
@@ -84,10 +84,9 @@ class GatewayViewModelTest {
 
             assertFalse(viewModel.uiState.value.isLoading)
             assertNull(viewModel.uiState.value.status)
-            assertTrue(
-                viewModel.uiState.value.errorMessage
-                    ?.contains("500") == true,
-            )
+            val failure = viewModel.uiState.value.error
+            assertEquals("Failed to load status", failure?.message)
+            assertTrue(failure?.diagnosticId != null)
         }
 
     @Test
@@ -103,10 +102,9 @@ class GatewayViewModelTest {
 
             assertFalse(viewModel.uiState.value.isLoading)
             assertNull(viewModel.uiState.value.status)
-            assertTrue(
-                viewModel.uiState.value.errorMessage
-                    ?.contains("Network timeout") == true,
-            )
+            val failure = viewModel.uiState.value.error
+            assertEquals("Failed to load status", failure?.message)
+            assertTrue(failure?.diagnosticId != null)
         }
 
     @Test
@@ -202,7 +200,7 @@ class GatewayViewModelTest {
             oldActionResult.complete(GatewayResponse.error(500, "stale"))
             advanceUntilIdle()
 
-            assertNull(viewModel.uiState.value.errorMessage)
+            assertNull(viewModel.uiState.value.error)
             // The wording is now produced once, by GatewayOutcome.message(); the point of this test
             // is which result lands, not the exact phrase.
             assertEquals("Gateway started", viewModel.uiState.value.toastMessage)

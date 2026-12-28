@@ -97,9 +97,9 @@ fun ProcessesScreen(
                 SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
-            state.errorMessage != null -> {
+            state.error != null -> {
                 ErrorState(
-                    message = state.errorMessage ?: stringResource(Res.string.error_unknown),
+                    failure = state.error!!,
                     onRetry = { viewModel.load() },
                     modifier = Modifier.padding(top = insets.top),
                 )

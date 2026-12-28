@@ -12,6 +12,7 @@ import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.DefaultKanban
 import com.m57.hermescontrol.data.remote.source.Kanban
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +29,7 @@ data class KanbanUiState(
     val selectedBoard: KanbanBoard? = null,
     val columns: List<KanbanColumn> = emptyList(),
     val tasks: List<KanbanTask> = emptyList(),
-    val errorMessage: String? = null,
+    val error: UiFailure? = null,
     val toastMessage: String? = null,
 )
 
@@ -47,7 +48,7 @@ class KanbanViewModel(
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
             apiCall = { safeApiCall(operation = "load kanban boards") { source.getKanbanBoards() } },
-            onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
+            onStart = { _uiState.update { it.copy(isLoading = true, error = null) } },
             onSuccess = { data ->
                 if (generation != boardLoadGeneration) return@safeLaunchLoad
                 val boards = data.boards.orEmpty()
@@ -61,12 +62,12 @@ class KanbanViewModel(
                     boards.firstOrNull()?.let(::selectBoard)
                 }
             },
-            onError = { errorMsg ->
+            onError = { result ->
                 if (generation != boardLoadGeneration) return@safeLaunchLoad
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Failed to load Kanban boards: $errorMsg",
+                        error = UiFailure.fromNetwork(result, "Failed to load Kanban boards"),
                     )
                 }
             },
@@ -79,7 +80,7 @@ class KanbanViewModel(
             return
         }
         val generation = ++boardLoadGeneration
-        _uiState.update { it.copy(selectedBoard = board, isLoading = true, errorMessage = null) }
+        _uiState.update { it.copy(selectedBoard = board, isLoading = true, error = null) }
         viewModelScope.launch {
             val switchResult =
                 withContext(ioDispatcher) {
@@ -90,7 +91,7 @@ class KanbanViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = "Failed to switch Kanban board: ${switchResult.error.message}",
+                            error = UiFailure.fromNetwork(switchResult, "Failed to switch Kanban board"),
                         )
                     }
                 }
@@ -103,7 +104,7 @@ class KanbanViewModel(
 
     private fun reloadBoard(board: KanbanBoard) {
         val generation = ++boardLoadGeneration
-        _uiState.update { it.copy(selectedBoard = board, isLoading = true, errorMessage = null) }
+        _uiState.update { it.copy(selectedBoard = board, isLoading = true, error = null) }
         viewModelScope.launch { loadBoardIntoState(board.id, generation) }
     }
 
@@ -127,7 +128,10 @@ class KanbanViewModel(
             is NetworkResult.Failure -> {
                 if (!isCurrentBoardLoad(boardId, generation)) return
                 _uiState.update {
-                    it.copy(isLoading = false, errorMessage = "Failed to load Kanban tasks: ${result.error.message}")
+                    it.copy(
+                        isLoading = false,
+                        error = UiFailure.fromNetwork(result, "Failed to load Kanban tasks"),
+                    )
                 }
             }
         }

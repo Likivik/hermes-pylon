@@ -22,6 +22,7 @@ import com.m57.hermescontrol.data.remote.source.DefaultProfiles
 import com.m57.hermescontrol.data.remote.source.Profiles
 import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.util.HermesLog
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -45,7 +46,7 @@ data class ProfilesUiState(
     val pendingProfileName: String? = null,
     val selectedSoulContent: String? = null,
     val isLoadingSoul: Boolean = false,
-    val errorMessage: String? = null,
+    val error: UiFailure? = null,
     val toastMessage: String? = null,
     // Profile Builder states
     val modelProviders: List<ModelProvider> = emptyList(),
@@ -86,7 +87,7 @@ class ProfilesViewModel(
     val uiState: StateFlow<ProfilesUiState> = _uiState.asStateFlow()
 
     fun loadProfiles() {
-        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        _uiState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
             try {
                 coroutineScope {
@@ -115,21 +116,32 @@ class ProfilesViewModel(
                         }
                         loadAvatars(profilesResult.data.profiles.orEmpty().map { it.name })
                     } else {
-                        val profilesError = (profilesResult as? NetworkResult.Failure)?.error?.message ?: "Success"
-                        val activeError = (activeResult as? NetworkResult.Failure)?.error?.message ?: "Success"
+                        val failure =
+                            (profilesResult as? NetworkResult.Failure)
+                                ?: (activeResult as? NetworkResult.Failure)
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage =
-                                    "Failed to load profiles/active: " +
-                                        "Profiles: $profilesError, Active: $activeError",
+                                error =
+                                    failure?.let {
+                                        UiFailure.fromNetwork(it, "Failed to load profiles/active")
+                                    },
                             )
                         }
                     }
                 }
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(isLoading = false, errorMessage = "Failed to load profiles: ${e.message}")
+                    it.copy(
+                        isLoading = false,
+                        error =
+                            UiFailure.unexpected(
+                                component = "ui",
+                                operation = "load profiles",
+                                error = e,
+                                message = "Failed to load profiles",
+                            ),
+                    )
                 }
             }
         }
@@ -400,7 +412,7 @@ class ProfilesViewModel(
     }
 
     fun loadBuilderData() {
-        _uiState.update { it.copy(isLoadingBuilderData = true, errorMessage = null) }
+        _uiState.update { it.copy(isLoadingBuilderData = true, error = null) }
         viewModelScope.launch {
             try {
                 coroutineScope {
@@ -419,14 +431,16 @@ class ProfilesViewModel(
                             )
                         }
                     } else {
-                        val modelsError = (modelsResult as? NetworkResult.Failure)?.error?.message ?: "Success"
-                        val skillsError = (skillsResult as? NetworkResult.Failure)?.error?.message ?: "Success"
+                        val failure =
+                            (modelsResult as? NetworkResult.Failure)
+                                ?: (skillsResult as? NetworkResult.Failure)
                         _uiState.update {
                             it.copy(
                                 isLoadingBuilderData = false,
-                                errorMessage =
-                                    "Failed to load builder data: " +
-                                        "Models: $modelsError, Skills: $skillsError",
+                                error =
+                                    failure?.let {
+                                        UiFailure.fromNetwork(it, "Failed to load builder data")
+                                    },
                             )
                         }
                     }
@@ -435,7 +449,13 @@ class ProfilesViewModel(
                 _uiState.update {
                     it.copy(
                         isLoadingBuilderData = false,
-                        errorMessage = "Failed to load builder data: ${e.message}",
+                        error =
+                            UiFailure.unexpected(
+                                component = "ui",
+                                operation = "load builder data",
+                                error = e,
+                                message = "Failed to load builder data",
+                            ),
                     )
                 }
             }

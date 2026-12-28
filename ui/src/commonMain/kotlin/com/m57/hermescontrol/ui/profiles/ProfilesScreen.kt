@@ -174,9 +174,9 @@ fun ProfilesScreen(
                     SkeletonListState(modifier = Modifier.padding(top = insets.top))
                 }
 
-                state.errorMessage != null -> {
+                state.error != null -> {
                     ErrorState(
-                        message = state.errorMessage ?: "",
+                        failure = state.error!!,
                         onRetry = { viewModel.loadProfiles() },
                         modifier = Modifier.padding(top = insets.top),
                     )
@@ -208,12 +208,12 @@ fun ProfilesScreen(
                     Box(Modifier.fillMaxSize()) {
                         if (state.isLoading && state.profiles.isEmpty()) {
                             CircularProgressIndicator()
-                        } else if (state.errorMessage != null && state.profiles.isEmpty()) {
+                        } else if (state.error != null && state.profiles.isEmpty()) {
                             Column(
                                 modifier = Modifier.padding(Spacing.md),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                Text(text = state.errorMessage ?: "", color = MaterialTheme.colorScheme.error)
+                                Text(text = state.error!!.message, color = MaterialTheme.colorScheme.error)
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Button(onClick = { viewModel.loadProfiles() }) {
                                     Text(stringResource(Res.string.action_retry))

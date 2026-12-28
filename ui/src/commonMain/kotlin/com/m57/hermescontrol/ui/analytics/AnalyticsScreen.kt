@@ -104,9 +104,9 @@ fun AnalyticsScreen(
                 SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
-            state.errorMessage != null && state.usage == null && state.models == null -> {
+            state.error != null && state.usage == null && state.models == null -> {
                 ErrorState(
-                    message = state.errorMessage ?: stringResource(Res.string.error_unknown),
+                    failure = state.error!!,
                     onRetry = { viewModel.load() },
                     modifier = Modifier.padding(top = insets.top),
                 )

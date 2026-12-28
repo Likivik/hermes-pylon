@@ -10,6 +10,7 @@ import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.Analytics
 import com.m57.hermescontrol.data.remote.source.DefaultAnalytics
+import com.m57.hermescontrol.ui.common.UiFailure
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,7 +41,7 @@ data class AnalyticsUiState(
     // (models + totals) shows immediately and the slow half (usage charts) streams
     // in behind a slim placeholder instead of holding the whole tab hostage.
     val usageLoading: Boolean = false,
-    val errorMessage: String? = null,
+    val error: UiFailure? = null,
 )
 
 class AnalyticsViewModel(
@@ -89,7 +90,7 @@ class AnalyticsViewModel(
                     usage = cached.usage,
                     models = cached.models,
                     usageLoading = false,
-                    errorMessage = null,
+                    error = null,
                 )
             }
             // Refresh in background silently.
@@ -97,7 +98,7 @@ class AnalyticsViewModel(
             return
         }
 
-        _uiState.update { it.copy(isLoading = true, usageLoading = true, errorMessage = null) }
+        _uiState.update { it.copy(isLoading = true, usageLoading = true, error = null) }
         fetchAndCache(days, profile, showLoading = true)
     }
 
@@ -130,7 +131,7 @@ class AnalyticsViewModel(
                                 isLoading = false,
                                 models = models,
                                 usageLoading = it.usage == null,
-                                errorMessage = null,
+                                error = null,
                             )
                         }
                     }
@@ -151,29 +152,23 @@ class AnalyticsViewModel(
 
                 // Surface the REAL failure (HTTP code / connection / parse error)
                 // instead of a generic string so the root cause is never hidden.
-                val failure =
+                val failedResult =
                     when {
-                        usageResult is NetworkResult.Failure -> usageResult.error
-                        modelsResult is NetworkResult.Failure -> modelsResult.error
+                        usageResult is NetworkResult.Failure -> usageResult
+                        modelsResult is NetworkResult.Failure -> modelsResult
+                        else -> null
+                    }
+                val message =
+                    when {
+                        usage == null && models == null -> "Failed to load analytics"
+                        usage == null -> "Failed to load usage analytics"
+                        models == null -> "Failed to load model analytics"
                         else -> null
                     }
                 val error =
-                    when {
-                        usage == null && models == null -> {
-                            failure?.message ?: "Failed to load analytics"
-                        }
-
-                        usage == null -> {
-                            failure?.message ?: "Failed to load usage analytics"
-                        }
-
-                        models == null -> {
-                            failure?.message ?: "Failed to load model analytics"
-                        }
-
-                        else -> {
-                            null
-                        }
+                    message?.let { safeMessage ->
+                        failedResult?.let { UiFailure.fromNetwork(it, safeMessage) }
+                            ?: UiFailure.expected(safeMessage)
                     }
                 // Only update UI if this is still the active day window.
                 if (_uiState.value.days == days) {
@@ -183,7 +178,7 @@ class AnalyticsViewModel(
                             usage = usage,
                             models = models ?: it.models,
                             usageLoading = false,
-                            errorMessage = error,
+                            error = error,
                         )
                     }
                 }

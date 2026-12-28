@@ -106,9 +106,9 @@ fun KanbanScreen(
                 SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
-            state.errorMessage != null -> {
+            state.error != null -> {
                 ErrorState(
-                    message = state.errorMessage ?: "",
+                    failure = state.error!!,
                     onRetry = { viewModel.loadBoards() },
                     modifier = Modifier.padding(top = insets.top),
                 )
@@ -118,9 +118,9 @@ fun KanbanScreen(
                 Box(Modifier.fillMaxSize()) {
                     if (state.isLoading) {
                         LoadingState()
-                    } else if (state.errorMessage != null) {
+                    } else if (state.error != null) {
                         Text(
-                            text = state.errorMessage ?: "",
+                            text = state.error!!.message,
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(top = insets.top),
                         )
