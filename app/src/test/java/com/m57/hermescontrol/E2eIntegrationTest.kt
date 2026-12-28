@@ -656,10 +656,8 @@ class E2eIntegrationTest {
 
             assertFalse(viewModel.uiState.value.isLoading)
             assertNotNull(viewModel.uiState.value.errorMessage)
-            assertTrue(
-                viewModel.uiState.value.errorMessage!!
-                    .contains("HTTP 500"),
-            )
+            assertEquals("Failed to load sessions", viewModel.uiState.value.errorMessage!!.message)
+            assertNotNull(viewModel.uiState.value.errorMessage!!.diagnosticId)
         }
 
     @Test

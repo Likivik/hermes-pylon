@@ -27,6 +27,7 @@ import com.m57.hermescontrol.data.ws.HermesSessionLiveStatusSource
 import com.m57.hermescontrol.data.ws.SessionLiveConnection
 import com.m57.hermescontrol.data.ws.SessionLiveStatusSource
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import com.m57.hermescontrol.ui.profiles.ProfileProvider
 import kotlinx.coroutines.CoroutineDispatcher
@@ -54,7 +55,7 @@ data class SessionsUiState(
     val serverOffset: Int = 0,
     val paginationExhausted: Boolean = false,
     val total: Int = 0,
-    val errorMessage: String? = null,
+    val errorMessage: UiFailure? = null,
     val stats: SessionStats = SessionStats(),
     val isLoadingStats: Boolean = false,
     val statsError: String? = null,
@@ -71,7 +72,7 @@ data class SessionsUiState(
     val searchQuery: String = "",
     val isSearching: Boolean = false,
     val searchResults: List<SessionSearchResult> = emptyList(),
-    val searchError: String? = null,
+    val searchError: UiFailure? = null,
     val searchTitles: Map<String, String> = emptyMap(),
     val liveStatuses: Map<String, SessionLiveStatus> = emptyMap(),
     val liveStatusesAuthoritative: Boolean = false,
@@ -239,13 +240,13 @@ class SessionsViewModel(
                         )
                     }
                 },
-                onError = { errorMsg ->
+                onError = { result ->
                     if (generation != loadGeneration) return@safeLaunchLoad
                     _uiState.update {
                         it.copy(
                             isLoading = false,
                             isLoadingMore = false,
-                            errorMessage = "Failed to load sessions: $errorMsg",
+                            errorMessage = UiFailure.fromNetwork(result, "Failed to load sessions"),
                         )
                     }
                 },
@@ -296,7 +297,7 @@ class SessionsViewModel(
                             if (generation != loadGeneration) return@update it
                             it.copy(
                                 isLoadingMore = false,
-                                errorMessage = "Failed to load more: ${result.error.message}",
+                                errorMessage = UiFailure.fromNetwork(result, "Failed to load more"),
                             )
                         }
                     }
@@ -441,7 +442,7 @@ class SessionsViewModel(
                             it.copy(
                                 isSearching = false,
                                 searchResults = emptyList(),
-                                searchError = "Search failed: ${result.error.message}",
+                                searchError = UiFailure.fromNetwork(result, "Search failed"),
                             )
                         }
                     }

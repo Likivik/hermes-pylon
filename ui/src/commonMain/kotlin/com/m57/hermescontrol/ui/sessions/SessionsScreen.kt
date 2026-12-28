@@ -600,9 +600,7 @@ fun SessionsScreen(
 
                                 state.searchError != null -> {
                                     ErrorState(
-                                        message =
-                                            state.searchError
-                                                ?: stringResource(Res.string.error_unknown),
+                                        failure = state.searchError!!,
                                         onRetry = { screenViewModel.setSearchQuery(state.searchQuery) },
                                     )
                                 }
@@ -695,9 +693,8 @@ fun SessionsScreen(
                     }
 
                     state.errorMessage != null -> {
-                        val errorMsg = state.errorMessage
                         ErrorState(
-                            message = errorMsg ?: stringResource(Res.string.error_unknown),
+                            failure = state.errorMessage!!,
                             onRetry = { screenViewModel.loadSessions() },
                         )
                     }
