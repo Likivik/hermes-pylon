@@ -91,25 +91,25 @@ class ModelViewModel(
             // Phase 1: Launch fast lightweight calls first (profiles, aux, moa)
             val activeProfileDeferred =
                 async(ioDispatcher) {
-                    safeApiCall { source.getActiveProfile() }
+                    safeApiCall(operation = "load active profile") { source.getActiveProfile() }
                 }
             val profilesDeferred =
                 async(ioDispatcher) {
-                    safeApiCall { source.getProfiles() }
+                    safeApiCall(operation = "load profiles") { source.getProfiles() }
                 }
             val auxDeferred =
                 async(ioDispatcher) {
-                    safeApiCall { source.getAuxiliaryModels() }
+                    safeApiCall(operation = "load auxiliary models") { source.getAuxiliaryModels() }
                 }
             val moaDeferred =
                 async(ioDispatcher) {
-                    safeApiCall { source.getMoaModels() }
+                    safeApiCall(operation = "load moa models") { source.getMoaModels() }
                 }
 
             // Phase 2: Launch model options concurrently
             val optionsDeferred =
                 async(ioDispatcher) {
-                    safeApiCall { source.getModelOptions(refresh = refresh, includeUnconfigured = false) }
+                    safeApiCall(operation = "load model options") { source.getModelOptions(refresh = refresh, includeUnconfigured = false) }
                 }
 
             // Await Phase 1 calls (~40-190ms total) and update UI immediately with available state
@@ -195,15 +195,15 @@ class ModelViewModel(
         viewModelScope.launch {
             val activeProfileDeferred =
                 async(ioDispatcher) {
-                    safeApiCall { source.getActiveProfile() }
+                    safeApiCall(operation = "load active profile") { source.getActiveProfile() }
                 }
             val profilesDeferred =
                 async(ioDispatcher) {
-                    safeApiCall { source.getProfiles() }
+                    safeApiCall(operation = "load profiles") { source.getProfiles() }
                 }
             val auxDeferred =
                 async(ioDispatcher) {
-                    safeApiCall { source.getAuxiliaryModels() }
+                    safeApiCall(operation = "load auxiliary models") { source.getAuxiliaryModels() }
                 }
 
             val activeProfileResult = activeProfileDeferred.await()
@@ -265,7 +265,7 @@ class ModelViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "set main model") {
                         source.setModelAssignment(
                             ModelAssignmentRequest(
                                 scope = "main",
@@ -327,7 +327,7 @@ class ModelViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "set main model") {
                         source.setModelAssignment(
                             ModelAssignmentRequest(
                                 confirm_expensive_model = true,
@@ -403,7 +403,7 @@ class ModelViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "set auxiliary task") {
                         source.setModelAssignment(
                             ModelAssignmentRequest(
                                 scope = "auxiliary",
@@ -443,7 +443,7 @@ class ModelViewModel(
             _uiState.update { it.copy(modelPickerBusy = true) }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "reset auxiliary tasks") {
                         source.setModelAssignment(
                             ModelAssignmentRequest(
                                 scope = "auxiliary",
@@ -489,7 +489,7 @@ class ModelViewModel(
             _uiState.update { it.copy(modelPickerBusy = true) }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "save moa config") {
                         source.saveMoaModels(config)
                     }
                 }
@@ -531,7 +531,7 @@ class ModelViewModel(
                 } else {
                     val activeProfileNameResResult =
                         withContext(ioDispatcher) {
-                            safeApiCall { source.getActiveProfile() }
+                            safeApiCall(operation = "load active profile") { source.getActiveProfile() }
                         }
                     when (activeProfileNameResResult) {
                         is NetworkResult.Failure -> {
@@ -550,7 +550,7 @@ class ModelViewModel(
 
             val updateResResult =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "update profile model") {
                         source.updateProfileModel(
                             activeProfileName,
                             UpdateProfileModelRequest(providerSlug, modelName),
