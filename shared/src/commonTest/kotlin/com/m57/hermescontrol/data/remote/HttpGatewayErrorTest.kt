@@ -118,7 +118,7 @@ class HttpGatewayErrorTest {
         runTest {
             AuthSessionState.markAuthenticated()
             val result =
-                safeApiCall<Unit> {
+                safeApiCall<Unit>(operation = "authenticate session") {
                     GatewayResponse.error(401, """{"detail":"expired"}""")
                 }
 
@@ -131,7 +131,7 @@ class HttpGatewayErrorTest {
     fun transportFailureMapsToUnavailableAndConnectionError() =
         runTest {
             val result =
-                safeApiCall<Unit>(retries = 0) {
+                safeApiCall<Unit>(operation = "connect to gateway", retries = 0) {
                     throw IOException("connection reset")
                 }
 
@@ -145,7 +145,7 @@ class HttpGatewayErrorTest {
     fun malformedBodyMapsToMalformedAndUnexpectedError() =
         runTest {
             val result =
-                safeApiCall<String> {
+                safeApiCall<String>(operation = "decode response") {
                     throw SerializationException("unexpected token")
                 }
 

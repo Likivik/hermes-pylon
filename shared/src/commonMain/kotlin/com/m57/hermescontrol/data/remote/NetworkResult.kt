@@ -81,7 +81,7 @@ fun jitteredBackoff(baseMs: Long): Long {
  * retry and auth-expiry be tested without a network — do not collapse them into one type.
  */
 suspend inline fun <reified T> safeApiCall(
-    operation: String = "gateway call",
+    operation: String,
     retries: Int = 2,
     reportAuthExpiry: Boolean = true,
     crossinline call: suspend () -> GatewayResponse<T>,
