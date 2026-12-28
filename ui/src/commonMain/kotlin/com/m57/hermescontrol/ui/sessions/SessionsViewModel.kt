@@ -668,7 +668,10 @@ class SessionsViewModel(
         action: String,
     ): SessionFence? {
         row?.let { SessionFence.forRow(it) }?.takeIf { it.revision != null }?.let { return it }
-        val fresh = withTimeoutOrNull(FENCE_RESOLVE_TIMEOUT_MS) { safeApiCall(operation = "load session") { source.getSession(sessionId) } }
+        val fresh =
+            withTimeoutOrNull(
+                FENCE_RESOLVE_TIMEOUT_MS,
+            ) { safeApiCall(operation = "load session") { source.getSession(sessionId) } }
         if (fresh == null) {
             _uiState.update { it.copy(toastMessage = "$action paused: the gateway did not answer — retry") }
             return null

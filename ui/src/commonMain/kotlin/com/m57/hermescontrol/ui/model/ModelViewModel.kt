@@ -110,7 +110,9 @@ class ModelViewModel(
             // Phase 2: Launch model options concurrently
             val optionsDeferred =
                 async(ioDispatcher) {
-                    safeApiCall(operation = "load model options") { source.getModelOptions(refresh = refresh, includeUnconfigured = false) }
+                    safeApiCall(
+                        operation = "load model options",
+                    ) { source.getModelOptions(refresh = refresh, includeUnconfigured = false) }
                 }
 
             // Await Phase 1 calls (~40-190ms total) and update UI immediately with available state
@@ -570,7 +572,11 @@ class ModelViewModel(
                 is NetworkResult.Failure -> {
                     _uiState.update {
                         it.copy(
-                            toastMessage = UiFailure.fromNetwork(updateResResult, "Failed to set profile model").message,
+                            toastMessage =
+                                UiFailure.fromNetwork(
+                                    updateResResult,
+                                    "Failed to set profile model",
+                                ).message,
                         )
                     }
                 }

@@ -242,7 +242,9 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall(operation = "install hub skill") { source.installHubSkill(SkillHubInstallRequest(identifier = identifier)) }
+                    safeApiCall(
+                        operation = "install hub skill",
+                    ) { source.installHubSkill(SkillHubInstallRequest(identifier = identifier)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -280,7 +282,9 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall(operation = "uninstall hub skill") { source.uninstallHubSkill(SkillHubUninstallRequest(name = name)) }
+                    safeApiCall(
+                        operation = "uninstall hub skill",
+                    ) { source.uninstallHubSkill(SkillHubUninstallRequest(name = name)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -335,7 +339,9 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall(operation = "toggle skill") { source.toggleSkill(ToggleSkillRequest(skill.name, targetEnabled)) }
+                    safeApiCall(
+                        operation = "toggle skill",
+                    ) { source.toggleSkill(ToggleSkillRequest(skill.name, targetEnabled)) }
                 }
             if (result is NetworkResult.Failure) {
                 revertSkillToggle(

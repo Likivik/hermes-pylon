@@ -277,7 +277,11 @@ class KeysViewModel(
                 }
 
                 is NetworkResult.Failure -> {
-                    _uiState.update { it.copy(toastMessage = UiFailure.fromNetwork(result, "Failed to reveal key").message) }
+                    _uiState.update {
+                        it.copy(
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to reveal key").message,
+                        )
+                    }
                 }
             }
         }
@@ -313,7 +317,11 @@ class KeysViewModel(
                 }
 
                 is NetworkResult.Failure -> {
-                    _uiState.update { it.copy(toastMessage = UiFailure.fromNetwork(result, "Failed to update key").message) }
+                    _uiState.update {
+                        it.copy(
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to update key").message,
+                        )
+                    }
                 }
             }
         }

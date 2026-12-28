@@ -225,7 +225,8 @@ class ConfigViewModel(
                             async(ioDispatcher) { safeApiCall("load config schema") { source.getConfigSchema() } }
                         val defaultsDeferred =
                             async(ioDispatcher) { safeApiCall("load config defaults") { source.getConfigDefaults() } }
-                        val rawDeferred = async(ioDispatcher) { safeApiCall("load raw config") { source.getRawConfig() } }
+                        val rawDeferred =
+                            async(ioDispatcher) { safeApiCall("load raw config") { source.getRawConfig() } }
 
                         val configResult = configDeferred.await()
                         val schemaResult = schemaDeferred.await()

@@ -58,7 +58,6 @@ import com.m57.hermescontrol.generated.resources.analytics_sessions
 import com.m57.hermescontrol.generated.resources.analytics_skill_uses
 import com.m57.hermescontrol.generated.resources.analytics_tool_uses
 import com.m57.hermescontrol.generated.resources.empty_action_explore
-import com.m57.hermescontrol.generated.resources.error_unknown
 import com.m57.hermescontrol.generated.resources.screen_analytics
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.Radius

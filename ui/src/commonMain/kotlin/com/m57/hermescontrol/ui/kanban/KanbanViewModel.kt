@@ -112,7 +112,10 @@ class KanbanViewModel(
         boardId: String,
         generation: Long,
     ) {
-        when (val result = withContext(ioDispatcher) { safeApiCall(operation = "load kanban board") { source.getKanbanBoard() } }) {
+        when (
+            val result =
+                withContext(ioDispatcher) { safeApiCall(operation = "load kanban board") { source.getKanbanBoard() } }
+        ) {
             is NetworkResult.Success -> {
                 if (!isCurrentBoardLoad(boardId, generation)) return
                 val columns = result.data.columns
@@ -197,7 +200,9 @@ class KanbanViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall(operation = "update kanban task") { source.updateKanbanTask(task.id, mapOf("status" to newStatus)) }
+                    safeApiCall(
+                        operation = "update kanban task",
+                    ) { source.updateKanbanTask(task.id, mapOf("status" to newStatus)) }
                 }
             if (result is NetworkResult.Failure) {
                 revertTaskMove(task.id, originalStatus, "Failed to move task: ${result.error.message}")

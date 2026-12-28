@@ -182,7 +182,9 @@ class ConnectViewModel(
         val fingerprint = listOf(profile.id, state.baseUrl, state.token, state.authMode)
         viewModelScope.launch {
             val result =
-                withContext(ioDispatcher) { safeApiCall(operation = "load status", reportAuthExpiry = false) { source.getStatus() } }
+                withContext(
+                    ioDispatcher,
+                ) { safeApiCall(operation = "load status", reportAuthExpiry = false) { source.getStatus() } }
             val current = _uiState.value
             val currentFingerprint =
                 listOf(current.selectedProfile?.id.orEmpty(), current.baseUrl, current.token, current.authMode)

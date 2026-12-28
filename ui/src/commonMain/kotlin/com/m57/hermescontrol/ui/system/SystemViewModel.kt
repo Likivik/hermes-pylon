@@ -123,18 +123,31 @@ class SystemViewModel(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
             coroutineScope {
-                val statsDeferred = async(ioDispatcher) { safeApiCall(operation = "load system stats") { source.getSystemStats() } }
-                val statusDeferred = async(ioDispatcher) { safeApiCall(operation = "load system status") { source.getStatus() } }
-                val portalDeferred = async(ioDispatcher) { safeApiCall(operation = "load portal") { source.getPortal() } }
-                val curatorDeferred = async(ioDispatcher) { safeApiCall(operation = "load curator") { source.getCurator() } }
-                val memoryDeferred = async(ioDispatcher) { safeApiCall(operation = "load memory") { source.getMemory() } }
-                val learningDeferred = async(ioDispatcher) { safeApiCall(operation = "load learning graph") { source.getLearningGraph() } }
-                val credDeferred = async(ioDispatcher) { safeApiCall(operation = "load credential pool") { source.getCredentialPool() } }
-                val checkpointsDeferred = async(ioDispatcher) { safeApiCall(operation = "load checkpoints") { source.getCheckpoints() } }
+                val statsDeferred =
+                    async(ioDispatcher) { safeApiCall(operation = "load system stats") { source.getSystemStats() } }
+                val statusDeferred =
+                    async(ioDispatcher) { safeApiCall(operation = "load system status") { source.getStatus() } }
+                val portalDeferred =
+                    async(ioDispatcher) { safeApiCall(operation = "load portal") { source.getPortal() } }
+                val curatorDeferred =
+                    async(ioDispatcher) { safeApiCall(operation = "load curator") { source.getCurator() } }
+                val memoryDeferred =
+                    async(ioDispatcher) { safeApiCall(operation = "load memory") { source.getMemory() } }
+                val learningDeferred =
+                    async(ioDispatcher) { safeApiCall(operation = "load learning graph") { source.getLearningGraph() } }
+                val credDeferred =
+                    async(
+                        ioDispatcher,
+                    ) { safeApiCall(operation = "load credential pool") { source.getCredentialPool() } }
+                val checkpointsDeferred =
+                    async(ioDispatcher) { safeApiCall(operation = "load checkpoints") { source.getCheckpoints() } }
                 val hooksDeferred = async(ioDispatcher) { safeApiCall(operation = "load hooks") { source.getHooks() } }
                 val updateDeferred =
-                    async(ioDispatcher) { safeApiCall(operation = "check for update") { source.checkHermesUpdate(false) } }
-                val doctorDeferred = async(ioDispatcher) { safeApiCall(operation = "run doctor") { source.runDoctor() } }
+                    async(
+                        ioDispatcher,
+                    ) { safeApiCall(operation = "check for update") { source.checkHermesUpdate(false) } }
+                val doctorDeferred =
+                    async(ioDispatcher) { safeApiCall(operation = "run doctor") { source.runDoctor() } }
 
                 val statsResult = statsDeferred.await()
                 val statusResult = statusDeferred.await()
@@ -207,7 +220,10 @@ class SystemViewModel(
 
     fun loadCredentials() {
         viewModelScope.launch {
-            val result = withContext(ioDispatcher) { safeApiCall(operation = "load credential pool") { source.getCredentialPool() } }
+            val result =
+                withContext(
+                    ioDispatcher,
+                ) { safeApiCall(operation = "load credential pool") { source.getCredentialPool() } }
             if (result is NetworkResult.Success) {
                 _uiState.update { it.copy(credentials = result.data.providers ?: emptyList()) }
             }
@@ -243,7 +259,8 @@ class SystemViewModel(
 
     fun loadStatus() {
         viewModelScope.launch {
-            val result = withContext(ioDispatcher) { safeApiCall(operation = "load system status") { source.getStatus() } }
+            val result =
+                withContext(ioDispatcher) { safeApiCall(operation = "load system status") { source.getStatus() } }
             if (result is NetworkResult.Success) {
                 _uiState.update { it.copy(status = result.data) }
             }
@@ -487,7 +504,8 @@ class SystemViewModel(
 
     fun triggerBackup() {
         viewModelScope.launch {
-            val result = withContext(ioDispatcher) { safeApiCall(operation = "trigger backup") { source.triggerBackup() } }
+            val result =
+                withContext(ioDispatcher) { safeApiCall(operation = "trigger backup") { source.triggerBackup() } }
             when (result) {
                 is NetworkResult.Success -> {
                     _uiState.update {
@@ -535,7 +553,11 @@ class SystemViewModel(
 
     fun runImport(path: String) {
         runOperation(
-            apiCall = { safeApiCall(operation = "run import") { source.runImport(mapOf("path" to path).toJsonObject()) } },
+            apiCall = {
+                safeApiCall(
+                    operation = "run import",
+                ) { source.runImport(mapOf("path" to path).toJsonObject()) }
+            },
             label = "Import",
         )
     }
@@ -552,7 +574,9 @@ class SystemViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall(operation = "create debug share") { source.runDebugShare(mapOf("redact" to shareRedact).toJsonObject()) }
+                    safeApiCall(
+                        operation = "create debug share",
+                    ) { source.runDebugShare(mapOf("redact" to shareRedact).toJsonObject()) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -666,7 +690,9 @@ class SystemViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall(operation = "delete hook") { source.deleteHook(mapOf("event" to event, "command" to command)) }
+                    safeApiCall(
+                        operation = "delete hook",
+                    ) { source.deleteHook(mapOf("event" to event, "command" to command)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {

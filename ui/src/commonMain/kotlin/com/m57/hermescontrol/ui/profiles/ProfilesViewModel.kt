@@ -416,7 +416,8 @@ class ProfilesViewModel(
         viewModelScope.launch {
             try {
                 coroutineScope {
-                    val modelsDeferred = async(ioDispatcher) { safeApiCall("load model options") { source.getModelOptions() } }
+                    val modelsDeferred =
+                        async(ioDispatcher) { safeApiCall("load model options") { source.getModelOptions() } }
                     val skillsDeferred = async(ioDispatcher) { safeApiCall("load skills") { source.getSkills() } }
 
                     val modelsResult = modelsDeferred.await()

@@ -34,15 +34,17 @@ class DiagnosticsBundleTest {
             reportUnexpectedFailure(
                 component = "net",
                 operation = "decode plugins",
-                error = IllegalStateException(
-                    "raw payload body password=hunter2 token=super-secret-token",
-                ),
+                error =
+                    IllegalStateException(
+                        "raw payload body password=hunter2 token=super-secret-token",
+                    ),
                 severity = LogSeverity.ERROR,
-                attributes = mapOf(
-                    "token" to "super-secret-token",
-                    "password" to "hunter2",
-                    "status" to "500",
-                ),
+                attributes =
+                    mapOf(
+                        "token" to "super-secret-token",
+                        "password" to "hunter2",
+                        "status" to "500",
+                    ),
             )
 
         val bundle =

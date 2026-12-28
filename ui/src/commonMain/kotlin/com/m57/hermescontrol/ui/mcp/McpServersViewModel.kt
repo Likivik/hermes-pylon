@@ -682,7 +682,9 @@ class McpServersViewModel(
                             delay(McpOAuthPolicy.POLL_INTERVAL_MS)
                             val result =
                                 withContext(ioDispatcher) {
-                                    safeApiCall(operation = "poll mcp oauth flow") { source.getMcpOAuthFlowStatus(flowId) }
+                                    safeApiCall(
+                                        operation = "poll mcp oauth flow",
+                                    ) { source.getMcpOAuthFlowStatus(flowId) }
                                 }
                             if (_uiState.value.activeOAuthFlow?.flowId != flowId) {
                                 return@withTimeoutOrNull true

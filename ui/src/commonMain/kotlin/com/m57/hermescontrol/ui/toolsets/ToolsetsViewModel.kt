@@ -70,10 +70,16 @@ class ToolsetsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall(operation = "toggle toolset") { source.toggleToolset(toolset.name, ToolsetToggleRequest(targetEnabled)) }
+                    safeApiCall(
+                        operation = "toggle toolset",
+                    ) { source.toggleToolset(toolset.name, ToolsetToggleRequest(targetEnabled)) }
                 }
             if (result is NetworkResult.Failure) {
-                revertToggle(toolset.name, originalEnabled, UiFailure.fromNetwork(result, "Failed to toggle toolset").message)
+                revertToggle(
+                    toolset.name,
+                    originalEnabled,
+                    UiFailure.fromNetwork(result, "Failed to toggle toolset").message,
+                )
             }
         }
     }

@@ -89,7 +89,6 @@ import com.m57.hermescontrol.generated.resources.content_desc_expand_automation_
 import com.m57.hermescontrol.generated.resources.content_desc_pin_session
 import com.m57.hermescontrol.generated.resources.content_desc_unpin_session
 import com.m57.hermescontrol.generated.resources.empty_action_start_chat
-import com.m57.hermescontrol.generated.resources.error_unknown
 import com.m57.hermescontrol.generated.resources.history_empty_desc
 import com.m57.hermescontrol.generated.resources.history_empty_title
 import com.m57.hermescontrol.generated.resources.history_load_more

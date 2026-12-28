@@ -36,7 +36,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.m57.hermescontrol.data.model.ProcessInfo
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.action_cancel
-import com.m57.hermescontrol.generated.resources.error_unknown
 import com.m57.hermescontrol.generated.resources.processes_empty_desc
 import com.m57.hermescontrol.generated.resources.processes_empty_title
 import com.m57.hermescontrol.generated.resources.processes_kill_cd

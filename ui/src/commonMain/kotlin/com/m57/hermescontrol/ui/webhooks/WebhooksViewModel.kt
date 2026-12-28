@@ -86,7 +86,9 @@ class WebhooksViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall(operation = "toggle webhooks") { source.toggleWebhooks(WebhooksToggleRequest(targetEnabled)) }
+                    safeApiCall(
+                        operation = "toggle webhooks",
+                    ) { source.toggleWebhooks(WebhooksToggleRequest(targetEnabled)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -273,7 +275,9 @@ class WebhooksViewModel(
 
                 is NetworkResult.Failure -> {
                     _uiState.update {
-                        it.copy(toastMessage = UiFailure.fromNetwork(result, "Failed to delete \"${target.name}\"").message)
+                        it.copy(
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to delete \"${target.name}\"").message,
+                        )
                     }
                 }
             }

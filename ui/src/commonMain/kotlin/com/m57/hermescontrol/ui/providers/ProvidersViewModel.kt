@@ -101,7 +101,11 @@ class ProvidersViewModel(
     fun disconnectProvider(providerId: String) {
         _uiState.update { it.copy(actingId = providerId) }
         safeLaunchLoad(
-            apiCall = { safeApiCall(operation = "disconnect oauth provider") { source.disconnectOAuthProvider(providerId) } },
+            apiCall = {
+                safeApiCall(
+                    operation = "disconnect oauth provider",
+                ) { source.disconnectOAuthProvider(providerId) }
+            },
             onStart = {},
             onSuccess = {
                 _uiState.update {
