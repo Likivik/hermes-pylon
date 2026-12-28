@@ -90,9 +90,9 @@ class ProfilesViewModel(
         viewModelScope.launch {
             try {
                 coroutineScope {
-                    val profilesDeferred = async(ioDispatcher) { safeApiCall { source.getProfiles() } }
+                    val profilesDeferred = async(ioDispatcher) { safeApiCall("load profiles") { source.getProfiles() } }
                     val activeDeferred =
-                        async(ioDispatcher) { safeApiCall { source.getActiveProfile() } }
+                        async(ioDispatcher) { safeApiCall("load active profile") { source.getActiveProfile() } }
 
                     val profilesResult = profilesDeferred.await()
                     val activeResult = activeDeferred.await()
@@ -178,13 +178,13 @@ class ProfilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.setActiveProfile(SetActiveProfileRequest(name)) }
+                    safeApiCall("set active profile") { source.setActiveProfile(SetActiveProfileRequest(name)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
                     val pair =
                         withContext(ioDispatcher) {
-                            safeApiCall { source.getActiveProfile() }
+                            safeApiCall("load active profile") { source.getActiveProfile() }
                         }
                     val activated = (pair as? NetworkResult.Success)?.data?.current
                     val outcome = profileSwitchOutcome(name, activated)
@@ -223,7 +223,7 @@ class ProfilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.getProfileSoul(profileName) }
+                    safeApiCall("load profile soul") { source.getProfileSoul(profileName) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -254,7 +254,7 @@ class ProfilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall("save profile soul") {
                         source.updateProfileSoul(
                             profileName,
                             UpdateProfileSoulRequest(content),
@@ -291,7 +291,7 @@ class ProfilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall("update profile model") {
                         source.updateProfileModel(
                             profileName,
                             UpdateProfileModelRequest(provider, model),
@@ -331,7 +331,7 @@ class ProfilesViewModel(
             _uiState.update { it.copy(isLoading = true) }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall("clone profile") {
                         source.createProfile(
                             CreateProfileRequest(
                                 name = newProfileName,
@@ -370,7 +370,7 @@ class ProfilesViewModel(
             _uiState.update { it.copy(isLoading = true) }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall("update profile description") {
                         source.updateProfileDescription(
                             profileName,
                             UpdateProfileDescriptionRequest(description),
@@ -404,8 +404,8 @@ class ProfilesViewModel(
         viewModelScope.launch {
             try {
                 coroutineScope {
-                    val modelsDeferred = async(ioDispatcher) { safeApiCall { source.getModelOptions() } }
-                    val skillsDeferred = async(ioDispatcher) { safeApiCall { source.getSkills() } }
+                    val modelsDeferred = async(ioDispatcher) { safeApiCall("load model options") { source.getModelOptions() } }
+                    val skillsDeferred = async(ioDispatcher) { safeApiCall("load skills") { source.getSkills() } }
 
                     val modelsResult = modelsDeferred.await()
                     val skillsResult = skillsDeferred.await()
@@ -448,7 +448,7 @@ class ProfilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.searchSkillsHub(query) }
+                    safeApiCall("search skills hub") { source.searchSkillsHub(query) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -480,7 +480,7 @@ class ProfilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.createProfile(request) }
+                    safeApiCall("create profile") { source.createProfile(request) }
                 }
             when (result) {
                 is NetworkResult.Success -> {

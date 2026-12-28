@@ -79,7 +79,7 @@ class ChannelsViewModel(
     fun loadPlatforms() {
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
-            apiCall = { safeApiCall { source.getMessagingPlatforms() } },
+            apiCall = { safeApiCall("load messaging platforms") { source.getMessagingPlatforms() } },
             onStart = {
                 _uiState.update {
                     it.copy(isLoading = true, errorMessage = null)
@@ -115,7 +115,7 @@ class ChannelsViewModel(
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
             apiCall = {
-                safeApiCall {
+                safeApiCall("toggle platform") {
                     source.configurePlatform(
                         platformId,
                         MessagingPlatformUpdate(enabled = enabled),
@@ -159,7 +159,7 @@ class ChannelsViewModel(
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
             apiCall = {
-                safeApiCall {
+                safeApiCall("remove platform") {
                     source.removeMessagingPlatform(platformId)
                 }
             },
@@ -192,7 +192,7 @@ class ChannelsViewModel(
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
             apiCall = {
-                safeApiCall {
+                safeApiCall("configure platform") {
                     source.configurePlatform(platformId, update)
                 }
             },
@@ -236,7 +236,7 @@ class ChannelsViewModel(
         _uiState.update { it.copy(testingId = platformId) }
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
-            apiCall = { safeApiCall { source.testMessagingPlatform(platformId) } },
+            apiCall = { safeApiCall("test platform") { source.testMessagingPlatform(platformId) } },
             onStart = {},
             onSuccess = { result ->
                 val msg = result.message
@@ -299,7 +299,7 @@ class ChannelsViewModel(
         }
         viewModelScope.launch {
             val result =
-                safeApiCall {
+                safeApiCall("start telegram onboarding") {
                     source.startTelegramOnboarding(
                         TelegramOnboardingStartRequest(botName = "Hermes Agent"),
                     )
@@ -338,7 +338,7 @@ class ChannelsViewModel(
                     delay(2000)
                     val pairingId = _uiState.value.onboardingSetup?.pairingId ?: break
                     val result =
-                        safeApiCall {
+                        safeApiCall("load telegram onboarding status") {
                             source.getTelegramOnboardingStatus(pairingId)
                         }
                     when (result) {
@@ -403,7 +403,7 @@ class ChannelsViewModel(
         launchJob?.cancel()
         if (pairingId != null) {
             viewModelScope.launch {
-                safeApiCall {
+                safeApiCall("cancel telegram onboarding") {
                     source.cancelTelegramOnboarding(pairingId)
                 }
             }
@@ -463,7 +463,7 @@ class ChannelsViewModel(
         }
         viewModelScope.launch {
             val result =
-                safeApiCall {
+                safeApiCall("apply telegram onboarding") {
                     source.applyTelegramOnboarding(
                         setup.pairingId,
                         TelegramOnboardingApplyRequest(

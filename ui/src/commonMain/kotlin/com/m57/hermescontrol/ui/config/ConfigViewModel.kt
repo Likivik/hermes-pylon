@@ -219,12 +219,12 @@ class ConfigViewModel(
                 _uiState.update { it.copy(isLoading = true, errorMessage = null) }
                 try {
                     coroutineScope {
-                        val configDeferred = async(ioDispatcher) { safeApiCall { source.getConfig() } }
+                        val configDeferred = async(ioDispatcher) { safeApiCall("load config") { source.getConfig() } }
                         val schemaDeferred =
-                            async(ioDispatcher) { safeApiCall { source.getConfigSchema() } }
+                            async(ioDispatcher) { safeApiCall("load config schema") { source.getConfigSchema() } }
                         val defaultsDeferred =
-                            async(ioDispatcher) { safeApiCall { source.getConfigDefaults() } }
-                        val rawDeferred = async(ioDispatcher) { safeApiCall { source.getRawConfig() } }
+                            async(ioDispatcher) { safeApiCall("load config defaults") { source.getConfigDefaults() } }
+                        val rawDeferred = async(ioDispatcher) { safeApiCall("load raw config") { source.getRawConfig() } }
 
                         val configResult = configDeferred.await()
                         val schemaResult = schemaDeferred.await()
@@ -396,7 +396,7 @@ class ConfigViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.getRawConfig() }
+                    safeApiCall("load raw config") { source.getRawConfig() }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -466,7 +466,7 @@ class ConfigViewModel(
             val changeset = nestConfigChanges(submitted)
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall("save config") {
                         source.updateConfig(
                             ConfigUpdateRequest(config = changeset),
                         )
@@ -477,7 +477,7 @@ class ConfigViewModel(
                     acknowledgeSubmittedChanges(pendingChanges, submitted)
                     val configResult =
                         withContext(ioDispatcher) {
-                            safeApiCall { source.getConfig() }
+                            safeApiCall("load config") { source.getConfig() }
                         }
                     val refreshed =
                         (configResult as? NetworkResult.Success)?.data?.let {
@@ -530,7 +530,7 @@ class ConfigViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall("save raw config") {
                         source.updateRawConfig(
                             UpdateRawConfigRequest(yaml_text = yamlText),
                         )
@@ -542,7 +542,7 @@ class ConfigViewModel(
                     pendingChanges.clear()
                     val configResult =
                         withContext(ioDispatcher) {
-                            safeApiCall { source.getConfig() }
+                            safeApiCall("load config") { source.getConfig() }
                         }
                     val current = uiState.value
                     val structuredRefresh =
