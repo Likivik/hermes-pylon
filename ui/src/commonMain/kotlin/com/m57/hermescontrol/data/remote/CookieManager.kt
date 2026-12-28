@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.data.remote
 
+import com.m57.hermescontrol.ui.plugins.clearPluginPageCookies
 import com.m57.hermescontrol.util.HermesLog
 import com.m57.hermescontrol.util.ioDispatcher
 import com.m57.hermescontrol.util.nowMillis
@@ -94,6 +95,7 @@ object CookieManager {
      * directly via the jar.
      */
     fun useStore(serverId: String) {
+        clearPluginPageCookies()
         val current = jar ?: return
         // Flip the visible scope on the caller's thread; only the load is deferred. Callers read
         // `currentServerOrNull()` straight after switching profiles, and a launch may not have run.
@@ -150,6 +152,7 @@ object CookieManager {
     /** Wipe all cookies across all server scopes (logout / full reset). */
     fun clearAll() {
         jar?.clearAll()
+        clearPluginPageCookies()
     }
 
     // ── Test seam ────────────────────────────────────────────────────────

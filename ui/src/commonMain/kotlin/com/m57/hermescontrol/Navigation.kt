@@ -61,6 +61,8 @@ import com.m57.hermescontrol.ui.icons.HermesSymbol
 import com.m57.hermescontrol.ui.nav.BackIntent
 import com.m57.hermescontrol.ui.nav.backIntent
 import com.m57.hermescontrol.ui.nav.installBackGesture
+import com.m57.hermescontrol.ui.plugins.PluginPageRoute
+import com.m57.hermescontrol.ui.plugins.clearPluginPageCookies
 import kotlinx.coroutines.launch
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -108,6 +110,14 @@ private fun appEntryProvider(
             onBack = { NavigationController.goBack() },
         )
     }
+
+    entry<PluginPageDestination> { key ->
+        PluginPageRoute(
+            pluginId = key.pluginId,
+            pageId = key.pageId,
+            onBack = { NavigationController.goBack() },
+        )
+    }
 }
 
 /**
@@ -141,6 +151,7 @@ private val navStateConfiguration: SavedStateConfiguration =
                     subclass(PluginsScreen.serializer())
                     subclass(ChannelsScreen.serializer())
                     subclass(ChannelDetailScreenKey.serializer())
+                    subclass(PluginPageDestination.serializer())
                     subclass(KeysScreen.serializer())
                     subclass(SystemScreen.serializer())
                     subclass(KanbanScreen.serializer())
@@ -158,6 +169,7 @@ fun MainNavigation() {
     val signInRequired by AuthSessionState.signInRequired.collectAsState()
     LaunchedEffect(signInRequired) {
         if (signInRequired) {
+            clearPluginPageCookies()
             // The session behind any queued frame is gone; drop them rather
             // than replaying them after re-authentication.
             HermesWsClient.disconnect(clearPendingMessages = true)

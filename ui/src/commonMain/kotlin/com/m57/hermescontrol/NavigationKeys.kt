@@ -42,6 +42,9 @@ import kotlinx.serialization.Serializable
 /** One channel's own page: Test / Configure / Remove, or setup when it is not configured. */
 @Serializable data class ChannelDetailScreenKey(val platformId: String) : NavKey
 
+/** One hosted Hermes Webapp plugin page, identified by plugin and page descriptor ids. */
+@Serializable data class PluginPageDestination(val pluginId: String, val pageId: String) : NavKey
+
 @Serializable data object KeysScreen : NavKey
 
 @Serializable data object SystemScreen : NavKey

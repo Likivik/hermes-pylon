@@ -114,6 +114,7 @@ import com.m57.hermescontrol.ui.common.PylonTopBar
 import com.m57.hermescontrol.ui.common.SecureGatewayMediaPlayer
 import com.m57.hermescontrol.ui.common.rememberHermesGlassModifier
 import com.m57.hermescontrol.ui.model.components.ModelPickerDialog
+import com.m57.hermescontrol.ui.plugins.WardenPromptHost
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -338,6 +339,8 @@ fun ChatScreen(
         snackbarHostState = snackbarHostState,
         viewModel = viewModel,
     )
+
+    WardenPromptHost()
 
     HermesScreenChrome(
         modifier = modifier,
