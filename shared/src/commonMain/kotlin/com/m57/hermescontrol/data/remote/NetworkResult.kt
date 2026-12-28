@@ -2,6 +2,9 @@ package com.m57.hermescontrol.data.remote
 
 import com.m57.hermescontrol.data.edge.GatewayError
 import com.m57.hermescontrol.data.local.AuthSessionState
+import com.m57.hermescontrol.util.FailureReport
+import com.m57.hermescontrol.util.LogSeverity
+import com.m57.hermescontrol.util.reportUnexpectedFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.io.IOException
@@ -21,6 +24,8 @@ sealed interface NetworkResult<out T> {
 
     data class Failure(
         val error: NetworkError,
+        /** Non-null for technical failures that were reported; null for expected refusals. */
+        val report: FailureReport? = null,
     ) : NetworkResult<Nothing>
 }
 
@@ -76,6 +81,7 @@ fun jitteredBackoff(baseMs: Long): Long {
  * retry and auth-expiry be tested without a network — do not collapse them into one type.
  */
 suspend inline fun <reified T> safeApiCall(
+    operation: String = "gateway call",
     retries: Int = 2,
     reportAuthExpiry: Boolean = true,
     crossinline call: suspend () -> GatewayResponse<T>,
@@ -121,9 +127,23 @@ suspend inline fun <reified T> safeApiCall(
                     }
                     AuthSessionState.requireSignIn()
                 }
-                return NetworkResult.Failure(error)
+                // Expected refusals (4xx other than 429) stay quiet. Only terminal 429/5xx are
+                // technical failures: one WARN with operation and numeric status, never the body.
+                val report =
+                    if (refused.code == 429 || refused.code >= 500) {
+                        reportUnexpectedFailure(
+                            component = "net",
+                            operation = operation,
+                            severity = LogSeverity.WARN,
+                            attributes = mapOf("status" to refused.code.toString()),
+                        )
+                    } else {
+                        null
+                    }
+                return NetworkResult.Failure(error, report)
             }
         } catch (e: CancellationException) {
+            // Cancellation is control flow, not a failure: never report it.
             throw e
         } catch (e: IOException) {
             lastException = e
@@ -132,30 +152,63 @@ suspend inline fun <reified T> safeApiCall(
                     e.toGatewayError() as? GatewayError.Unavailable ?: GatewayError.Unavailable(
                         "Unknown connection error",
                     )
+                val report =
+                    reportUnexpectedFailure(
+                        component = "net",
+                        operation = operation,
+                        error = e,
+                        severity = LogSeverity.WARN,
+                    )
                 return NetworkResult.Failure(
                     unavailable.toNetworkError(HttpAuthContext.Authenticated, e),
+                    report,
                 )
             }
             val backoff = jitteredBackoff(500L * (1 shl attempt))
             delay(backoff)
         } catch (e: SerializationException) {
             val malformed = e.toGatewayError() as? GatewayError.Malformed ?: GatewayError.Malformed(e.message.orEmpty())
+            val report =
+                reportUnexpectedFailure(
+                    component = "net",
+                    operation = operation,
+                    error = e,
+                    severity = LogSeverity.ERROR,
+                )
             return NetworkResult.Failure(
                 malformed.toNetworkError(HttpAuthContext.Authenticated, e),
+                report,
             )
         } catch (e: Exception) {
+            val report =
+                reportUnexpectedFailure(
+                    component = "net",
+                    operation = operation,
+                    error = e,
+                    severity = LogSeverity.ERROR,
+                )
             return NetworkResult.Failure(
                 NetworkError.Unknown(
                     "An unexpected error occurred: ${e.message}",
                     e,
                 ),
+                report,
             )
         }
     }
+    val lastError = lastException ?: IOException("Unknown connection error")
+    val report =
+        reportUnexpectedFailure(
+            component = "net",
+            operation = operation,
+            error = lastError,
+            severity = LogSeverity.WARN,
+        )
     return NetworkResult.Failure(
         NetworkError.Connection(
             "Network connection failure after $retries attempts: ${lastException?.message}",
-            lastException ?: IOException("Unknown connection error"),
+            lastError,
         ),
+        report,
     )
 }
