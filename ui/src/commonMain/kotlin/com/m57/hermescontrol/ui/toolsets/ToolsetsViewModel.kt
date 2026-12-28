@@ -36,7 +36,7 @@ class ToolsetsViewModel(
 
     fun loadToolsets() {
         safeLaunchLoad(
-            apiCall = { safeApiCall { source.getToolsets() } },
+            apiCall = { safeApiCall(operation = "load toolsets") { source.getToolsets() } },
             onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
             onSuccess = { data ->
                 _uiState.update { it.copy(isLoading = false, toolsets = data.orEmpty()) }
@@ -69,7 +69,7 @@ class ToolsetsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.toggleToolset(toolset.name, ToolsetToggleRequest(targetEnabled)) }
+                    safeApiCall(operation = "toggle toolset") { source.toggleToolset(toolset.name, ToolsetToggleRequest(targetEnabled)) }
                 }
             if (result is NetworkResult.Failure) {
                 revertToggle(toolset.name, originalEnabled, "Failed to toggle toolset: ${result.error.message}")

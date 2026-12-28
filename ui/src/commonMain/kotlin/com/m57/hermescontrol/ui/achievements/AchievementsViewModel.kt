@@ -49,7 +49,7 @@ class AchievementsViewModel(
 
     fun loadAchievements() {
         safeLaunchLoad(
-            apiCall = { safeApiCall { source.getAchievements() } },
+            apiCall = { safeApiCall(operation = "load achievements") { source.getAchievements() } },
             onStart = {
                 _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             },
@@ -90,7 +90,7 @@ class AchievementsViewModel(
 
     fun loadRecentUnlocks() {
         safeLaunchLoad(
-            apiCall = { safeApiCall { source.getRecentUnlocks() } },
+            apiCall = { safeApiCall(operation = "load recent unlocks") { source.getRecentUnlocks() } },
             onStart = { /* silent background refresh */ },
             onSuccess = { unlocks ->
                 _uiState.update { it.copy(recentUnlocks = unlocks) }
@@ -101,7 +101,7 @@ class AchievementsViewModel(
 
     fun rescan() {
         safeLaunchLoad(
-            apiCall = { safeApiCall { source.rescanAchievements() } },
+            apiCall = { safeApiCall(operation = "rescan achievements") { source.rescanAchievements() } },
             onStart = {
                 _uiState.update { it.copy(isRescanning = true) }
             },
@@ -143,7 +143,7 @@ class AchievementsViewModel(
 
     fun resetState() {
         safeLaunchLoad(
-            apiCall = { safeApiCall { source.resetAchievementState() } },
+            apiCall = { safeApiCall(operation = "reset achievement state") { source.resetAchievementState() } },
             onStart = {
                 _uiState.update { it.copy(isResetting = true) }
             },

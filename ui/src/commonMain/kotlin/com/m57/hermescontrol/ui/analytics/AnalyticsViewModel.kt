@@ -114,7 +114,7 @@ class AnalyticsViewModel(
                 // usage call is what's slow on a cold backend, so we must not let it
                 // block the models/totals render.
                 val modelsDeferred =
-                    async { safeApiCall<ModelsAnalyticsResponse> { source.getModelsAnalytics(days, profile) } }
+                    async { safeApiCall<ModelsAnalyticsResponse>(operation = "load models analytics") { source.getModelsAnalytics(days, profile) } }
 
                 // Surface models immediately when it arrives (before usage finishes).
                 val modelsResult = modelsDeferred.await()
@@ -138,7 +138,7 @@ class AnalyticsViewModel(
 
                 // Now the slow usage call.
                 val usageDeferred =
-                    async { safeApiCall<AnalyticsResponse> { source.getAnalytics(days, profile) } }
+                    async { safeApiCall<AnalyticsResponse>(operation = "load usage analytics") { source.getAnalytics(days, profile) } }
                 val usageResult = usageDeferred.await()
                 val usage = (usageResult as? NetworkResult.Success)?.data ?: _uiState.value.usage
 
@@ -203,9 +203,9 @@ class AnalyticsViewModel(
             if (cache.containsKey(otherDays)) return@forEach
             viewModelScope.launch {
                 val usageDeferred =
-                    async { safeApiCall<AnalyticsResponse> { source.getAnalytics(otherDays, profile) } }
+                    async { safeApiCall<AnalyticsResponse>(operation = "load usage analytics") { source.getAnalytics(otherDays, profile) } }
                 val modelsDeferred =
-                    async { safeApiCall<ModelsAnalyticsResponse> { source.getModelsAnalytics(otherDays, profile) } }
+                    async { safeApiCall<ModelsAnalyticsResponse>(operation = "load models analytics") { source.getModelsAnalytics(otherDays, profile) } }
                 val usageResult = (usageDeferred.await() as? NetworkResult.Success)?.data
                 val modelsResult = (modelsDeferred.await() as? NetworkResult.Success)?.data
                 if (usageResult != null) {

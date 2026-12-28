@@ -24,7 +24,7 @@ class SafeApiCallRetryTest {
         runTest {
             var calls = 0
             val result =
-                safeApiCall<Unit>(retries = 2) {
+                safeApiCall<Unit>(operation = "load resource", retries = 2) {
                     calls++
                     response(404)
                 }
@@ -40,7 +40,7 @@ class SafeApiCallRetryTest {
     fun `a 503 is retried`() =
         runTest {
             var calls = 0
-            safeApiCall<Unit>(retries = 1) {
+            safeApiCall<Unit>(operation = "load resource", retries = 1) {
                 calls++
                 response(503)
             }
@@ -52,7 +52,7 @@ class SafeApiCallRetryTest {
     fun `a 429 is retried`() =
         runTest {
             var calls = 0
-            safeApiCall<Unit>(retries = 1) {
+            safeApiCall<Unit>(operation = "load resource", retries = 1) {
                 calls++
                 response(429)
             }
@@ -70,7 +70,7 @@ class SafeApiCallRetryTest {
         runTest {
             var calls = 0
             val result =
-                safeApiCall<Unit>(retries = 1) {
+                safeApiCall<Unit>(operation = "load resource", retries = 1) {
                     calls++
                     throw IOException("connection reset")
                 }

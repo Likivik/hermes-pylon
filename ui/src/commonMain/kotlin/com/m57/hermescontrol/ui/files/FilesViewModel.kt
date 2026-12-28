@@ -92,7 +92,7 @@ class FilesViewModel(
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
             apiCall = {
-                safeApiCall { source.listManagedFiles(path) }
+                safeApiCall(operation = "list managed files") { source.listManagedFiles(path) }
             },
             onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
             onSuccess = { data ->
@@ -159,7 +159,7 @@ class FilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "create managed directory") {
                         source.createManagedDirectory(ManagedDirectoryCreate(target))
                     }
                 }
@@ -183,7 +183,7 @@ class FilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "upload managed file") {
                         source.uploadManagedFileStream(
                             path = target,
                             overwrite = true,
@@ -221,7 +221,7 @@ class FilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "delete managed file") {
                         source.deleteManagedFile(
                             ManagedFileDelete(target.path, recursive = target.isDirectory),
                         )

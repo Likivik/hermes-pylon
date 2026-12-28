@@ -216,7 +216,7 @@ class HttpExecutorTest {
             val subject = executor(engine)
 
             val result =
-                safeApiCall(retries = 1) {
+                safeApiCall(operation = "load retry", retries = 1) {
                     subject.get<Map<String, String>>("api/retry")
                 }
 
@@ -237,7 +237,7 @@ class HttpExecutorTest {
 
             AuthSessionState.markAuthenticated()
             val result =
-                safeApiCall<Map<String, String>> {
+                safeApiCall<Map<String, String>>(operation = "load status") {
                     subject.get("api/status")
                 }
 

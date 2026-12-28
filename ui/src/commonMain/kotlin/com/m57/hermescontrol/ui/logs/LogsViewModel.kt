@@ -59,7 +59,7 @@ class LogsViewModel(
                 currentJob = loadJob,
                 ioDispatcher = ioDispatcher,
                 apiCall = {
-                    safeApiCall {
+                    safeApiCall(operation = "load logs") {
                         source.getLogs(
                             file = filters.file,
                             lines = filters.lines,
@@ -132,7 +132,7 @@ class LogsViewModel(
                 } else {
                     for (file in files) {
                         val result =
-                            safeApiCall {
+                            safeApiCall(operation = "upload log file") {
                                 source.uploadManagedFileStream(
                                     path = "logs/${'$'}{file.name}",
                                     overwrite = true,

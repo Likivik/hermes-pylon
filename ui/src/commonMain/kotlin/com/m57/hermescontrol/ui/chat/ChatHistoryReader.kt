@@ -291,7 +291,7 @@ internal class RestHistoryReader(
 
     override suspend fun count(sessionId: String): Int? =
         withContext(io) {
-            val result = safeApiCall { api.hermesApi.getSession(sessionId) }
+            val result = safeApiCall(operation = "load session") { api.hermesApi.getSession(sessionId) }
             (result as? NetworkResult.Success)?.data?.message_count
         }
 
@@ -306,7 +306,7 @@ internal class RestHistoryReader(
         order: String?,
     ): NetworkResult<SessionMessagesResponse> =
         withContext(io) {
-            safeApiCall {
+            safeApiCall(operation = "load session messages") {
                 api.hermesApi.getSessionMessages(
                     sessionId = sessionId,
                     limit = limit,

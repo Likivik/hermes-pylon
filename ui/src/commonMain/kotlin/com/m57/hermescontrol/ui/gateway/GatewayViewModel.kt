@@ -65,7 +65,7 @@ class GatewayViewModel(
         val requestedProfileId = profileId
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
-            apiCall = { safeApiCall { source.getStatus() } },
+            apiCall = { safeApiCall(operation = "load status") { source.getStatus() } },
             onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
             onSuccess = { data ->
                 if (profileId == requestedProfileId && generation == statusGeneration) {

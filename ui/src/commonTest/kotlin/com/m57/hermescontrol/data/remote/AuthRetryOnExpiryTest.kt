@@ -43,7 +43,7 @@ class AuthRetryOnExpiryTest {
             }
 
             val result =
-                safeApiCall<String> {
+                safeApiCall<String>(operation = "load resource") {
                     calls += 1
                     if (calls == 1) unauthorised() else ok("recovered")
                 }
@@ -62,7 +62,7 @@ class AuthRetryOnExpiryTest {
             var calls = 0
 
             val result =
-                safeApiCall<String> {
+                safeApiCall<String>(operation = "load resource") {
                     calls += 1
                     unauthorised()
                 }
@@ -85,7 +85,7 @@ class AuthRetryOnExpiryTest {
                 true
             }
 
-            val result = safeApiCall<String> { unauthorised() }
+            val result = safeApiCall<String>(operation = "load resource") { unauthorised() }
 
             assertExpired(result)
             assertEquals(1, renewals, "exactly one rotation, never a loop")
@@ -102,7 +102,7 @@ class AuthRetryOnExpiryTest {
                 false
             }
 
-            val result = safeApiCall<String> { unauthorised() }
+            val result = safeApiCall<String>(operation = "load resource") { unauthorised() }
 
             assertExpired(result)
             assertEquals(1, renewals)
@@ -119,7 +119,7 @@ class AuthRetryOnExpiryTest {
                 true
             }
 
-            val result = safeApiCall<String> { GatewayResponse(403, null, "forbidden") }
+            val result = safeApiCall<String>(operation = "load resource") { GatewayResponse(403, null, "forbidden") }
 
             assertIs<NetworkResult.Failure>(result)
             assertEquals(0, renewals)

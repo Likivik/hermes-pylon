@@ -707,7 +707,7 @@ class AuthLoginViewModel(
                 endpoint.baseUrl.toString(),
                 token,
             )
-        val result = safeApiCall(reportAuthExpiry = false) { tempApi.getSessions() }
+        val result = safeApiCall(operation = "load sessions", reportAuthExpiry = false) { tempApi.getSessions() }
 
         return when (result) {
             is com.m57.hermescontrol.data.remote.NetworkResult.Success -> {
