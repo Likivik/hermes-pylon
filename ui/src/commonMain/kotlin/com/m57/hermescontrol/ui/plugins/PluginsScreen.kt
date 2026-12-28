@@ -384,7 +384,7 @@ fun PluginsScreen(
 
                         // Catalog and update controls
                         item(key = "catalog") {
-                            CatalogSection(
+                            PluginCatalogSection(
                                 state = state,
                                 query = query,
                                 onLoadCatalog = onLoadCatalog,
@@ -845,7 +845,7 @@ private fun OrphanPluginCard(
 }
 
 @Composable
-private fun CatalogSection(
+private fun PluginCatalogSection(
     state: PluginsUiState,
     query: String,
     onLoadCatalog: () -> Unit,
