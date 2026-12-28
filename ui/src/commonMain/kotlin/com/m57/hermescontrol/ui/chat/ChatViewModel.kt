@@ -19,14 +19,12 @@ import com.m57.hermescontrol.data.model.AttachmentSource
 import com.m57.hermescontrol.data.model.ModelProvider
 import com.m57.hermescontrol.data.model.PinnedModel
 import com.m57.hermescontrol.data.remote.AuthPayloads
-import com.m57.hermescontrol.data.remote.HermesJson
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.attachmentReader
 import com.m57.hermescontrol.data.remote.mediaStore
 import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.session.ActiveSessionHolder
 import com.m57.hermescontrol.data.ws.CommandBlocklist
-import com.m57.hermescontrol.data.ws.CommandCatalog
 import com.m57.hermescontrol.data.ws.ConnectionBinding
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.HermesWsClient
@@ -54,7 +52,6 @@ import com.m57.hermescontrol.data.ws.rpc.SessionResumeParams
 import com.m57.hermescontrol.data.ws.rpc.SessionTitleParams
 import com.m57.hermescontrol.data.ws.rpc.WsContracts
 import com.m57.hermescontrol.data.ws.toAny
-import com.m57.hermescontrol.data.ws.toJsonElement
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.attachment_error_access_denied
 import com.m57.hermescontrol.generated.resources.attachment_error_missing_gateway_path
@@ -101,7 +98,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.put
 import kotlin.concurrent.Volatile
 
@@ -2215,16 +2211,6 @@ class ChatViewModel(
     fun refreshSettings() {
         dispatch(ChatIntent.TypingSettingsLoaded(store.isTypingEffectEnabled(), store.getTypingEffectDelayMs()))
     }
-
-    @Suppress("UNCHECKED_CAST")
-    internal fun parseCommandCatalog(map: Map<*, *>): CommandCatalog? =
-        try {
-            val jsonElement = map.toJsonElement()
-            HermesJson.instance.decodeFromJsonElement<CommandCatalog>(jsonElement)
-        } catch (e: Exception) {
-            HermesLog.e(TAG, "Failed to parse command catalog (${e::class.simpleName})")
-            null
-        }
 
     // ── In-session model picker (issue #589) ─────────────────────────────
 

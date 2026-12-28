@@ -3,6 +3,7 @@ package com.m57.hermescontrol.data.ws
 import com.m57.hermescontrol.data.model.ActiveSessionsResponse
 import com.m57.hermescontrol.data.model.LiveSessionSnapshot
 import com.m57.hermescontrol.data.model.SessionLiveStatus
+import com.m57.hermescontrol.data.remote.HermesJson
 import com.m57.hermescontrol.data.ws.rpc.RpcEndpoint
 import com.m57.hermescontrol.data.ws.rpc.SessionActiveListParams
 import com.m57.hermescontrol.data.ws.rpc.WsContracts
@@ -10,12 +11,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.serializer
 
 /**
@@ -43,18 +41,15 @@ data class SourcedSessionLiveEvent(
 )
 
 /**
- * Decodes untyped RPC responses from `session.active_list` into a [LiveSessionSnapshot].
+ * Decodes a `session.active_list` JSON result into a [LiveSessionSnapshot].
+ *
+ * The number-boundary seam lives before this decoder: the bound RPC request normalizes the
+ * bridge result with [com.m57.hermescontrol.data.ws.rpc.RpcEndpoint.decodeResult], so this
+ * decoder only ever sees a JSON element and never re-repairs untyped map shapes.
  */
 object SessionLiveStatusDecoder {
-    private val json =
-        Json {
-            ignoreUnknownKeys = true
-            isLenient = true
-            coerceInputValues = true
-        }
-
-    fun decodeSnapshot(rawResult: Any?): LiveSessionSnapshot? {
-        if (rawResult == null) return null
+    fun decodeSnapshot(rawResult: JsonElement?): LiveSessionSnapshot? {
+        if (rawResult == null || rawResult is JsonNull) return null
         val response =
             try {
                 decodeResponse(rawResult)
@@ -93,73 +88,12 @@ object SessionLiveStatusDecoder {
         )
     }
 
-    private fun decodeResponse(result: Any): ActiveSessionsResponse? {
-        val element: JsonElement =
-            when (result) {
-                is JsonElement -> {
-                    result
-                }
-
-                is Map<*, *> -> {
-                    anyToJsonElement(result)
-                }
-
-                is List<*> -> {
-                    JsonArray(result.map { anyToJsonElement(it) })
-                }
-
-                else -> {
-                    val str = result.toString()
-                    try {
-                        json.parseToJsonElement(str)
-                    } catch (_: Exception) {
-                        return null
-                    }
-                }
-            }
+    private fun decodeResponse(element: JsonElement): ActiveSessionsResponse? {
         if (element !is JsonObject || !element.containsKey("sessions")) {
             return null
         }
-        return json.decodeFromJsonElement(serializer<ActiveSessionsResponse>(), element)
+        return HermesJson.wire.decodeFromJsonElement(serializer<ActiveSessionsResponse>(), element)
     }
-
-    @Suppress("UNCHECKED_CAST")
-    internal fun anyToJsonElement(value: Any?): JsonElement =
-        when (value) {
-            null -> {
-                JsonNull
-            }
-
-            is JsonElement -> {
-                value
-            }
-
-            is Map<*, *> -> {
-                JsonObject(
-                    (value as Map<String, Any?>).mapValues { (_, v) -> anyToJsonElement(v) },
-                )
-            }
-
-            is List<*> -> {
-                JsonArray(value.map { anyToJsonElement(it) })
-            }
-
-            is String -> {
-                JsonPrimitive(value)
-            }
-
-            is Boolean -> {
-                JsonPrimitive(value)
-            }
-
-            is Number -> {
-                JsonPrimitive(value)
-            }
-
-            else -> {
-                JsonPrimitive(value.toString())
-            }
-        }
 }
 
 /**
@@ -171,13 +105,19 @@ class HermesSessionLiveStatusSource(
             connection: SessionLiveConnection,
             endpoint: RpcEndpoint<SessionActiveListParams, JsonElement>,
             params: SessionActiveListParams,
-        ) -> Any? =
+        ) -> JsonElement? =
         { connection, endpoint, params ->
             val binding =
                 HermesWsClient.connectionBinding(connection.profileId)
                     ?.takeIf { it.generation == connection.generation }
                     ?: throw HermesWsClient.HermesRpcException("WebSocket binding changed — request cancelled")
-            HermesWsClient.requestForProfileConnectionAwaited(binding, endpoint.method, endpoint.encodeParams(params))
+            val raw =
+                HermesWsClient.requestForProfileConnectionAwaited(
+                    binding,
+                    endpoint.method,
+                    endpoint.encodeParams(params),
+                )
+            endpoint.decodeResult(raw)
         },
     sourcedEventsProvider: () -> Flow<SourcedSessionLiveEvent> = {
         HermesWsClient.sourcedEvents.map { sourced ->

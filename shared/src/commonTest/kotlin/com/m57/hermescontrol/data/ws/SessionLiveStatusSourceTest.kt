@@ -4,6 +4,9 @@ import com.m57.hermescontrol.data.model.SessionLiveStatus
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -14,20 +17,9 @@ class SessionLiveStatusSourceTest {
     @Test
     fun `decodeSnapshot decodes working and waiting statuses by stored id`() {
         val payload =
-            mapOf(
-                "sessions" to
-                    listOf(
-                        mapOf(
-                            "id" to "runtime-1",
-                            "session_key" to "stored-1",
-                            "status" to "working",
-                        ),
-                        mapOf(
-                            "id" to "runtime-2",
-                            "session_key" to "stored-2",
-                            "status" to "waiting",
-                        ),
-                    ),
+            json(
+                """{"sessions":[{"id":"runtime-1","session_key":"stored-1","status":"working"},""" +
+                    """{"id":"runtime-2","session_key":"stored-2","status":"waiting"}]}""",
             )
 
         val snapshot = SessionLiveStatusDecoder.decodeSnapshot(payload)
@@ -42,20 +34,9 @@ class SessionLiveStatusSourceTest {
     @Test
     fun `decodeSnapshot ignores idle and starting for status but keeps runtime mapping`() {
         val payload =
-            mapOf(
-                "sessions" to
-                    listOf(
-                        mapOf(
-                            "id" to "runtime-idle",
-                            "session_key" to "stored-idle",
-                            "status" to "idle",
-                        ),
-                        mapOf(
-                            "id" to "runtime-start",
-                            "session_key" to "stored-start",
-                            "status" to "starting",
-                        ),
-                    ),
+            json(
+                """{"sessions":[{"id":"runtime-idle","session_key":"stored-idle","status":"idle"},""" +
+                    """{"id":"runtime-start","session_key":"stored-start","status":"starting"}]}""",
             )
 
         val snapshot = SessionLiveStatusDecoder.decodeSnapshot(payload)
@@ -69,25 +50,10 @@ class SessionLiveStatusSourceTest {
     @Test
     fun `decodeSnapshot skips items with blank id or session_key`() {
         val payload =
-            mapOf(
-                "sessions" to
-                    listOf(
-                        mapOf(
-                            "id" to "",
-                            "session_key" to "stored-1",
-                            "status" to "working",
-                        ),
-                        mapOf(
-                            "id" to "runtime-2",
-                            "session_key" to "   ",
-                            "status" to "working",
-                        ),
-                        mapOf(
-                            "id" to "runtime-3",
-                            "session_key" to "stored-3",
-                            "status" to "working",
-                        ),
-                    ),
+            json(
+                """{"sessions":[{"id":"","session_key":"stored-1","status":"working"},""" +
+                    """{"id":"runtime-2","session_key":"   ","status":"working"},""" +
+                    """{"id":"runtime-3","session_key":"stored-3","status":"working"}]}""",
             )
 
         val snapshot = SessionLiveStatusDecoder.decodeSnapshot(payload)
@@ -101,7 +67,7 @@ class SessionLiveStatusSourceTest {
 
     @Test
     fun `decodeSnapshot returns authoritative empty snapshot on empty sessions list`() {
-        val payload = mapOf("sessions" to emptyList<Map<String, Any>>())
+        val payload = json("""{"sessions":[]}""")
 
         val snapshot = SessionLiveStatusDecoder.decodeSnapshot(payload)
 
@@ -113,8 +79,8 @@ class SessionLiveStatusSourceTest {
     @Test
     fun `decodeSnapshot returns null for malformed or missing sessions field`() {
         assertNull(SessionLiveStatusDecoder.decodeSnapshot(null))
-        assertNull(SessionLiveStatusDecoder.decodeSnapshot(mapOf("other" to "data")))
-        assertNull(SessionLiveStatusDecoder.decodeSnapshot("invalid-json-string"))
+        assertNull(SessionLiveStatusDecoder.decodeSnapshot(json("""{"other":"data"}""")))
+        assertNull(SessionLiveStatusDecoder.decodeSnapshot(JsonPrimitive("invalid-json-string")))
     }
 
     @Test
@@ -130,16 +96,7 @@ class SessionLiveStatusSourceTest {
                         capturedConnection = connection
                         capturedMethod = endpoint.method
                         capturedParams = endpoint.encodeParams(params)
-                        mapOf(
-                            "sessions" to
-                                listOf(
-                                    mapOf(
-                                        "id" to "rt-1",
-                                        "session_key" to "st-1",
-                                        "status" to "working",
-                                    ),
-                                ),
-                        )
+                        json("""{"sessions":[{"id":"rt-1","session_key":"st-1","status":"working"}]}""")
                     },
                     sourcedEventsProvider = { MutableSharedFlow() },
                     connectionStatusProvider = { MutableStateFlow(ConnectionStatus.CONNECTED) },
@@ -180,7 +137,7 @@ class SessionLiveStatusSourceTest {
             var fenceChecks = 0
             val source =
                 HermesSessionLiveStatusSource(
-                    boundRpcRequest = { _, _, _ -> mapOf("sessions" to emptyList<Map<String, Any>>()) },
+                    boundRpcRequest = { _, _, _ -> json("""{"sessions":[]}""") },
                     sourcedEventsProvider = { MutableSharedFlow() },
                     connectionStatusProvider = { MutableStateFlow(ConnectionStatus.CONNECTED) },
                     selectedProfileIdsProvider = { MutableStateFlow("profile-a") },
@@ -194,3 +151,5 @@ class SessionLiveStatusSourceTest {
             assertEquals(2, fenceChecks)
         }
 }
+
+private fun json(text: String): JsonElement = Json.parseToJsonElement(text)

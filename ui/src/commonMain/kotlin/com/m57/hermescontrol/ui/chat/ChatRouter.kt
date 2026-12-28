@@ -16,6 +16,7 @@ import com.m57.hermescontrol.data.model.SessionInfo
 import com.m57.hermescontrol.data.session.ActiveSessionHolder
 import com.m57.hermescontrol.data.ws.WsEvent
 import com.m57.hermescontrol.data.ws.WsMethods
+import com.m57.hermescontrol.data.ws.parseCommandCatalogResult
 import com.m57.hermescontrol.data.ws.rpc.WsContracts
 import com.m57.hermescontrol.util.HermesLog
 import kotlinx.coroutines.delay
@@ -676,8 +677,7 @@ internal fun ChatViewModel.handleRpcResult(
         }
 
         WsMethods.COMMANDS_CATALOG -> {
-            val map = result as? Map<*, *> ?: return
-            val catalog = parseCommandCatalog(map)
+            val catalog = parseCommandCatalogResult(result) ?: return
             if (catalog != null) {
                 uiStateMutable.update {
                     it.copy(
