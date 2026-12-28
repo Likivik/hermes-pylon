@@ -5970,6 +5970,11 @@ data class ProjectTreeSession(
     @SerialName("_lineage_ids") val lineageIds: List<String>? = null,
     @SerialName("continuation_kind") val continuationKind: String? = null,
     @SerialName("profile") val profile: String? = null,
+    @SerialName("_reset_from") val resetFrom: String? = null,
+    @SerialName("_branched_from") val branchedFrom: String? = null,
+    @SerialName("fork_after_row_id") val forkAfterRowId: Long? = null,
+    @SerialName("first_branch_message") val firstBranchMessage: String? = null,
+    @SerialName("title_source") val titleSource: String? = null,
 )
 
 @Serializable

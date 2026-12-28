@@ -2061,7 +2061,7 @@ class ChatViewModel(
     fun onAppForegrounded() = requestRailRefresh(force = true)
 
     private val projectTreeClient by lazy {
-        ProjectTreeClient { method, params -> wsClient.request(method, params).await() }
+        ProjectTreeClient(wsClient.edge)
     }
 
     private val projectTreeRepository by lazy {
