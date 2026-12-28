@@ -122,7 +122,7 @@ class UiFailureTest {
                 message = "Failed to load plugins",
             )
 
-        assertEquals("Plugin not found", failure.message)
+        assertEquals("Failed to load plugins: Plugin not found", failure.message)
         assertNull(failure.diagnosticId)
         assertNull(failure.report)
         assertTrue(HermesLog.records.value.isEmpty())

@@ -100,50 +100,43 @@ class PluginsViewModel(
     val uiState: StateFlow<PluginsUiState> = _uiState.asStateFlow()
 
     fun loadPlugins() {
-        _uiState.update { it.copy(isLoading = true, error = null) }
-        viewModelScope.launch {
-            val result =
-                withContext(ioDispatcher) {
-                    safeApiCall("load plugins") { source.getPlugins() }
+        safeLaunchLoad(
+            ioDispatcher = ioDispatcher,
+            apiCall = { safeApiCall("load plugins") { source.getPlugins() } },
+            onStart = { _uiState.update { it.copy(isLoading = true, error = null) } },
+            onSuccess = { data ->
+                val plugins = data.plugins.orEmpty()
+                val providers = data.providers
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        plugins = plugins,
+                        orphanPlugins =
+                            data.orphanDashboardPlugins.orEmpty().map {
+                                PluginInfo(
+                                    name = it.name ?: "unknown",
+                                    description = it.description ?: it.label,
+                                    version = null,
+                                    source = null,
+                                    runtimeStatus = null,
+                                )
+                            },
+                        memoryProvider = providers?.memoryProvider ?: "",
+                        memoryOptions = providers?.memoryOptions.orEmpty(),
+                        contextEngine = providers?.contextEngine ?: "compressor",
+                        contextOptions = providers?.contextOptions.orEmpty(),
+                    )
                 }
-            when (result) {
-                is NetworkResult.Success -> {
-                    val data = result.data
-                    val plugins = data.plugins.orEmpty()
-                    val providers = data.providers
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            plugins = plugins,
-                            orphanPlugins =
-                                data.orphanDashboardPlugins.orEmpty().map {
-                                    PluginInfo(
-                                        name = it.name ?: "unknown",
-                                        description = it.description ?: it.label,
-                                        version = null,
-                                        source = null,
-                                        runtimeStatus = null,
-                                    )
-                                },
-                            memoryProvider = providers?.memoryProvider ?: "",
-                            memoryOptions = providers?.memoryOptions.orEmpty(),
-                            contextEngine = providers?.contextEngine ?: "compressor",
-                            contextOptions = providers?.contextOptions.orEmpty(),
-                        )
-                    }
+            },
+            onError = { result ->
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        error = UiFailure.fromNetwork(result, "Failed to load plugins"),
+                    )
                 }
-
-                is NetworkResult.Failure -> {
-                    val failure = UiFailure.fromNetwork(result, "Failed to load plugins")
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            error = failure,
-                        )
-                    }
-                }
-            }
-        }
+            },
+        )
     }
 
     fun updateInstallUrl(url: String) {

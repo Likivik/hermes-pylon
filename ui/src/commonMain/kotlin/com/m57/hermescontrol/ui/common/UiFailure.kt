@@ -119,7 +119,7 @@ data class UiFailure private constructor(
                     technical = true,
                 )
             } else {
-                UiFailure.expected(result.error.message)
+                UiFailure.expected("$message: ${result.error.message}")
             }
         }
     }
