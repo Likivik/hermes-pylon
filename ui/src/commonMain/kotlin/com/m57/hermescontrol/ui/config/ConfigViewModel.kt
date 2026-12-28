@@ -559,7 +559,7 @@ class ConfigViewModel(
                     val structuredRefresh =
                         current.schema?.let { schema ->
                             structuredRefreshAfterYamlSave(configResult, schema, current.activeCategory)
-                        ) ?: StructuredRefreshAfterYamlSave(
+                        } ?: StructuredRefreshAfterYamlSave(
                             values = null,
                             errorMessage = UiFailure.expected("Config schema unavailable after YAML save"),
                         )
