@@ -19,4 +19,5 @@ interface ChatMessageRow {
     val isStreaming: Boolean
     val attachmentsJson: String
     val displayKind: String?
+    val displayText: String?
 }

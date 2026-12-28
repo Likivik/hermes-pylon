@@ -24,4 +24,5 @@ fun ChatMessage.toEntity(sessionId: String): ChatMessageEntity =
         isStreaming = isStreaming,
         attachmentsJson = HermesJson.instance.encodeToString(attachments.orEmpty()),
         displayKind = displayKind,
+        displayText = displayText,
     )

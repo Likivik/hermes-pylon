@@ -301,4 +301,27 @@ class ChatActivityTest {
         assertTrue(p.showSummary)
         assertTrue(p.defaultExpanded)
     }
+
+    @Test
+    fun `timeline marker does not start a turn or become a step`() {
+        val marker =
+            ChatMessage(
+                id = "marker",
+                key = "marker",
+                role = MessageRole.USER,
+                content = "[IMPORTANT: Background process proc_1 finished]",
+                timestamp = 1_200L,
+            )
+        val activities =
+            turnActivities(
+                messages = listOf(user(), marker, tool("t1", status = ToolStatus.COMPLETED), assistant()),
+                streamingMessage = null,
+                isThinking = false,
+                prefs = prefs(),
+            )
+
+        val activity = activities.single()
+        assertEquals("u1", activity.key)
+        assertEquals(1, activity.stepCount)
+    }
 }

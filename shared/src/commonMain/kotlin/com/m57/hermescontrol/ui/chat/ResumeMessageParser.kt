@@ -120,6 +120,7 @@ fun parseResumeMessages(
                         null
                     },
                 displayKind = message["display_kind"] as? String,
+                displayText = displayTextFromMetadata(message["display_metadata"]),
                 toolStatus = if (role == MessageRole.TOOL) ToolStatus.COMPLETED else null,
             )
         },

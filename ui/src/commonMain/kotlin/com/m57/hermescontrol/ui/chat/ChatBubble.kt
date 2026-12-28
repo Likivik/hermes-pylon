@@ -101,14 +101,14 @@ fun ChatBubble(
     onOpenAttachment: (Attachment) -> Unit = {},
     openingAttachmentPath: String? = null,
     onImageClick: (ImageViewerModel) -> Unit = {},
-    presentation: MessagePresentation = MessagePresentation(),
+    row: TranscriptRow = resolveTranscriptRow(message),
     isFirstInGroup: Boolean = true,
     isLastInGroup: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     // A suppressed message renders nothing — but it keeps its slot in the list, which is what keeps
     // row keys, search match indices and the scroll controller's item count correct.
-    if (!presentation.bubble) return
+    if (!row.bubble) return
     AnimatedVisibility(
         visible = true,
         enter =
@@ -117,52 +117,51 @@ fun ChatBubble(
                     animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                 ),
     ) {
-        val timelineEvent = classifySystemTimelineEvent(message)
-        if (timelineEvent != null) {
-            SystemTimelineMarker(event = timelineEvent, modifier = modifier)
-        } else {
-            when (message.role) {
-                MessageRole.USER -> {
-                    UserBubble(
-                        message = message,
-                        searchQuery = searchQuery,
-                        isCurrentMatch = isCurrentMatch,
-                        onRetryPrompt = onRetryPrompt,
-                        onOpenAttachment = onOpenAttachment,
-                        openingAttachmentPath = openingAttachmentPath,
-                        onImageClick = onImageClick,
-                        isFirstInGroup = isFirstInGroup,
-                        isLastInGroup = isLastInGroup,
-                        modifier = modifier,
-                    )
-                }
-
-                MessageRole.ASSISTANT -> {
-                    AssistantBubble(
-                        message = message,
-                        isDarkTheme = isDarkTheme,
-                        searchQuery = searchQuery,
-                        isCurrentMatch = isCurrentMatch,
-                        onOpenAttachment = onOpenAttachment,
-                        openingAttachmentPath = openingAttachmentPath,
-                        onImageClick = onImageClick,
-                        isFirstInGroup = isFirstInGroup,
-                        isLastInGroup = isLastInGroup,
-                        modifier = modifier,
-                    )
-                }
-
-                MessageRole.SYSTEM -> {
-                    SystemBubble(
-                        message = message,
-                        onRespondApproval = onRespondApproval,
-                        onCancelApproval = onCancelApproval,
-                        modifier = modifier,
-                    )
-                }
-
-                MessageRole.TOOL -> Unit
+        when (row) {
+            is TranscriptRow.Timeline -> {
+                SystemTimelineMarker(event = row.event, modifier = modifier)
             }
+
+            is TranscriptRow.User -> {
+                UserBubble(
+                    message = row.message,
+                    searchQuery = searchQuery,
+                    isCurrentMatch = isCurrentMatch,
+                    onRetryPrompt = onRetryPrompt,
+                    onOpenAttachment = onOpenAttachment,
+                    openingAttachmentPath = openingAttachmentPath,
+                    onImageClick = onImageClick,
+                    isFirstInGroup = isFirstInGroup,
+                    isLastInGroup = isLastInGroup,
+                    modifier = modifier,
+                )
+            }
+
+            is TranscriptRow.Assistant -> {
+                AssistantBubble(
+                    message = row.message,
+                    isDarkTheme = isDarkTheme,
+                    searchQuery = searchQuery,
+                    isCurrentMatch = isCurrentMatch,
+                    onOpenAttachment = onOpenAttachment,
+                    openingAttachmentPath = openingAttachmentPath,
+                    onImageClick = onImageClick,
+                    isFirstInGroup = isFirstInGroup,
+                    isLastInGroup = isLastInGroup,
+                    modifier = modifier,
+                )
+            }
+
+            is TranscriptRow.Approval, is TranscriptRow.Clarify, is TranscriptRow.System -> {
+                SystemBubble(
+                    message = row.message,
+                    onRespondApproval = onRespondApproval,
+                    onCancelApproval = onCancelApproval,
+                    modifier = modifier,
+                )
+            }
+
+            is TranscriptRow.ToolActivity -> Unit
         }
     }
 }

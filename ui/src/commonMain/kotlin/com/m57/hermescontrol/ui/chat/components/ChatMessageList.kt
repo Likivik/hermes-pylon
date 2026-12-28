@@ -27,12 +27,12 @@ import com.m57.hermescontrol.ui.chat.ChatMessage
 import com.m57.hermescontrol.ui.chat.ChatTimelineEntry
 import com.m57.hermescontrol.ui.chat.ClarifyUi
 import com.m57.hermescontrol.ui.chat.ImageViewerModel
-import com.m57.hermescontrol.ui.chat.MessageRole
-import com.m57.hermescontrol.ui.chat.chatItemKind
+import com.m57.hermescontrol.ui.chat.TranscriptRow
 import com.m57.hermescontrol.ui.chat.chatTimelineEntries
 import com.m57.hermescontrol.ui.chat.contentType
 import com.m57.hermescontrol.ui.chat.messageRowKeys
-import com.m57.hermescontrol.ui.chat.presentationFor
+import com.m57.hermescontrol.ui.chat.resolveTranscriptRow
+import com.m57.hermescontrol.ui.chat.sameTranscriptGroup
 import com.m57.hermescontrol.ui.chat.turnActivities
 import com.m57.hermescontrol.ui.common.EmptyState
 import org.jetbrains.compose.resources.stringResource
@@ -44,7 +44,7 @@ fun chatMessageContentType(
     if (hiddenTool) {
         "tool_activity_hidden"
     } else {
-        message.chatItemKind().name.lowercase()
+        resolveTranscriptRow(message).kind.name.lowercase()
     }
 
 /**
@@ -162,7 +162,8 @@ fun ChatMessageList(
                                 currentSearchMatchIndex < searchMatchIndices.size &&
                                 searchMatchIndices[currentSearchMatchIndex] == index
                         val isLastMessage = index == messages.lastIndex
-                        val isAssistant = message.role == MessageRole.ASSISTANT
+                        val row = resolveTranscriptRow(message)
+                        val isAssistant = row is TranscriptRow.Assistant
                         val activity = activityByAnchor[message.key]
 
                         if (message.key in hiddenToolKeys) {
@@ -176,11 +177,14 @@ fun ChatMessageList(
                                 val suppressBubble =
                                     activity != null &&
                                         (
-                                            message.role == MessageRole.TOOL ||
-                                                (isAssistant && message.content.isBlank() && !message.isStreaming)
+                                            row is TranscriptRow.ToolActivity ||
+                                                (
+                                                    row is TranscriptRow.Assistant &&
+                                                        message.content.isBlank() &&
+                                                        !message.isStreaming
+                                                )
                                         )
                                 if (!suppressBubble) {
-                                    val presentation = presentationFor(message, chatPrefs)
                                     if (typingEffectEnabled && isLastMessage && isAssistant && message.isStreaming &&
                                         lastAnimatedMessageId != message.id
                                     ) {
@@ -206,11 +210,12 @@ fun ChatMessageList(
                                             onImageClick = onImageClick,
                                             // The item suppresses itself; the list keeps its length so keys, search
                                             // indices and the scroll count stay correct without knowing about this.
-                                            presentation = presentation,
-                                            isFirstInGroup = index == 0 || messages[index - 1].role != message.role,
+                                            row = row,
+                                            isFirstInGroup =
+                                                index == 0 || !sameTranscriptGroup(messages[index - 1], message),
                                             isLastInGroup =
                                                 index == messages.lastIndex ||
-                                                    messages[index + 1].role != message.role,
+                                                    !sameTranscriptGroup(message, messages[index + 1]),
                                         )
                                     }
                                 }
@@ -239,7 +244,6 @@ fun ChatMessageList(
                                     onOpenAttachment = onOpenAttachment,
                                     openingAttachmentPath = openingAttachmentPath,
                                     onImageClick = onImageClick,
-                                    presentation = presentationFor(streaming, chatPrefs),
                                 )
                             }
                         }

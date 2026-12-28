@@ -15,7 +15,14 @@ class SameTranscriptTest {
         id: String = "m1",
         content: String = "hello",
         toolStatus: ToolStatus? = null,
-    ) = ChatMessage(id = id, role = MessageRole.ASSISTANT, content = content, toolStatus = toolStatus)
+        displayText: String? = null,
+    ) = ChatMessage(
+        id = id,
+        role = MessageRole.ASSISTANT,
+        content = content,
+        toolStatus = toolStatus,
+        displayText = displayText,
+    )
 
     @Test
     fun identicalTranscriptsAreTheSame() {
@@ -54,5 +61,15 @@ class SameTranscriptTest {
     @Test
     fun emptyTranscriptsAreTheSame() {
         assertTrue(sameTranscript(emptyList(), emptyList()))
+    }
+
+    @Test
+    fun aChangedMarkerDisplayTextIsADifferentTranscript() {
+        assertFalse(
+            sameTranscript(
+                listOf(message(displayText = "Background Process Finished: old")),
+                listOf(message(displayText = "Background Process Finished: new")),
+            ),
+        )
     }
 }

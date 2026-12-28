@@ -138,4 +138,19 @@ class ResumeMessageParserTest {
         assertEquals("resume-s-1-0", messages.single().key)
         assertTrue(messages.single().provisional, "every resume row is provisional until the reader confirms it")
     }
+
+    @Test
+    fun displayMetadataTextSurvivesResume() {
+        val messages =
+            parse(
+                mapOf(
+                    "role" to "user",
+                    "text" to "[IMPORTANT: Background process proc_1 finished]",
+                    "display_kind" to "process_complete",
+                    "display_metadata" to mapOf("display_text" to "Background Process Finished: verify"),
+                ),
+            )
+
+        assertEquals("Background Process Finished: verify", messages.single().displayText)
+    }
 }

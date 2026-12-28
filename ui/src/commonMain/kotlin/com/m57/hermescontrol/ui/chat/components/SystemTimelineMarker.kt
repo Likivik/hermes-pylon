@@ -25,20 +25,21 @@ import com.m57.hermescontrol.generated.resources.timeline_marker_skill_invocatio
 import com.m57.hermescontrol.generated.resources.timeline_marker_system_notice
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.chat.SystemTimelineEvent
+import com.m57.hermescontrol.ui.chat.TimelineKind
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-fun timelineEventLabel(kind: String): StringResource =
+fun timelineEventLabel(kind: TimelineKind): StringResource =
     when (kind) {
-        "model_switch" -> Res.string.timeline_marker_model_switch
-        "personality_switch" -> Res.string.timeline_marker_personality_switch
-        "auto_continue" -> Res.string.timeline_marker_auto_continue
-        "async_delegation_complete" -> Res.string.timeline_marker_delegation_complete
-        "process_complete" -> Res.string.timeline_marker_process_complete
-        "skill_invocation" -> Res.string.timeline_marker_skill_invocation
-        "internal_notification" -> Res.string.timeline_marker_internal_notification
-        "max_iterations_reached" -> Res.string.timeline_marker_max_iterations
-        else -> Res.string.timeline_marker_system_notice
+        TimelineKind.MODEL_SWITCH -> Res.string.timeline_marker_model_switch
+        TimelineKind.PERSONALITY_SWITCH -> Res.string.timeline_marker_personality_switch
+        TimelineKind.AUTO_CONTINUE -> Res.string.timeline_marker_auto_continue
+        TimelineKind.ASYNC_DELEGATION_COMPLETE -> Res.string.timeline_marker_delegation_complete
+        TimelineKind.PROCESS_COMPLETE -> Res.string.timeline_marker_process_complete
+        TimelineKind.SKILL_INVOCATION -> Res.string.timeline_marker_skill_invocation
+        TimelineKind.INTERNAL_NOTIFICATION -> Res.string.timeline_marker_internal_notification
+        TimelineKind.MAX_ITERATIONS_REACHED -> Res.string.timeline_marker_max_iterations
+        TimelineKind.UNKNOWN -> Res.string.timeline_marker_system_notice
     }
 
 @Composable
@@ -48,10 +49,13 @@ fun SystemTimelineMarker(
 ) {
     val text =
         when {
-            event.kind == "model_switch" && event.model != null ->
+            event.kind == TimelineKind.MODEL_SWITCH && event.model != null ->
                 stringResource(Res.string.timeline_marker_model_switch_to, requireNotNull(event.model))
             event.displayText != null &&
-                (event.kind == "process_complete" || event.kind == "async_delegation_complete") ->
+                (
+                    event.kind == TimelineKind.PROCESS_COMPLETE ||
+                        event.kind == TimelineKind.ASYNC_DELEGATION_COMPLETE
+                ) ->
                 requireNotNull(event.displayText)
             else -> stringResource(timelineEventLabel(event.kind))
         }
