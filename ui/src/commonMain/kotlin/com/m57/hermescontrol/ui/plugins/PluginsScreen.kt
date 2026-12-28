@@ -187,6 +187,7 @@ fun PluginsScreen(
                     plugin.description?.contains(query, ignoreCase = true) == true
             }
         }
+    val loadError = state.error
 
     // Install capability/scan review dialog
     state.installReview?.let { review ->
@@ -319,9 +320,9 @@ fun PluginsScreen(
                 SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
-            state.errorMessage != null -> {
+            loadError != null -> {
                 ErrorState(
-                    message = state.errorMessage ?: "",
+                    failure = loadError,
                     onRetry = onRefresh,
                     modifier = Modifier.padding(top = insets.top),
                 )

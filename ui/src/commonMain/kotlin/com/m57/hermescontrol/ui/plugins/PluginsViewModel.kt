@@ -17,7 +17,7 @@ import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.DefaultPlugins
 import com.m57.hermescontrol.data.remote.source.Plugins
 import com.m57.hermescontrol.ui.common.ToastHost
-import com.m57.hermescontrol.ui.common.safeLaunchLoad
+import com.m57.hermescontrol.ui.common.UiFailure
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -52,7 +52,7 @@ data class PluginsUiState(
     val isLoading: Boolean = false,
     val plugins: List<PluginInfo> = emptyList(),
     val orphanPlugins: List<PluginInfo> = emptyList(),
-    val errorMessage: String? = null,
+    val error: UiFailure? = null,
     val toastMessage: String? = null,
     // Install state
     val installUrl: String = "",
@@ -100,43 +100,50 @@ class PluginsViewModel(
     val uiState: StateFlow<PluginsUiState> = _uiState.asStateFlow()
 
     fun loadPlugins() {
-        safeLaunchLoad(
-            ioDispatcher = ioDispatcher,
-            apiCall = { safeApiCall("load plugins") { source.getPlugins() } },
-            onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
-            onSuccess = { data ->
-                val plugins = data.plugins.orEmpty()
-                val providers = data.providers
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        plugins = plugins,
-                        orphanPlugins =
-                            data.orphanDashboardPlugins.orEmpty().map {
-                                PluginInfo(
-                                    name = it.name ?: "unknown",
-                                    description = it.description ?: it.label,
-                                    version = null,
-                                    source = null,
-                                    runtimeStatus = null,
-                                )
-                            },
-                        memoryProvider = providers?.memoryProvider ?: "",
-                        memoryOptions = providers?.memoryOptions.orEmpty(),
-                        contextEngine = providers?.contextEngine ?: "compressor",
-                        contextOptions = providers?.contextOptions.orEmpty(),
-                    )
+        _uiState.update { it.copy(isLoading = true, error = null) }
+        viewModelScope.launch {
+            val result =
+                withContext(ioDispatcher) {
+                    safeApiCall("load plugins") { source.getPlugins() }
                 }
-            },
-            onError = { errorMsg ->
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        errorMessage = "Failed to load plugins: $errorMsg",
-                    )
+            when (result) {
+                is NetworkResult.Success -> {
+                    val data = result.data
+                    val plugins = data.plugins.orEmpty()
+                    val providers = data.providers
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            plugins = plugins,
+                            orphanPlugins =
+                                data.orphanDashboardPlugins.orEmpty().map {
+                                    PluginInfo(
+                                        name = it.name ?: "unknown",
+                                        description = it.description ?: it.label,
+                                        version = null,
+                                        source = null,
+                                        runtimeStatus = null,
+                                    )
+                                },
+                            memoryProvider = providers?.memoryProvider ?: "",
+                            memoryOptions = providers?.memoryOptions.orEmpty(),
+                            contextEngine = providers?.contextEngine ?: "compressor",
+                            contextOptions = providers?.contextOptions.orEmpty(),
+                        )
+                    }
                 }
-            },
-        )
+
+                is NetworkResult.Failure -> {
+                    val failure = UiFailure.fromNetwork(result, "Failed to load plugins")
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            error = failure,
+                        )
+                    }
+                }
+            }
+        }
     }
 
     fun updateInstallUrl(url: String) {
