@@ -18,6 +18,7 @@ import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.DefaultModels
 import com.m57.hermescontrol.data.remote.source.Models
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,7 +49,7 @@ data class ModelUiState(
     val isLoading: Boolean = false,
     val providers: List<ModelProvider> = emptyList(),
     val activeProfile: ProfileInfo? = null,
-    val errorMessage: String? = null,
+    val errorMessage: UiFailure? = null,
     val toastMessage: String? = null,
     val pinnedModels: List<PinnedModel> = emptyList(),
     // Main model
@@ -179,7 +180,7 @@ class ModelViewModel(
                             isLoading = false,
                             errorMessage =
                                 if (it.providers.isEmpty()) {
-                                    "Failed to load model options: ${optionsResult.error.message}"
+                                    UiFailure.fromNetwork(optionsResult, "Failed to load model options")
                                 } else {
                                     null
                                 },
@@ -311,7 +312,7 @@ class ModelViewModel(
                 is NetworkResult.Failure -> {
                     _uiState.update {
                         it.copy(
-                            toastMessage = "Failed to set main model: ${result.error.message}",
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to set main model").message,
                             modelPickerBusy = false,
                         )
                     }
@@ -353,7 +354,7 @@ class ModelViewModel(
                 is NetworkResult.Failure -> {
                     _uiState.update {
                         it.copy(
-                            toastMessage = "Failed to set main model: ${result.error.message}",
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to set main model").message,
                             modelPickerBusy = false,
                         )
                     }
@@ -429,7 +430,7 @@ class ModelViewModel(
                 is NetworkResult.Failure -> {
                     _uiState.update {
                         it.copy(
-                            toastMessage = "Failed to set aux task: ${result.error.message}",
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to set aux task").message,
                         )
                     }
                 }
@@ -465,7 +466,7 @@ class ModelViewModel(
                 is NetworkResult.Failure -> {
                     _uiState.update {
                         it.copy(
-                            toastMessage = "Failed to reset aux tasks: ${result.error.message}",
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to reset aux tasks").message,
                             modelPickerBusy = false,
                         )
                     }
@@ -508,7 +509,7 @@ class ModelViewModel(
                 is NetworkResult.Failure -> {
                     _uiState.update {
                         it.copy(
-                            toastMessage = "Failed to save MOA config: ${result.error.message}",
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to save MOA config").message,
                             modelPickerBusy = false,
                         )
                     }
@@ -538,7 +539,10 @@ class ModelViewModel(
                             _uiState.update {
                                 it.copy(
                                     toastMessage =
-                                        "Failed to fetch active profile: ${activeProfileNameResResult.error.message}",
+                                        UiFailure.fromNetwork(
+                                            activeProfileNameResResult,
+                                            "Failed to fetch active profile",
+                                        ).message,
                                 )
                             }
                             return@launch
@@ -566,7 +570,7 @@ class ModelViewModel(
                 is NetworkResult.Failure -> {
                     _uiState.update {
                         it.copy(
-                            toastMessage = "Failed to set profile model: ${updateResResult.error.message}",
+                            toastMessage = UiFailure.fromNetwork(updateResResult, "Failed to set profile model").message,
                         )
                     }
                 }

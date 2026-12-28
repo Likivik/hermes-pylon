@@ -199,6 +199,7 @@ fun KeysScreen(
     modifier: Modifier = Modifier,
     onOpenDrawer: (() -> Unit)? = null,
 ) {
+    val loadError = state.errorMessage
     var query by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf(FILTER_ALL) }
 
@@ -285,9 +286,9 @@ fun KeysScreen(
                     SkeletonListState(modifier = Modifier.padding(top = insets.top))
                 }
 
-                state.errorMessage != null && !hasAnyVars -> {
+                loadError != null && !hasAnyVars -> {
                     ErrorState(
-                        message = state.errorMessage,
+                        failure = loadError,
                         onRetry = onRetry,
                         modifier = Modifier.padding(top = insets.top),
                     )

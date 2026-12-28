@@ -154,6 +154,7 @@ fun WebhooksScreen(
     modifier: Modifier = Modifier,
     onOpenDrawer: (() -> Unit)? = null,
 ) {
+    val loadError = state.errorMessage
     var query by remember { mutableStateOf("") }
     var showDetail by remember { mutableStateOf<WebhookSubscription?>(null) }
 
@@ -239,7 +240,7 @@ fun WebhooksScreen(
 
                     state.createFormError?.let { error ->
                         Text(
-                            text = error,
+                            text = error.message,
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall,
                         )
@@ -292,9 +293,9 @@ fun WebhooksScreen(
                 SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
-            state.errorMessage != null && state.baseUrl == null -> {
+            loadError != null && state.baseUrl == null -> {
                 ErrorState(
-                    message = state.errorMessage ?: "",
+                    failure = loadError,
                     onRetry = onRetry,
                     modifier = Modifier.padding(top = insets.top),
                 )

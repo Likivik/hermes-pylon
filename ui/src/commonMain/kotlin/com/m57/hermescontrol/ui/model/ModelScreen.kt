@@ -79,6 +79,7 @@ fun ModelScreen(
     viewModel: ModelViewModel = viewModel { ModelViewModel() },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val loadError = state.errorMessage
     var expandedProviderSlug by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
 
@@ -110,9 +111,9 @@ fun ModelScreen(
                 SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
-            state.errorMessage != null -> {
+            loadError != null -> {
                 ErrorState(
-                    message = state.errorMessage ?: "",
+                    failure = loadError,
                     onRetry = { viewModel.loadAll() },
                     modifier = Modifier.padding(top = insets.top),
                 )
