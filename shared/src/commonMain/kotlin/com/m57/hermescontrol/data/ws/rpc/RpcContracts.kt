@@ -37,7 +37,7 @@ class RpcEndpoint<P, R>(
      *
      */
     fun encodeParams(params: P): Map<String, JsonElement> {
-        val element = HermesJson.instance.encodeToJsonElement(paramsSerializer, params)
+        val element = HermesJson.wire.encodeToJsonElement(paramsSerializer, params)
         val obj = element as? JsonObject ?: return emptyMap()
         return obj.mapNotNull { (key, value) -> if (value is JsonNull) null else key to value }.toMap()
     }
@@ -46,7 +46,7 @@ class RpcEndpoint<P, R>(
     fun decodeResult(result: Any?): R? {
         val element = result.toContractElement()
         if (element is JsonNull) return null
-        return HermesJson.instance.decodeFromJsonElement(resultSerializer, element)
+        return HermesJson.wire.decodeFromJsonElement(resultSerializer, element)
     }
 }
 
@@ -148,6 +148,18 @@ data class SessionCloseParams(
 data class SessionActiveListParams(
     val currentSessionId: String? = null,
     val profile: String? = null,
+)
+
+/** `projects.tree`: the server-owned project rail overview, page size per project. */
+data class ProjectsTreeParams(
+    val perProjectLimit: Int? = null,
+)
+
+/** `projects.project_sessions`: one hydrated project page for cursor drill-in. */
+data class ProjectsProjectSessionsParams(
+    val projectId: String,
+    val limit: Int? = null,
+    val cursor: String? = null,
 )
 
 data class InterruptParams(
@@ -321,6 +333,22 @@ object WsContracts {
             paramFields = setOf("current_session_id", "profile"),
         )
 
+    val projectsTree =
+        mappedEndpoint(
+            GeneratedWsContracts.projectsTree,
+            { params: ProjectsTreeParams -> params.toWire() },
+            { result -> result.toDomain() },
+            paramFields = setOf("per_project_limit"),
+        )
+
+    val projectsProjectSessions =
+        mappedEndpoint(
+            GeneratedWsContracts.projectsProjectSessions,
+            { params: ProjectsProjectSessionsParams -> params.toWire() },
+            { result -> result.toDomain() },
+            paramFields = setOf("project_id", "limit", "cursor"),
+        )
+
     /** Every declared endpoint; the contract-drift test walks this. */
     val all: List<RpcEndpoint<*, *>> =
         listOf(
@@ -340,6 +368,8 @@ object WsContracts {
             sessionTitle,
             sessionClose,
             sessionActiveList,
+            projectsTree,
+            projectsProjectSessions,
         )
 }
 

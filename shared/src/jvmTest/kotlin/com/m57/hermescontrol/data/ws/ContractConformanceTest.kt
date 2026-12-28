@@ -52,21 +52,6 @@ class ContractConformanceTest {
         return json.parseToJsonElement(file.readText()).jsonObject
     }
 
-    private fun methodSchema(
-        openrpc: JsonObject,
-        method: String,
-        part: String,
-    ): JsonObject {
-        val methodObject =
-            openrpc["methods"]
-                ?.jsonArray
-                ?.map { it.jsonObject }
-                ?.firstOrNull { it["name"]?.jsonPrimitive?.content == method }
-                ?: error("missing OpenRPC method $method")
-        return methodObject[part]?.jsonObject?.get("schema")?.jsonObject
-            ?: error("$method has no $part schema")
-    }
-
     private fun component(
         openrpc: JsonObject,
         name: String,
@@ -189,20 +174,6 @@ class ContractConformanceTest {
             }
             else -> Unit
         }
-    }
-
-    @Test
-    fun `projects tree model matches declared OpenRPC schema types`() {
-        failures.clear()
-        val openrpc = openRpc()
-        val schema = methodSchema(openrpc, "projects.tree", "result")
-        assertDescriptorMatches(
-            openrpc,
-            ProjectTree.serializer().descriptor,
-            schema,
-            "projects.tree.result",
-        )
-        assertTrue(failures.isEmpty(), failures.joinToString("\n"))
     }
 
     @Test

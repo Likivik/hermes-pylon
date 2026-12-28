@@ -1,5 +1,7 @@
 package com.m57.hermescontrol.data.ws
 
+import com.m57.hermescontrol.data.ws.rpc.WsContracts
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -7,9 +9,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class ProjectTreeDecoderTest {
+class ProjectTreeContractDecodeTest {
     @Test
-    fun `decodeTree parses server projects with ordering counts shelf and paging`() {
+    fun `projectsTree decode parses server projects with ordering counts shelf and paging`() {
         val raw =
             """
             {
@@ -115,7 +117,7 @@ class ProjectTreeDecoderTest {
             }
             """.trimIndent()
 
-        val tree = ProjectTreeDecoder.decodeTree(raw)
+        val tree = WsContracts.projectsTree.decodeResult(Json.parseToJsonElement(raw))!!
 
         assertEquals("p-1", tree.activeId)
         assertEquals(listOf("s-1", "s-2"), tree.scopedSessionIds)
@@ -160,7 +162,7 @@ class ProjectTreeDecoderTest {
     }
 
     @Test
-    fun `decodeTree parses a branch session first message as text`() {
+    fun `projectsTree decode parses a branch session first message as text`() {
         val raw =
             """
             {
@@ -192,15 +194,16 @@ class ProjectTreeDecoderTest {
             }
             """.trimIndent()
 
-        val session =
-            ProjectTreeDecoder.decodeTree(raw).projects.single().previewSessions.single()
+        val tree = assertNotNull(WsContracts.projectsTree.decodeResult(Json.parseToJsonElement(raw)))
+        val session = tree.projects.single().previewSessions.single()
 
         assertEquals("2026 branch prompt", session.firstBranchMessage.toString())
     }
 
     @Test
-    fun `decodeTree accepts an empty tree`() {
-        val tree = ProjectTreeDecoder.decodeTree("""{"projects":[],"active_id":null,"scoped_session_ids":[]}""")
+    fun `projectsTree decode accepts an empty tree`() {
+        val raw = """{"projects":[],"active_id":null,"scoped_session_ids":[]}"""
+        val tree = assertNotNull(WsContracts.projectsTree.decodeResult(Json.parseToJsonElement(raw)))
 
         assertTrue(tree.projects.isEmpty())
         assertNull(tree.activeId)
@@ -208,7 +211,7 @@ class ProjectTreeDecoderTest {
     }
 
     @Test
-    fun `decodeTree rejects a malformed required project field`() {
+    fun `projectsTree decode rejects a malformed required project field`() {
         val raw =
             """
             {
@@ -231,11 +234,11 @@ class ProjectTreeDecoderTest {
             }
             """.trimIndent()
 
-        assertFailsWith<Exception> { ProjectTreeDecoder.decodeTree(raw) }
+        assertFailsWith<Exception> { WsContracts.projectsTree.decodeResult(Json.parseToJsonElement(raw))!! }
     }
 
     @Test
-    fun `decodeProjectSessions returns hydrated lane rows`() {
+    fun `projectsProjectSessions decode returns hydrated lane rows`() {
         val raw =
             """
             {
@@ -278,7 +281,7 @@ class ProjectTreeDecoderTest {
             }
             """.trimIndent()
 
-        val project = ProjectTreeDecoder.decodeProject(raw)
+        val project = WsContracts.projectsProjectSessions.decodeResult(Json.parseToJsonElement(raw))
 
         assertNotNull(project)
         assertEquals(listOf("s-1", "s-2"), project.repos.single().groups.single().sessions.map { it.id })
@@ -288,7 +291,50 @@ class ProjectTreeDecoderTest {
     }
 
     @Test
-    fun `decodeProject returns null when the project is absent`() {
-        assertNull(ProjectTreeDecoder.decodeProject("""{"project":null}"""))
+    fun `projectsProjectSessions decode returns null when the project is absent`() {
+        val raw = """{"project":null}"""
+        assertNull(WsContracts.projectsProjectSessions.decodeResult(Json.parseToJsonElement(raw)))
+    }
+
+    @Test
+    fun `projectsTree decode accepts integral doubles from the rpc result bridge`() {
+        // The RPC result bridge (toAny) turns every JSON number into a Double; typed decode
+        // normalizes integral values back to Long so Int/Long wire fields still decode.
+        val bridged =
+            mapOf(
+                "projects" to
+                    listOf(
+                        mapOf(
+                            "id" to "p-1",
+                            "label" to "Hermes",
+                            "sessionCount" to 2.0,
+                            "lastActive" to 1.0,
+                            "totalTokens" to 700.0,
+                            "totalCostUsd" to 0.0,
+                            "previewSessions" to
+                                listOf(
+                                    mapOf(
+                                        "id" to "s-1",
+                                        "message_count" to 12.0,
+                                        "input_tokens" to 100.0,
+                                        "pinned" to true,
+                                        "first_branch_message" to "seed",
+                                    ),
+                                ),
+                            "sessionIds" to listOf("s-1"),
+                        ),
+                    ),
+                "active_id" to "p-1",
+                "scoped_session_ids" to listOf("s-1"),
+            )
+
+        val tree = assertNotNull(WsContracts.projectsTree.decodeResult(bridged))
+        val project = tree.projects.single()
+        assertEquals(2, project.sessionCount)
+        assertEquals(700, project.totalTokens)
+        val session = project.previewSessions.single()
+        assertEquals(12, session.messageCount)
+        assertEquals(100, session.inputTokens)
+        assertEquals("seed", session.firstBranchMessage)
     }
 }

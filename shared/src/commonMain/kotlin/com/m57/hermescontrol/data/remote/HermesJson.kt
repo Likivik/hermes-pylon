@@ -19,4 +19,18 @@ object HermesJson {
             ignoreUnknownKeys = true
             namingStrategy = JsonNamingStrategy.SnakeCase
         }
+
+    /**
+     * Exact-name codec for generated wire contracts.
+     *
+     * Generated models annotate every property with [kotlinx.serialization.SerialName] carrying the
+     * gateway's literal wire key, which is not always snake_case (`projects.tree` rows use
+     * `sessionCount`, `firstBranchMessage`, ...). A naming strategy rewrites serial names too, so
+     * [instance]'s snake_case strategy would rename those keys and silently drop the values into
+     * defaults. Generated-contract encode/decode must therefore use this codec.
+     */
+    val wire: Json =
+        Json {
+            ignoreUnknownKeys = true
+        }
 }

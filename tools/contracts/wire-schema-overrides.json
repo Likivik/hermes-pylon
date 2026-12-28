@@ -506,6 +506,69 @@
     }
   },
   "wsSchemas": {
+    "ProjectTreeSession": {
+      "reason": "Live gateway tree rows carry branch provenance and title provenance (recorded fixture projects.tree.branch.result); vendored OpenRPC omits them from ProjectTreeSession.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "_reset_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "_branched_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "fork_after_row_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "first_branch_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "title_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        }
+      }
+    },
     "PromptSubmitParams": {
       "reason": "Live 1.0.8 requires client idempotency key submission_id and string text; OpenRPC omits submission_id and leaves text untyped.",
       "schema": {
