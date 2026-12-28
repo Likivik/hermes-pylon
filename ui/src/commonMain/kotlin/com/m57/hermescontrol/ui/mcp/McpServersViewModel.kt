@@ -18,6 +18,7 @@ import com.m57.hermescontrol.data.remote.source.DefaultMcpServers
 import com.m57.hermescontrol.data.remote.source.McpServers
 import com.m57.hermescontrol.data.remote.toJsonObject
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import com.m57.hermescontrol.util.monotonicMillis
 import kotlinx.coroutines.Job
@@ -43,7 +44,7 @@ enum class AddServerMode { HTTP, Stdio }
 data class McpServersUiState(
     val isLoading: Boolean = false,
     val servers: List<McpServer> = emptyList(),
-    val errorMessage: String? = null,
+    val errorMessage: UiFailure? = null,
     val toastMessage: String? = null,
     // Add server form
     val showAddForm: Boolean = false,
@@ -66,7 +67,7 @@ data class McpServersUiState(
     val catalogQuery: String = "",
     val catalogEntries: List<McpCatalogEntry> = emptyList(),
     val catalogLoading: Boolean = false,
-    val catalogError: String? = null,
+    val catalogError: UiFailure? = null,
     val installingCatalogEntry: String? = null,
     val catalogInstallEnv: Map<String, String> = emptyMap(),
     val activeOAuthFlow: McpOAuthFlowResponse? = null,
@@ -104,11 +105,11 @@ class McpServersViewModel(
                     )
                 }
             },
-            onError = { errorMsg ->
+            onError = { result ->
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Failed to load MCP servers: $errorMsg",
+                        errorMessage = UiFailure.fromNetwork(result, "Failed to load MCP servers"),
                     )
                 }
             },
@@ -478,7 +479,7 @@ class McpServersViewModel(
                     _uiState.update {
                         it.copy(
                             catalogLoading = false,
-                            catalogError = "Failed to load catalog: ${result.error.message}",
+                            catalogError = UiFailure.fromNetwork(result, "Failed to load catalog"),
                         )
                     }
                 }

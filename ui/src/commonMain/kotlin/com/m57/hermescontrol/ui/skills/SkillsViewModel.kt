@@ -21,6 +21,7 @@ import com.m57.hermescontrol.generated.resources.skills_status_all
 import com.m57.hermescontrol.generated.resources.skills_status_disabled
 import com.m57.hermescontrol.generated.resources.skills_status_enabled
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -53,7 +54,7 @@ enum class CategoryFilter {
 data class SkillsUiState(
     val isLoading: Boolean = false,
     val skills: List<Skill> = emptyList(),
-    val errorMessage: String? = null,
+    val errorMessage: UiFailure? = null,
     val toastMessage: String? = null,
     val isLoadingContent: Boolean = false,
     val editingSkillName: String? = null,
@@ -66,7 +67,7 @@ data class SkillsUiState(
     val hubQuery: String = "",
     val hubResults: List<HubSkill> = emptyList(),
     val isHubSearching: Boolean = false,
-    val hubSearchError: String? = null,
+    val hubSearchError: UiFailure? = null,
     // Hub detail preview (full description/content via preview endpoint)
     val hubPreviewIdentifier: String? = null,
     val hubPreviewContent: String? = null,
@@ -118,11 +119,11 @@ class SkillsViewModel(
                 onSuccess = { data ->
                     _uiState.update { it.copy(isLoading = false, skills = data.orEmpty()) }
                 },
-                onError = { errorMsg ->
+                onError = { result ->
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = "Failed to load skills: $errorMsg",
+                            errorMessage = UiFailure.fromNetwork(result, "Failed to load skills"),
                         )
                     }
                 },
@@ -164,11 +165,11 @@ class SkillsViewModel(
                 onSuccess = { data ->
                     _uiState.update { it.copy(isHubSearching = false, hubResults = data.results.orEmpty()) }
                 },
-                onError = { errorMsg ->
+                onError = { result ->
                     _uiState.update {
                         it.copy(
                             isHubSearching = false,
-                            hubSearchError = "Search failed: $errorMsg",
+                            hubSearchError = UiFailure.fromNetwork(result, "Search failed"),
                         )
                     }
                 },

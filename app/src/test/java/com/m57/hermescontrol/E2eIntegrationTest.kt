@@ -256,10 +256,8 @@ class E2eIntegrationTest {
 
             assertFalse(viewModel.uiState.value.isLoading)
             assertNotNull(viewModel.uiState.value.errorMessage)
-            assertTrue(
-                viewModel.uiState.value.errorMessage!!
-                    .contains("HTTP 500"),
-            )
+            assertEquals("Failed to load skills", viewModel.uiState.value.errorMessage!!.message)
+            assertNotNull(viewModel.uiState.value.errorMessage!!.diagnosticId)
         }
 
     @Test
@@ -349,10 +347,8 @@ class E2eIntegrationTest {
             advanceUntilIdle()
             assertFalse(viewModel.uiState.value.isHubSearching)
             assertNotNull(viewModel.uiState.value.hubSearchError)
-            assertTrue(
-                viewModel.uiState.value.hubSearchError!!
-                    .contains("HTTP 500"),
-            )
+            assertEquals("Search failed", viewModel.uiState.value.hubSearchError!!.message)
+            assertNotNull(viewModel.uiState.value.hubSearchError!!.diagnosticId)
         }
 
     @Test
@@ -729,7 +725,7 @@ class E2eIntegrationTest {
             viewModel.loadSkills()
             advanceUntilIdle()
             assertTrue(
-                viewModel.uiState.value.errorMessage!!
+                viewModel.uiState.value.errorMessage!!.message
                     .contains("HTTP 400"),
             )
         }
@@ -742,7 +738,7 @@ class E2eIntegrationTest {
             viewModel.loadSkills()
             advanceUntilIdle()
             assertTrue(
-                viewModel.uiState.value.errorMessage!!
+                viewModel.uiState.value.errorMessage!!.message
                     .contains("HTTP 404"),
             )
         }
@@ -754,10 +750,8 @@ class E2eIntegrationTest {
             val viewModel = SkillsViewModel(ioDispatcher = testDispatcher)
             viewModel.loadSkills()
             advanceUntilIdle()
-            assertTrue(
-                viewModel.uiState.value.errorMessage!!
-                    .contains("HTTP 500"),
-            )
+            assertEquals("Failed to load skills", viewModel.uiState.value.errorMessage!!.message)
+            assertNotNull(viewModel.uiState.value.errorMessage!!.diagnosticId)
         }
 
     @Test
@@ -767,10 +761,8 @@ class E2eIntegrationTest {
             val viewModel = SkillsViewModel(ioDispatcher = testDispatcher)
             viewModel.loadSkills()
             advanceUntilIdle()
-            assertTrue(
-                viewModel.uiState.value.errorMessage!!
-                    .contains("Timeout"),
-            )
+            assertEquals("Failed to load skills", viewModel.uiState.value.errorMessage!!.message)
+            assertNotNull(viewModel.uiState.value.errorMessage!!.diagnosticId)
         }
 
     @Test
