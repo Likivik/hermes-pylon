@@ -38,7 +38,6 @@ import com.m57.hermescontrol.generated.resources.billing_plan
 import com.m57.hermescontrol.generated.resources.billing_renews
 import com.m57.hermescontrol.generated.resources.billing_topup
 import com.m57.hermescontrol.generated.resources.billing_usage
-import com.m57.hermescontrol.generated.resources.error_unknown
 import com.m57.hermescontrol.generated.resources.screen_billing
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.ChromeInsets
@@ -47,6 +46,7 @@ import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.LoadingState
 import com.m57.hermescontrol.ui.common.NavIcon
 import com.m57.hermescontrol.ui.common.SectionTitle
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.listContentPadding
 import com.m57.hermescontrol.ui.common.listItemSpacing
 import com.m57.hermescontrol.ui.icons.HermesIcon
@@ -85,7 +85,7 @@ fun BillingScreen(
 
             state.errorMessage != null && state.subscription == null && state.usage == null -> {
                 ErrorState(
-                    message = state.errorMessage ?: stringResource(Res.string.error_unknown),
+                    failure = state.errorMessage,
                     onRetry = { viewModel.load() },
                     modifier = Modifier.padding(top = insets.top),
                 )
@@ -155,7 +155,7 @@ private fun BillingContent(
                     shape = MaterialTheme.shapes.medium,
                 ) {
                     Text(
-                        text = state.errorMessage ?: "",
+                        text = state.errorMessage?.message ?: "",
                         modifier = Modifier.padding(12.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onErrorContainer,
@@ -317,7 +317,7 @@ private fun FeatureUnavailableState(onRetry: () -> Unit) {
             size = 48.dp,
         )
         ErrorState(
-            message = stringResource(Res.string.billing_feature_unavailable),
+            failure = UiFailure.expected(stringResource(Res.string.billing_feature_unavailable)),
             onRetry = onRetry,
         )
     }

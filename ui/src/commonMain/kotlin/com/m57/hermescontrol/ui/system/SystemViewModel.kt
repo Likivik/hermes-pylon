@@ -32,6 +32,7 @@ import com.m57.hermescontrol.data.remote.source.DefaultHost
 import com.m57.hermescontrol.data.remote.source.Host
 import com.m57.hermescontrol.data.remote.toJsonObject
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.gateway.GatewayActionController
 import com.m57.hermescontrol.ui.gateway.message
 import com.m57.hermescontrol.util.HermesLog
@@ -67,7 +68,7 @@ data class SystemUiState(
     val backupArchive: String? = null,
     val downloadableBackup: String? = null,
     val debugShare: DebugShareResponse? = null,
-    val errorMessage: String? = null,
+    val errorMessage: UiFailure? = null,
     val toastMessage: String? = null,
     // Form states
     val credProvider: String = "openrouter",
@@ -147,6 +148,16 @@ class SystemViewModel(
                 val updateResult = updateDeferred.await()
                 val doctorResult = doctorDeferred.await()
 
+                val coreResults = listOf<NetworkResult<*>>(statsResult, statusResult, doctorResult)
+                val coreFailure = coreResults.filterIsInstance<NetworkResult.Failure>().firstOrNull()
+                val hasCoreData = coreResults.any { it is NetworkResult.Success }
+                val systemError =
+                    if (!hasCoreData) {
+                        coreFailure?.let { UiFailure.fromNetwork(it, "Failed to load system") }
+                    } else {
+                        null
+                    }
+
                 _uiState.update { state ->
                     state.copy(
                         isLoading = false,
@@ -162,7 +173,7 @@ class SystemViewModel(
                         hooks = (hooksResult as? NetworkResult.Success)?.data,
                         updateInfo = (updateResult as? NetworkResult.Success)?.data,
                         doctorReport = (doctorResult as? NetworkResult.Success)?.data,
-                        errorMessage = null,
+                        errorMessage = systemError,
                     )
                 }
 
