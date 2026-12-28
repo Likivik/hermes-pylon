@@ -2018,6 +2018,7 @@ object HermesWsClient {
                         val resolution = resolvePending(event.id, event.result, null)
                         (resolution?.metadata as? ClientCapabilityRequest)?.let { capabilityRequest ->
                             if (capabilityRequest.connectionGeneration == eventSocketGeneration) {
+                                // inventory: handled — a malformed capability result is non-fatal; the next ready frame advertises again.
                                 runCatching {
                                     WsContracts.clientCapabilities.decodeResult(event.result)
                                 }.getOrNull()?.let { capabilities ->
