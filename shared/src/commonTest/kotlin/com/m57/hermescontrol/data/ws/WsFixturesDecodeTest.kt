@@ -4,6 +4,7 @@ import com.m57.hermescontrol.data.remote.HermesJson
 import com.m57.hermescontrol.data.ws.rpc.EventPayloads
 import com.m57.hermescontrol.data.ws.rpc.GeneratedWsFixtures
 import com.m57.hermescontrol.data.ws.rpc.ServerFrames
+import com.m57.hermescontrol.data.ws.rpc.WsContracts
 import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -195,7 +196,7 @@ class WsFixturesDecodeTest {
     fun recorded_projects_tree_branch_result_decodes_through_project_tree() {
         val entry = entry("projects.tree.branch.result")
         val response = HermesJson.instance.decodeFromString<JsonRpcResponse>(entry.frame)
-        val tree = ProjectTreeDecoder.decodeTree(response.result)
+        val tree = assertNotNull(WsContracts.projectsTree.decodeResult(response.result))
         val branch =
             tree.projects
                 .flatMap { it.previewSessions }

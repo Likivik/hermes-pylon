@@ -120,6 +120,7 @@ internal object GeneratedGatewayContractFields {
             "session.events.since" to
                 setOf(
                     "last_seen",
+                    "last_sequence",
                     "profile",
                     "replay_epoch",
                     "session_id",
@@ -174,6 +175,23 @@ internal object GeneratedGatewayContractFields {
                 setOf(
                     "current_session_id",
                     "profile",
+                ),
+            "projects.tree" to
+                setOf(
+                    "per_project_limit",
+                    "pinned_ids",
+                    "preview_limit",
+                    "profile",
+                    "session_limit",
+                ),
+            "projects.project_sessions" to
+                setOf(
+                    "cursor",
+                    "limit",
+                    "pinned_ids",
+                    "profile",
+                    "project_id",
+                    "session_limit",
                 ),
         )
 }

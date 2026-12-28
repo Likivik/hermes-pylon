@@ -111,6 +111,8 @@ METHODS = (
     "session.title",
     "session.close",
     "session.active_list",
+    "projects.tree",
+    "projects.project_sessions",
 )
 
 

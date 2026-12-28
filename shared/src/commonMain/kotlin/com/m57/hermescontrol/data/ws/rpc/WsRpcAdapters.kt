@@ -72,7 +72,7 @@ internal fun <P, W> mappedParamsSerializer(
         ) {
             val jsonEncoder = encoder as? JsonEncoder ?: error("mapped params require a JSON encoder")
             val wireValue = encode(value)
-            jsonEncoder.encodeJsonElement(HermesJson.instance.encodeToJsonElement(wireSerializer, wireValue))
+            jsonEncoder.encodeJsonElement(HermesJson.wire.encodeToJsonElement(wireSerializer, wireValue))
         }
 
         override fun deserialize(decoder: Decoder): P = error("mapped params are write-only")
@@ -95,6 +95,6 @@ internal fun <W, R> mappedResultSerializer(
         override fun deserialize(decoder: Decoder): R {
             val jsonDecoder = decoder as? JsonDecoder ?: error("mapped results require a JSON decoder")
             val element = jsonDecoder.decodeJsonElement()
-            return decode(HermesJson.instance.decodeFromJsonElement(wireSerializer, element))
+            return decode(HermesJson.wire.decodeFromJsonElement(wireSerializer, element))
         }
     }
