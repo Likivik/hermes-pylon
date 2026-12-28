@@ -66,6 +66,7 @@ class BillingViewModel : ViewModel() {
                                 }
                             } catch (e: HermesWsClient.HermesRpcException) {
                                 unavailable = true
+                                // inventory: expected-ui-error — typed gateway refusal, safe domain text
                                 error = UiFailure.expected(e.message ?: "Billing unavailable")
                             } catch (e: Exception) {
                                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -154,6 +155,7 @@ class BillingViewModel : ViewModel() {
                             errorMessage =
                                 when (e) {
                                     is HermesWsClient.HermesRpcException ->
+                                        // inventory: expected-ui-error — typed gateway refusal, safe domain text
                                         UiFailure.expected(e.message ?: "Preview unavailable")
                                     else ->
                                         UiFailure.unexpected(
@@ -210,6 +212,7 @@ class BillingViewModel : ViewModel() {
                             errorMessage =
                                 when (e) {
                                     is HermesWsClient.HermesRpcException ->
+                                        // inventory: expected-ui-error — typed gateway refusal, safe domain text
                                         UiFailure.expected(e.message ?: "Upgrade unavailable")
                                     else ->
                                         UiFailure.unexpected(
@@ -268,6 +271,7 @@ class BillingViewModel : ViewModel() {
                             errorMessage =
                                 when (e) {
                                     is HermesWsClient.HermesRpcException ->
+                                        // inventory: expected-ui-error — typed gateway refusal, safe domain text
                                         UiFailure.expected(e.message ?: "Plan change unavailable")
                                     else ->
                                         UiFailure.unexpected(
@@ -321,6 +325,7 @@ class BillingViewModel : ViewModel() {
                             errorMessage =
                                 when (e) {
                                     is HermesWsClient.HermesRpcException ->
+                                        // inventory: expected-ui-error — typed gateway refusal, safe domain text
                                         UiFailure.expected(e.message ?: "Resume unavailable")
                                     else ->
                                         UiFailure.unexpected(
