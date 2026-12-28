@@ -167,28 +167,6 @@ fun ErrorState(
     }
 }
 
-/**
- * Temporary compatibility overload for screens not yet migrated to [UiFailure].
- * Wraps the text as an expected failure so unowned call sites keep compiling
- * until the final migration slice removes it.
- */
-@Deprecated(
-    message = "Pass UiFailure to ErrorState instead of a raw string",
-    level = DeprecationLevel.WARNING,
-)
-@Composable
-fun ErrorState(
-    message: String,
-    onRetry: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
-) {
-    ErrorState(
-        failure = UiFailure.expected(message),
-        onRetry = onRetry,
-        modifier = modifier,
-    )
-}
-
 // ── Empty ────────────────────────────────────────────────────────────
 
 @Composable

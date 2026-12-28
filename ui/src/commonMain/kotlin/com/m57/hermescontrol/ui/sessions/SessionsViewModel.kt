@@ -474,7 +474,7 @@ class SessionsViewModel(
                     _uiState.update {
                         it.copy(
                             isLoadingStats = false,
-                            statsError = errorMsg,
+                            statsError = UiFailure.fromNetwork(errorMsg, "Failed to load session stats").message,
                         )
                     }
                 },

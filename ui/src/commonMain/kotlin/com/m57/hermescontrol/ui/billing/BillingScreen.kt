@@ -85,7 +85,7 @@ fun BillingScreen(
 
             state.errorMessage != null && state.subscription == null && state.usage == null -> {
                 ErrorState(
-                    failure = state.errorMessage,
+                    failure = requireNotNull(state.errorMessage),
                     onRetry = { viewModel.load() },
                     modifier = Modifier.padding(top = insets.top),
                 )

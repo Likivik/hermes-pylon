@@ -369,7 +369,7 @@ fun SystemScreen(
 
             state.errorMessage != null -> {
                 ErrorState(
-                    failure = state.errorMessage,
+                    failure = requireNotNull(state.errorMessage),
                     onRetry = { viewModel.loadAll() },
                     modifier = Modifier.padding(top = insets.top),
                 )

@@ -18,6 +18,7 @@ import com.m57.hermescontrol.data.remote.source.DefaultPlugins
 import com.m57.hermescontrol.data.remote.source.Plugins
 import com.m57.hermescontrol.ui.common.ToastHost
 import com.m57.hermescontrol.ui.common.UiFailure
+import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
