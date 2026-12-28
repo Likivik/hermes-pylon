@@ -67,14 +67,42 @@
           }
         }
 
+        var DIAG_RE = /\bdiag=([A-Za-z0-9][A-Za-z0-9._-]*)/;
+
+        function newDiagnosticId() {
+          try {
+            if (window.crypto && typeof window.crypto.randomUUID === "function") {
+              return "pf-" + window.crypto.randomUUID();
+            }
+          } catch (e) {
+            // fall through to a non-crypto id rather than lose the event
+          }
+          return "pf-" + Date.now().toString(16) + "-" + Math.random().toString(16).slice(2);
+        }
+
+        // Preserve a diagnostic id that a Kotlin console.error already rendered as
+        // `diag=...`; otherwise mint exactly one for this browser event.
+        function diagnosticIdFor(rawMessage, rawStack, explicitId) {
+          var id = explicitId ? String(explicitId) : "";
+          if (id.indexOf("diag=") === 0) id = id.slice(5);
+          if (!id) {
+            var match = DIAG_RE.exec(rawMessage) || DIAG_RE.exec(rawStack);
+            if (match) id = match[1];
+          }
+          return id || newDiagnosticId();
+        }
+
         // kind: "error" | "unhandledrejection" | "console.error" | "resource-error" | "boot-failure"
-        function record(kind, message, stack, source) {
+        function record(kind, message, stack, source, diagnosticId) {
+          var rawMessage = message == null ? "" : String(message);
+          var rawStack = stack == null ? "" : String(stack);
           var entry = {
             kind: String(kind || "error"),
-            message: clip(message, MAX_MESSAGE),
-            stack: clip(stack || "", MAX_STACK),
+            message: clip(rawMessage, MAX_MESSAGE),
+            stack: clip(rawStack, MAX_STACK),
             source: clip(source || "", MAX_FIELD),
             page: clip(pageSummary(), MAX_FIELD),
+            diagnosticId: diagnosticIdFor(rawMessage, rawStack, diagnosticId),
             ts: Date.now()
           };
           ring.push(entry);

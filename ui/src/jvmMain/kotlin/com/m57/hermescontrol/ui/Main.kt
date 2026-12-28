@@ -33,6 +33,9 @@ import org.jetbrains.compose.resources.stringResource
  * (a value of `""` would still satisfy the type check).
  */
 fun main() {
+    // Outermost fatal reporter before any desktop startup work; idempotent and
+    // always chains to the previous handler.
+    com.m57.hermescontrol.ui.common.installFatalFailureReporter()
     // Desktop console sink; the ring is always on inside HermesLog.
     com.m57.hermescontrol.util.HermesLog.setDebugLogging(com.m57.hermescontrol.BuildFlags.isDebug)
     // Bind the auth seams before any composable reads them: profiles on disk,
