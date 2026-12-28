@@ -235,6 +235,14 @@ jobs:
           python3 scripts/check_entry_seams.py
           cd scripts && python3 -m unittest test_check_entry_seams
 
+      # A ViewModel built by the default factory works on Android (reflection) and throws
+      # UnsupportedOperationException on wasm/desktop — the screen that does it dies on open
+      # (Skills, 2026-12-28). Common code must pass a factory.
+      - name: Check ViewModel factories
+        run: |
+          python3 scripts/check_viewmodel_factories.py
+          cd scripts && python3 -m unittest test_check_viewmodel_factories
+
       # An `actual` can be empty, a TODO, or a capability that always answers the same
       # constant and still compile green — silently disabling a feature on one platform.
       - name: Check the actual implementations

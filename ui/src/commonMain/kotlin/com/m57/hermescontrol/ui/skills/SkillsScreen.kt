@@ -93,7 +93,7 @@ const val CATEGORY_ALL = "All"
 fun SkillsRoute(
     modifier: Modifier = Modifier,
     onOpenDrawer: () -> Unit = {},
-    viewModel: SkillsViewModel = viewModel(),
+    viewModel: SkillsViewModel = viewModel(factory = SkillsViewModelFactory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
