@@ -206,7 +206,8 @@ CLIENT_ERROR_MAX_BODY = 16 * 1024
 # assignment into PROXY_LOG. Keep the same key vocabulary as index.html.
 CLIENT_ERROR_REDACT_KEYS = "ticket|token|key|secret|password|access_token|refresh_token|api_key"
 CLIENT_ERROR_ASSIGNMENT = re.compile(
-    r"(?i)\b(" + CLIENT_ERROR_REDACT_KEYS + r")\s*[:=]\s*([^\s,;&\"'`]+)"
+    r"(?i)\b(" + CLIENT_ERROR_REDACT_KEYS + r")\s*[:=]\s*"
+    r"(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|[^\s,;&\"'`]+)"
 )
 
 

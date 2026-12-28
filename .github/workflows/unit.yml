@@ -145,7 +145,10 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: wasm-test-reports
-          path: shared/build/reports/tests/
+          path: |
+            shared/build/reports/tests/
+            shared/build/test-results/wasmJsBrowserTest/
+            ui/build/test-results/wasmJsBrowserTest/
           retention-days: 14
 
   unit-tests:

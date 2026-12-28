@@ -149,6 +149,79 @@ class VisibleExceptionTest(unittest.TestCase):
 
         self.assertEqual(1, len(guard.visible_exception_sites(root)))
 
+    def test_on_failure_state_error_message_assignment_fails(self) -> None:
+        root = build(
+            {
+                PLATFORM: (
+                    "fun f() {\n"
+                    "    runCatching { work() }.onFailure { state.errorMessage = it.message }\n"
+                    "}\n"
+                )
+            }
+        )
+
+        self.assertEqual(1, len(guard.visible_exception_sites(root)))
+
+    def test_get_or_else_error_state_message_fails(self) -> None:
+        root = build(
+            {
+                PLATFORM: (
+                    "fun f() {\n"
+                    "    runCatching { work() }.getOrElse { ErrorState(message = it.message) }\n"
+                    "}\n"
+                )
+            }
+        )
+
+        self.assertEqual(1, len(guard.visible_exception_sites(root)))
+
+    def test_catch_toast_message_assignment_fails(self) -> None:
+        root = build(
+            {
+                PLATFORM: (
+                    "fun f() {\n"
+                    "    try { work() } catch (e: Exception) { toast = e.message }\n"
+                    "}\n"
+                )
+            }
+        )
+
+        self.assertEqual(1, len(guard.visible_exception_sites(root)))
+
+    def test_typed_catch_validation_message_stays_quiet(self) -> None:
+        root = build(
+            {
+                PLATFORM: (
+                    "fun f() {\n"
+                    "    try { work() } catch (e: IllegalArgumentException) {\n"
+                    "        _uiState.update { it.copy(errorMessage = e.message) }\n"
+                    "    }\n"
+                    "}\n"
+                )
+            }
+        )
+
+        self.assertEqual([], guard.visible_exception_sites(root))
+
+    def test_visible_problem_states_the_mandated_remediation(self) -> None:
+        root = build(
+            {
+                PLATFORM: (
+                    "fun f() {\n"
+                    "    try { work() } catch (e: Exception) { toast = e.message }\n"
+                    "}\n"
+                )
+            }
+        )
+
+        problems, _ = guard.check(root, 0, visible_budget=0)
+
+        self.assertIn(
+            "visible technical exception needs UiFailure.unexpected, "
+            "or mark an expected domain outcome inventory: expected-ui-error",
+            "\n".join(problems),
+        )
+
     def test_ui_failure_unexpected_passes(self) -> None:
         root = build(
             {

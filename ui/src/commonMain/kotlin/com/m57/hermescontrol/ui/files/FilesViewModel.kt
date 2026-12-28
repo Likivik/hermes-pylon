@@ -25,6 +25,8 @@ import com.m57.hermescontrol.generated.resources.files_error_upload_file
 import com.m57.hermescontrol.generated.resources.files_status_deleted
 import com.m57.hermescontrol.generated.resources.files_status_file_uploaded
 import com.m57.hermescontrol.generated.resources.files_status_folder_created
+import com.m57.hermescontrol.util.LogSeverity
+import com.m57.hermescontrol.util.reportUnexpectedFailure
 import com.m57.hermescontrol.ui.common.ToastHost
 import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
@@ -291,13 +293,22 @@ class FilesViewModel(
                         NetworkResult.Failure(NetworkError.Http(404, "File was not found"))
                     MediaResult.TooLarge ->
                         NetworkResult.Failure(NetworkError.Http(413, "File is too large to open on this device"))
-                    is MediaResult.Failure ->
+                    is MediaResult.Failure -> {
+                        val report =
+                            reportUnexpectedFailure(
+                                component = "files",
+                                operation = "download managed file",
+                                error = download.throwable,
+                                severity = LogSeverity.ERROR,
+                            )
                         NetworkResult.Failure(
                             NetworkError.Unknown(
-                                download.throwable.message ?: "File download failed",
+                                "File download failed",
                                 download.throwable,
                             ),
+                            report,
                         )
+                    }
                 }
             _uiState.update { it.copy(openingPath = null) }
             onResult(result)

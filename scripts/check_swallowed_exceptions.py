@@ -17,8 +17,10 @@ inside a `suspend fun` therefore also needs either a `CancellationException` ret
 same function or the marker `inventory: rethrows-cancellation`.
 
 A third rule rejects an exception handler (`catch`, `onFailure`, `getOrElse`) that turns
-the caught exception into a `UiFailure.expected(...)` without reporting it. Report it with
-`UiFailure.unexpected`, or mark a truly expected outcome `inventory: expected-ui-error` —
+the caught exception into a visible UI error without reporting it: a `UiFailure.expected(...)`,
+a raw `ErrorState(message = ...)`, or a raw exception-message assignment such as
+`state.errorMessage = it.message` / `toast = e.message`. visible technical exception needs
+UiFailure.unexpected, or mark an expected domain outcome inventory: expected-ui-error —
 the legacy `inventory: handled` marker does not excuse exposing a technical exception, and
 the marker only counts for a typed catch or a typed `is ... ->` branch. A fourth rule keeps
 raw `ErrorState(message = ...)` constructions at zero: pass a `UiFailure` instead.
@@ -68,6 +70,10 @@ HANDLER_RE = re.compile(
 UI_FAILURE_EXPECTED_RE = re.compile(r"\bUiFailure\s*\.\s*expected\s*\(")
 UI_FAILURE_UNEXPECTED_RE = re.compile(r"\bUiFailure\s*\.\s*unexpected\b")
 ERROR_STATE_RE = re.compile(r"\bErrorState\s*\(")
+UI_MESSAGE_ASSIGNMENT_RE = re.compile(
+    r"\b(?:[A-Za-z_]\w*\.)?(?P<target>errorMessage|toast|toastMessage|dialog\w*Error|banner|snackbar)"
+    r"\s*=(?!=)\s*"
+)
 
 
 def production_files(root: Path) -> list[Path]:
@@ -226,13 +232,36 @@ def marker_above(lines: list[str], line_no: int, marker: str) -> bool:
     return marker in context
 
 
+def is_expected_typed_outcome(kind: str, catch_type: str) -> bool:
+    """A typed catch is an expected domain outcome, not a generic technical handler."""
+    if kind != "catch":
+        return False
+    simple = catch_type.split(".")[-1]
+    return bool(simple) and simple not in GENERIC_EXCEPTION_TYPES and simple != "CancellationException"
+
+
 def expected_marker_allows(kind: str, catch_type: str, body: str, site_kind: str) -> bool:
     if site_kind == "raw_error_state":
         return False
-    if kind == "catch":
-        simple = catch_type.split(".")[-1]
-        return bool(simple) and simple not in GENERIC_EXCEPTION_TYPES and simple != "CancellationException"
+    if is_expected_typed_outcome(kind, catch_type):
+        return True
     return re.search(r"\bis\s+[A-Z][\w.]*\s*->", body) is not None
+
+
+def assignment_exposes_exception(rhs: str, variable: str) -> bool:
+    """The assigned value itself surfaces the caught exception's message/type."""
+    if not variable or variable == "_":
+        return False
+    escaped = re.escape(variable)
+    return (
+        re.match(
+            rf"\s*\(?\s*{escaped}\s*\.\s*(?:message|localizedMessage|toString)\b",
+            rhs,
+        )
+        is not None
+        or re.match(rf"\s*\(?\s*\"\$\{{?\s*{escaped}\b", rhs) is not None
+        or re.match(rf"\s*\(?\s*{escaped}\s*::\s*class\b", rhs) is not None
+    )
 
 
 def is_cancellation_rethrow(kind: str, catch_type: str, variable: str, body: str) -> bool:
@@ -281,6 +310,12 @@ def visible_exception_sites(root: Path) -> list[str]:
                     if re.search(rf"\b{re.escape(variable)}\b", arguments) is not None:
                         found.append((error_state.start(), "raw_error_state"))
                         break
+                if not found and not is_expected_typed_outcome(kind, catch_type):
+                    for assignment in UI_MESSAGE_ASSIGNMENT_RE.finditer(body):
+                        rhs = body[assignment.end() : assignment.end() + 300]
+                        if assignment_exposes_exception(rhs, variable):
+                            found.append((assignment.start(), "raw_message_exposure"))
+                            break
             for offset, site_kind in found:
                 absolute = opening + 1 + offset
                 line_no = text[:absolute].count("\n") + 1
@@ -351,8 +386,9 @@ def check(
     visible = visible_exception_sites(root)
     if len(visible) > visible_budget:
         problems.append(
-            f"{len(visible)} visible exception sites, budget is {visible_budget} — report it with "
-            f"`UiFailure.unexpected`, or mark a truly expected outcome `{EXPECTED_UI_ERROR_MARKER}`"
+            f"{len(visible)} visible exception sites, budget is {visible_budget} — "
+            f"visible technical exception needs UiFailure.unexpected, or mark an expected domain "
+            f"outcome {EXPECTED_UI_ERROR_MARKER}"
         )
         for site in visible:
             notes.append(f"  visible {site}")
