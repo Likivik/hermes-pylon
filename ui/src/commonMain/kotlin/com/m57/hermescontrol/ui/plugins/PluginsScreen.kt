@@ -80,6 +80,7 @@ import com.m57.hermescontrol.ui.common.ErrorState
 import com.m57.hermescontrol.ui.common.ExposedDropdownField
 import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.NavIcon
+import com.m57.hermescontrol.ui.common.PylonDialog
 import com.m57.hermescontrol.ui.common.SearchBar
 import com.m57.hermescontrol.ui.common.SkeletonListState
 import com.m57.hermescontrol.ui.common.ToastEffect
@@ -184,107 +185,93 @@ fun PluginsScreen(
     // Install capability/scan review dialog
     state.installReview?.let { review ->
         val caution = review.scanVerdict == "caution" && !review.blocking
-        AlertDialog(
+        PylonDialog(
             onDismissRequest = onCancelInstallReview,
-            title = {
-                Text(
-                    when {
-                        review.blocking -> "Install blocked"
-                        caution -> "Security scan warning"
-                        else -> "Install ${review.catalogEntry?.name ?: review.body.identifier}"
-                    },
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    review.catalogEntry?.let { entry ->
-                        if (entry.description.isNotBlank()) Text(entry.description)
-                        Text(entry.capabilityDisclosure())
-                    }
-                    if (review.scanFindings.isNotEmpty()) {
-                        Text(formatScanFindings(review.scanFindings))
-                    }
-                    if (review.scanVerdict != null) {
-                        Text("Scan verdict: ${review.scanVerdict}")
-                    }
-                    when {
-                        review.blocking -> Text("The security scan blocked this install.")
-                        caution -> Text("The scan found warnings. Install anyway?")
-                        else -> Text("Install this plugin on the gateway?")
-                    }
+            title =
+                when {
+                    review.blocking -> "Install blocked"
+                    caution -> "Security scan warning"
+                    else -> "Install ${review.catalogEntry?.name ?: review.body.identifier}"
+                },
+            confirmLabel =
+                when {
+                    review.blocking -> "Close"
+                    caution -> "Install anyway"
+                    else -> "Install"
+                },
+            onConfirm = if (review.blocking) onCancelInstallReview else onConfirmInstallReview,
+            confirmEnabled = !state.installBusy,
+            busy = state.installBusy,
+            destructive = caution,
+            dismissLabel = if (review.blocking) null else stringResource(Res.string.common_cancel),
+            dismissEnabled = !state.installBusy,
+            onDismiss = onCancelInstallReview,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                review.catalogEntry?.let { entry ->
+                    if (entry.description.isNotBlank()) Text(entry.description)
+                    Text(entry.capabilityDisclosure())
                 }
-            },
-            confirmButton = {
-                if (!review.blocking) {
-                    TextButton(onClick = onConfirmInstallReview, enabled = !state.installBusy) {
-                        Text(if (caution) "Install anyway" else "Install")
-                    }
+                if (review.scanFindings.isNotEmpty()) {
+                    Text(formatScanFindings(review.scanFindings))
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = onCancelInstallReview, enabled = !state.installBusy) {
-                    Text(stringResource(Res.string.common_cancel))
+                if (review.scanVerdict != null) {
+                    Text("Scan verdict: ${review.scanVerdict}")
                 }
-            },
-        )
+                when {
+                    review.blocking -> Text("The security scan blocked this install.")
+                    caution -> Text("The scan found warnings. Install anyway?")
+                    else -> Text("Install this plugin on the gateway?")
+                }
+            }
+        }
     }
 
     // Plugin update capability consent dialog
     state.updateConsent?.let { consent ->
-        AlertDialog(
+        PylonDialog(
             onDismissRequest = onCancelUpdateConsent,
-            title = { Text("Capabilities changed for ${consent.name}") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (consent.sha != null) Text("New revision: ${consent.sha}")
-                    if (consent.deltaLines.isNotEmpty()) {
-                        Text(consent.deltaLines.joinToString("\n"))
-                    } else {
-                        Text("The update changes the capabilities this plugin declares.")
-                    }
+            title = "Capabilities changed for ${consent.name}",
+            confirmLabel = "Accept and update",
+            onConfirm = onConfirmUpdateConsent,
+            dismissLabel = stringResource(Res.string.common_cancel),
+            onDismiss = onCancelUpdateConsent,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (consent.sha != null) Text("New revision: ${consent.sha}")
+                if (consent.deltaLines.isNotEmpty()) {
+                    Text(consent.deltaLines.joinToString("\n"))
+                } else {
+                    Text("The update changes the capabilities this plugin declares.")
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = onConfirmUpdateConsent) { Text("Accept and update") }
-            },
-            dismissButton = {
-                TextButton(onClick = onCancelUpdateConsent) {
-                    Text(stringResource(Res.string.common_cancel))
-                }
-            },
-        )
+            }
+        }
     }
 
     // Plugin update scan review dialog
     state.updateScan?.let { scan ->
         val caution = scan.verdict == "caution"
-        AlertDialog(
+        PylonDialog(
             onDismissRequest = onCancelUpdateScan,
-            title = { Text(if (caution) "Security scan warning" else "Update blocked") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(formatScanFindings(scan.findings))
-                    if (scan.verdict != null) Text("Scan verdict: ${scan.verdict}")
-                    Text(
-                        if (caution) {
-                            "The scan found warnings for ${scan.name}. Update anyway?"
-                        } else {
-                            "The security scan blocked the update for ${scan.name}."
-                        },
-                    )
-                }
-            },
-            confirmButton = {
-                if (caution) {
-                    TextButton(onClick = onConfirmUpdateScan) { Text("Update anyway") }
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onCancelUpdateScan) {
-                    Text(stringResource(Res.string.common_cancel))
-                }
-            },
-        )
+            title = if (caution) "Security scan warning" else "Update blocked",
+            confirmLabel = if (caution) "Update anyway" else "Close",
+            onConfirm = if (caution) onConfirmUpdateScan else onCancelUpdateScan,
+            destructive = caution,
+            dismissLabel = if (caution) stringResource(Res.string.common_cancel) else null,
+            onDismiss = onCancelUpdateScan,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(formatScanFindings(scan.findings))
+                if (scan.verdict != null) Text("Scan verdict: ${scan.verdict}")
+                Text(
+                    if (caution) {
+                        "The scan found warnings for ${scan.name}. Update anyway?"
+                    } else {
+                        "The security scan blocked the update for ${scan.name}."
+                    },
+                )
+            }
+        }
     }
 
     // Remove confirmation dialog

@@ -2181,6 +2181,18 @@
   },
   {
    "method": "GET",
+   "path": "/api/plugins/{plugin_id}",
+   "scope": "none",
+   "file": "plugins"
+  },
+  {
+   "method": "GET",
+   "path": "/api/plugins/{plugin_id}/{path}",
+   "scope": "none",
+   "file": "plugins"
+  },
+  {
+   "method": "GET",
    "path": "/dashboard-plugins/@{profile}/{plugin_name}/{file_path:path}",
    "scope": "query",
    "file": "dashboard_ui.py"

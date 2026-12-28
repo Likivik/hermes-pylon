@@ -42,7 +42,8 @@ internal object PluginApiPath {
         return if (encodedSegments.isEmpty()) {
             "api/plugins/$id"
         } else {
-            "api/plugins/$id/${encodedSegments.joinToString("/")}"
+            val tail = encodedSegments.joinToString("/")
+            "api/plugins/$id/$tail"
         }
     }
 }
