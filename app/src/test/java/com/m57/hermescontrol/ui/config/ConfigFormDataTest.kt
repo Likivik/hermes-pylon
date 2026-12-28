@@ -5,6 +5,7 @@ import com.m57.hermescontrol.data.model.RawConfigResponse
 import com.m57.hermescontrol.data.model.SchemaField
 import com.m57.hermescontrol.data.remote.NetworkError
 import com.m57.hermescontrol.data.remote.NetworkResult
+import com.m57.hermescontrol.util.reportUnexpectedFailure
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -354,13 +355,16 @@ class ConfigFormDataTest {
     fun `successful YAML save keeps structured form unavailable when refresh fails`() {
         val outcome =
             structuredRefreshAfterYamlSave(
-                NetworkResult.Failure(NetworkError.Http(503, "refresh unavailable")),
+                NetworkResult.Failure(
+                    NetworkError.Http(503, "refresh unavailable"),
+                    reportUnexpectedFailure(component = "test", operation = "refresh config"),
+                ),
                 schema = testSchema(),
                 activeCategory = "general",
             )
 
         assertEquals(null, outcome.values)
-        assertEquals("refresh unavailable", outcome.errorMessage)
+        assertEquals("Failed to load configuration", outcome.errorMessage?.message)
     }
 
     @Test

@@ -339,14 +339,15 @@ fun FilesScreen(
         },
     ) { insets ->
         Box(modifier = Modifier.fillMaxSize()) {
+            val errorFailure = state.errorMessage
             when {
                 state.isLoading && !hasEntries -> {
                     SkeletonListState(modifier = Modifier.padding(top = insets.top))
                 }
 
-                state.errorMessage != null && !hasEntries -> {
+                errorFailure != null && !hasEntries -> {
                     ErrorState(
-                        message = state.errorMessage?.let { filesText(it) }.orEmpty(),
+                        failure = errorFailure,
                         onRetry = actions::refresh,
                         modifier = Modifier.padding(top = insets.top),
                     )

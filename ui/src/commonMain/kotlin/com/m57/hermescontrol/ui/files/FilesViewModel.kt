@@ -21,12 +21,12 @@ import com.m57.hermescontrol.generated.resources.files_error_create_folder
 import com.m57.hermescontrol.generated.resources.files_error_delete
 import com.m57.hermescontrol.generated.resources.files_error_folder_name_required
 import com.m57.hermescontrol.generated.resources.files_error_folder_name_slash
-import com.m57.hermescontrol.generated.resources.files_error_list
 import com.m57.hermescontrol.generated.resources.files_error_upload_file
 import com.m57.hermescontrol.generated.resources.files_status_deleted
 import com.m57.hermescontrol.generated.resources.files_status_file_uploaded
 import com.m57.hermescontrol.generated.resources.files_status_folder_created
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,7 +45,7 @@ data class FilesUiState(
     val crumbs: List<Pair<String, String>> = emptyList(),
     val entries: List<ManagedFileEntry> = emptyList(),
     val isLoading: Boolean = false,
-    val errorMessage: FilesUiText? = null,
+    val errorMessage: UiFailure? = null,
     // ── Transient action state ──
     val busyPaths: Set<String> = emptySet(),
     val isCreatingDir: Boolean = false,
@@ -106,11 +106,11 @@ class FilesViewModel(
                     )
                 }
             },
-            onError = { errorMsg ->
+            onError = { failure ->
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = FilesUiText(Res.string.files_error_list, listOf(errorMsg)),
+                        errorMessage = UiFailure.fromNetwork(failure, "Failed to list files"),
                     )
                 }
             },
