@@ -41,7 +41,7 @@ class GeneratedWireCoverageTest {
         val manual = WsContracts.all.map { it.method }
         val generated = GeneratedWsContracts.all.map { it.method }
 
-        assertEquals(272, methods.size)
+        assertEquals(275, methods.size)
         assertEquals(generated.size, generated.toSet().size, "duplicate generated WS endpoint")
         assertEquals(methods, generated.toSet(), "generated WS contracts must cover the full surface")
         val manualMethods = manual.toSet()
@@ -69,7 +69,7 @@ class GeneratedWireCoverageTest {
             }
         val generated = GeneratedHttpRouteDescriptors.all.map { "${it.verb.name} ${it.pathTemplate}" }
 
-        assertEquals(442, routeIds.size)
+        assertEquals(478, routeIds.size)
         assertEquals(manual.size + generated.size, (manual + generated).toSet().size, "duplicate HTTP route")
         assertEquals(routeIds, (manual + generated).toSet(), "HTTP coverage gap")
         assertTrue(generated.isNotEmpty(), "generated HTTP routes are empty")
