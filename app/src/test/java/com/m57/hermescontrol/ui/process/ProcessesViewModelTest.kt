@@ -3,6 +3,7 @@ package com.m57.hermescontrol.ui.process
 import com.m57.hermescontrol.data.model.ProcessInfo
 import com.m57.hermescontrol.data.session.ActiveSessionHolder
 import com.m57.hermescontrol.data.ws.WsMethods
+import com.m57.hermescontrol.util.HermesLog
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -78,6 +79,19 @@ class ProcessesViewModelTest {
         assertFalse(exited.isRunning)
         assertEquals(0, exited.exitCode)
         assertEquals("echo done", exited.title)
+    }
+
+    @Test
+    fun `cancelled process load reports nothing`() {
+        val pending = CompletableDeferred<Any?>()
+        HermesLog.ring.clear()
+        val vm = ProcessesViewModel { _, _ -> pending }
+
+        vm.load()
+        pending.cancel()
+
+        assertNull(vm.uiState.value.error)
+        assertTrue(HermesLog.records.value.isEmpty())
     }
 
     @Test

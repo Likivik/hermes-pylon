@@ -24,6 +24,7 @@ import com.m57.hermescontrol.generated.resources.config_yaml_saved
 import com.m57.hermescontrol.ui.common.ToastHost
 import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.util.ioDispatcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -293,6 +294,7 @@ class ConfigViewModel(
                         }
                     }
                 } catch (e: Exception) {
+                    if (e is CancellationException) throw e
                     if (generation != loadGeneration) return@launch
                     val failure =
                         UiFailure.unexpected(
@@ -305,7 +307,7 @@ class ConfigViewModel(
                         it.copy(
                             isLoading = false,
                             errorMessage = failure,
-                            toastMessage = ConfigUiText(Res.string.config_load_failed, listOf(e.message.orEmpty())),
+                            toastMessage = ConfigUiText(Res.string.config_load_failed, listOf(failure.message)),
                         )
                     }
                 }

@@ -39,7 +39,7 @@ class StateViewsTest {
     @Test
     fun errorState_displaysMessage() {
         val message = "Something went wrong"
-        composeTestRule.setContent { ErrorState(message = message) }
+        composeTestRule.setContent { ErrorState(failure = UiFailure.expected(message)) }
 
         composeTestRule.onNodeWithText(message).assertIsDisplayed()
     }
@@ -49,7 +49,7 @@ class StateViewsTest {
         var retryClicked = false
         composeTestRule.setContent {
             ErrorState(
-                message = "Try again",
+                failure = UiFailure.expected("Try again"),
                 onRetry = { retryClicked = true },
             )
         }
@@ -62,7 +62,7 @@ class StateViewsTest {
 
     @Test
     fun errorState_withoutRetry_hidesRetryButton() {
-        composeTestRule.setContent { ErrorState(message = "No retry") }
+        composeTestRule.setContent { ErrorState(failure = UiFailure.expected("No retry")) }
 
         composeTestRule.onNodeWithTag("error_retry_button").assertDoesNotExist()
     }

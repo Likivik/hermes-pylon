@@ -10,6 +10,7 @@ import com.m57.hermescontrol.data.model.SchemaField
 import com.m57.hermescontrol.data.remote.ApiProvider
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.HermesApi
+import com.m57.hermescontrol.util.HermesLog
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -34,6 +35,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -149,6 +151,29 @@ class ConfigViewModelTest {
 
             viewModel.loadAll()
             awaitModel(viewModel, "later-refresh")
+        }
+
+    @Test
+    fun `cancelled load stays quiet and never reports cancellation`() =
+        runBlocking {
+            val pending = CompletableDeferred<GatewayResponse<Map<String, JsonElement>>>()
+            val configCalls = AtomicInteger()
+            stubStableLoadEndpoints()
+            coEvery { mockApi.getConfig() } coAnswers {
+                if (configCalls.incrementAndGet() == 1) configResponse("initial") else pending.await()
+            }
+            HermesLog.ring.clear()
+
+            val viewModel = createViewModel()
+            awaitModel(viewModel, "initial")
+            viewModel.loadAll()
+            withTimeout(5_000) { viewModel.uiState.first { it.isLoading } }
+            viewModelStore.clear()
+            withTimeout(5_000) { viewModelJobs.forEach { it.join() } }
+
+            assertNull(viewModel.uiState.value.errorMessage)
+            assertNull(viewModel.uiState.value.toastMessage)
+            assertTrue(HermesLog.records.value.isEmpty())
         }
 
     @Test

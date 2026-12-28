@@ -149,6 +149,7 @@ class BillingViewModel : ViewModel() {
                         _uiState.update { it.copy(isActionInFlight = false, preview = preview) }
                     }
                 }.onFailure { e ->
+                    if (e is kotlinx.coroutines.CancellationException) throw e
                     _uiState.update {
                         it.copy(
                             isActionInFlight = false,
@@ -206,6 +207,7 @@ class BillingViewModel : ViewModel() {
                     _uiState.update { it.copy(isActionInFlight = false, actionMessage = msg) }
                     load()
                 }.onFailure { e ->
+                    if (e is kotlinx.coroutines.CancellationException) throw e
                     _uiState.update {
                         it.copy(
                             isActionInFlight = false,
@@ -265,6 +267,7 @@ class BillingViewModel : ViewModel() {
                     }
                     load()
                 }.onFailure { e ->
+                    if (e is kotlinx.coroutines.CancellationException) throw e
                     _uiState.update {
                         it.copy(
                             isActionInFlight = false,
@@ -319,6 +322,7 @@ class BillingViewModel : ViewModel() {
                     }
                     load()
                 }.onFailure { e ->
+                    if (e is kotlinx.coroutines.CancellationException) throw e
                     _uiState.update {
                         it.copy(
                             isActionInFlight = false,
