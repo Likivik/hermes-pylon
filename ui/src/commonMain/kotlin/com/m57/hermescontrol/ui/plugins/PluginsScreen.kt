@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.m57.hermescontrol.NavigationController
+import com.m57.hermescontrol.PluginPageDestination
 import com.m57.hermescontrol.data.model.AgentPluginScanFinding
 import com.m57.hermescontrol.data.model.PluginCatalogEntry
 import com.m57.hermescontrol.data.model.PluginInfo
@@ -136,6 +138,9 @@ fun PluginsRoute(
         onCancelUpdateConsent = viewModel::cancelUpdateConsent,
         onConfirmUpdateScan = viewModel::confirmUpdateScan,
         onCancelUpdateScan = viewModel::cancelUpdateScan,
+        onOpenPluginPage = { pluginId, pageId ->
+            NavigationController.navigateTo(PluginPageDestination(pluginId, pageId))
+        },
     )
 }
 
@@ -170,6 +175,7 @@ fun PluginsScreen(
     onCancelUpdateConsent: () -> Unit = {},
     onConfirmUpdateScan: () -> Unit = {},
     onCancelUpdateScan: () -> Unit = {},
+    onOpenPluginPage: (pluginId: String, pageId: String) -> Unit = { _, _ -> },
 ) {
     var query by remember { mutableStateOf("") }
     var showDetail by remember { mutableStateOf<PluginInfo?>(null) }
@@ -381,6 +387,14 @@ fun PluginsScreen(
                             )
                         }
 
+                        // Visible plugin pages section
+                        item(key = "plugin-pages") {
+                            PluginPagesSection(
+                                plugins = state.plugins,
+                                onOpenPluginPage = onOpenPluginPage,
+                            )
+                        }
+
                         // Plugin list
                         items(filteredPlugins, key = { it.name }) { plugin ->
                             PluginCard(
@@ -421,7 +435,59 @@ fun PluginsScreen(
             title = plugin.name,
             rows = plugin.toDetailRows(),
             onDismiss = { showDetail = null },
+            actions =
+                if (plugin.pluginPages.isEmpty()) {
+                    null
+                } else {
+                    {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            plugin.pluginPages.forEach { page ->
+                                TextButton(
+                                    onClick = {
+                                        showDetail = null
+                                        onOpenPluginPage(plugin.name, page.pageId)
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        if (page.hidden) {
+                                            "Open hidden page: ${page.title}"
+                                        } else {
+                                            "Open plugin page: ${page.title}"
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
         )
+    }
+}
+
+@Composable
+private fun PluginPagesSection(
+    plugins: List<PluginInfo>,
+    onOpenPluginPage: (pluginId: String, pageId: String) -> Unit,
+) {
+    val pages =
+        plugins.flatMap { plugin ->
+            plugin.pluginPages.filterNot { it.hidden }.map { page -> plugin to page }
+        }
+    if (pages.isEmpty()) return
+    Text(
+        text = "Plugin pages",
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+    )
+    pages.forEach { (plugin, page) ->
+        OutlinedButton(
+            onClick = { onOpenPluginPage(plugin.name, page.pageId) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
+        ) {
+            Text(page.title)
+        }
     }
 }
 
