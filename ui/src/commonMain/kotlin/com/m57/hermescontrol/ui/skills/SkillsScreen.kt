@@ -46,6 +46,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.m57.hermescontrol.data.model.Skill
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.content_desc_edit_skill
@@ -93,7 +95,7 @@ const val CATEGORY_ALL = "All"
 fun SkillsRoute(
     modifier: Modifier = Modifier,
     onOpenDrawer: () -> Unit = {},
-    viewModel: SkillsViewModel = viewModel(),
+    viewModel: SkillsViewModel = viewModel(factory = SkillsViewModelFactory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 

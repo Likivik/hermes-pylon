@@ -1,7 +1,10 @@
 package com.m57.hermescontrol.ui.skills
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.m57.hermescontrol.data.model.HubSkill
 import com.m57.hermescontrol.data.model.SaveSkillContentRequest
 import com.m57.hermescontrol.data.model.Skill
@@ -81,6 +84,18 @@ data class SkillsUiState(
     // Source filter for installed tab
     val sourceFilter: String? = null,
 )
+
+/**
+ * Explicit factory for compose `viewModel()`.
+ *
+ * The default factory resolves constructors reflectively (Android `ViewModelProvider.AndroidViewModelFactory`),
+ * and the common fallback throws `UnsupportedOperationException: Factory.create(String, CreationExtras) is not
+ * implemented` on wasm/desktop — which kills the Skills screen the moment it is opened there.
+ */
+val SkillsViewModelFactory: ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer { SkillsViewModel() }
+    }
 
 class SkillsViewModel(
     private val ioDispatcher: CoroutineDispatcher = com.m57.hermescontrol.concurrent.ioDispatcher,
