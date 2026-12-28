@@ -284,6 +284,14 @@ fun ClarifyBubble(
             modifier = Modifier.padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            clarifyRequest.owner?.takeIf { it.isNotBlank() }?.let { owner ->
+                Text(
+                    text = "Requested by $owner",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().testTag("clarify_owner"),
+                )
+            }
             questions.forEachIndexed { index, question ->
                 Text(
                     text = if (questions.size > 1) "${index + 1}. ${question.question}" else question.question,

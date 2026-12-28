@@ -1,5 +1,5 @@
 {
-  "methodCount": 272,
+  "methodCount": 275,
   "methods": [
     {
       "name": "agents.list",
@@ -66,6 +66,23 @@
         "name": "result",
         "schema": {
           "$ref": "#/components/schemas/ApprovalRespondResult"
+        }
+      }
+    },
+    {
+      "name": "approval.save_rule",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/ApprovalSaveRuleParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ApprovalSaveRuleResult"
         }
       }
     },
@@ -2994,6 +3011,40 @@
       }
     },
     {
+      "name": "provider.auth.refresh",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/ProviderAuthRefreshParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ProviderAuthRefreshResult"
+        }
+      }
+    },
+    {
+      "name": "provider.auth.status",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/ProviderAuthStatusParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ProviderAuthStatusResult"
+        }
+      }
+    },
+    {
       "name": "reload.env",
       "params": [
         {
@@ -4913,7 +4964,7 @@
           }
         }
       ],
-      "summary": "A turn began streaming; an automation turn carries its async-result card."
+      "summary": "A turn began streaming; carries either an automation card or public human prompt fields for peer viewers."
     },
     {
       "name": "moa.aggregating",
@@ -5178,6 +5229,18 @@
         }
       ],
       "summary": "Ghost text for an empty composer after a finished turn; accepting it fills the draft, never sends."
+    },
+    {
+      "name": "provider.auth.changed",
+      "params": [
+        {
+          "name": "payload",
+          "schema": {
+            "$ref": "#/components/schemas/ProviderAuthChangedPayload"
+          }
+        }
+      ],
+      "summary": "An OAuth provider's auth health changed (stale, refreshing, or restored to healthy)."
     },
     {
       "name": "reaction",
@@ -5615,10 +5678,10 @@
   ],
   "openrpc": "1.3.2",
   "recordedFrom": {
-    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
-    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
-    "tag": "v1.0.8",
-    "version": "1.0.8"
+    "commit": "4f19896848cf7d09d934ec99c12f1c2e6c7de6ec",
+    "imageDigest": "sha256:ddd4943cdf27b97202d3d045490bc4413cddfffd7d91ba7b04f06964b977ec6f",
+    "tag": "v1.1.1",
+    "version": "1.1.1"
   },
   "serverRequests": [
     {

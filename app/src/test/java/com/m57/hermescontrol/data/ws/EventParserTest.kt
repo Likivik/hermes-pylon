@@ -296,6 +296,7 @@ class EventParserTest {
                                 "request_id" to "request-1",
                                 "text" to "Select option?",
                                 "options" to listOf("Yes", "No"),
+                                "owner" to "plugin:calendar",
                             ),
                     ),
             )
@@ -304,6 +305,7 @@ class EventParserTest {
         val clarifyEvent = event as WsEvent.ClarifyRequest
         assertEquals("Select option?", clarifyEvent.text)
         assertEquals(listOf("Yes", "No"), clarifyEvent.options)
+        assertEquals("plugin:calendar", clarifyEvent.owner)
     }
 
     @Test

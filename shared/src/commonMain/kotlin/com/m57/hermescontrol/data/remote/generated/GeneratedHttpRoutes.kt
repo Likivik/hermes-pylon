@@ -463,7 +463,7 @@ internal object GeneratedHttpRouteDescriptors {
         HttpRoute<DeleteAgentPluginApiDashboardAgentPluginsNameDeleteRequest, JsonElement>(
             verb = HttpVerb.DELETE,
             pathTemplate = "/api/dashboard/agent-plugins/{name}",
-            pathBuilder = { request -> "api" + "/" + "dashboard" + "/" + "agent-plugins" + "/" + "${request.name}" },
+            pathBuilder = { request -> queryPath("api" + "/" + "dashboard" + "/" + "agent-plugins" + "/" + "${request.name}", "force" to request.force.toString()) },
             resultSerializer = JsonElement.serializer(),
 
         )
@@ -472,7 +472,7 @@ internal object GeneratedHttpRouteDescriptors {
         HttpRoute<PostAgentPluginDisableApiDashboardAgentPluginsNameDisablePostRequest, JsonElement>(
             verb = HttpVerb.POST,
             pathTemplate = "/api/dashboard/agent-plugins/{name}/disable",
-            pathBuilder = { request -> "api" + "/" + "dashboard" + "/" + "agent-plugins" + "/" + "${request.name}" + "/" + "disable" },
+            pathBuilder = { request -> queryPath("api" + "/" + "dashboard" + "/" + "agent-plugins" + "/" + "${request.name}" + "/" + "disable", "force" to request.force.toString()) },
             resultSerializer = JsonElement.serializer(),
 
         )
@@ -1408,7 +1408,7 @@ internal object GeneratedHttpRouteDescriptors {
         HttpRoute<LocalModelsCatalogApiLocalModelsCatalogGetRequest, LocalModelsCatalogApiLocalModelsCatalogGetResponse>(
             verb = HttpVerb.GET,
             pathTemplate = "/api/local-models/catalog",
-            pathBuilder = { request -> "api/local-models/catalog" },
+            pathBuilder = { request -> queryPath("api/local-models/catalog", "profile" to request.profile?.toString()) },
             resultSerializer = LocalModelsCatalogApiLocalModelsCatalogGetResponse.serializer(),
 
         )
@@ -1417,7 +1417,7 @@ internal object GeneratedHttpRouteDescriptors {
         HttpRoute<LocalModelsDownloadApiLocalModelsDownloadPostRequest, JsonElement>(
             verb = HttpVerb.POST,
             pathTemplate = "/api/local-models/download",
-            pathBuilder = { request -> "api/local-models/download" },
+            pathBuilder = { request -> queryPath("api/local-models/download", "profile" to request.profile?.toString()) },
             resultSerializer = JsonElement.serializer(),
             bodyBuilder = { request -> HttpBody.Json(ModelDownloadBody.serializer(), request.body) },
         )
@@ -1426,7 +1426,7 @@ internal object GeneratedHttpRouteDescriptors {
         HttpRoute<LocalModelsDownloadBrowsedApiLocalModelsDownloadBrowsedPostRequest, JsonElement>(
             verb = HttpVerb.POST,
             pathTemplate = "/api/local-models/download-browsed",
-            pathBuilder = { request -> "api/local-models/download-browsed" },
+            pathBuilder = { request -> queryPath("api/local-models/download-browsed", "profile" to request.profile?.toString()) },
             resultSerializer = JsonElement.serializer(),
             bodyBuilder = { request -> HttpBody.Json(BrowsedDownloadBody.serializer(), request.body) },
         )
@@ -1462,7 +1462,7 @@ internal object GeneratedHttpRouteDescriptors {
         HttpRoute<LocalModelsHardwareApiLocalModelsHardwareGetRequest, LocalModelsHardwareApiLocalModelsHardwareGetResponse>(
             verb = HttpVerb.GET,
             pathTemplate = "/api/local-models/hardware",
-            pathBuilder = { request -> "api/local-models/hardware" },
+            pathBuilder = { request -> queryPath("api/local-models/hardware", "profile" to request.profile?.toString()) },
             resultSerializer = LocalModelsHardwareApiLocalModelsHardwareGetResponse.serializer(),
 
         )
@@ -1534,7 +1534,7 @@ internal object GeneratedHttpRouteDescriptors {
         HttpRoute<LocalModelsServerApiLocalModelsServerPostRequest, JsonElement>(
             verb = HttpVerb.POST,
             pathTemplate = "/api/local-models/server",
-            pathBuilder = { request -> "api/local-models/server" },
+            pathBuilder = { request -> queryPath("api/local-models/server", "profile" to request.profile?.toString()) },
             resultSerializer = JsonElement.serializer(),
             bodyBuilder = { request -> HttpBody.Json(ServerActionBody.serializer(), request.body) },
         )
@@ -1543,7 +1543,7 @@ internal object GeneratedHttpRouteDescriptors {
         HttpRoute<LocalModelsSideloadApiLocalModelsSideloadPostRequest, JsonElement>(
             verb = HttpVerb.POST,
             pathTemplate = "/api/local-models/sideload",
-            pathBuilder = { request -> "api/local-models/sideload" },
+            pathBuilder = { request -> queryPath("api/local-models/sideload", "profile" to request.profile?.toString()) },
             resultSerializer = JsonElement.serializer(),
             bodyBuilder = { request -> HttpBody.Json(SideloadBody.serializer(), request.body) },
         )
@@ -1552,7 +1552,7 @@ internal object GeneratedHttpRouteDescriptors {
         HttpRoute<LocalModelsStatusApiLocalModelsStatusGetRequest, LocalModelsStatusApiLocalModelsStatusGetResponse>(
             verb = HttpVerb.GET,
             pathTemplate = "/api/local-models/status",
-            pathBuilder = { request -> "api/local-models/status" },
+            pathBuilder = { request -> queryPath("api/local-models/status", "profile" to request.profile?.toString()) },
             resultSerializer = LocalModelsStatusApiLocalModelsStatusGetResponse.serializer(),
 
         )
@@ -2241,6 +2241,168 @@ internal object GeneratedHttpRouteDescriptors {
             bodyBuilder = { request -> HttpBody.Json(PairingRevoke.serializer(), request.body) },
         )
 
+    val accountApiPluginsFishAudioAccountGet =
+        HttpRoute<AccountApiPluginsFishAudioAccountGetRequest, JsonElement>(
+            verb = HttpVerb.GET,
+            pathTemplate = "/api/plugins/fish-audio/account",
+            pathBuilder = { request -> queryPath("api/plugins/fish-audio/account", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val addAliasApiPluginsFishAudioAliasesPost =
+        HttpRoute<AddAliasApiPluginsFishAudioAliasesPostRequest, JsonElement>(
+            verb = HttpVerb.POST,
+            pathTemplate = "/api/plugins/fish-audio/aliases",
+            pathBuilder = { request -> queryPath("api/plugins/fish-audio/aliases", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+            bodyBuilder = { request -> HttpBody.Json(JsonElement.serializer(), request.body) },
+        )
+
+    val removeAliasApiPluginsFishAudioAliasesNameDelete =
+        HttpRoute<RemoveAliasApiPluginsFishAudioAliasesNameDeleteRequest, JsonElement>(
+            verb = HttpVerb.DELETE,
+            pathTemplate = "/api/plugins/fish-audio/aliases/{name}",
+            pathBuilder = { request -> queryPath("api" + "/" + "plugins" + "/" + "fish-audio" + "/" + "aliases" + "/" + "${request.name}", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val availableApiPluginsFishAudioAvailableGet =
+        HttpRoute<AvailableApiPluginsFishAudioAvailableGetRequest, JsonElement>(
+            verb = HttpVerb.GET,
+            pathTemplate = "/api/plugins/fish-audio/available",
+            pathBuilder = { request -> queryPath("api/plugins/fish-audio/available", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val cloneAbortApiPluginsFishAudioCloneAbortPost =
+        HttpRoute<CloneAbortApiPluginsFishAudioCloneAbortPostRequest, JsonElement>(
+            verb = HttpVerb.POST,
+            pathTemplate = "/api/plugins/fish-audio/clone/abort",
+            pathBuilder = { request -> queryPath("api/plugins/fish-audio/clone/abort", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+            bodyBuilder = { request -> HttpBody.Json(CloneAbort.serializer(), request.body) },
+        )
+
+    val cloneChunkApiPluginsFishAudioCloneChunkPost =
+        HttpRoute<CloneChunkApiPluginsFishAudioCloneChunkPostRequest, JsonElement>(
+            verb = HttpVerb.POST,
+            pathTemplate = "/api/plugins/fish-audio/clone/chunk",
+            pathBuilder = { request -> queryPath("api/plugins/fish-audio/clone/chunk", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+            bodyBuilder = { request -> HttpBody.Json(CloneChunk.serializer(), request.body) },
+        )
+
+    val cloneFinishApiPluginsFishAudioCloneFinishPost =
+        HttpRoute<CloneFinishApiPluginsFishAudioCloneFinishPostRequest, JsonElement>(
+            verb = HttpVerb.POST,
+            pathTemplate = "/api/plugins/fish-audio/clone/finish",
+            pathBuilder = { request -> queryPath("api/plugins/fish-audio/clone/finish", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+            bodyBuilder = { request -> HttpBody.Json(CloneFinish.serializer(), request.body) },
+        )
+
+    val cloneStartApiPluginsFishAudioCloneStartPost =
+        HttpRoute<CloneStartApiPluginsFishAudioCloneStartPostRequest, JsonElement>(
+            verb = HttpVerb.POST,
+            pathTemplate = "/api/plugins/fish-audio/clone/start",
+            pathBuilder = { request -> queryPath("api/plugins/fish-audio/clone/start", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+            bodyBuilder = { request -> HttpBody.Json(CloneStart.serializer(), request.body) },
+        )
+
+    val designApiPluginsFishAudioDesignPost =
+        HttpRoute<DesignApiPluginsFishAudioDesignPostRequest, JsonElement>(
+            verb = HttpVerb.POST,
+            pathTemplate = "/api/plugins/fish-audio/design",
+            pathBuilder = { request -> queryPath("api/plugins/fish-audio/design", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+            bodyBuilder = { request -> HttpBody.Json(Design.serializer(), request.body) },
+        )
+
+    val designSaveApiPluginsFishAudioDesignSavePost =
+        HttpRoute<DesignSaveApiPluginsFishAudioDesignSavePostRequest, JsonElement>(
+            verb = HttpVerb.POST,
+            pathTemplate = "/api/plugins/fish-audio/design/save",
+            pathBuilder = { request -> queryPath("api/plugins/fish-audio/design/save", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+            bodyBuilder = { request -> HttpBody.Json(DesignSave.serializer(), request.body) },
+        )
+
+    val previewApiPluginsFishAudioPreviewPost =
+        HttpRoute<PreviewApiPluginsFishAudioPreviewPostRequest, JsonElement>(
+            verb = HttpVerb.POST,
+            pathTemplate = "/api/plugins/fish-audio/preview",
+            pathBuilder = { request -> queryPath("api/plugins/fish-audio/preview", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+            bodyBuilder = { request -> HttpBody.Json(Preview.serializer(), request.body) },
+        )
+
+    val getSettingsApiPluginsFishAudioSettingsGet =
+        HttpRoute<GetSettingsApiPluginsFishAudioSettingsGetRequest, JsonElement>(
+            verb = HttpVerb.GET,
+            pathTemplate = "/api/plugins/fish-audio/settings",
+            pathBuilder = { request -> queryPath("api/plugins/fish-audio/settings", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val saveSettingsApiPluginsFishAudioSettingsPost =
+        HttpRoute<SaveSettingsApiPluginsFishAudioSettingsPostRequest, JsonElement>(
+            verb = HttpVerb.POST,
+            pathTemplate = "/api/plugins/fish-audio/settings",
+            pathBuilder = { request -> queryPath("api/plugins/fish-audio/settings", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+            bodyBuilder = { request -> HttpBody.Json(JsonElement.serializer(), request.body) },
+        )
+
+    val useVoiceApiPluginsFishAudioUsePost =
+        HttpRoute<UseVoiceApiPluginsFishAudioUsePostRequest, JsonElement>(
+            verb = HttpVerb.POST,
+            pathTemplate = "/api/plugins/fish-audio/use",
+            pathBuilder = { request -> queryPath("api/plugins/fish-audio/use", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+            bodyBuilder = { request -> HttpBody.Json(Use.serializer(), request.body) },
+        )
+
+    val listVoicesApiPluginsFishAudioVoicesGet =
+        HttpRoute<ListVoicesApiPluginsFishAudioVoicesGetRequest, JsonElement>(
+            verb = HttpVerb.GET,
+            pathTemplate = "/api/plugins/fish-audio/voices",
+            pathBuilder = { request -> queryPath("api/plugins/fish-audio/voices", "q" to request.q.toString(), "self" to request.self.toString(), "page" to request.page.toString(), "language" to request.language.toString(), "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val deleteVoiceApiPluginsFishAudioVoicesVoiceIdDelete =
+        HttpRoute<DeleteVoiceApiPluginsFishAudioVoicesVoiceIdDeleteRequest, JsonElement>(
+            verb = HttpVerb.DELETE,
+            pathTemplate = "/api/plugins/fish-audio/voices/{voice_id}",
+            pathBuilder = { request -> queryPath("api" + "/" + "plugins" + "/" + "fish-audio" + "/" + "voices" + "/" + "${request.voiceId}", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val getVoiceApiPluginsFishAudioVoicesVoiceIdGet =
+        HttpRoute<GetVoiceApiPluginsFishAudioVoicesVoiceIdGetRequest, JsonElement>(
+            verb = HttpVerb.GET,
+            pathTemplate = "/api/plugins/fish-audio/voices/{voice_id}",
+            pathBuilder = { request -> queryPath("api" + "/" + "plugins" + "/" + "fish-audio" + "/" + "voices" + "/" + "${request.voiceId}", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val patchVoiceApiPluginsFishAudioVoicesVoiceIdPatch =
+        HttpRoute<PatchVoiceApiPluginsFishAudioVoicesVoiceIdPatchRequest, JsonElement>(
+            verb = HttpVerb.PATCH,
+            pathTemplate = "/api/plugins/fish-audio/voices/{voice_id}",
+            pathBuilder = { request -> queryPath("api" + "/" + "plugins" + "/" + "fish-audio" + "/" + "voices" + "/" + "${request.voiceId}", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+            bodyBuilder = { request -> HttpBody.Json(VoiceEdit.serializer(), request.body) },
+        )
+
     val achievementsApiPluginsHermesAchievementsAchievementsGet =
         HttpRoute<AchievementsApiPluginsHermesAchievementsAchievementsGetRequest, AchievementsApiPluginsHermesAchievementsAchievementsGetResponse>(
             verb = HttpVerb.GET,
@@ -2292,6 +2454,132 @@ internal object GeneratedHttpRouteDescriptors {
             pathTemplate = "/api/plugins/hermes-achievements/sessions/{session_id}/badges",
             pathBuilder = { request -> queryPath("api" + "/" + "plugins" + "/" + "hermes-achievements" + "/" + "sessions" + "/" + "${request.sessionId}" + "/" + "badges", "profile" to request.profile?.toString()) },
             resultSerializer = SessionBadgesApiPluginsHermesAchievementsSessionsSessionIdBadgesGetResponse.serializer(),
+
+        )
+
+    val pendingActionsApiPluginsHermesPwaActionsPendingGet =
+        HttpRoute<PendingActionsApiPluginsHermesPwaActionsPendingGetRequest, JsonElement>(
+            verb = HttpVerb.GET,
+            pathTemplate = "/api/plugins/hermes-pwa/actions/pending",
+            pathBuilder = { request -> queryPath("api/plugins/hermes-pwa/actions/pending", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val appLinkSvgApiPluginsHermesPwaAppLinkSvgGet =
+        HttpRoute<AppLinkSvgApiPluginsHermesPwaAppLinkSvgGetRequest, JsonElement>(
+            verb = HttpVerb.GET,
+            pathTemplate = "/api/plugins/hermes-pwa/app-link.svg",
+            pathBuilder = { request -> queryPath("api/plugins/hermes-pwa/app-link.svg", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val hermesPwaAppIndexApiPluginsHermesPwaAppGet =
+        HttpRoute<HermesPwaAppIndexApiPluginsHermesPwaAppGetRequest, JsonElement>(
+            verb = HttpVerb.GET,
+            pathTemplate = "/api/plugins/hermes-pwa/app/",
+            pathBuilder = { request -> queryPath("api/plugins/hermes-pwa/app/", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val hermesPwaAppAssetApiPluginsHermesPwaAppPathGet =
+        HttpRoute<HermesPwaAppAssetApiPluginsHermesPwaAppPathGetRequest, JsonElement>(
+            verb = HttpVerb.GET,
+            pathTemplate = "/api/plugins/hermes-pwa/app/{path}",
+            pathBuilder = { request -> queryPath("api" + "/" + "plugins" + "/" + "hermes-pwa" + "/" + "app" + "/" + "${request.path}", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val backupsApiPluginsHermesPwaBackupsGet =
+        HttpRoute<BackupsApiPluginsHermesPwaBackupsGetRequest, JsonElement>(
+            verb = HttpVerb.GET,
+            pathTemplate = "/api/plugins/hermes-pwa/backups",
+            pathBuilder = { request -> queryPath("api/plugins/hermes-pwa/backups", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val diagnosticsApiPluginsHermesPwaDiagnosticsGet =
+        HttpRoute<DiagnosticsApiPluginsHermesPwaDiagnosticsGetRequest, JsonElement>(
+            verb = HttpVerb.GET,
+            pathTemplate = "/api/plugins/hermes-pwa/diagnostics",
+            pathBuilder = { request -> queryPath("api/plugins/hermes-pwa/diagnostics", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val healthApiPluginsHermesPwaHealthGet =
+        HttpRoute<HealthApiPluginsHermesPwaHealthGetRequest, JsonElement>(
+            verb = HttpVerb.GET,
+            pathTemplate = "/api/plugins/hermes-pwa/health",
+            pathBuilder = { request -> queryPath("api/plugins/hermes-pwa/health", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val installInfoApiPluginsHermesPwaInstallInfoGet =
+        HttpRoute<InstallInfoApiPluginsHermesPwaInstallInfoGetRequest, JsonElement>(
+            verb = HttpVerb.GET,
+            pathTemplate = "/api/plugins/hermes-pwa/install-info",
+            pathBuilder = { request -> queryPath("api/plugins/hermes-pwa/install-info", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val pushStatusApiPluginsHermesPwaPushStatusGet =
+        HttpRoute<PushStatusApiPluginsHermesPwaPushStatusGetRequest, JsonElement>(
+            verb = HttpVerb.GET,
+            pathTemplate = "/api/plugins/hermes-pwa/push/status",
+            pathBuilder = { request -> queryPath("api/plugins/hermes-pwa/push/status", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val pushSubscribeApiPluginsHermesPwaPushSubscribePost =
+        HttpRoute<PushSubscribeApiPluginsHermesPwaPushSubscribePostRequest, JsonElement>(
+            verb = HttpVerb.POST,
+            pathTemplate = "/api/plugins/hermes-pwa/push/subscribe",
+            pathBuilder = { request -> queryPath("api/plugins/hermes-pwa/push/subscribe", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val pushTestApiPluginsHermesPwaPushTestPost =
+        HttpRoute<PushTestApiPluginsHermesPwaPushTestPostRequest, JsonElement>(
+            verb = HttpVerb.POST,
+            pathTemplate = "/api/plugins/hermes-pwa/push/test",
+            pathBuilder = { request -> queryPath("api/plugins/hermes-pwa/push/test", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val pushUnsubscribeApiPluginsHermesPwaPushUnsubscribePost =
+        HttpRoute<PushUnsubscribeApiPluginsHermesPwaPushUnsubscribePostRequest, JsonElement>(
+            verb = HttpVerb.POST,
+            pathTemplate = "/api/plugins/hermes-pwa/push/unsubscribe",
+            pathBuilder = { request -> queryPath("api/plugins/hermes-pwa/push/unsubscribe", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val messagingBindingsApiPluginsHermesPwaSessionsMessagingBindingsGet =
+        HttpRoute<MessagingBindingsApiPluginsHermesPwaSessionsMessagingBindingsGetRequest, JsonElement>(
+            verb = HttpVerb.GET,
+            pathTemplate = "/api/plugins/hermes-pwa/sessions/messaging-bindings",
+            pathBuilder = { request -> queryPath("api/plugins/hermes-pwa/sessions/messaging-bindings", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val updateCheckApiPluginsHermesPwaUpdateCheckGet =
+        HttpRoute<UpdateCheckApiPluginsHermesPwaUpdateCheckGetRequest, JsonElement>(
+            verb = HttpVerb.GET,
+            pathTemplate = "/api/plugins/hermes-pwa/update/check",
+            pathBuilder = { request -> queryPath("api/plugins/hermes-pwa/update/check", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
 
         )
 
@@ -3051,8 +3339,8 @@ internal object GeneratedHttpRouteDescriptors {
             bodyBuilder = { request -> HttpBody.Json(EnvVarUpdate.serializer(), request.body) },
         )
 
-    val relayHttpApiRelayConnectionIdPathGet =
-        HttpRoute<RelayHttpApiRelayConnectionIdPathGetRequest, JsonElement>(
+    val relayHttpApiRelayConnectionIdPathPatch =
+        HttpRoute<RelayHttpApiRelayConnectionIdPathPatchRequest, JsonElement>(
             verb = HttpVerb.DELETE,
             pathTemplate = "/api/relay/{connection_id}/{path}",
             pathBuilder = { request -> "api" + "/" + "relay" + "/" + "${request.connectionId}" + "/" + "${request.path}" },
@@ -3060,8 +3348,8 @@ internal object GeneratedHttpRouteDescriptors {
 
         )
 
-    val relayHttpApiRelayConnectionIdPathGet2 =
-        HttpRoute<RelayHttpApiRelayConnectionIdPathGet2Request, JsonElement>(
+    val relayHttpApiRelayConnectionIdPathPatch2 =
+        HttpRoute<RelayHttpApiRelayConnectionIdPathPatch2Request, JsonElement>(
             verb = HttpVerb.GET,
             pathTemplate = "/api/relay/{connection_id}/{path}",
             pathBuilder = { request -> "api" + "/" + "relay" + "/" + "${request.connectionId}" + "/" + "${request.path}" },
@@ -3069,8 +3357,8 @@ internal object GeneratedHttpRouteDescriptors {
 
         )
 
-    val relayHttpApiRelayConnectionIdPathGet3 =
-        HttpRoute<RelayHttpApiRelayConnectionIdPathGet3Request, JsonElement>(
+    val relayHttpApiRelayConnectionIdPathPatch3 =
+        HttpRoute<RelayHttpApiRelayConnectionIdPathPatch3Request, JsonElement>(
             verb = HttpVerb.PATCH,
             pathTemplate = "/api/relay/{connection_id}/{path}",
             pathBuilder = { request -> "api" + "/" + "relay" + "/" + "${request.connectionId}" + "/" + "${request.path}" },
@@ -3078,8 +3366,8 @@ internal object GeneratedHttpRouteDescriptors {
 
         )
 
-    val relayHttpApiRelayConnectionIdPathGet4 =
-        HttpRoute<RelayHttpApiRelayConnectionIdPathGet4Request, JsonElement>(
+    val relayHttpApiRelayConnectionIdPathPatch4 =
+        HttpRoute<RelayHttpApiRelayConnectionIdPathPatch4Request, JsonElement>(
             verb = HttpVerb.POST,
             pathTemplate = "/api/relay/{connection_id}/{path}",
             pathBuilder = { request -> "api" + "/" + "relay" + "/" + "${request.connectionId}" + "/" + "${request.path}" },
@@ -3087,8 +3375,8 @@ internal object GeneratedHttpRouteDescriptors {
 
         )
 
-    val relayHttpApiRelayConnectionIdPathGet5 =
-        HttpRoute<RelayHttpApiRelayConnectionIdPathGet5Request, JsonElement>(
+    val relayHttpApiRelayConnectionIdPathPatch5 =
+        HttpRoute<RelayHttpApiRelayConnectionIdPathPatch5Request, JsonElement>(
             verb = HttpVerb.PUT,
             pathTemplate = "/api/relay/{connection_id}/{path}",
             pathBuilder = { request -> "api" + "/" + "relay" + "/" + "${request.connectionId}" + "/" + "${request.path}" },
@@ -3235,7 +3523,7 @@ internal object GeneratedHttpRouteDescriptors {
         HttpRoute<GetSkillContentApiSkillsContentGetRequest, JsonElement>(
             verb = HttpVerb.GET,
             pathTemplate = "/api/skills/content",
-            pathBuilder = { request -> queryPath("api/skills/content", "name" to request.name.toString(), "profile" to request.profile?.toString()) },
+            pathBuilder = { request -> queryPath("api/skills/content", "name" to request.name.toString(), "profile" to request.profile?.toString(), "path" to request.path?.toString()) },
             resultSerializer = JsonElement.serializer(),
 
         )
@@ -3247,6 +3535,15 @@ internal object GeneratedHttpRouteDescriptors {
             pathBuilder = { request -> queryPath("api/skills/content", "profile" to request.profile?.toString()) },
             resultSerializer = JsonElement.serializer(),
             bodyBuilder = { request -> HttpBody.Json(SkillContentUpdate.serializer(), request.body) },
+        )
+
+    val missingExtensionApiSkillsHubConfirmPost =
+        HttpRoute<MissingExtensionApiSkillsHubConfirmPostRequest, JsonElement>(
+            verb = HttpVerb.POST,
+            pathTemplate = "/api/skills/hub/confirm",
+            pathBuilder = { request -> "api/skills/hub/confirm" },
+            resultSerializer = JsonElement.serializer(),
+
         )
 
     val installSkillHubApiSkillsHubInstallPost =
@@ -3272,6 +3569,15 @@ internal object GeneratedHttpRouteDescriptors {
             verb = HttpVerb.GET,
             pathTemplate = "/api/skills/hub/preview",
             pathBuilder = { request -> queryPath("api/skills/hub/preview", "identifier" to request.identifier.toString(), "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
+
+        )
+
+    val missingExtensionApiSkillsHubReviewPost =
+        HttpRoute<MissingExtensionApiSkillsHubReviewPostRequest, JsonElement>(
+            verb = HttpVerb.POST,
+            pathTemplate = "/api/skills/hub/review",
+            pathBuilder = { request -> "api/skills/hub/review" },
             resultSerializer = JsonElement.serializer(),
 
         )
@@ -3372,6 +3678,15 @@ internal object GeneratedHttpRouteDescriptors {
             pathTemplate = "/api/system/stats",
             pathBuilder = { request -> "api/system/stats" },
             resultSerializer = GetSystemStatsApiSystemStatsGetResponse.serializer(),
+
+        )
+
+    val getBrowserRealProfileApiToolsBrowserRealProfileGet =
+        HttpRoute<GetBrowserRealProfileApiToolsBrowserRealProfileGetRequest, JsonElement>(
+            verb = HttpVerb.GET,
+            pathTemplate = "/api/tools/browser/real-profile",
+            pathBuilder = { request -> queryPath("api/tools/browser/real-profile", "profile" to request.profile?.toString()) },
+            resultSerializer = JsonElement.serializer(),
 
         )
 
@@ -3681,6 +3996,15 @@ internal object GeneratedHttpRouteDescriptors {
 
         )
 
+    val authNativeLogoutAuthNativeLogoutPost =
+        HttpRoute<AuthNativeLogoutAuthNativeLogoutPostRequest, JsonElement>(
+            verb = HttpVerb.POST,
+            pathTemplate = "/auth/native/logout",
+            pathBuilder = { request -> "auth/native/logout" },
+            resultSerializer = JsonElement.serializer(),
+            bodyBuilder = { request -> HttpBody.Json(NativeLogoutBody.serializer(), request.body) },
+        )
+
     val authNativeRefreshAuthNativeRefreshPost =
         HttpRoute<AuthNativeRefreshAuthNativeRefreshPostRequest, JsonElement>(
             verb = HttpVerb.POST,
@@ -3957,8 +4281,40 @@ internal object GeneratedHttpRouteDescriptors {
             "POST /api/pairing/approve",
             "POST /api/pairing/clear-pending",
             "POST /api/pairing/revoke",
+            "GET /api/plugins/fish-audio/account",
+            "POST /api/plugins/fish-audio/aliases",
+            "DELETE /api/plugins/fish-audio/aliases/{name}",
+            "GET /api/plugins/fish-audio/available",
+            "POST /api/plugins/fish-audio/clone/abort",
+            "POST /api/plugins/fish-audio/clone/chunk",
+            "POST /api/plugins/fish-audio/clone/finish",
+            "POST /api/plugins/fish-audio/clone/start",
+            "POST /api/plugins/fish-audio/design",
+            "POST /api/plugins/fish-audio/design/save",
+            "POST /api/plugins/fish-audio/preview",
+            "GET /api/plugins/fish-audio/settings",
+            "POST /api/plugins/fish-audio/settings",
+            "POST /api/plugins/fish-audio/use",
+            "GET /api/plugins/fish-audio/voices",
+            "DELETE /api/plugins/fish-audio/voices/{voice_id}",
+            "GET /api/plugins/fish-audio/voices/{voice_id}",
+            "PATCH /api/plugins/fish-audio/voices/{voice_id}",
             "POST /api/plugins/hermes-achievements/rescan",
             "POST /api/plugins/hermes-achievements/reset-state",
+            "GET /api/plugins/hermes-pwa/actions/pending",
+            "GET /api/plugins/hermes-pwa/app-link.svg",
+            "GET /api/plugins/hermes-pwa/app/",
+            "GET /api/plugins/hermes-pwa/app/{path}",
+            "GET /api/plugins/hermes-pwa/backups",
+            "GET /api/plugins/hermes-pwa/diagnostics",
+            "GET /api/plugins/hermes-pwa/health",
+            "GET /api/plugins/hermes-pwa/install-info",
+            "GET /api/plugins/hermes-pwa/push/status",
+            "POST /api/plugins/hermes-pwa/push/subscribe",
+            "POST /api/plugins/hermes-pwa/push/test",
+            "POST /api/plugins/hermes-pwa/push/unsubscribe",
+            "GET /api/plugins/hermes-pwa/sessions/messaging-bindings",
+            "GET /api/plugins/hermes-pwa/update/check",
             "DELETE /api/plugins/kanban/attachments/{attachment_id}",
             "GET /api/plugins/kanban/attachments/{attachment_id}",
             "POST /api/plugins/kanban/boards",
@@ -4033,14 +4389,17 @@ internal object GeneratedHttpRouteDescriptors {
             "POST /api/skills",
             "GET /api/skills/content",
             "PUT /api/skills/content",
+            "POST /api/skills/hub/confirm",
             "POST /api/skills/hub/install",
             "GET /api/skills/hub/preview",
+            "POST /api/skills/hub/review",
             "GET /api/skills/hub/scan",
             "POST /api/skills/hub/uninstall",
             "POST /api/skills/hub/update",
             "PUT /api/skills/lock",
             "PUT /api/skills/toggle",
             "GET /api/ssh/ownership",
+            "GET /api/tools/browser/real-profile",
             "POST /api/tools/computer-use/permissions/grant",
             "PUT /api/tools/terminal/backend",
             "PUT /api/tools/toolsets/{name}",
@@ -4071,6 +4430,7 @@ internal object GeneratedHttpRouteDescriptors {
             "GET /auth/login",
             "POST /auth/logout",
             "GET /auth/native/authorize",
+            "POST /auth/native/logout",
             "POST /auth/native/refresh",
             "POST /auth/native/token",
             "GET /dashboard-plugins/@{profile}/{plugin_name}/{file_path}",
@@ -4332,12 +4692,44 @@ internal object GeneratedHttpRouteDescriptors {
         approvePairingApiPairingApprovePost,
         clearPendingPairingApiPairingClearPendingPost,
         revokePairingApiPairingRevokePost,
+        accountApiPluginsFishAudioAccountGet,
+        addAliasApiPluginsFishAudioAliasesPost,
+        removeAliasApiPluginsFishAudioAliasesNameDelete,
+        availableApiPluginsFishAudioAvailableGet,
+        cloneAbortApiPluginsFishAudioCloneAbortPost,
+        cloneChunkApiPluginsFishAudioCloneChunkPost,
+        cloneFinishApiPluginsFishAudioCloneFinishPost,
+        cloneStartApiPluginsFishAudioCloneStartPost,
+        designApiPluginsFishAudioDesignPost,
+        designSaveApiPluginsFishAudioDesignSavePost,
+        previewApiPluginsFishAudioPreviewPost,
+        getSettingsApiPluginsFishAudioSettingsGet,
+        saveSettingsApiPluginsFishAudioSettingsPost,
+        useVoiceApiPluginsFishAudioUsePost,
+        listVoicesApiPluginsFishAudioVoicesGet,
+        deleteVoiceApiPluginsFishAudioVoicesVoiceIdDelete,
+        getVoiceApiPluginsFishAudioVoicesVoiceIdGet,
+        patchVoiceApiPluginsFishAudioVoicesVoiceIdPatch,
         achievementsApiPluginsHermesAchievementsAchievementsGet,
         recentUnlocksApiPluginsHermesAchievementsRecentUnlocksGet,
         rescanApiPluginsHermesAchievementsRescanPost,
         resetStateApiPluginsHermesAchievementsResetStatePost,
         scanStatusApiPluginsHermesAchievementsScanStatusGet,
         sessionBadgesApiPluginsHermesAchievementsSessionsSessionIdBadgesGet,
+        pendingActionsApiPluginsHermesPwaActionsPendingGet,
+        appLinkSvgApiPluginsHermesPwaAppLinkSvgGet,
+        hermesPwaAppIndexApiPluginsHermesPwaAppGet,
+        hermesPwaAppAssetApiPluginsHermesPwaAppPathGet,
+        backupsApiPluginsHermesPwaBackupsGet,
+        diagnosticsApiPluginsHermesPwaDiagnosticsGet,
+        healthApiPluginsHermesPwaHealthGet,
+        installInfoApiPluginsHermesPwaInstallInfoGet,
+        pushStatusApiPluginsHermesPwaPushStatusGet,
+        pushSubscribeApiPluginsHermesPwaPushSubscribePost,
+        pushTestApiPluginsHermesPwaPushTestPost,
+        pushUnsubscribeApiPluginsHermesPwaPushUnsubscribePost,
+        messagingBindingsApiPluginsHermesPwaSessionsMessagingBindingsGet,
+        updateCheckApiPluginsHermesPwaUpdateCheckGet,
         getAssigneesApiPluginsKanbanAssigneesGet,
         removeAttachmentApiPluginsKanbanAttachmentsAttachmentIdDelete,
         downloadAttachmentApiPluginsKanbanAttachmentsAttachmentIdGet,
@@ -4422,11 +4814,11 @@ internal object GeneratedHttpRouteDescriptors {
         startOauthLoginApiProvidersOauthProviderIdStartPost,
         submitOauthCodeApiProvidersOauthProviderIdSubmitPost,
         validateProviderCredentialApiProvidersValidatePost,
-        relayHttpApiRelayConnectionIdPathGet,
-        relayHttpApiRelayConnectionIdPathGet2,
-        relayHttpApiRelayConnectionIdPathGet3,
-        relayHttpApiRelayConnectionIdPathGet4,
-        relayHttpApiRelayConnectionIdPathGet5,
+        relayHttpApiRelayConnectionIdPathPatch,
+        relayHttpApiRelayConnectionIdPathPatch2,
+        relayHttpApiRelayConnectionIdPathPatch3,
+        relayHttpApiRelayConnectionIdPathPatch4,
+        relayHttpApiRelayConnectionIdPathPatch5,
         bulkDeleteSessionsEndpointApiSessionsBulkDeletePost,
         deleteEmptySessionsEndpointApiSessionsEmptyDelete,
         countEmptySessionsEndpointApiSessionsEmptyCountGet,
@@ -4444,9 +4836,11 @@ internal object GeneratedHttpRouteDescriptors {
         createSkillApiSkillsPost,
         getSkillContentApiSkillsContentGet,
         updateSkillContentApiSkillsContentPut,
+        missingExtensionApiSkillsHubConfirmPost,
         installSkillHubApiSkillsHubInstallPost,
         listOfficialSkillsApiSkillsHubOfficialGet,
         previewSkillHubApiSkillsHubPreviewGet,
+        missingExtensionApiSkillsHubReviewPost,
         scanSkillHubApiSkillsHubScanGet,
         searchSkillsHubApiSkillsHubSearchGet,
         listSkillsHubSourcesApiSkillsHubSourcesGet,
@@ -4458,6 +4852,7 @@ internal object GeneratedHttpRouteDescriptors {
         getSshOwnershipApiSshOwnershipGet,
         getStatusApiStatusGet,
         getSystemStatsApiSystemStatsGet,
+        getBrowserRealProfileApiToolsBrowserRealProfileGet,
         grantComputerUsePermissionsApiToolsComputerUsePermissionsGrantPost,
         getComputerUseStatusApiToolsComputerUseStatusGet,
         selectTerminalBackendApiToolsTerminalBackendPut,
@@ -4492,6 +4887,7 @@ internal object GeneratedHttpRouteDescriptors {
         authLoginAuthLoginGet,
         authLogoutAuthLogoutPost,
         authNativeAuthorizeAuthNativeAuthorizeGet,
+        authNativeLogoutAuthNativeLogoutPost,
         authNativeRefreshAuthNativeRefreshPost,
         authNativeTokenAuthNativeTokenPost,
         authPasswordLoginAuthPasswordLoginPost,

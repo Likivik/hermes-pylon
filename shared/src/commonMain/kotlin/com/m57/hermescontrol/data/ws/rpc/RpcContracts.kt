@@ -2,6 +2,8 @@ package com.m57.hermescontrol.data.ws.rpc
 
 import com.m57.hermescontrol.data.remote.HermesJson
 import com.m57.hermescontrol.data.ws.WsMethods
+import com.m57.hermescontrol.data.ws.rpc.generated.ClientCapabilitiesParams
+import com.m57.hermescontrol.data.ws.rpc.generated.ClientCapabilitiesResult
 import com.m57.hermescontrol.data.ws.rpc.generated.GeneratedWsContracts
 import com.m57.hermescontrol.data.ws.toContractElement
 import kotlinx.serialization.KSerializer
@@ -193,6 +195,9 @@ data class PromptResponseResult(
 
 /** Every typed gateway verb this client speaks. Add new verbs here, never as raw param maps. */
 object WsContracts {
+    val clientCapabilities: RpcEndpoint<ClientCapabilitiesParams, ClientCapabilitiesResult> =
+        GeneratedWsContracts.clientCapabilities
+
     val promptSubmit =
         mappedRawEndpoint(
             GeneratedWsContracts.promptSubmit,

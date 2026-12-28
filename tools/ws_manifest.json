@@ -18,6 +18,10 @@
       "property": "approvalRespond"
     },
     {
+      "method": "approval.save_rule",
+      "property": "approvalSaveRule"
+    },
+    {
       "method": "billing.auto_reload",
       "property": "billingAutoReload"
     },
@@ -706,6 +710,14 @@
       "property": "promptSubmit"
     },
     {
+      "method": "provider.auth.refresh",
+      "property": "providerAuthRefresh"
+    },
+    {
+      "method": "provider.auth.status",
+      "property": "providerAuthStatus"
+    },
+    {
       "method": "reload.env",
       "property": "reloadEnv"
     },
@@ -1113,6 +1125,11 @@
     },
     {
       "constant": "",
+      "method": "approval.save_rule",
+      "typed": true
+    },
+    {
+      "constant": "",
       "method": "billing.auto_reload",
       "typed": true
     },
@@ -1192,7 +1209,7 @@
       "typed": true
     },
     {
-      "constant": "",
+      "constant": "CLIENT_CAPABILITIES",
       "method": "client.capabilities",
       "typed": true
     },
@@ -1979,6 +1996,16 @@
     {
       "constant": "PROMPT_SUBMIT",
       "method": "prompt.submit",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "provider.auth.refresh",
+      "typed": true
+    },
+    {
+      "constant": "",
+      "method": "provider.auth.status",
       "typed": true
     },
     {

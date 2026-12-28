@@ -808,6 +808,53 @@
     },
     {
       "decision": "review",
+      "path": "/api/plugins/fish-audio/aliases/{name}",
+      "reasons": [
+        "destructive",
+        "path-parameter"
+      ],
+      "routeId": "DELETE /api/plugins/fish-audio/aliases/{name}",
+      "verb": "DELETE"
+    },
+    {
+      "decision": "review",
+      "path": "/api/plugins/fish-audio/available",
+      "reasons": [
+        "untyped-success-response"
+      ],
+      "routeId": "GET /api/plugins/fish-audio/available",
+      "verb": "GET"
+    },
+    {
+      "decision": "review",
+      "path": "/api/plugins/fish-audio/voices/{voice_id}",
+      "reasons": [
+        "destructive",
+        "path-parameter"
+      ],
+      "routeId": "DELETE /api/plugins/fish-audio/voices/{voice_id}",
+      "verb": "DELETE"
+    },
+    {
+      "decision": "review",
+      "path": "/api/plugins/fish-audio/voices/{voice_id}",
+      "reasons": [
+        "path-parameter"
+      ],
+      "routeId": "GET /api/plugins/fish-audio/voices/{voice_id}",
+      "verb": "GET"
+    },
+    {
+      "decision": "review",
+      "path": "/api/plugins/fish-audio/voices/{voice_id}",
+      "reasons": [
+        "path-parameter"
+      ],
+      "routeId": "PATCH /api/plugins/fish-audio/voices/{voice_id}",
+      "verb": "PATCH"
+    },
+    {
+      "decision": "review",
       "path": "/api/plugins/hermes-achievements/reset-state",
       "reasons": [
         "destructive"
@@ -822,6 +869,24 @@
         "path-parameter"
       ],
       "routeId": "GET /api/plugins/hermes-achievements/sessions/{session_id}/badges",
+      "verb": "GET"
+    },
+    {
+      "decision": "review",
+      "path": "/api/plugins/hermes-pwa/app/{path}",
+      "reasons": [
+        "path-parameter"
+      ],
+      "routeId": "GET /api/plugins/hermes-pwa/app/{path}",
+      "verb": "GET"
+    },
+    {
+      "decision": "review",
+      "path": "/api/plugins/hermes-pwa/backups",
+      "reasons": [
+        "external-or-provider"
+      ],
+      "routeId": "GET /api/plugins/hermes-pwa/backups",
       "verb": "GET"
     },
     {
@@ -1512,6 +1577,15 @@
     },
     {
       "decision": "review",
+      "path": "/api/skills/hub/confirm",
+      "reasons": [
+        "destructive"
+      ],
+      "routeId": "POST /api/skills/hub/confirm",
+      "verb": "POST"
+    },
+    {
+      "decision": "review",
       "path": "/api/skills/hub/install",
       "reasons": [
         "destructive"
@@ -1536,6 +1610,15 @@
       ],
       "routeId": "GET /api/skills/hub/preview",
       "verb": "GET"
+    },
+    {
+      "decision": "review",
+      "path": "/api/skills/hub/review",
+      "reasons": [
+        "destructive"
+      ],
+      "routeId": "POST /api/skills/hub/review",
+      "verb": "POST"
     },
     {
       "decision": "review",
@@ -1738,6 +1821,15 @@
     },
     {
       "decision": "review",
+      "path": "/auth/native/logout",
+      "reasons": [
+        "destructive"
+      ],
+      "routeId": "POST /auth/native/logout",
+      "verb": "POST"
+    },
+    {
+      "decision": "review",
       "path": "/dashboard-plugins/@{profile}/{plugin_name}/{file_path}",
       "reasons": [
         "path-parameter"
@@ -1774,9 +1866,9 @@
     }
   ],
   "recordedFrom": {
-    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
-    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
-    "tag": "v1.0.8",
-    "version": "1.0.8"
+    "commit": "4f19896848cf7d09d934ec99c12f1c2e6c7de6ec",
+    "imageDigest": "sha256:ddd4943cdf27b97202d3d045490bc4413cddfffd7d91ba7b04f06964b977ec6f",
+    "tag": "v1.1.1",
+    "version": "1.1.1"
   }
 }

@@ -16,9 +16,9 @@ data class AdoptDesktopHalf(
 @Serializable
 data class ApplyBody(
     @SerialName("address") val address: String? = null,
-    @SerialName("keep_webapp_address") val keepWebappAddress: Boolean = false,
-    @SerialName("force_interrupt") val forceInterrupt: Boolean = false,
     @SerialName("expect") val _expect: String? = null,
+    @SerialName("force_interrupt") val forceInterrupt: Boolean = false,
+    @SerialName("keep_webapp_address") val keepWebappAddress: Boolean = false,
 )
 
 @Serializable
@@ -47,8 +47,8 @@ data class BodyUploadChatFileApiChatFileUploadPost(
 @Serializable
 data class BodyUploadManagedFileStreamApiFilesUploadStreamPost(
     @SerialName("file") val _file: String,
-    @SerialName("path") val path: String,
     @SerialName("overwrite") val overwrite: Boolean = true,
+    @SerialName("path") val path: String,
 )
 
 @Serializable
@@ -59,8 +59,8 @@ data class BodyUploadTaskAttachmentApiPluginsKanbanTasksTaskIdAttachmentsPost(
 
 @Serializable
 data class BrowsedDownloadBody(
-    @SerialName("repo") val repo: String,
     @SerialName("paths") val paths: List<String>,
+    @SerialName("repo") val repo: String,
 )
 
 @Serializable
@@ -71,26 +71,57 @@ data class BulkDeleteSessions(
 
 @Serializable
 data class BulkTaskBody(
-    @SerialName("ids") val ids: List<String>,
-    @SerialName("status") val status: String? = null,
-    @SerialName("assignee") val assignee: String? = null,
-    @SerialName("priority") val priority: Long? = null,
     @SerialName("archive") val archive: Boolean = false,
-    @SerialName("result") val result: String? = null,
-    @SerialName("summary") val summary: String? = null,
-    @SerialName("metadata") val metadata: JsonElement? = null,
-    @SerialName("reclaim_first") val reclaimFirst: Boolean = false,
-    @SerialName("model_override") val modelOverride: String? = null,
-    @SerialName("provider_override") val providerOverride: String? = null,
+    @SerialName("assignee") val assignee: String? = null,
     @SerialName("clear_model_override") val clearModelOverride: Boolean = false,
-    @SerialName("reasoning_effort") val reasoningEffort: String? = null,
     @SerialName("clear_reasoning_effort") val clearReasoningEffort: Boolean = false,
+    @SerialName("ids") val ids: List<String>,
+    @SerialName("metadata") val metadata: JsonElement? = null,
+    @SerialName("model_override") val modelOverride: String? = null,
+    @SerialName("priority") val priority: Long? = null,
+    @SerialName("provider_override") val providerOverride: String? = null,
+    @SerialName("reasoning_effort") val reasoningEffort: String? = null,
+    @SerialName("reclaim_first") val reclaimFirst: Boolean = false,
+    @SerialName("result") val result: String? = null,
+    @SerialName("status") val status: String? = null,
+    @SerialName("summary") val summary: String? = null,
 )
 
 @Serializable
 data class ChatImageUpload(
     @SerialName("data_url") val dataUrl: String,
     @SerialName("filename") val filename: String? = null,
+)
+
+@Serializable
+data class CloneAbort(
+    @SerialName("upload_id") val uploadId: JsonElement? = null,
+)
+
+@Serializable
+data class CloneChunk(
+    @SerialName("data") val _data: JsonElement? = null,
+    @SerialName("offset") val offset: JsonElement? = null,
+    @SerialName("upload_id") val uploadId: JsonElement? = null,
+)
+
+@Serializable
+data class CloneFile(
+    @SerialName("size") val size: JsonElement? = null,
+    @SerialName("upload_id") val uploadId: JsonElement? = null,
+)
+
+@Serializable
+data class CloneFinish(
+    @SerialName("consent") val consent: JsonElement? = null,
+    @SerialName("description") val description: JsonElement? = null,
+    @SerialName("files") val files: List<CloneFile> = emptyList(),
+    @SerialName("title") val title: JsonElement? = null,
+)
+
+@Serializable
+data class CloneStart(
+    @SerialName("size") val size: JsonElement? = null,
 )
 
 @Serializable
@@ -105,8 +136,8 @@ data class CloudMachinesRefresh(
 
 @Serializable
 data class CommentBody(
-    @SerialName("body") val body: String,
     @SerialName("author") val author: String? = null,
+    @SerialName("body") val body: String,
 )
 
 @Serializable
@@ -124,67 +155,67 @@ data class ConsentAnswer(
 
 @Serializable
 data class CreateBoardBody(
-    @SerialName("slug") val slug: String,
-    @SerialName("name") val name: String? = null,
-    @SerialName("description") val description: String? = null,
-    @SerialName("icon") val icon: String? = null,
     @SerialName("color") val color: String? = null,
     @SerialName("default_workdir") val defaultWorkdir: String? = null,
+    @SerialName("description") val description: String? = null,
+    @SerialName("icon") val icon: String? = null,
+    @SerialName("name") val name: String? = null,
     @SerialName("project_id") val projectId: String? = null,
     @SerialName("project_profile") val projectProfile: String? = null,
+    @SerialName("slug") val slug: String,
     @SerialName("switch") val switch: Boolean = false,
 )
 
 @Serializable
 data class CreateTaskBody(
-    @SerialName("title") val title: String,
-    @SerialName("body") val body: String? = null,
     @SerialName("assignee") val assignee: String? = null,
-    @SerialName("tenant") val tenant: String? = null,
-    @SerialName("priority") val priority: Long = 0,
-    @SerialName("workspace_kind") val workspaceKind: String? = null,
-    @SerialName("workspace_path") val workspacePath: String? = null,
-    @SerialName("parents") val parents: List<String>? = null,
-    @SerialName("triage") val triage: Boolean = false,
+    @SerialName("body") val body: String? = null,
+    @SerialName("goal_max_turns") val goalMaxTurns: Long? = null,
+    @SerialName("goal_mode") val goalMode: Boolean = false,
     @SerialName("idempotency_key") val idempotencyKey: String? = null,
     @SerialName("max_runtime_seconds") val maxRuntimeSeconds: Long? = null,
-    @SerialName("skills") val skills: List<String>? = null,
-    @SerialName("goal_mode") val goalMode: Boolean = false,
-    @SerialName("goal_max_turns") val goalMaxTurns: Long? = null,
     @SerialName("model_override") val modelOverride: String? = null,
+    @SerialName("parents") val parents: List<String>? = null,
+    @SerialName("priority") val priority: Long = 0,
+    @SerialName("project_id") val projectId: String? = null,
     @SerialName("provider_override") val providerOverride: String? = null,
     @SerialName("reasoning_effort") val reasoningEffort: String? = null,
-    @SerialName("project_id") val projectId: String? = null,
+    @SerialName("skills") val skills: List<String>? = null,
+    @SerialName("tenant") val tenant: String? = null,
+    @SerialName("title") val title: String,
+    @SerialName("triage") val triage: Boolean = false,
+    @SerialName("workspace_kind") val workspaceKind: String? = null,
+    @SerialName("workspace_path") val workspacePath: String? = null,
 )
 
 @Serializable
 data class CredentialPoolAdd(
-    @SerialName("provider") val provider: String,
     @SerialName("api_key") val apiKey: String,
     @SerialName("label") val label: String? = null,
+    @SerialName("provider") val provider: String,
 )
 
 @Serializable
 data class CronJobCreate(
+    @SerialName("base_url") val baseUrl: String? = null,
+    @SerialName("catch_up") val catchUp: Boolean? = null,
+    @SerialName("context_from") val contextFrom: JsonElement? = null,
+    @SerialName("deliver") val deliver: String = "local",
+    @SerialName("enabled_toolsets") val enabledToolsets: List<String>? = null,
+    @SerialName("grace_minutes") val graceMinutes: JsonElement? = null,
+    @SerialName("model") val model: String? = null,
+    @SerialName("name") val name: String = "",
+    @SerialName("no_agent") val noAgent: Boolean = false,
     @SerialName("paused") val paused: Boolean = false,
     @SerialName("paused_reason") val pausedReason: String? = null,
     @SerialName("prompt") val prompt: String = "",
-    @SerialName("schedule") val schedule: String,
-    @SerialName("name") val name: String = "",
-    @SerialName("deliver") val deliver: String = "local",
-    @SerialName("repeat") val repeat: JsonElement? = null,
-    @SerialName("skills") val skills: List<String>? = null,
-    @SerialName("model") val model: String? = null,
     @SerialName("provider") val provider: String? = null,
-    @SerialName("base_url") val baseUrl: String? = null,
+    @SerialName("repeat") val repeat: JsonElement? = null,
+    @SerialName("schedule") val schedule: String,
     @SerialName("script") val script: String? = null,
-    @SerialName("context_from") val contextFrom: JsonElement? = null,
-    @SerialName("enabled_toolsets") val enabledToolsets: List<String>? = null,
-    @SerialName("workdir") val workdir: String? = null,
-    @SerialName("no_agent") val noAgent: Boolean = false,
+    @SerialName("skills") val skills: List<String>? = null,
     @SerialName("timezone") val timezone: String? = null,
-    @SerialName("grace_minutes") val graceMinutes: JsonElement? = null,
-    @SerialName("catch_up") val catchUp: Boolean? = null,
+    @SerialName("workdir") val workdir: String? = null,
     @SerialName("wrap_response") val wrapResponse: Boolean? = null,
     @SerialName("monitor_script") val monitorScript: String? = null,
     @SerialName("monitor_url") val monitorUrl: String? = null,
@@ -202,30 +233,30 @@ data class CuratorPause(
 
 @Serializable
 data class CustomEndpointModelDetail(
-    @SerialName("id") val id: String,
     @SerialName("canonical_model") val canonicalModel: String? = null,
+    @SerialName("id") val id: String,
     @SerialName("reasoning_effort") val reasoningEffort: String? = null,
 )
 
 @Serializable
 data class CustomEndpointUpdate(
-    @SerialName("id") val id: String = "",
-    @SerialName("name") val name: String,
-    @SerialName("base_url") val baseUrl: String,
-    @SerialName("model") val model: String,
     @SerialName("api_key") val apiKey: String? = null,
     @SerialName("api_mode") val apiMode: String? = null,
+    @SerialName("base_url") val baseUrl: String,
     @SerialName("context_length") val contextLength: Long? = null,
     @SerialName("discover_models") val discoverModels: Boolean = true,
+    @SerialName("id") val id: String = "",
     @SerialName("make_default") val makeDefault: Boolean = false,
-    @SerialName("models") val models: List<String>? = null,
+    @SerialName("model") val model: String,
     @SerialName("model_details") val modelDetails: List<CustomEndpointModelDetail>? = null,
+    @SerialName("models") val models: List<String>? = null,
+    @SerialName("name") val name: String,
 )
 
 @Serializable
 data class DebugShareRequest(
-    @SerialName("nous_consent") val nousConsent: Boolean = false,
     @SerialName("lines") val lines: Long = 200,
+    @SerialName("nous_consent") val nousConsent: Boolean = false,
 )
 
 @Serializable
@@ -241,16 +272,16 @@ data class DelegationBackendSelect(
 
 @Serializable
 data class DelegationModelMapUpdate(
-    @SerialName("options") val options: List<JsonElement>,
     @SerialName("default") val default: String? = null,
+    @SerialName("options") val options: List<JsonElement>,
     @SerialName("profile") val profile: String? = null,
 )
 
 @Serializable
 data class DelegationProfileRoutesUpdate(
-    @SerialName("profiles") val profiles: List<JsonElement>,
     @SerialName("default") val default: String? = null,
     @SerialName("profile") val profile: String? = null,
+    @SerialName("profiles") val profiles: List<JsonElement>,
 )
 
 @Serializable
@@ -261,6 +292,21 @@ data class DescribeAutoBody(
 @Serializable
 data class DescribeBody(
     @SerialName("description") val description: String? = null,
+)
+
+@Serializable
+data class Design(
+    @SerialName("instruction") val instruction: JsonElement? = null,
+    @SerialName("language") val language: JsonElement? = null,
+    @SerialName("n") val n: JsonElement = JsonNull,
+    @SerialName("reference_text") val referenceText: JsonElement? = null,
+)
+
+@Serializable
+data class DesignSave(
+    @SerialName("description") val description: JsonElement? = null,
+    @SerialName("design_token") val designToken: JsonElement? = null,
+    @SerialName("title") val title: JsonElement? = null,
 )
 
 @Serializable
@@ -277,31 +323,31 @@ data class EnvVarReveal(
 
 @Serializable
 data class EnvVarUpdate(
-    @SerialName("key") val key: String,
-    @SerialName("value") val value: String,
-    @SerialName("profile") val profile: String? = null,
     @SerialName("api_key") val apiKey: String = "",
+    @SerialName("key") val key: String,
+    @SerialName("profile") val profile: String? = null,
     @SerialName("provider_setup") val providerSetup: Boolean = false,
+    @SerialName("value") val value: String,
 )
 
 @Serializable
 data class EstimateBody(
-    @SerialName("title") val title: String = "",
     @SerialName("body") val body: String? = null,
+    @SerialName("title") val title: String = "",
 )
 
 @Serializable
 data class ExportBoardBody(
-    @SerialName("output") val output: String = "",
     @SerialName("attachments") val attachments: Boolean = true,
     @SerialName("logs") val logs: Boolean = false,
+    @SerialName("output") val output: String = "",
 )
 
 @Serializable
 data class FileTicketRequest(
-    @SerialName("route") val route: String,
     @SerialName("path") val path: String,
     @SerialName("profile") val profile: String? = null,
+    @SerialName("route") val route: String,
     @SerialName("session_id") val sessionId: String? = null,
 )
 
@@ -312,34 +358,34 @@ data class FontSetBody(
 
 @Serializable
 data class FsRename(
-    @SerialName("path") val path: String,
     @SerialName("name") val name: String,
+    @SerialName("path") val path: String,
 )
 
 @Serializable
 data class FsWriteText(
-    @SerialName("path") val path: String,
     @SerialName("content") val content: String,
+    @SerialName("path") val path: String,
     @SerialName("session_id") val sessionId: String? = null,
 )
 
 @Serializable
 data class GitBranchSwitchBody(
-    @SerialName("path") val path: String,
     @SerialName("branch") val branch: String,
+    @SerialName("path") val path: String,
 )
 
 @Serializable
 data class GitCommitBody(
-    @SerialName("path") val path: String,
     @SerialName("message") val message: String,
+    @SerialName("path") val path: String,
     @SerialName("push") val push: Boolean = false,
 )
 
 @Serializable
 data class GitFileBody(
-    @SerialName("path") val path: String,
     @SerialName("file") val _file: String? = null,
+    @SerialName("path") val path: String,
 )
 
 @Serializable
@@ -349,26 +395,26 @@ data class GitPathBody(
 
 @Serializable
 data class GitPrListBody(
-    @SerialName("path") val path: String,
     @SerialName("branches") val branches: List<String> = emptyList(),
     @SerialName("numbers") val numbers: List<Long> = emptyList(),
+    @SerialName("path") val path: String,
 )
 
 @Serializable
 data class GitWorktreeAddBody(
-    @SerialName("path") val path: String,
-    @SerialName("name") val name: String? = null,
-    @SerialName("branch") val branch: String? = null,
     @SerialName("base") val base: String? = null,
+    @SerialName("branch") val branch: String? = null,
     @SerialName("existingBranch") val existingBranch: String? = null,
     @SerialName("ignoreDiskSpace") val ignoreDiskSpace: Boolean = false,
+    @SerialName("name") val name: String? = null,
+    @SerialName("path") val path: String,
 )
 
 @Serializable
 data class GitWorktreeRemoveBody(
+    @SerialName("force") val force: Boolean = false,
     @SerialName("path") val path: String,
     @SerialName("worktreePath") val worktreePath: String,
-    @SerialName("force") val force: Boolean = false,
 )
 
 @Serializable
@@ -378,26 +424,26 @@ data class HTTPValidationError(
 
 @Serializable
 data class ValidationError(
+    @SerialName("ctx") val ctx: JsonElement? = null,
+    @SerialName("input") val input: JsonElement? = null,
     @SerialName("loc") val loc: List<JsonElement>,
     @SerialName("msg") val msg: String,
     @SerialName("type") val type: String,
-    @SerialName("input") val input: JsonElement? = null,
-    @SerialName("ctx") val ctx: JsonElement? = null,
 )
 
 @Serializable
 data class HookCreate(
-    @SerialName("event") val event: String,
+    @SerialName("approve") val approve: Boolean = true,
     @SerialName("command") val command: String,
+    @SerialName("event") val event: String,
     @SerialName("matcher") val matcher: String? = null,
     @SerialName("timeout") val timeout: Long? = null,
-    @SerialName("approve") val approve: Boolean = true,
 )
 
 @Serializable
 data class HookDelete(
-    @SerialName("event") val event: String,
     @SerialName("command") val command: String,
+    @SerialName("event") val event: String,
 )
 
 @Serializable
@@ -422,8 +468,8 @@ data class JobIdBody(
 
 @Serializable
 data class LearningNodeEdit(
-    @SerialName("id") val id: String,
     @SerialName("content") val content: String,
+    @SerialName("id") val id: String,
     @SerialName("profile") val profile: String? = null,
 )
 
@@ -435,8 +481,8 @@ data class LearningNodeRef(
 
 @Serializable
 data class LinkBody(
-    @SerialName("parent_id") val parentId: String,
     @SerialName("child_id") val childId: String,
+    @SerialName("parent_id") val parentId: String,
 )
 
 @Serializable
@@ -447,27 +493,27 @@ data class MCPEnabledToggle(
 
 @Serializable
 data class MCPServerCreate(
-    @SerialName("name") val name: String,
-    @SerialName("url") val url: String? = null,
-    @SerialName("command") val command: String? = null,
     @SerialName("args") val args: List<String> = emptyList(),
-    @SerialName("env") val env: Map<String, String> = emptyMap(),
     @SerialName("auth") val auth: String? = null,
     @SerialName("bearer_token") val bearerToken: String? = null,
+    @SerialName("command") val command: String? = null,
+    @SerialName("env") val env: Map<String, String> = emptyMap(),
+    @SerialName("name") val name: String,
     @SerialName("profile") val profile: String? = null,
+    @SerialName("url") val url: String? = null,
 )
 
 @Serializable
 data class MCPServerToolsUpdate(
-    @SerialName("include") val include: List<String>? = null,
     @SerialName("exclude") val exclude: List<String>? = null,
+    @SerialName("include") val include: List<String>? = null,
     @SerialName("profile") val profile: String? = null,
 )
 
 @Serializable
 data class MCPServersReplace(
-    @SerialName("servers") val servers: Map<String, JsonElement> = emptyMap(),
     @SerialName("profile") val profile: String? = null,
+    @SerialName("servers") val servers: Map<String, JsonElement> = emptyMap(),
 )
 
 @Serializable
@@ -483,9 +529,9 @@ data class ManagedFileDelete(
 
 @Serializable
 data class ManagedFileUpload(
-    @SerialName("path") val path: String,
     @SerialName("data_url") val dataUrl: String,
     @SerialName("overwrite") val overwrite: Boolean = true,
+    @SerialName("path") val path: String,
 )
 
 @Serializable
@@ -515,46 +561,46 @@ data class MessagingCatalogInstall(
 
 @Serializable
 data class MessagingPlatformUpdate(
+    @SerialName("clear_env") val clearEnv: List<String> = emptyList(),
     @SerialName("enabled") val enabled: Boolean? = null,
     @SerialName("env") val env: Map<String, String> = emptyMap(),
-    @SerialName("clear_env") val clearEnv: List<String> = emptyList(),
     @SerialName("profile") val profile: String? = null,
 )
 
 @Serializable
 data class MoaConfigPayload(
-    @SerialName("reference_timeout") val referenceTimeout: Double? = null,
-    @SerialName("degraded_reference_policy") val degradedReferencePolicy: String = "loud",
-    @SerialName("default_preset") val defaultPreset: String = "default",
     @SerialName("active_preset") val activePreset: String = "",
-    @SerialName("presets") val presets: Map<String, MoaPresetPayload> = emptyMap(),
-    @SerialName("reference_models") val referenceModels: List<MoaModelSlot> = emptyList(),
     @SerialName("aggregator") val aggregator: MoaModelSlot? = null,
-    @SerialName("reference_temperature") val referenceTemperature: Double? = null,
     @SerialName("aggregator_temperature") val aggregatorTemperature: Double? = null,
-    @SerialName("fanout") val fanout: String? = null,
-    @SerialName("enabled") val enabled: Boolean = true,
-    @SerialName("profile") val profile: String? = null,
-)
-
-@Serializable
-data class MoaPresetPayload(
-    @SerialName("reference_timeout") val referenceTimeout: Double? = null,
+    @SerialName("default_preset") val defaultPreset: String = "default",
     @SerialName("degraded_reference_policy") val degradedReferencePolicy: String = "loud",
-    @SerialName("reference_models") val referenceModels: List<MoaModelSlot> = emptyList(),
-    @SerialName("aggregator") val aggregator: MoaModelSlot? = null,
-    @SerialName("reference_temperature") val referenceTemperature: Double? = null,
-    @SerialName("aggregator_temperature") val aggregatorTemperature: Double? = null,
-    @SerialName("fanout") val fanout: String? = null,
     @SerialName("enabled") val enabled: Boolean = true,
+    @SerialName("fanout") val fanout: String? = null,
+    @SerialName("presets") val presets: Map<String, MoaPresetPayload> = emptyMap(),
+    @SerialName("profile") val profile: String? = null,
+    @SerialName("reference_models") val referenceModels: List<MoaModelSlot> = emptyList(),
+    @SerialName("reference_temperature") val referenceTemperature: Double? = null,
+    @SerialName("reference_timeout") val referenceTimeout: Double? = null,
 )
 
 @Serializable
 data class MoaModelSlot(
-    @SerialName("provider") val provider: String = "",
-    @SerialName("model") val model: String = "",
-    @SerialName("reasoning_effort") val reasoningEffort: String? = null,
     @SerialName("enabled") val enabled: Boolean = true,
+    @SerialName("model") val model: String = "",
+    @SerialName("provider") val provider: String = "",
+    @SerialName("reasoning_effort") val reasoningEffort: String? = null,
+)
+
+@Serializable
+data class MoaPresetPayload(
+    @SerialName("aggregator") val aggregator: MoaModelSlot? = null,
+    @SerialName("aggregator_temperature") val aggregatorTemperature: Double? = null,
+    @SerialName("degraded_reference_policy") val degradedReferencePolicy: String = "loud",
+    @SerialName("enabled") val enabled: Boolean = true,
+    @SerialName("fanout") val fanout: String? = null,
+    @SerialName("reference_models") val referenceModels: List<MoaModelSlot> = emptyList(),
+    @SerialName("reference_temperature") val referenceTemperature: Double? = null,
+    @SerialName("reference_timeout") val referenceTimeout: Double? = null,
 )
 
 @Serializable
@@ -564,15 +610,15 @@ data class ModelActivateBody(
 
 @Serializable
 data class ModelAssignment(
-    @SerialName("scope") val scope: String,
-    @SerialName("provider") val provider: String,
-    @SerialName("model") val model: String,
-    @SerialName("task") val task: String = "",
-    @SerialName("reasoning_effort") val reasoningEffort: String? = null,
-    @SerialName("base_url") val baseUrl: String = "",
     @SerialName("api_key") val apiKey: String = "",
+    @SerialName("base_url") val baseUrl: String = "",
     @SerialName("confirm_expensive_model") val confirmExpensiveModel: Boolean = false,
+    @SerialName("model") val model: String,
     @SerialName("profile") val profile: String? = null,
+    @SerialName("provider") val provider: String,
+    @SerialName("reasoning_effort") val reasoningEffort: String? = null,
+    @SerialName("scope") val scope: String,
+    @SerialName("task") val task: String = "",
 )
 
 @Serializable
@@ -592,38 +638,44 @@ data class OAuthStartBody(
 
 @Serializable
 data class OAuthSubmitBody(
-    @SerialName("session_id") val sessionId: String,
     @SerialName("code") val code: String,
+    @SerialName("session_id") val sessionId: String,
 )
 
 @Serializable
 data class OrchestrationSettingsBody(
-    @SerialName("orchestrator_profile") val orchestratorProfile: String? = null,
-    @SerialName("default_assignee") val defaultAssignee: String? = null,
     @SerialName("auto_decompose") val autoDecompose: Boolean? = null,
     @SerialName("auto_promote_children") val autoPromoteChildren: Boolean? = null,
+    @SerialName("default_assignee") val defaultAssignee: String? = null,
+    @SerialName("orchestrator_profile") val orchestratorProfile: String? = null,
 )
 
 @Serializable
 data class PairingApprove(
-    @SerialName("platform") val platform: String,
     @SerialName("code") val code: String = "",
-    @SerialName("request_id") val requestId: String = "",
+    @SerialName("platform") val platform: String,
     @SerialName("profile") val profile: String? = null,
+    @SerialName("request_id") val requestId: String = "",
 )
 
 @Serializable
 data class PairingRevoke(
     @SerialName("platform") val platform: String,
-    @SerialName("user_id") val userId: String,
     @SerialName("profile") val profile: String? = null,
+    @SerialName("user_id") val userId: String,
 )
 
 @Serializable
 data class PreferencesPatch(
-    @SerialName("values") val values: Map<String, String>? = null,
     @SerialName("bases") val bases: Map<String, String>? = null,
     @SerialName("seed") val seed: Boolean = false,
+    @SerialName("values") val values: Map<String, String>? = null,
+)
+
+@Serializable
+data class Preview(
+    @SerialName("text") val text: JsonElement? = null,
+    @SerialName("voice") val voice: JsonElement? = null,
 )
 
 @Serializable
@@ -633,21 +685,21 @@ data class ProfileActiveUpdate(
 
 @Serializable
 data class ProfileCreate(
-    @SerialName("name") val name: String,
-    @SerialName("soul") val soul: String? = null,
-    @SerialName("clone_from") val cloneFrom: String? = null,
-    @SerialName("clone_from_default") val cloneFromDefault: Boolean = false,
     @SerialName("clone_all") val cloneAll: Boolean = false,
     @SerialName("clone_channels") val cloneChannels: Boolean = false,
-    @SerialName("no_skills") val noSkills: Boolean = false,
+    @SerialName("clone_from") val cloneFrom: String? = null,
+    @SerialName("clone_from_default") val cloneFromDefault: Boolean = false,
     @SerialName("description") val description: String? = null,
-    @SerialName("provider") val provider: String? = null,
-    @SerialName("model") val model: String? = null,
-    @SerialName("mcp_servers") val mcpServers: List<MCPServerCreate> = emptyList(),
-    @SerialName("keep_skills") val keepSkills: List<String> = emptyList(),
-    @SerialName("mirror_credentials") val mirrorCredentials: Boolean = true,
-    @SerialName("share_auth") val shareAuth: Boolean = true,
     @SerialName("hub_skills") val hubSkills: List<String> = emptyList(),
+    @SerialName("keep_skills") val keepSkills: List<String> = emptyList(),
+    @SerialName("mcp_servers") val mcpServers: List<MCPServerCreate> = emptyList(),
+    @SerialName("mirror_credentials") val mirrorCredentials: Boolean = true,
+    @SerialName("model") val model: String? = null,
+    @SerialName("name") val name: String,
+    @SerialName("no_skills") val noSkills: Boolean = false,
+    @SerialName("provider") val provider: String? = null,
+    @SerialName("share_auth") val shareAuth: Boolean = true,
+    @SerialName("soul") val soul: String? = null,
 )
 
 @Serializable
@@ -674,8 +726,8 @@ data class ProfileImport(
 
 @Serializable
 data class ProfileModelUpdate(
-    @SerialName("provider") val provider: String,
     @SerialName("model") val model: String,
+    @SerialName("provider") val provider: String,
 )
 
 @Serializable
@@ -690,8 +742,8 @@ data class ProfileSoulUpdate(
 
 @Serializable
 data class ProjectMembershipEdit(
-    @SerialName("state") val state: String,
     @SerialName("project_id") val projectId: String? = null,
+    @SerialName("state") val state: String,
 )
 
 @Serializable
@@ -701,15 +753,15 @@ data class QuickstartBody(
 
 @Serializable
 data class RawConfigUpdate(
-    @SerialName("yaml_text") val yamlText: String,
     @SerialName("profile") val profile: String? = null,
+    @SerialName("yaml_text") val yamlText: String,
 )
 
 @Serializable
 data class ReassignBody(
     @SerialName("profile") val profile: String? = null,
-    @SerialName("reclaim_first") val reclaimFirst: Boolean = false,
     @SerialName("reason") val reason: String? = null,
+    @SerialName("reclaim_first") val reclaimFirst: Boolean = false,
 )
 
 @Serializable
@@ -719,20 +771,20 @@ data class ReclaimBody(
 
 @Serializable
 data class RenameBoardBody(
-    @SerialName("name") val name: String? = null,
-    @SerialName("description") val description: String? = null,
-    @SerialName("icon") val icon: String? = null,
     @SerialName("color") val color: String? = null,
     @SerialName("default_workdir") val defaultWorkdir: String? = null,
+    @SerialName("description") val description: String? = null,
+    @SerialName("icon") val icon: String? = null,
+    @SerialName("name") val name: String? = null,
     @SerialName("project_id") val projectId: String? = null,
     @SerialName("project_profile") val projectProfile: String? = null,
 )
 
 @Serializable
 data class ReportExportBody(
-    @SerialName("path") val path: String,
     @SerialName("content") val content: String,
     @SerialName("formats") val formats: List<String>? = null,
+    @SerialName("path") val path: String,
     @SerialName("session_id") val sessionId: String? = null,
 )
 
@@ -743,8 +795,8 @@ data class RuntimeInstallBody(
 
 @Serializable
 data class STTLeaseRequest(
-    @SerialName("lease") val lease: String,
     @SerialName("active") val active: Boolean = true,
+    @SerialName("lease") val lease: String,
 )
 
 @Serializable
@@ -764,44 +816,44 @@ data class SessionPrScanBody(
 
 @Serializable
 data class SessionPrune(
-    @SerialName("older_than_days") val olderThanDays: Double? = null,
-    @SerialName("source") val source: String? = null,
-    @SerialName("profile") val profile: String? = null,
-    @SerialName("started_before") val startedBefore: Double? = null,
-    @SerialName("started_after") val startedAfter: Double? = null,
-    @SerialName("title_like") val titleLike: String? = null,
-    @SerialName("end_reason") val endReason: String? = null,
-    @SerialName("cwd_prefix") val cwdPrefix: String? = null,
-    @SerialName("min_messages") val minMessages: Long? = null,
-    @SerialName("max_messages") val maxMessages: Long? = null,
-    @SerialName("model_like") val modelLike: String? = null,
-    @SerialName("provider") val provider: String? = null,
-    @SerialName("user_id") val userId: String? = null,
+    @SerialName("branch_like") val branchLike: String? = null,
     @SerialName("chat_id") val chatId: String? = null,
     @SerialName("chat_type") val chatType: String? = null,
-    @SerialName("branch_like") val branchLike: String? = null,
-    @SerialName("min_tokens") val minTokens: Long? = null,
-    @SerialName("max_tokens") val maxTokens: Long? = null,
-    @SerialName("min_cost") val minCost: Double? = null,
-    @SerialName("max_cost") val maxCost: Double? = null,
-    @SerialName("min_tool_calls") val minToolCalls: Long? = null,
-    @SerialName("max_tool_calls") val maxToolCalls: Long? = null,
-    @SerialName("include_archived") val includeArchived: Boolean = false,
+    @SerialName("cwd_prefix") val cwdPrefix: String? = null,
     @SerialName("dry_run") val dryRun: Boolean = false,
+    @SerialName("end_reason") val endReason: String? = null,
+    @SerialName("include_archived") val includeArchived: Boolean = false,
+    @SerialName("max_cost") val maxCost: Double? = null,
+    @SerialName("max_messages") val maxMessages: Long? = null,
+    @SerialName("max_tokens") val maxTokens: Long? = null,
+    @SerialName("max_tool_calls") val maxToolCalls: Long? = null,
+    @SerialName("min_cost") val minCost: Double? = null,
+    @SerialName("min_messages") val minMessages: Long? = null,
+    @SerialName("min_tokens") val minTokens: Long? = null,
+    @SerialName("min_tool_calls") val minToolCalls: Long? = null,
+    @SerialName("model_like") val modelLike: String? = null,
+    @SerialName("older_than_days") val olderThanDays: Double? = null,
+    @SerialName("profile") val profile: String? = null,
+    @SerialName("provider") val provider: String? = null,
+    @SerialName("source") val source: String? = null,
+    @SerialName("started_after") val startedAfter: Double? = null,
+    @SerialName("started_before") val startedBefore: Double? = null,
+    @SerialName("title_like") val titleLike: String? = null,
+    @SerialName("user_id") val userId: String? = null,
 )
 
 @Serializable
 data class SessionRename(
-    @SerialName("request_id") val requestId: String? = null,
-    @SerialName("expected_revision") val expectedRevision: Long? = null,
-    @SerialName("expected_generation") val expectedGeneration: Long? = null,
-    @SerialName("title") val title: String? = null,
     @SerialName("archived") val archived: Boolean? = null,
+    @SerialName("expected_generation") val expectedGeneration: Long? = null,
+    @SerialName("expected_revision") val expectedRevision: Long? = null,
     @SerialName("hidden") val hidden: Boolean? = null,
     @SerialName("pinned") val pinned: Boolean? = null,
-    @SerialName("unread") val unread: Boolean? = null,
-    @SerialName("project_membership") val projectMembership: ProjectMembershipEdit? = null,
     @SerialName("profile") val profile: String? = null,
+    @SerialName("project_membership") val projectMembership: ProjectMembershipEdit? = null,
+    @SerialName("request_id") val requestId: String? = null,
+    @SerialName("title") val title: String? = null,
+    @SerialName("unread") val unread: Boolean? = null,
 )
 
 @Serializable
@@ -811,16 +863,17 @@ data class SideloadBody(
 
 @Serializable
 data class SkillContentUpdate(
-    @SerialName("name") val name: String,
     @SerialName("content") val content: String,
+    @SerialName("name") val name: String,
+    @SerialName("path") val path: String? = null,
     @SerialName("profile") val profile: String? = null,
 )
 
 @Serializable
 data class SkillCreate(
-    @SerialName("name") val name: String,
-    @SerialName("content") val content: String,
     @SerialName("category") val category: String? = null,
+    @SerialName("content") val content: String,
+    @SerialName("name") val name: String,
     @SerialName("profile") val profile: String? = null,
 )
 
@@ -832,15 +885,17 @@ data class SkillInstallRequest(
 
 @Serializable
 data class SkillLock(
-    @SerialName("name") val name: String,
     @SerialName("locked") val locked: Boolean,
+    @SerialName("name") val name: String,
+    @SerialName("path") val path: String? = null,
     @SerialName("profile") val profile: String? = null,
 )
 
 @Serializable
 data class SkillToggle(
-    @SerialName("name") val name: String,
     @SerialName("enabled") val enabled: Boolean,
+    @SerialName("name") val name: String,
+    @SerialName("path") val path: String? = null,
     @SerialName("profile") val profile: String? = null,
 )
 
@@ -868,8 +923,8 @@ data class StartBody(
 
 @Serializable
 data class TTSLeaseRequest(
-    @SerialName("lease") val lease: String,
     @SerialName("active") val active: Boolean = true,
+    @SerialName("lease") val lease: String,
 )
 
 @Serializable
@@ -913,8 +968,8 @@ data class ToolsetEnvUpdate(
 @Serializable
 data class ToolsetModelSelect(
     @SerialName("model") val model: String,
-    @SerialName("provider") val provider: String? = null,
     @SerialName("profile") val profile: String? = null,
+    @SerialName("provider") val provider: String? = null,
 )
 
 @Serializable
@@ -925,9 +980,9 @@ data class ToolsetPostSetup(
 
 @Serializable
 data class ToolsetProviderSelect(
-    @SerialName("provider") val provider: String,
     @SerialName("capability") val capability: String? = null,
     @SerialName("profile") val profile: String? = null,
+    @SerialName("provider") val provider: String,
 )
 
 @Serializable
@@ -938,20 +993,31 @@ data class ToolsetToggle(
 
 @Serializable
 data class UpdateTaskBody(
-    @SerialName("status") val status: String? = null,
     @SerialName("assignee") val assignee: String? = null,
-    @SerialName("priority") val priority: Long? = null,
-    @SerialName("title") val title: String? = null,
-    @SerialName("body") val body: String? = null,
-    @SerialName("result") val result: String? = null,
     @SerialName("block_reason") val blockReason: String? = null,
-    @SerialName("summary") val summary: String? = null,
+    @SerialName("body") val body: String? = null,
+    @SerialName("clear_model_override") val clearModelOverride: Boolean = false,
+    @SerialName("clear_reasoning_effort") val clearReasoningEffort: Boolean = false,
     @SerialName("metadata") val metadata: JsonElement? = null,
     @SerialName("model_override") val modelOverride: String? = null,
+    @SerialName("priority") val priority: Long? = null,
     @SerialName("provider_override") val providerOverride: String? = null,
-    @SerialName("clear_model_override") val clearModelOverride: Boolean = false,
     @SerialName("reasoning_effort") val reasoningEffort: String? = null,
-    @SerialName("clear_reasoning_effort") val clearReasoningEffort: Boolean = false,
+    @SerialName("result") val result: String? = null,
+    @SerialName("status") val status: String? = null,
+    @SerialName("summary") val summary: String? = null,
+    @SerialName("title") val title: String? = null,
+)
+
+@Serializable
+data class Use(
+    @SerialName("voice") val voice: JsonElement? = null,
+)
+
+@Serializable
+data class VoiceEdit(
+    @SerialName("description") val description: JsonElement? = null,
+    @SerialName("title") val title: JsonElement? = null,
 )
 
 @Serializable
@@ -963,27 +1029,27 @@ data class VoiceLiveReleaseRequest(
 @Serializable
 data class VoiceLiveSessionRequest(
     @SerialName("engine") val engine: String = "gpt-live",
-    @SerialName("sdp") val sdp: String = "",
     @SerialName("history") val history: List<JsonElement>? = null,
     @SerialName("model") val model: String? = null,
-    @SerialName("voice") val voice: String? = null,
-    @SerialName("resume_handle") val resumeHandle: String = "",
     @SerialName("no_search") val noSearch: Boolean = false,
+    @SerialName("resume_handle") val resumeHandle: String = "",
+    @SerialName("sdp") val sdp: String = "",
+    @SerialName("voice") val voice: String? = null,
 )
 
 @Serializable
 data class WebhookCreate(
-    @SerialName("name") val name: String,
+    @SerialName("deliver") val deliver: String = "log",
+    @SerialName("deliver_chat_id") val deliverChatId: String? = null,
+    @SerialName("deliver_only") val deliverOnly: Boolean = false,
     @SerialName("description") val description: String? = null,
     @SerialName("events") val events: List<String> = emptyList(),
+    @SerialName("name") val name: String,
     @SerialName("prompt") val prompt: String? = null,
     @SerialName("script") val script: String? = null,
-    @SerialName("skills") val skills: List<String> = emptyList(),
-    @SerialName("deliver") val deliver: String = "log",
-    @SerialName("deliver_only") val deliverOnly: Boolean = false,
-    @SerialName("deliver_chat_id") val deliverChatId: String? = null,
     @SerialName("secret") val secret: String? = null,
     @SerialName("signature") val signature: String? = null,
+    @SerialName("skills") val skills: List<String> = emptyList(),
 )
 
 @Serializable
@@ -993,40 +1059,47 @@ data class WebhookEnabledToggle(
 
 @Serializable
 data class WhatsAppOnboardingApply(
-    @SerialName("mode") val mode: String? = null,
     @SerialName("allowed_users") val allowedUsers: String? = null,
+    @SerialName("mode") val mode: String? = null,
     @SerialName("profile") val profile: String? = null,
 )
 
 @Serializable
 data class WhatsAppOnboardingStart(
-    @SerialName("mode") val mode: String? = null,
     @SerialName("allowed_users") val allowedUsers: String? = null,
+    @SerialName("mode") val mode: String? = null,
     @SerialName("profile") val profile: String? = null,
     @SerialName("reset_session") val resetSession: Boolean = false,
 )
 
 @Serializable
 data class AgentPluginInstallBody(
-    @SerialName("identifier") val identifier: String,
-    @SerialName("force") val force: Boolean = false,
-    @SerialName("enable") val enable: Boolean = true,
-    @SerialName("catalog_name") val catalogName: String? = null,
-    @SerialName("ref") val ref: String? = null,
-    @SerialName("inspected_sha") val inspectedSha: String? = null,
     @SerialName("capability_consent") val capabilityConsent: PluginCapabilityConsentBody? = null,
+    @SerialName("catalog_name") val catalogName: String? = null,
+    @SerialName("enable") val enable: Boolean = true,
+    @SerialName("force") val force: Boolean = false,
+    @SerialName("identifier") val identifier: String,
+    @SerialName("inspected_sha") val inspectedSha: String? = null,
+    @SerialName("ref") val ref: String? = null,
 )
 
 @Serializable
 data class PluginCapabilityConsentBody(
-    @SerialName("sha") val sha: String,
     @SerialName("hash") val hash: String,
+    @SerialName("sha") val sha: String,
+)
+
+@Serializable
+data class NativeLogoutBody(
+    @SerialName("access_token") val accessToken: String = "",
+    @SerialName("login_id") val loginId: String = "",
+    @SerialName("token") val token: String,
 )
 
 @Serializable
 data class NativeRefreshBody(
-    @SerialName("refresh_token") val refreshToken: String,
     @SerialName("provider") val provider: String = "",
+    @SerialName("refresh_token") val refreshToken: String,
 )
 
 @Serializable
@@ -1037,10 +1110,10 @@ data class NativeTokenBody(
 
 @Serializable
 data class PasswordLoginBody(
+    @SerialName("next") val next: String = "",
+    @SerialName("password") val password: String,
     @SerialName("provider") val provider: String,
     @SerialName("username") val username: String,
-    @SerialName("password") val password: String,
-    @SerialName("next") val next: String = "",
 )
 
 @Serializable
@@ -1050,8 +1123,8 @@ data class PluginAutoUpdateBody(
 
 @Serializable
 data class PluginProvidersPutBody(
-    @SerialName("memory_provider") val memoryProvider: String? = null,
     @SerialName("context_engine") val contextEngine: String? = null,
+    @SerialName("memory_provider") val memoryProvider: String? = null,
 )
 
 @Serializable
@@ -4824,11 +4897,13 @@ class PostAgentPluginsUpdateAllApiDashboardAgentPluginsUpdateAllPostRequest
 @Serializable
 data class DeleteAgentPluginApiDashboardAgentPluginsNameDeleteRequest(
     @SerialName("name") val name: String,
+    @SerialName("force") val force: Boolean = false,
 )
 
 @Serializable
 data class PostAgentPluginDisableApiDashboardAgentPluginsNameDisablePostRequest(
     @SerialName("name") val name: String,
+    @SerialName("force") val force: Boolean = false,
 )
 
 @Serializable
@@ -5353,15 +5428,20 @@ data class LocalModelsActivateApiLocalModelsActivatePostRequest(
     @SerialName("body") val body: ModelActivateBody,
 )
 
-class LocalModelsCatalogApiLocalModelsCatalogGetRequest
+@Serializable
+data class LocalModelsCatalogApiLocalModelsCatalogGetRequest(
+    @SerialName("profile") val profile: String? = null,
+)
 
 @Serializable
 data class LocalModelsDownloadApiLocalModelsDownloadPostRequest(
+    @SerialName("profile") val profile: String? = null,
     @SerialName("body") val body: ModelDownloadBody,
 )
 
 @Serializable
 data class LocalModelsDownloadBrowsedApiLocalModelsDownloadBrowsedPostRequest(
+    @SerialName("profile") val profile: String? = null,
     @SerialName("body") val body: BrowsedDownloadBody,
 )
 
@@ -5380,7 +5460,10 @@ data class LocalModelsEjectApiLocalModelsEjectPostRequest(
     @SerialName("body") val body: ModelEjectBody,
 )
 
-class LocalModelsHardwareApiLocalModelsHardwareGetRequest
+@Serializable
+data class LocalModelsHardwareApiLocalModelsHardwareGetRequest(
+    @SerialName("profile") val profile: String? = null,
+)
 
 class LocalModelsJobsApiLocalModelsJobsGetRequest
 
@@ -5419,15 +5502,20 @@ data class LocalModelsSearchFilesApiLocalModelsSearchFilesGetRequest(
 
 @Serializable
 data class LocalModelsServerApiLocalModelsServerPostRequest(
+    @SerialName("profile") val profile: String? = null,
     @SerialName("body") val body: ServerActionBody,
 )
 
 @Serializable
 data class LocalModelsSideloadApiLocalModelsSideloadPostRequest(
+    @SerialName("profile") val profile: String? = null,
     @SerialName("body") val body: SideloadBody,
 )
 
-class LocalModelsStatusApiLocalModelsStatusGetRequest
+@Serializable
+data class LocalModelsStatusApiLocalModelsStatusGetRequest(
+    @SerialName("profile") val profile: String? = null,
+)
 
 @Serializable
 data class GetLogsApiLogsGetRequest(
@@ -5861,6 +5949,115 @@ data class RevokePairingApiPairingRevokePostRequest(
 )
 
 @Serializable
+data class AccountApiPluginsFishAudioAccountGetRequest(
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class AddAliasApiPluginsFishAudioAliasesPostRequest(
+    @SerialName("profile") val profile: String? = null,
+    @SerialName("body") val body: JsonElement,
+)
+
+@Serializable
+data class RemoveAliasApiPluginsFishAudioAliasesNameDeleteRequest(
+    @SerialName("name") val name: String,
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class AvailableApiPluginsFishAudioAvailableGetRequest(
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class CloneAbortApiPluginsFishAudioCloneAbortPostRequest(
+    @SerialName("profile") val profile: String? = null,
+    @SerialName("body") val body: CloneAbort,
+)
+
+@Serializable
+data class CloneChunkApiPluginsFishAudioCloneChunkPostRequest(
+    @SerialName("profile") val profile: String? = null,
+    @SerialName("body") val body: CloneChunk,
+)
+
+@Serializable
+data class CloneFinishApiPluginsFishAudioCloneFinishPostRequest(
+    @SerialName("profile") val profile: String? = null,
+    @SerialName("body") val body: CloneFinish,
+)
+
+@Serializable
+data class CloneStartApiPluginsFishAudioCloneStartPostRequest(
+    @SerialName("profile") val profile: String? = null,
+    @SerialName("body") val body: CloneStart,
+)
+
+@Serializable
+data class DesignApiPluginsFishAudioDesignPostRequest(
+    @SerialName("profile") val profile: String? = null,
+    @SerialName("body") val body: Design,
+)
+
+@Serializable
+data class DesignSaveApiPluginsFishAudioDesignSavePostRequest(
+    @SerialName("profile") val profile: String? = null,
+    @SerialName("body") val body: DesignSave,
+)
+
+@Serializable
+data class PreviewApiPluginsFishAudioPreviewPostRequest(
+    @SerialName("profile") val profile: String? = null,
+    @SerialName("body") val body: Preview,
+)
+
+@Serializable
+data class GetSettingsApiPluginsFishAudioSettingsGetRequest(
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class SaveSettingsApiPluginsFishAudioSettingsPostRequest(
+    @SerialName("profile") val profile: String? = null,
+    @SerialName("body") val body: JsonElement,
+)
+
+@Serializable
+data class UseVoiceApiPluginsFishAudioUsePostRequest(
+    @SerialName("profile") val profile: String? = null,
+    @SerialName("body") val body: Use,
+)
+
+@Serializable
+data class ListVoicesApiPluginsFishAudioVoicesGetRequest(
+    @SerialName("q") val q: String = "",
+    @SerialName("self") val self: Boolean = false,
+    @SerialName("page") val page: Long = 1,
+    @SerialName("language") val language: String = "",
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class DeleteVoiceApiPluginsFishAudioVoicesVoiceIdDeleteRequest(
+    @SerialName("voice_id") val voiceId: String,
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class GetVoiceApiPluginsFishAudioVoicesVoiceIdGetRequest(
+    @SerialName("voice_id") val voiceId: String,
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class PatchVoiceApiPluginsFishAudioVoicesVoiceIdPatchRequest(
+    @SerialName("voice_id") val voiceId: String,
+    @SerialName("profile") val profile: String? = null,
+    @SerialName("body") val body: VoiceEdit,
+)
+
+@Serializable
 data class AchievementsApiPluginsHermesAchievementsAchievementsGetRequest(
     @SerialName("profile") val profile: String? = null,
 )
@@ -5888,6 +6085,77 @@ data class ScanStatusApiPluginsHermesAchievementsScanStatusGetRequest(
 @Serializable
 data class SessionBadgesApiPluginsHermesAchievementsSessionsSessionIdBadgesGetRequest(
     @SerialName("session_id") val sessionId: String,
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class PendingActionsApiPluginsHermesPwaActionsPendingGetRequest(
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class AppLinkSvgApiPluginsHermesPwaAppLinkSvgGetRequest(
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class HermesPwaAppIndexApiPluginsHermesPwaAppGetRequest(
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class HermesPwaAppAssetApiPluginsHermesPwaAppPathGetRequest(
+    @SerialName("path") val path: String,
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class BackupsApiPluginsHermesPwaBackupsGetRequest(
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class DiagnosticsApiPluginsHermesPwaDiagnosticsGetRequest(
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class HealthApiPluginsHermesPwaHealthGetRequest(
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class InstallInfoApiPluginsHermesPwaInstallInfoGetRequest(
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class PushStatusApiPluginsHermesPwaPushStatusGetRequest(
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class PushSubscribeApiPluginsHermesPwaPushSubscribePostRequest(
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class PushTestApiPluginsHermesPwaPushTestPostRequest(
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class PushUnsubscribeApiPluginsHermesPwaPushUnsubscribePostRequest(
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class MessagingBindingsApiPluginsHermesPwaSessionsMessagingBindingsGetRequest(
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class UpdateCheckApiPluginsHermesPwaUpdateCheckGetRequest(
     @SerialName("profile") val profile: String? = null,
 )
 
@@ -6444,31 +6712,31 @@ data class ValidateProviderCredentialApiProvidersValidatePostRequest(
 )
 
 @Serializable
-data class RelayHttpApiRelayConnectionIdPathGetRequest(
+data class RelayHttpApiRelayConnectionIdPathPatchRequest(
     @SerialName("connection_id") val connectionId: String,
     @SerialName("path") val path: String,
 )
 
 @Serializable
-data class RelayHttpApiRelayConnectionIdPathGet2Request(
+data class RelayHttpApiRelayConnectionIdPathPatch2Request(
     @SerialName("connection_id") val connectionId: String,
     @SerialName("path") val path: String,
 )
 
 @Serializable
-data class RelayHttpApiRelayConnectionIdPathGet3Request(
+data class RelayHttpApiRelayConnectionIdPathPatch3Request(
     @SerialName("connection_id") val connectionId: String,
     @SerialName("path") val path: String,
 )
 
 @Serializable
-data class RelayHttpApiRelayConnectionIdPathGet4Request(
+data class RelayHttpApiRelayConnectionIdPathPatch4Request(
     @SerialName("connection_id") val connectionId: String,
     @SerialName("path") val path: String,
 )
 
 @Serializable
-data class RelayHttpApiRelayConnectionIdPathGet5Request(
+data class RelayHttpApiRelayConnectionIdPathPatch5Request(
     @SerialName("connection_id") val connectionId: String,
     @SerialName("path") val path: String,
 )
@@ -6563,6 +6831,7 @@ data class CreateSkillApiSkillsPostRequest(
 data class GetSkillContentApiSkillsContentGetRequest(
     @SerialName("name") val name: String? = null,
     @SerialName("profile") val profile: String? = null,
+    @SerialName("path") val path: String? = null,
 )
 
 @Serializable
@@ -6570,6 +6839,8 @@ data class UpdateSkillContentApiSkillsContentPutRequest(
     @SerialName("profile") val profile: String? = null,
     @SerialName("body") val body: SkillContentUpdate,
 )
+
+class MissingExtensionApiSkillsHubConfirmPostRequest
 
 @Serializable
 data class InstallSkillHubApiSkillsHubInstallPostRequest(
@@ -6587,6 +6858,8 @@ data class PreviewSkillHubApiSkillsHubPreviewGetRequest(
     @SerialName("identifier") val identifier: String = "",
     @SerialName("profile") val profile: String? = null,
 )
+
+class MissingExtensionApiSkillsHubReviewPostRequest
 
 @Serializable
 data class ScanSkillHubApiSkillsHubScanGetRequest(
@@ -6644,6 +6917,11 @@ data class GetStatusApiStatusGetRequest(
 )
 
 class GetSystemStatsApiSystemStatsGetRequest
+
+@Serializable
+data class GetBrowserRealProfileApiToolsBrowserRealProfileGetRequest(
+    @SerialName("profile") val profile: String? = null,
+)
 
 @Serializable
 data class GrantComputerUsePermissionsApiToolsComputerUsePermissionsGrantPostRequest(
@@ -6822,6 +7100,11 @@ data class AuthNativeAuthorizeAuthNativeAuthorizeGetRequest(
     @SerialName("code_challenge_method") val codeChallengeMethod: String = "",
     @SerialName("redirect_uri") val redirectUri: String = "",
     @SerialName("state") val state: String = "",
+)
+
+@Serializable
+data class AuthNativeLogoutAuthNativeLogoutPostRequest(
+    @SerialName("body") val body: NativeLogoutBody,
 )
 
 @Serializable

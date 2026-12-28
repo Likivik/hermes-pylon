@@ -188,6 +188,7 @@ internal fun ChatViewModel.handleServerRequest(request: WsEvent.ServerRequest) {
                     connectionGeneration = binding.connectionGeneration,
                     serverRequestId = request.id,
                     lockedAnswers = locked,
+                    owner = frame.owner,
                 ),
             )
         }

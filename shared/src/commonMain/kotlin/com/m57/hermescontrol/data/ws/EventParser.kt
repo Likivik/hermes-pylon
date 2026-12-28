@@ -206,6 +206,7 @@ object EventParser {
                     questionId = questionId,
                     multiSelect = multiSelect,
                     questions = questions,
+                    owner = payload?.get("owner") as? String,
                     promptGeneration = promptGeneration(payload),
                 )
             }

@@ -1,6 +1,6 @@
 {
   "openapi": "3.1.0",
-  "operationCount": 442,
+  "operationCount": 478,
   "operations": [
     {
       "operationId": "get_action_status_api_actions__name__status_get",
@@ -2185,6 +2185,22 @@
             ],
             "title": "Profile"
           }
+        },
+        {
+          "in": "query",
+          "name": "undo_session",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undo Session"
+          }
         }
       ],
       "path": "/api/cron/jobs/{job_id}",
@@ -2837,6 +2853,16 @@
             "title": "Name",
             "type": "string"
           }
+        },
+        {
+          "in": "query",
+          "name": "force",
+          "required": false,
+          "schema": {
+            "default": false,
+            "title": "Force",
+            "type": "boolean"
+          }
         }
       ],
       "path": "/api/dashboard/agent-plugins/{name}",
@@ -2874,6 +2900,16 @@
           "schema": {
             "title": "Name",
             "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "force",
+          "required": false,
+          "schema": {
+            "default": false,
+            "title": "Force",
+            "type": "boolean"
           }
         }
       ],
@@ -7746,7 +7782,24 @@
     },
     {
       "operationId": "local_models_catalog_api_local_models_catalog_get",
-      "parameters": [],
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
       "path": "/api/local-models/catalog",
       "requestBody": null,
       "responses": {
@@ -7757,6 +7810,16 @@
             }
           },
           "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
         }
       },
       "routeId": "GET /api/local-models/catalog",
@@ -7764,7 +7827,24 @@
     },
     {
       "operationId": "local_models_download_api_local_models_download_post",
-      "parameters": [],
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
       "path": "/api/local-models/download",
       "requestBody": {
         "content": {
@@ -7801,7 +7881,24 @@
     },
     {
       "operationId": "local_models_download_browsed_api_local_models_download_browsed_post",
-      "parameters": [],
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
       "path": "/api/local-models/download-browsed",
       "requestBody": {
         "content": {
@@ -7949,7 +8046,24 @@
     },
     {
       "operationId": "local_models_hardware_api_local_models_hardware_get",
-      "parameters": [],
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
       "path": "/api/local-models/hardware",
       "requestBody": null,
       "responses": {
@@ -7960,6 +8074,16 @@
             }
           },
           "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
         }
       },
       "routeId": "GET /api/local-models/hardware",
@@ -8255,7 +8379,24 @@
     },
     {
       "operationId": "local_models_server_api_local_models_server_post",
-      "parameters": [],
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
       "path": "/api/local-models/server",
       "requestBody": {
         "content": {
@@ -8292,7 +8433,24 @@
     },
     {
       "operationId": "local_models_sideload_api_local_models_sideload_post",
-      "parameters": [],
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
       "path": "/api/local-models/sideload",
       "requestBody": {
         "content": {
@@ -8329,7 +8487,24 @@
     },
     {
       "operationId": "local_models_status_api_local_models_status_get",
-      "parameters": [],
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
       "path": "/api/local-models/status",
       "requestBody": null,
       "responses": {
@@ -8340,6 +8515,16 @@
             }
           },
           "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
         }
       },
       "routeId": "GET /api/local-models/status",
@@ -12211,6 +12396,999 @@
       "verb": "POST"
     },
     {
+      "operationId": "account_api_plugins_fish_audio_account_get",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/account",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "GET /api/plugins/fish-audio/account",
+      "verb": "GET"
+    },
+    {
+      "operationId": "add_alias_api_plugins_fish_audio_aliases_post",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/aliases",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "additionalProperties": true,
+              "title": "Body",
+              "type": "object"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "POST /api/plugins/fish-audio/aliases",
+      "verb": "POST"
+    },
+    {
+      "operationId": "remove_alias_api_plugins_fish_audio_aliases__name__delete",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/aliases/{name}",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "DELETE /api/plugins/fish-audio/aliases/{name}",
+      "verb": "DELETE"
+    },
+    {
+      "operationId": "available_api_plugins_fish_audio_available_get",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/available",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Response Available Api Plugins Fish Audio Available Get",
+                "type": "object"
+              }
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "GET /api/plugins/fish-audio/available",
+      "verb": "GET"
+    },
+    {
+      "operationId": "clone_abort_api_plugins_fish_audio_clone_abort_post",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/clone/abort",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CloneAbort"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "POST /api/plugins/fish-audio/clone/abort",
+      "verb": "POST"
+    },
+    {
+      "operationId": "clone_chunk_api_plugins_fish_audio_clone_chunk_post",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/clone/chunk",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CloneChunk"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "POST /api/plugins/fish-audio/clone/chunk",
+      "verb": "POST"
+    },
+    {
+      "operationId": "clone_finish_api_plugins_fish_audio_clone_finish_post",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/clone/finish",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CloneFinish"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "POST /api/plugins/fish-audio/clone/finish",
+      "verb": "POST"
+    },
+    {
+      "operationId": "clone_start_api_plugins_fish_audio_clone_start_post",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/clone/start",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CloneStart"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "POST /api/plugins/fish-audio/clone/start",
+      "verb": "POST"
+    },
+    {
+      "operationId": "design_api_plugins_fish_audio_design_post",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/design",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Design"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "POST /api/plugins/fish-audio/design",
+      "verb": "POST"
+    },
+    {
+      "operationId": "design_save_api_plugins_fish_audio_design_save_post",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/design/save",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/DesignSave"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "POST /api/plugins/fish-audio/design/save",
+      "verb": "POST"
+    },
+    {
+      "operationId": "preview_api_plugins_fish_audio_preview_post",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/preview",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Preview"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "POST /api/plugins/fish-audio/preview",
+      "verb": "POST"
+    },
+    {
+      "operationId": "get_settings_api_plugins_fish_audio_settings_get",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/settings",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "GET /api/plugins/fish-audio/settings",
+      "verb": "GET"
+    },
+    {
+      "operationId": "save_settings_api_plugins_fish_audio_settings_post",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/settings",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "additionalProperties": true,
+              "title": "Body",
+              "type": "object"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "POST /api/plugins/fish-audio/settings",
+      "verb": "POST"
+    },
+    {
+      "operationId": "use_voice_api_plugins_fish_audio_use_post",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/use",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Use"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "POST /api/plugins/fish-audio/use",
+      "verb": "POST"
+    },
+    {
+      "operationId": "list_voices_api_plugins_fish_audio_voices_get",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "q",
+          "required": false,
+          "schema": {
+            "default": "",
+            "title": "Q",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "self",
+          "required": false,
+          "schema": {
+            "default": false,
+            "title": "Self",
+            "type": "boolean"
+          }
+        },
+        {
+          "in": "query",
+          "name": "page",
+          "required": false,
+          "schema": {
+            "default": 1,
+            "title": "Page",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "query",
+          "name": "language",
+          "required": false,
+          "schema": {
+            "default": "",
+            "title": "Language",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/voices",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "GET /api/plugins/fish-audio/voices",
+      "verb": "GET"
+    },
+    {
+      "operationId": "delete_voice_api_plugins_fish_audio_voices__voice_id__delete",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "voice_id",
+          "required": true,
+          "schema": {
+            "title": "Voice Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/voices/{voice_id}",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "DELETE /api/plugins/fish-audio/voices/{voice_id}",
+      "verb": "DELETE"
+    },
+    {
+      "operationId": "get_voice_api_plugins_fish_audio_voices__voice_id__get",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "voice_id",
+          "required": true,
+          "schema": {
+            "title": "Voice Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/voices/{voice_id}",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "GET /api/plugins/fish-audio/voices/{voice_id}",
+      "verb": "GET"
+    },
+    {
+      "operationId": "patch_voice_api_plugins_fish_audio_voices__voice_id__patch",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "voice_id",
+          "required": true,
+          "schema": {
+            "title": "Voice Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/fish-audio/voices/{voice_id}",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/VoiceEdit"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "PATCH /api/plugins/fish-audio/voices/{voice_id}",
+      "verb": "PATCH"
+    },
+    {
       "operationId": "achievements_api_plugins_hermes_achievements_achievements_get",
       "parameters": [
         {
@@ -12487,6 +13665,645 @@
         }
       },
       "routeId": "GET /api/plugins/hermes-achievements/sessions/{session_id}/badges",
+      "verb": "GET"
+    },
+    {
+      "operationId": "pending_actions_api_plugins_hermes_pwa_actions_pending_get",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/hermes-pwa/actions/pending",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "GET /api/plugins/hermes-pwa/actions/pending",
+      "verb": "GET"
+    },
+    {
+      "operationId": "app_link_svg_api_plugins_hermes_pwa_app_link_svg_get",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/hermes-pwa/app-link.svg",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "GET /api/plugins/hermes-pwa/app-link.svg",
+      "verb": "GET"
+    },
+    {
+      "operationId": "hermes_pwa_app_index_api_plugins_hermes_pwa_app__get",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/hermes-pwa/app/",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "GET /api/plugins/hermes-pwa/app/",
+      "verb": "GET"
+    },
+    {
+      "operationId": "hermes_pwa_app_asset_api_plugins_hermes_pwa_app__path__get",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "path",
+          "required": true,
+          "schema": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/hermes-pwa/app/{path}",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "GET /api/plugins/hermes-pwa/app/{path}",
+      "verb": "GET"
+    },
+    {
+      "operationId": "backups_api_plugins_hermes_pwa_backups_get",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/hermes-pwa/backups",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "GET /api/plugins/hermes-pwa/backups",
+      "verb": "GET"
+    },
+    {
+      "operationId": "diagnostics_api_plugins_hermes_pwa_diagnostics_get",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/hermes-pwa/diagnostics",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "GET /api/plugins/hermes-pwa/diagnostics",
+      "verb": "GET"
+    },
+    {
+      "operationId": "health_api_plugins_hermes_pwa_health_get",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/hermes-pwa/health",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "GET /api/plugins/hermes-pwa/health",
+      "verb": "GET"
+    },
+    {
+      "operationId": "install_info_api_plugins_hermes_pwa_install_info_get",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/hermes-pwa/install-info",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "GET /api/plugins/hermes-pwa/install-info",
+      "verb": "GET"
+    },
+    {
+      "operationId": "push_status_api_plugins_hermes_pwa_push_status_get",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/hermes-pwa/push/status",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "GET /api/plugins/hermes-pwa/push/status",
+      "verb": "GET"
+    },
+    {
+      "operationId": "push_subscribe_api_plugins_hermes_pwa_push_subscribe_post",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/hermes-pwa/push/subscribe",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "POST /api/plugins/hermes-pwa/push/subscribe",
+      "verb": "POST"
+    },
+    {
+      "operationId": "push_test_api_plugins_hermes_pwa_push_test_post",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/hermes-pwa/push/test",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "POST /api/plugins/hermes-pwa/push/test",
+      "verb": "POST"
+    },
+    {
+      "operationId": "push_unsubscribe_api_plugins_hermes_pwa_push_unsubscribe_post",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/hermes-pwa/push/unsubscribe",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "POST /api/plugins/hermes-pwa/push/unsubscribe",
+      "verb": "POST"
+    },
+    {
+      "operationId": "messaging_bindings_api_plugins_hermes_pwa_sessions_messaging_bindings_get",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/hermes-pwa/sessions/messaging-bindings",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "GET /api/plugins/hermes-pwa/sessions/messaging-bindings",
+      "verb": "GET"
+    },
+    {
+      "operationId": "update_check_api_plugins_hermes_pwa_update_check_get",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/plugins/hermes-pwa/update/check",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "GET /api/plugins/hermes-pwa/update/check",
       "verb": "GET"
     },
     {
@@ -17738,7 +19555,7 @@
       "verb": "POST"
     },
     {
-      "operationId": "relay_http_api_relay__connection_id___path__get",
+      "operationId": "relay_http_api_relay__connection_id___path__patch",
       "parameters": [
         {
           "in": "path",
@@ -17785,7 +19602,7 @@
       "verb": "DELETE"
     },
     {
-      "operationId": "relay_http_api_relay__connection_id___path__get",
+      "operationId": "relay_http_api_relay__connection_id___path__patch",
       "parameters": [
         {
           "in": "path",
@@ -17832,7 +19649,7 @@
       "verb": "GET"
     },
     {
-      "operationId": "relay_http_api_relay__connection_id___path__get",
+      "operationId": "relay_http_api_relay__connection_id___path__patch",
       "parameters": [
         {
           "in": "path",
@@ -17879,7 +19696,7 @@
       "verb": "PATCH"
     },
     {
-      "operationId": "relay_http_api_relay__connection_id___path__get",
+      "operationId": "relay_http_api_relay__connection_id___path__patch",
       "parameters": [
         {
           "in": "path",
@@ -17926,7 +19743,7 @@
       "verb": "POST"
     },
     {
-      "operationId": "relay_http_api_relay__connection_id___path__get",
+      "operationId": "relay_http_api_relay__connection_id___path__patch",
       "parameters": [
         {
           "in": "path",
@@ -19517,6 +21334,22 @@
             ],
             "title": "Profile"
           }
+        },
+        {
+          "in": "query",
+          "name": "path",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          }
         }
       ],
       "path": "/api/skills/content",
@@ -19597,6 +21430,24 @@
       },
       "routeId": "PUT /api/skills/content",
       "verb": "PUT"
+    },
+    {
+      "operationId": "missing_extension_api_skills_hub_confirm_post",
+      "parameters": [],
+      "path": "/api/skills/hub/confirm",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        }
+      },
+      "routeId": "POST /api/skills/hub/confirm",
+      "verb": "POST"
     },
     {
       "operationId": "install_skill_hub_api_skills_hub_install_post",
@@ -19751,6 +21602,24 @@
       },
       "routeId": "GET /api/skills/hub/preview",
       "verb": "GET"
+    },
+    {
+      "operationId": "missing_extension_api_skills_hub_review_post",
+      "parameters": [],
+      "path": "/api/skills/hub/review",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        }
+      },
+      "routeId": "POST /api/skills/hub/review",
+      "verb": "POST"
     },
     {
       "operationId": "scan_skill_hub_api_skills_hub_scan_get",
@@ -20274,6 +22143,51 @@
         }
       },
       "routeId": "GET /api/system/stats",
+      "verb": "GET"
+    },
+    {
+      "operationId": "get_browser_real_profile_api_tools_browser_real_profile_get",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "profile",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        }
+      ],
+      "path": "/api/tools/browser/real-profile",
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "GET /api/tools/browser/real-profile",
       "verb": "GET"
     },
     {
@@ -21892,6 +23806,43 @@
       "verb": "GET"
     },
     {
+      "operationId": "auth_native_logout_auth_native_logout_post",
+      "parameters": [],
+      "path": "/auth/native/logout",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/_NativeLogoutBody"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "description": "Successful Response"
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          },
+          "description": "Validation Error"
+        }
+      },
+      "routeId": "POST /auth/native/logout",
+      "verb": "POST"
+    },
+    {
       "operationId": "auth_native_refresh_auth_native_refresh_post",
       "parameters": [],
       "path": "/auth/native/refresh",
@@ -22301,11 +24252,11 @@
       "verb": "GET"
     }
   ],
-  "pathCount": 389,
+  "pathCount": 422,
   "recordedFrom": {
-    "commit": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
-    "imageDigest": "sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
-    "tag": "v1.0.8",
-    "version": "1.0.8"
+    "commit": "4f19896848cf7d09d934ec99c12f1c2e6c7de6ec",
+    "imageDigest": "sha256:ddd4943cdf27b97202d3d045490bc4413cddfffd7d91ba7b04f06964b977ec6f",
+    "tag": "v1.1.1",
+    "version": "1.1.1"
   }
 }

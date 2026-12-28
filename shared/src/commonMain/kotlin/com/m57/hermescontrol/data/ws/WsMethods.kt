@@ -21,6 +21,7 @@ object WsMethods {
     const val PROJECTS_PROJECT_SESSIONS = "projects.project_sessions"
 
     // ── Interaction ───────────────────────────────────────────────────────
+    const val CLIENT_CAPABILITIES = "client.capabilities"
     const val PROMPT_SUBMIT = "prompt.submit"
     const val CLARIFY_RESPOND = "clarify.respond"
     const val APPROVAL_RESPOND = "approval.respond"

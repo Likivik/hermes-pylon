@@ -40,6 +40,7 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
@@ -2420,7 +2421,10 @@ class HermesApiTest {
 
             assertEquals("/api/files/upload", pathAndQuery)
             assertEquals("POST", method)
-            assertEquals("""{"path":"/x","data_url":"data:text/plain,hi"}""", body)
+            assertEquals(
+                Json.parseToJsonElement("""{"path":"/x","data_url":"data:text/plain,hi"}"""),
+                Json.parseToJsonElement(body ?: ""),
+            )
             assertEquals(true, response.body()?.ok)
         }
 

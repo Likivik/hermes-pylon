@@ -26,6 +26,8 @@ data class A2aForwardResult(
     @SerialName("outcome") val outcome: String? = null,
     @SerialName("authority_epoch") val authorityEpoch: Long,
     @SerialName("execution_generation") val executionGeneration: Long? = null,
+    @SerialName("cancelled_input_ids") val cancelledInputIds: List<String>? = null,
+    @SerialName("terminal_input_ids") val terminalInputIds: List<String>? = null,
     @SerialName("session_id") val sessionId: String,
     @SerialName("result") val result: JsonElement? = null,
 )
@@ -69,6 +71,8 @@ data class AdmissionStatus(
     @SerialName("outcome") val outcome: String? = null,
     @SerialName("authority_epoch") val authorityEpoch: Long,
     @SerialName("execution_generation") val executionGeneration: Long? = null,
+    @SerialName("cancelled_input_ids") val cancelledInputIds: List<String>? = null,
+    @SerialName("terminal_input_ids") val terminalInputIds: List<String>? = null,
 )
 
 @Serializable
@@ -170,6 +174,28 @@ enum class ApprovalAccessLevel {
 }
 
 @Serializable
+data class ApprovalBoundary(
+    @SerialName("host") val host: String,
+    @SerialName("availability") val availability: String,
+    @SerialName("mounts") val mounts: ApprovalBoundaryMounts,
+    @SerialName("network") val network: ApprovalBoundaryNetwork,
+)
+
+@Serializable
+data class ApprovalBoundaryMounts(
+    @SerialName("scope") val scope: String,
+    @SerialName("source") val source: String,
+    @SerialName("paths") val paths: List<String>? = null,
+    @SerialName("host_access") val hostAccess: Boolean? = null,
+)
+
+@Serializable
+data class ApprovalBoundaryNetwork(
+    @SerialName("policy") val policy: String,
+    @SerialName("source") val source: String,
+)
+
+@Serializable
 data class ApprovalCancelledPayload(
     @SerialName("session_id") val sessionId: String,
     @SerialName("stored_session_id") val storedSessionId: String,
@@ -187,10 +213,35 @@ enum class ApprovalChoice {
 }
 
 @Serializable
+data class ApprovalEffect(
+    @SerialName("action") val action: ApprovalEffectAction,
+    @SerialName("recipients") val recipients: List<String>? = null,
+    @SerialName("account") val account: String? = null,
+    @SerialName("reversible") val reversible: Boolean? = null,
+    @SerialName("unreadable") val unreadable: List<String>? = null,
+)
+
+@Serializable
+enum class ApprovalEffectAction {
+    @SerialName("send") send,
+    @SerialName("draft") draft,
+    @SerialName("delete") delete,
+}
+
+@Serializable
+data class ApprovalJob(
+    @SerialName("index") val index: Long,
+    @SerialName("name") val name: String = "",
+    @SerialName("summary") val summary: String = "",
+)
+
+@Serializable
 enum class ApprovalKind {
     @SerialName("command") command,
     @SerialName("access") access,
     @SerialName("network") network,
+    @SerialName("schedule") schedule,
+    @SerialName("schedule_edit") scheduleEdit,
 }
 
 @Serializable
@@ -216,6 +267,19 @@ data class PendingApproval(
     @SerialName("smart_denied") val smartDenied: Boolean? = null,
     @SerialName("choices") val choices: List<String>? = null,
     @SerialName("tool_name") val toolName: String? = null,
+    @SerialName("kind") val kind: String? = null,
+    @SerialName("jobs") val jobs: List<ApprovalJob>? = null,
+    @SerialName("runs_on") val runsOn: String? = null,
+    @SerialName("boundary") val boundary: ApprovalBoundary? = null,
+    @SerialName("why") val why: String? = null,
+    @SerialName("rule_proposal") val ruleProposal: RuleProposal? = null,
+)
+
+@Serializable
+data class RuleProposal(
+    @SerialName("kind") val kind: String,
+    @SerialName("scope") val scope: String,
+    @SerialName("pattern_keys") val patternKeys: List<String>,
 )
 
 @Serializable
@@ -248,6 +312,12 @@ data class ApprovalRequestParams(
     @SerialName("host") val host: String? = null,
     @SerialName("label") val label: String? = null,
     @SerialName("risk") val risk: String? = null,
+    @SerialName("jobs") val jobs: List<ApprovalJob>? = null,
+    @SerialName("runs_on") val runsOn: String? = null,
+    @SerialName("boundary") val boundary: ApprovalBoundary? = null,
+    @SerialName("why") val why: String? = null,
+    @SerialName("rule_proposal") val ruleProposal: RuleProposal? = null,
+    @SerialName("effect") val effect: ApprovalEffect? = null,
 )
 
 @Serializable
@@ -258,6 +328,7 @@ data class ApprovalRespondParams(
     @SerialName("all") val all: Boolean? = null,
     @SerialName("request_id") val requestId: String? = null,
     @SerialName("reason") val reason: String? = null,
+    @SerialName("include") val include: List<Long>? = null,
     @SerialName("execution_generation") val executionGeneration: Long,
     @SerialName("prompt_id") val promptId: String,
 )
@@ -272,7 +343,33 @@ data class ApprovalResult(
     @SerialName("choice") val choice: ApprovalChoice,
     @SerialName("all") val all: Boolean? = null,
     @SerialName("reason") val reason: String? = null,
+    @SerialName("include") val include: List<Long>? = null,
 )
+
+@Serializable
+data class ApprovalSaveRuleParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("profile") val profile: String? = null,
+    @SerialName("request_id") val requestId: String,
+)
+
+@Serializable
+data class ApprovalSaveRuleResult(
+    @SerialName("status") val status: ApprovalSaveRuleStatus,
+    @SerialName("pattern_keys") val patternKeys: List<String>? = null,
+)
+
+@Serializable
+enum class ApprovalSaveRuleStatus {
+    @SerialName("saved") saved,
+    @SerialName("already_covered") alreadyCovered,
+    @SerialName("already_saved") alreadySaved,
+    @SerialName("pending") pending,
+    @SerialName("unknown") unknown,
+    @SerialName("not_allowed") notAllowed,
+    @SerialName("profile_gone") profileGone,
+    @SerialName("not_saved") notSaved,
+}
 
 @Serializable
 enum class ArgumentMode {
@@ -741,6 +838,7 @@ data class CanonicalApprovalParams(
     @SerialName("execution_generation") val executionGeneration: Long,
     @SerialName("prompt_id") val promptId: String,
     @SerialName("choice") val choice: String,
+    @SerialName("include") val include: List<Long>? = null,
 )
 
 @Serializable
@@ -787,6 +885,7 @@ data class CanonicalBotDeliverParams(
     @SerialName("session_id") val sessionId: String? = null,
     @SerialName("author") val author: JsonElement? = null,
     @SerialName("notification_category") val notificationCategory: String? = null,
+    @SerialName("presentation") val presentation: String? = null,
 )
 
 @Serializable
@@ -848,6 +947,7 @@ data class CanonicalCorrectionAck(
     @SerialName("execution_generation") val executionGeneration: Long,
     @SerialName("authority_epoch") val authorityEpoch: Long,
     @SerialName("delivered") val delivered: Boolean? = null,
+    @SerialName("submission_id") val submissionId: String? = null,
 )
 
 @Serializable
@@ -1055,6 +1155,8 @@ data class CanonicalPendingAdmission(
     @SerialName("outcome") val outcome: String? = null,
     @SerialName("authority_epoch") val authorityEpoch: Long,
     @SerialName("execution_generation") val executionGeneration: Long? = null,
+    @SerialName("cancelled_input_ids") val cancelledInputIds: List<String>? = null,
+    @SerialName("terminal_input_ids") val terminalInputIds: List<String>? = null,
     @SerialName("detached_hold") val detachedHold: CanonicalDetachedHold? = null,
     @SerialName("input_id") val inputId: String,
     @SerialName("text") val text: String,
@@ -1073,7 +1175,9 @@ data class CanonicalPendingPrompt(
     @SerialName("choices") val choices: List<String>,
     @SerialName("command") val command: String? = null,
     @SerialName("description") val description: String? = null,
+    @SerialName("approval_kind") val approvalKind: String? = null,
     @SerialName("edit") val edit: JsonElement? = null,
+    @SerialName("jobs") val jobs: List<ApprovalJob>? = null,
     @SerialName("question") val question: String? = null,
     @SerialName("multi_select") val multiSelect: Boolean? = null,
     @SerialName("timeout_s") val timeoutS: Long? = null,
@@ -1081,6 +1185,8 @@ data class CanonicalPendingPrompt(
     @SerialName("deadline_at") val deadlineAt: Double? = null,
     @SerialName("remaining_s") val remainingS: Double? = null,
     @SerialName("restored") val restored: Boolean? = null,
+    @SerialName("why") val why: String? = null,
+    @SerialName("effect") val effect: JsonElement? = null,
 )
 
 @Serializable
@@ -1302,6 +1408,7 @@ data class Usage(
     @SerialName("cost_status") val costStatus: String? = null,
     @SerialName("plan_gauge") val planGauge: PlanGauge? = null,
     @SerialName("cache_warm_until") val cacheWarmUntil: Double? = null,
+    @SerialName("cache_miss") val cacheMiss: PromptCacheMiss? = null,
 )
 
 @Serializable
@@ -1310,6 +1417,40 @@ data class PlanGauge(
     @SerialName("label") val label: String,
     @SerialName("used_bp") val usedBp: Long,
     @SerialName("resets_at_ms") val resetsAtMs: Long? = null,
+)
+
+@Serializable
+data class PromptCacheMiss(
+    @SerialName("scope") val scope: String,
+    @SerialName("observed") val observed: String,
+    @SerialName("requests") val requests: Long,
+    @SerialName("expected") val expected: Long,
+    @SerialName("surprises") val surprises: Long,
+    @SerialName("recached_tokens") val recachedTokens: Long,
+    @SerialName("written_tokens") val writtenTokens: Long = 0,
+    @SerialName("writes_unknown") val writesUnknown: Long = 0,
+    @SerialName("last") val last: PromptCacheMissReport? = null,
+    @SerialName("children") val children: PromptCacheMissChildren? = null,
+)
+
+@Serializable
+data class PromptCacheMissReport(
+    @SerialName("at") val at: Double,
+    @SerialName("kind") val kind: String,
+    @SerialName("cause") val cause: String,
+    @SerialName("confidence") val confidence: String,
+    @SerialName("read_tokens") val readTokens: Long,
+    @SerialName("write_tokens") val writeTokens: Long? = null,
+    @SerialName("prompt_tokens") val promptTokens: Long,
+    @SerialName("diverged_at") val divergedAt: String,
+)
+
+@Serializable
+data class PromptCacheMissChildren(
+    @SerialName("expected") val expected: Long,
+    @SerialName("surprises") val surprises: Long,
+    @SerialName("written_tokens") val writtenTokens: Long,
+    @SerialName("last") val last: PromptCacheMissReport? = null,
 )
 
 @Serializable
@@ -1638,6 +1779,7 @@ data class CanonicalSubmitParams(
     @SerialName("goal_resume") val goalResume: String? = null,
     @SerialName("model_override") val modelOverride: CanonicalModelOverride? = null,
     @SerialName("clarify_batch") val clarifyBatch: Boolean = false,
+    @SerialName("observe_computer") val observeComputer: Boolean = false,
 )
 
 @Serializable
@@ -1761,6 +1903,7 @@ data class ClientCapabilitiesResult(
     @SerialName("device_bridge") val deviceBridge: Boolean = false,
     @SerialName("device_bridge_profiles") val deviceBridgeProfiles: Boolean = false,
     @SerialName("device_bridge_connections") val deviceBridgeConnections: Boolean = false,
+    @SerialName("device_bridge_allowlist") val deviceBridgeAllowlist: Boolean = false,
 )
 
 @Serializable
@@ -2547,6 +2690,13 @@ data class CurrentSubscription(
 )
 
 @Serializable
+data class DelegationOutcome(
+    @SerialName("delegation_id") val delegationId: String,
+    @SerialName("task_index") val taskIndex: Long,
+    @SerialName("status") val status: String,
+)
+
+@Serializable
 data class DelegationPauseParams(
     @SerialName("profile") val profile: String? = null,
     @SerialName("paused") val paused: Boolean = true,
@@ -3096,6 +3246,7 @@ data class GatewayReadyPayload(
     @SerialName("heartbeat") val heartbeat: Boolean? = null,
     @SerialName("session_authority") val sessionAuthority: Boolean? = null,
     @SerialName("reply_surface") val replySurface: Boolean? = null,
+    @SerialName("observe_computer") val observeComputer: Boolean? = null,
     @SerialName("skin_etag") val skinEtag: String = "",
     @SerialName("skin_profile") val skinProfile: String? = null,
     @SerialName("profile_skins") val profileSkins: Map<String, SkinPayload>? = null,
@@ -4473,6 +4624,11 @@ data class MessageStartPayload(
     @SerialName("notification_category") val notificationCategory: String? = null,
     @SerialName("text") val text: String? = null,
     @SerialName("turn_id") val turnId: String? = null,
+    @SerialName("user_text") val userText: String? = null,
+    @SerialName("user_attachment_refs") val userAttachmentRefs: List<String>? = null,
+    @SerialName("user_submission_id") val userSubmissionId: String? = null,
+    @SerialName("user_prompt_deferred") val userPromptDeferred: Boolean? = null,
+    @SerialName("user_prompt_batch") val userPromptBatch: Boolean? = null,
 )
 
 @Serializable
@@ -4547,6 +4703,7 @@ data class ModelOptionProvider(
     @SerialName("capabilities") val capabilities: Map<String, ModelCapabilities>? = null,
     @SerialName("pricing") val pricing: Map<String, ModelPricing>? = null,
     @SerialName("pricing_pending") val pricingPending: Boolean? = null,
+    @SerialName("usage_pending") val usagePending: Boolean? = null,
     @SerialName("free_tier") val freeTier: Boolean? = null,
     @SerialName("free_tier_pending") val freeTierPending: Boolean? = null,
     @SerialName("free_tier_row") val freeTierRow: Boolean? = null,
@@ -6019,7 +6176,10 @@ data class PromptCacheWindow(
 @Serializable
 data class PromptCancelParams(
     @SerialName("session_id") val sessionId: String,
-    @SerialName("admission_id") val admissionId: String,
+    @SerialName("admission_id") val admissionId: String? = null,
+    @SerialName("input_id") val inputId: String? = null,
+    @SerialName("admission_ids") val admissionIds: List<String>? = null,
+    @SerialName("input_ids") val inputIds: List<String>? = null,
 )
 
 @Serializable
@@ -6055,8 +6215,11 @@ data class PromptReceiptResult(
     @SerialName("outcome") val outcome: String? = null,
     @SerialName("authority_epoch") val authorityEpoch: Long,
     @SerialName("execution_generation") val executionGeneration: Long? = null,
+    @SerialName("cancelled_input_ids") val cancelledInputIds: List<String>? = null,
+    @SerialName("terminal_input_ids") val terminalInputIds: List<String>? = null,
     @SerialName("result") val result: JsonElement? = null,
     @SerialName("usage") val usage: JsonElement? = null,
+    @SerialName("steer_evidence") val steerEvidence: String? = null,
 )
 
 @Serializable
@@ -6127,6 +6290,39 @@ enum class PromptSubmitStatus {
 data class PromptSuggestionPayload(
     @SerialName("text") val text: String,
     @SerialName("turn_id") val turnId: String,
+)
+
+@Serializable
+data class ProviderAuthChangedPayload(
+    @SerialName("provider") val provider: String,
+    @SerialName("provider_label") val providerLabel: String,
+    @SerialName("status") val status: String,
+    @SerialName("cli_command") val cliCommand: String,
+    @SerialName("checked_at") val checkedAt: Double,
+    @SerialName("reason") val reason: String? = null,
+    @SerialName("detail") val detail: String? = null,
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class ProviderAuthRefreshParams(
+    @SerialName("provider") val provider: String,
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class ProviderAuthRefreshResult(
+    @SerialName("health") val health: ProviderAuthChangedPayload,
+)
+
+@Serializable
+data class ProviderAuthStatusParams(
+    @SerialName("profile") val profile: String? = null,
+)
+
+@Serializable
+data class ProviderAuthStatusResult(
+    @SerialName("providers") val providers: List<ProviderAuthChangedPayload>,
 )
 
 @Serializable
@@ -6592,11 +6788,13 @@ data class SessionContextBreakdownResult(
     @SerialName("model") val model: String,
     @SerialName("context_files") val contextFiles: List<ContextFileSource> = emptyList(),
     @SerialName("prompt_cache") val promptCache: PromptCacheWindow? = null,
+    @SerialName("prompt_cache_miss") val promptCacheMiss: PromptCacheMiss? = null,
 )
 
 @Serializable
 data class SessionControlArgs(
     @SerialName("expected_title") val expectedTitle: String? = null,
+    @SerialName("expected_created_at") val expectedCreatedAt: Double? = null,
     @SerialName("text") val text: String? = null,
     @SerialName("index") val index: Long? = null,
 )
@@ -7094,6 +7292,7 @@ data class SessionStats(
     @SerialName("fallback_model") val fallbackModel: String? = null,
     @SerialName("plan_gauge") val planGauge: PlanGauge? = null,
     @SerialName("prompt_cache_warm_until") val promptCacheWarmUntil: Double? = null,
+    @SerialName("prompt_cache_miss") val promptCacheMiss: PromptCacheMiss? = null,
 )
 
 @Serializable
@@ -7186,6 +7385,7 @@ data class SessionUsagePayload(
     @SerialName("fallback_model") val fallbackModel: String? = null,
     @SerialName("plan_gauge") val planGauge: PlanGauge? = null,
     @SerialName("prompt_cache_warm_until") val promptCacheWarmUntil: Double? = null,
+    @SerialName("prompt_cache_miss") val promptCacheMiss: PromptCacheMiss? = null,
 )
 
 @Serializable
@@ -7215,6 +7415,7 @@ data class SessionUsageResult(
     @SerialName("cost_status") val costStatus: String? = null,
     @SerialName("plan_gauge") val planGauge: PlanGauge? = null,
     @SerialName("cache_warm_until") val cacheWarmUntil: Double? = null,
+    @SerialName("cache_miss") val cacheMiss: PromptCacheMiss? = null,
     @SerialName("credits_lines") val creditsLines: List<String>? = null,
     @SerialName("credits_usage_window") val creditsUsageWindow: Boolean? = null,
     @SerialName("nous_route") val nousRoute: Boolean? = null,
@@ -7431,6 +7632,10 @@ data class SharedMetricsDesktopConnectionInventory(
     @SerialName("cloud_synced") val cloudSynced: Long = 0,
     @SerialName("cloud_manual") val cloudManual: Long = 0,
     @SerialName("access_headers") val accessHeaders: Long = 0,
+    @SerialName("sidebar_style") val sidebarStyle: String? = null,
+    @SerialName("portal_density") val portalDensity: String? = null,
+    @SerialName("session_list_density") val sessionListDensity: String? = null,
+    @SerialName("shell") val shell: String? = null,
 )
 
 @Serializable
@@ -7889,6 +8094,7 @@ data class SubagentInterruptResult(
 data class SubagentListResult(
     @SerialName("subagents") val subagents: List<SubagentSnapshot>? = null,
     @SerialName("delegations") val delegations: List<FailedDelegation>? = null,
+    @SerialName("outcomes") val outcomes: List<DelegationOutcome>? = null,
 )
 
 @Serializable
@@ -7898,6 +8104,7 @@ data class SubagentSnapshot(
     @SerialName("depth") val depth: Long? = null,
     @SerialName("goal") val goal: String? = null,
     @SerialName("delegation_id") val delegationId: String? = null,
+    @SerialName("task_index") val taskIndex: Long? = null,
     @SerialName("model") val model: String? = null,
     @SerialName("started_at") val startedAt: Double? = null,
     @SerialName("status") val status: SubagentStatus? = null,
@@ -7920,7 +8127,7 @@ data class SubagentRosterTask(
     @SerialName("subagent_id") val subagentId: String,
     @SerialName("goal") val goal: String,
     @SerialName("status") val status: SubagentStatus,
-    @SerialName("started_at") val startedAt: Double,
+    @SerialName("started_at") val startedAt: Double? = null,
 )
 
 @Serializable
@@ -8316,6 +8523,7 @@ data class UserDeviceDescriptor(
     @SerialName("computer_use") val computerUse: Boolean = false,
     @SerialName("app_version") val appVersion: String = "",
     @SerialName("off_profiles") val offProfiles: List<String> = emptyList(),
+    @SerialName("on_profiles") val onProfiles: List<String>? = null,
     @SerialName("connection_id") val connectionId: String = "",
 )
 
@@ -8323,6 +8531,7 @@ data class UserDeviceDescriptor(
 data class UserDeviceOff(
     @SerialName("device_id") val deviceId: String,
     @SerialName("mode") val mode: String,
+    @SerialName("connection_id") val connectionId: String = "",
 )
 
 @Serializable
@@ -8755,6 +8964,8 @@ data class WorkerAdoption(
     @SerialName("status") val status: String,
     @SerialName("last_sequence") val lastSequence: Long,
     @SerialName("dispatch_receipts") val dispatchReceipts: Boolean,
+    @SerialName("publish_excluded_tail_ids") val publishExcludedTailIds: Boolean = false,
+    @SerialName("compaction_prompt") val compactionPrompt: Boolean = false,
 )
 
 @Serializable

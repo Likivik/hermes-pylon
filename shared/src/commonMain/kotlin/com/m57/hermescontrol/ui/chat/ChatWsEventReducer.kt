@@ -650,6 +650,7 @@ object ChatWsEventReducer {
                                             }
                                         },
                                     lockedAnswers = event.lockedAnswers,
+                                    owner = event.owner,
                                     promptGeneration = event.promptGeneration,
                                 ),
                         ),

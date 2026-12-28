@@ -3,8 +3,13 @@ package com.m57.hermescontrol.ui.plugins
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.AppEnvironment
+import com.m57.hermescontrol.data.model.AgentPluginInstallBody
+import com.m57.hermescontrol.data.model.AgentPluginScanFinding
+import com.m57.hermescontrol.data.model.PluginAutoUpdateState
+import com.m57.hermescontrol.data.model.PluginCatalogEntry
 import com.m57.hermescontrol.data.model.PluginInfo
 import com.m57.hermescontrol.data.model.PluginProvidersPutRequest
+import com.m57.hermescontrol.data.model.PluginUpdateResult
 import com.m57.hermescontrol.data.model.ProviderOption
 import com.m57.hermescontrol.data.remote.GatewayConnection
 import com.m57.hermescontrol.data.remote.NetworkResult
@@ -22,6 +27,27 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.m57.hermescontrol.util.ioDispatcher as ioDispatcher
 
+data class PluginInstallReviewUi(
+    val body: AgentPluginInstallBody,
+    val catalogEntry: PluginCatalogEntry? = null,
+    val scanFindings: List<AgentPluginScanFinding> = emptyList(),
+    val scanVerdict: String? = null,
+    val blocking: Boolean = false,
+)
+
+data class PluginUpdateConsentUi(
+    val name: String,
+    val sha: String? = null,
+    val deltaLines: List<String> = emptyList(),
+)
+
+data class PluginUpdateScanUi(
+    val name: String,
+    val verdict: String? = null,
+    val findings: List<AgentPluginScanFinding> = emptyList(),
+    val acceptCapabilities: Boolean = false,
+)
+
 data class PluginsUiState(
     val isLoading: Boolean = false,
     val plugins: List<PluginInfo> = emptyList(),
@@ -33,6 +59,15 @@ data class PluginsUiState(
     val installForce: Boolean = false,
     val installEnable: Boolean = true,
     val installBusy: Boolean = false,
+    val installReview: PluginInstallReviewUi? = null,
+    // Catalog, auto-update and bulk update state
+    val catalog: List<PluginCatalogEntry> = emptyList(),
+    val catalogBusy: Boolean = false,
+    val autoUpdate: PluginAutoUpdateState? = null,
+    val autoUpdateBusy: Boolean = false,
+    val updateAllBusy: Boolean = false,
+    val updateConsent: PluginUpdateConsentUi? = null,
+    val updateScan: PluginUpdateScanUi? = null,
     // Provider selection state
     val memoryProvider: String = "",
     val memoryOptions: List<ProviderOption> = emptyList(),
@@ -122,30 +157,110 @@ class PluginsViewModel(
             _uiState.update { it.copy(toastMessage = "Please enter a plugin identifier") }
             return
         }
+        startInstall(
+            AgentPluginInstallBody(
+                identifier = url,
+                force = _uiState.value.installForce,
+                enable = _uiState.value.installEnable,
+            ),
+            catalogEntry = null,
+        )
+    }
+
+    fun requestCatalogInstall(entry: PluginCatalogEntry) {
+        val state = _uiState.value
+        _uiState.update {
+            it.copy(
+                installReview =
+                    PluginInstallReviewUi(
+                        body =
+                            AgentPluginInstallBody(
+                                identifier = entry.name,
+                                catalogName = entry.name,
+                                force = state.installForce,
+                                enable = state.installEnable,
+                            ),
+                        catalogEntry = entry,
+                    ),
+            )
+        }
+    }
+
+    fun confirmInstallReview() {
+        val review = _uiState.value.installReview ?: return
+        if (review.blocking) return
+        startInstall(review.body, review.catalogEntry)
+    }
+
+    fun cancelInstallReview() {
+        _uiState.update { it.copy(installReview = null) }
+    }
+
+    private fun startInstall(
+        body: AgentPluginInstallBody,
+        catalogEntry: PluginCatalogEntry?,
+    ) {
         viewModelScope.launch {
             _uiState.update { it.copy(installBusy = true) }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
-                        source.installPlugin(
-                            com.m57.hermescontrol.data.model.AgentPluginInstallBody(
-                                identifier = url,
-                                force = _uiState.value.installForce,
-                                enable = _uiState.value.installEnable,
-                            ),
-                        )
-                    }
+                    safeApiCall { source.installPluginResult(body) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            installUrl = "",
-                            installBusy = false,
-                            toastMessage = "Plugin installed successfully",
-                        )
+                    val data = result.data
+                    when {
+                        data.scanBlocked -> {
+                            val verdict = data.scanVerdict
+                            val caution = verdict == "caution" && !body.force
+                            _uiState.update {
+                                it.copy(
+                                    installBusy = false,
+                                    installReview =
+                                        PluginInstallReviewUi(
+                                            body = body.copy(force = caution || body.force),
+                                            catalogEntry = catalogEntry,
+                                            scanFindings = data.scanFindings,
+                                            scanVerdict = verdict,
+                                            blocking = !caution,
+                                        ),
+                                    toastMessage = if (caution) null else "Security scan blocked plugin install",
+                                )
+                            }
+                        }
+
+                        data.sourceMoved -> {
+                            _uiState.update {
+                                it.copy(
+                                    installBusy = false,
+                                    installReview = null,
+                                    toastMessage = "Plugin source changed; review the install again",
+                                )
+                            }
+                        }
+
+                        !data.ok -> {
+                            _uiState.update {
+                                it.copy(
+                                    installBusy = false,
+                                    toastMessage = "Failed to install plugin: ${data.error ?: "unknown error"}",
+                                )
+                            }
+                        }
+
+                        else -> {
+                            _uiState.update {
+                                it.copy(
+                                    installUrl = "",
+                                    installBusy = false,
+                                    installReview = null,
+                                    toastMessage = "Plugin installed successfully",
+                                )
+                            }
+                            loadPlugins()
+                            loadPluginCatalog()
+                        }
                     }
-                    loadPlugins()
                 }
 
                 is NetworkResult.Failure -> {
@@ -313,22 +428,210 @@ class PluginsViewModel(
     }
 
     fun updatePlugin(name: String) {
+        startUpdate(name, acceptCapabilities = false, force = false)
+    }
+
+    private fun startUpdate(
+        name: String,
+        acceptCapabilities: Boolean,
+        force: Boolean,
+    ) {
         viewModelScope.launch {
             setRowBusy(name)
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.updatePlugin(name) }
+                    safeApiCall { source.updatePluginResult(name, acceptCapabilities, force) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
-                    _uiState.update { it.copy(toastMessage = "Plugin updated successfully") }
-                    clearRowBusy(name)
-                    loadPlugins()
+                    val data: PluginUpdateResult? = result.data
+                    when {
+                        data?.consentRequired == true && !acceptCapabilities -> {
+                            clearRowBusy(name)
+                            _uiState.update {
+                                it.copy(
+                                    updateConsent =
+                                        PluginUpdateConsentUi(
+                                            name = name,
+                                            sha = data.sha,
+                                            deltaLines = data.deltaLines,
+                                        ),
+                                )
+                            }
+                        }
+
+                        data?.scanBlocked == true -> {
+                            val verdict = data.scanVerdict
+                            val caution = verdict == "caution" && !force
+                            clearRowBusy(name)
+                            _uiState.update {
+                                it.copy(
+                                    updateScan =
+                                        PluginUpdateScanUi(
+                                            name = name,
+                                            verdict = verdict,
+                                            findings = data.scanFindings,
+                                            acceptCapabilities = acceptCapabilities,
+                                        ),
+                                    toastMessage = if (caution) null else "Security scan blocked plugin update",
+                                )
+                            }
+                        }
+
+                        data?.ok == false -> {
+                            _uiState.update {
+                                it.copy(toastMessage = "Failed to update plugin: ${data.error ?: "unknown error"}")
+                            }
+                            clearRowBusy(name)
+                        }
+
+                        else -> {
+                            _uiState.update { it.copy(toastMessage = "Plugin updated successfully") }
+                            clearRowBusy(name)
+                            loadPlugins()
+                            loadPluginCatalog()
+                        }
+                    }
                 }
 
                 is NetworkResult.Failure -> {
                     _uiState.update { it.copy(toastMessage = "Failed to update plugin: ${result.error.message}") }
                     clearRowBusy(name)
+                }
+            }
+        }
+    }
+
+    fun confirmUpdateConsent() {
+        val consent = _uiState.value.updateConsent ?: return
+        _uiState.update { it.copy(updateConsent = null) }
+        startUpdate(consent.name, acceptCapabilities = true, force = false)
+    }
+
+    fun cancelUpdateConsent() {
+        _uiState.update { it.copy(updateConsent = null) }
+    }
+
+    fun confirmUpdateScan() {
+        val scan = _uiState.value.updateScan ?: return
+        _uiState.update { it.copy(updateScan = null) }
+        if (scan.verdict != "caution") return
+        startUpdate(scan.name, acceptCapabilities = scan.acceptCapabilities, force = true)
+    }
+
+    fun cancelUpdateScan() {
+        _uiState.update { it.copy(updateScan = null) }
+    }
+
+    fun loadPluginCatalog() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(catalogBusy = true) }
+            val result =
+                withContext(ioDispatcher) {
+                    safeApiCall { source.getPluginCatalog() }
+                }
+            when (result) {
+                is NetworkResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            catalogBusy = false,
+                            catalog = result.data.entries,
+                        )
+                    }
+                }
+
+                is NetworkResult.Failure -> {
+                    _uiState.update {
+                        it.copy(
+                            catalogBusy = false,
+                            toastMessage = "Failed to load plugin catalog: ${result.error.message}",
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun loadPluginAutoUpdate() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(autoUpdateBusy = true) }
+            val result =
+                withContext(ioDispatcher) {
+                    safeApiCall { source.getPluginAutoUpdate() }
+                }
+            when (result) {
+                is NetworkResult.Success ->
+                    _uiState.update { it.copy(autoUpdateBusy = false, autoUpdate = result.data) }
+
+                is NetworkResult.Failure ->
+                    _uiState.update {
+                        it.copy(
+                            autoUpdateBusy = false,
+                            toastMessage = "Failed to load plugin auto-update: ${result.error.message}",
+                        )
+                    }
+            }
+        }
+    }
+
+    fun setPluginAutoUpdate(enabled: Boolean) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(autoUpdateBusy = true) }
+            val result =
+                withContext(ioDispatcher) {
+                    safeApiCall { source.setPluginAutoUpdate(enabled) }
+                }
+            when (result) {
+                is NetworkResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            autoUpdateBusy = false,
+                            autoUpdate = result.data,
+                            toastMessage = if (enabled) "Plugin auto-update enabled" else "Plugin auto-update disabled",
+                        )
+                    }
+                }
+
+                is NetworkResult.Failure -> {
+                    _uiState.update {
+                        it.copy(
+                            autoUpdateBusy = false,
+                            toastMessage = "Failed to change plugin auto-update: ${result.error.message}",
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun updateAllPlugins() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(updateAllBusy = true) }
+            val result =
+                withContext(ioDispatcher) {
+                    safeApiCall { source.updateAllPlugins() }
+                }
+            when (result) {
+                is NetworkResult.Success -> {
+                    val updated = result.data.results.count { it.status == "updated" }
+                    val skipped = result.data.skipped.size
+                    _uiState.update {
+                        it.copy(
+                            updateAllBusy = false,
+                            toastMessage = "Plugin updates: $updated updated, $skipped skipped",
+                        )
+                    }
+                    loadPlugins()
+                    loadPluginCatalog()
+                }
+
+                is NetworkResult.Failure -> {
+                    _uiState.update {
+                        it.copy(
+                            updateAllBusy = false,
+                            toastMessage = "Failed to update plugins: ${result.error.message}",
+                        )
+                    }
                 }
             }
         }

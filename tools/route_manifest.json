@@ -1054,6 +1054,78 @@
       "verb": "POST"
     },
     {
+      "path": "/api/plugins/fish-audio/account",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/plugins/fish-audio/aliases",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/plugins/fish-audio/aliases/{name}",
+      "verb": "DELETE"
+    },
+    {
+      "path": "/api/plugins/fish-audio/available",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/plugins/fish-audio/clone/abort",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/plugins/fish-audio/clone/chunk",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/plugins/fish-audio/clone/finish",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/plugins/fish-audio/clone/start",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/plugins/fish-audio/design",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/plugins/fish-audio/design/save",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/plugins/fish-audio/preview",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/plugins/fish-audio/settings",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/plugins/fish-audio/settings",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/plugins/fish-audio/use",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/plugins/fish-audio/voices",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/plugins/fish-audio/voices/{voice_id}",
+      "verb": "DELETE"
+    },
+    {
+      "path": "/api/plugins/fish-audio/voices/{voice_id}",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/plugins/fish-audio/voices/{voice_id}",
+      "verb": "PATCH"
+    },
+    {
       "path": "/api/plugins/hermes-achievements/achievements",
       "verb": "GET"
     },
@@ -1075,6 +1147,62 @@
     },
     {
       "path": "/api/plugins/hermes-achievements/sessions/{session_id}/badges",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/plugins/hermes-pwa/actions/pending",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/plugins/hermes-pwa/app-link.svg",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/plugins/hermes-pwa/app/",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/plugins/hermes-pwa/app/{path}",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/plugins/hermes-pwa/backups",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/plugins/hermes-pwa/diagnostics",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/plugins/hermes-pwa/health",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/plugins/hermes-pwa/install-info",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/plugins/hermes-pwa/push/status",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/plugins/hermes-pwa/push/subscribe",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/plugins/hermes-pwa/push/test",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/plugins/hermes-pwa/push/unsubscribe",
+      "verb": "POST"
+    },
+    {
+      "path": "/api/plugins/hermes-pwa/sessions/messaging-bindings",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/plugins/hermes-pwa/update/check",
       "verb": "GET"
     },
     {
@@ -1534,6 +1662,10 @@
       "verb": "PUT"
     },
     {
+      "path": "/api/skills/hub/confirm",
+      "verb": "POST"
+    },
+    {
       "path": "/api/skills/hub/install",
       "verb": "POST"
     },
@@ -1544,6 +1676,10 @@
     {
       "path": "/api/skills/hub/preview",
       "verb": "GET"
+    },
+    {
+      "path": "/api/skills/hub/review",
+      "verb": "POST"
     },
     {
       "path": "/api/skills/hub/scan",
@@ -1587,6 +1723,10 @@
     },
     {
       "path": "/api/system/stats",
+      "verb": "GET"
+    },
+    {
+      "path": "/api/tools/browser/real-profile",
       "verb": "GET"
     },
     {
@@ -1724,6 +1864,10 @@
     {
       "path": "/auth/native/authorize",
       "verb": "GET"
+    },
+    {
+      "path": "/auth/native/logout",
+      "verb": "POST"
     },
     {
       "path": "/auth/native/refresh",

@@ -2491,6 +2491,134 @@ class HermesWsClientTest {
         )
     }
 
+    @Test
+    fun testGatewayReadyAdvertisesServerRequestCapabilityOncePerSocket() {
+        auth.profileId = "profile-a"
+        val socket = mockk<WsSocket>(relaxed = true)
+        val sent = Collections.synchronizedList(mutableListOf<String>())
+        every { socket.send(any<String>()) } answers {
+            sent.add(firstArg())
+            true
+        }
+        val listener = installActiveListener(socket)
+        val ready =
+            """{"jsonrpc":"2.0","method":"event","params":{"type":"gateway.ready","payload":{}}}"""
+
+        listener.onText(socket, ready)
+        listener.onText(socket, ready)
+
+        val capabilities =
+            sent.map { Json.parseToJsonElement(it).jsonObject }
+                .filter { it["method"]?.jsonPrimitive?.content == "client.capabilities" }
+        assertEquals(1, capabilities.size, "capability handshake must be sent once per socket")
+        assertEquals(
+            "true",
+            capabilities.single()["params"]?.jsonObject?.get("server_requests")?.jsonPrimitive?.content,
+        )
+    }
+
+    @Test
+    fun testGatewayReadyReAdvertisesAfterReconnect() {
+        auth.profileId = "profile-a"
+        val firstSocket = mockk<WsSocket>(relaxed = true)
+        val firstSent = Collections.synchronizedList(mutableListOf<String>())
+        every { firstSocket.send(any<String>()) } answers {
+            firstSent.add(firstArg())
+            true
+        }
+        val firstListener = installActiveListener(firstSocket)
+        val ready =
+            """{"jsonrpc":"2.0","method":"event","params":{"type":"gateway.ready","payload":{}}}"""
+        firstListener.onText(firstSocket, ready)
+
+        val secondSocket = mockk<WsSocket>(relaxed = true)
+        val secondSent = Collections.synchronizedList(mutableListOf<String>())
+        every { secondSocket.send(any<String>()) } answers {
+            secondSent.add(firstArg())
+            true
+        }
+        val secondListener = installActiveListener(secondSocket)
+        secondListener.onText(secondSocket, ready)
+
+        assertEquals(1, firstSent.count { it.contains("client.capabilities") })
+        assertEquals(1, secondSent.count { it.contains("client.capabilities") })
+    }
+
+    @Test
+    fun testUnsupportedServerRequestReceivesImmediateJsonRpcError() {
+        auth.profileId = "profile-a"
+        val socket = mockk<WsSocket>(relaxed = true)
+        val sent = Collections.synchronizedList(mutableListOf<String>())
+        every { socket.send(any<String>()) } answers {
+            sent.add(firstArg())
+            true
+        }
+        val listener = installActiveListener(socket)
+
+        listener.onText(
+            socket,
+            """{"jsonrpc":"2.0","id":"srv-unsupported","method":"theme.pick","params":{}}""",
+        )
+
+        val response = Json.parseToJsonElement(sent.single()).jsonObject
+        assertEquals("srv-unsupported", response["id"]?.jsonPrimitive?.content)
+        assertNotNull(response["error"], "unknown server requests must not leave the gateway waiting")
+    }
+
+    @Test
+    fun testPluginRequestGetsExplicitUnsupportedResult() {
+        auth.profileId = "profile-a"
+        val socket = mockk<WsSocket>(relaxed = true)
+        val sent = Collections.synchronizedList(mutableListOf<String>())
+        every { socket.send(any<String>()) } answers {
+            sent.add(firstArg())
+            true
+        }
+        val listener = installActiveListener(socket)
+
+        listener.onText(
+            socket,
+            """{"jsonrpc":"2.0","id":"srv-plugin","method":"plugin.request","params":{}}""",
+        )
+
+        val response = Json.parseToJsonElement(sent.single()).jsonObject
+        assertEquals("srv-plugin", response["id"]?.jsonPrimitive?.content)
+        val result = response["result"]?.jsonObject ?: fail("plugin.request must get a typed result")
+        assertEquals("false", result["ok"]?.jsonPrimitive?.content)
+        assertEquals(
+            "Pylon is not a plugin desktop host",
+            result["error"]?.jsonPrimitive?.content,
+        )
+    }
+
+    @Test
+    fun testClientCapabilitiesResultIsRecordedForConnectionGeneration() {
+        auth.profileId = "profile-a"
+        val socket = mockk<WsSocket>(relaxed = true)
+        val sent = Collections.synchronizedList(mutableListOf<String>())
+        every { socket.send(any<String>()) } answers {
+            sent.add(firstArg())
+            true
+        }
+        val listener = installActiveListener(socket)
+        val generation = activeConnectionGeneration()
+        listener.onText(
+            socket,
+            """{"jsonrpc":"2.0","method":"event","params":{"type":"gateway.ready","payload":{}}}""",
+        )
+        val request = Json.parseToJsonElement(sent.single()).jsonObject
+        val requestId = request["id"]?.jsonPrimitive?.content ?: fail("missing capability request id")
+
+        listener.onText(
+            socket,
+            """{"jsonrpc":"2.0","id":"$requestId","result":{"server_requests":["approval","clarify"]}}""",
+        )
+
+        val capabilities = HermesWsClient.clientCapabilitiesForGenerationForTest(generation)
+        assertNotNull(capabilities, "capability result must be recorded for its socket generation")
+        assertEquals(listOf("approval", "clarify"), capabilities?.serverRequests)
+    }
+
     /** [WsAuthConfig] with no singleton behind it. */
     private class FakeWsAuth : WsAuthConfig {
         var profileId: String? = null
