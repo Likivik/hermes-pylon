@@ -199,6 +199,7 @@ private fun sessionMessageFromWire(wire: JsonObject): SessionMessage =
         reasoning = wire.wireJsonString("reasoning"),
         legacyReasoningText = wire.wireJsonString("reasoning_text"),
         displayKind = wire.wireString("display_kind"),
+        displayMetadata = wire["display_metadata"].asWireJson(),
         messageUid = wire.wireString("message_uid"),
     )
 

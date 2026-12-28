@@ -3,6 +3,8 @@ package com.m57.hermescontrol.ui.chat
 import com.m57.hermescontrol.data.model.AttachmentSource
 import com.m57.hermescontrol.data.model.SessionMessage
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -216,5 +218,25 @@ class ServerMessageMapperTest {
                 ),
             )
         assertEquals(1_700_000_000_000L, out.single().timestamp)
+    }
+
+    @Test
+    fun `maps display metadata text for timeline markers`() {
+        val out =
+            map(
+                listOf(
+                    SessionMessage(
+                        id = 1,
+                        role = "user",
+                        content = "[IMPORTANT: Background process proc_1 finished]",
+                        displayKind = "process_complete",
+                        displayMetadata =
+                            buildJsonObject {
+                                put("display_text", "Background Process Finished: verify")
+                            },
+                    ),
+                ),
+            )
+        assertEquals("Background Process Finished: verify", out.single().displayText)
     }
 }

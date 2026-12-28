@@ -4025,7 +4025,7 @@ data class GetSessionMessagesApiSessionsSessionIdMessagesGetResponseMessagesItem
     @SerialName("compacted") val compacted: Long? = null,
     @SerialName("api_content") val apiContent: JsonElement? = null,
     @SerialName("display_kind") val displayKind: JsonElement? = null,
-    @SerialName("display_metadata") val displayMetadata: GetSessionMessagesApiSessionsSessionIdMessagesGetResponseMessagesItemDisplayMetadata? = null,
+    @SerialName("display_metadata") val displayMetadata: JsonElement? = null,
     @SerialName("message_uid") val messageUid: String? = null,
     @SerialName("absorbed_message_uids") val absorbedMessageUids: JsonElement? = null,
     @SerialName("tool_call_uids") val toolCallUids: String? = null,
@@ -4047,12 +4047,6 @@ data class GetSessionMessagesApiSessionsSessionIdMessagesGetResponseMessagesItem
 data class GetSessionMessagesApiSessionsSessionIdMessagesGetResponseMessagesItemToolCallsItemFunction(
     @SerialName("name") val name: String? = null,
     @SerialName("arguments") val arguments: String? = null,
-)
-
-@Serializable
-data class GetSessionMessagesApiSessionsSessionIdMessagesGetResponseMessagesItemDisplayMetadata(
-    @SerialName("gateway_input_owner") val gatewayInputOwner: String? = null,
-    @SerialName("submission_id") val submissionId: String? = null,
 )
 
 @Serializable

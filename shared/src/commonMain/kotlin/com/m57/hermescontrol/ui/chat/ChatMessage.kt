@@ -101,6 +101,8 @@ data class ChatMessage(
     val progressPreview: String? = null,
     /** Backend timeline classification. Non-null values are never rendered as user input. */
     val displayKind: String? = null,
+    /** Short backend-provided text for a timeline marker (for example a finished command). */
+    val displayText: String? = null,
     /** Optimistic-send delivery state for a user prompt; null once settled. Transient — not persisted. */
     val promptDelivery: PromptDeliveryState? = null,
 )
