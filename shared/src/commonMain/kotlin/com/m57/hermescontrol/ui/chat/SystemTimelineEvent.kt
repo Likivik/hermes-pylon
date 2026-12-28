@@ -52,6 +52,7 @@ fun displayTextFromMetadata(metadata: JsonElement?): String? {
             is JsonObject -> metadata
             is JsonPrimitive ->
                 if (metadata.isString) {
+                    // inventory: intentional-ignore — malformed older metadata falls back to the label.
                     runCatching { Json.parseToJsonElement(metadata.content) as? JsonObject }.getOrNull()
                 } else {
                     null
