@@ -28,6 +28,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -147,9 +148,9 @@ class SlashCommandDispatchRpcTest {
             assertTrue(fakeTransport.requests.isNotEmpty(), "expected a COMMAND_DISPATCH request")
             assertEquals(WsMethods.COMMAND_DISPATCH, fakeTransport.requests.last().method)
             val params = fakeTransport.requests.last().params
-            assertEquals("help", params["name"])
-            assertEquals("", params["arg"])
-            assertEquals(sessionId, params["session_id"])
+            assertEquals("help", (params["name"] as JsonPrimitive).content)
+            assertEquals("", (params["arg"] as JsonPrimitive).content)
+            assertEquals(sessionId, (params["session_id"] as JsonPrimitive).content)
         }
 
     @Test
@@ -235,8 +236,8 @@ class SlashCommandDispatchRpcTest {
             // (methodSlot/paramsSlot hold the LAST call = slash.exec.)
             assertEquals(WsMethods.SLASH_EXEC, fakeTransport.requests.last().method)
             val params = fakeTransport.requests.last().params
-            assertEquals("/status", params["command"])
-            assertEquals(sessionId, params["session_id"])
+            assertEquals("/status", (params["command"] as JsonPrimitive).content)
+            assertEquals(sessionId, (params["session_id"] as JsonPrimitive).content)
 
             // And the slash.exec output must be surfaced to the user.
             val last = vm.uiState.value.messages.lastOrNull()
@@ -346,9 +347,9 @@ class SlashCommandDispatchRpcTest {
 
             assertEquals(WsMethods.COMMAND_DISPATCH, fakeTransport.requests.last().method)
             val params = fakeTransport.requests.last().params
-            assertEquals("init", params["name"])
-            assertEquals("", params["arg"])
-            assertEquals(sessionId, params["session_id"])
+            assertEquals("init", (params["name"] as JsonPrimitive).content)
+            assertEquals("", (params["arg"] as JsonPrimitive).content)
+            assertEquals(sessionId, (params["session_id"] as JsonPrimitive).content)
         }
 
     @Test
@@ -361,9 +362,9 @@ class SlashCommandDispatchRpcTest {
 
             assertEquals(WsMethods.COMMAND_DISPATCH, fakeTransport.requests.last().method)
             val params = fakeTransport.requests.last().params
-            assertEquals("init", params["name"])
-            assertEquals("extra context here", params["arg"])
-            assertEquals(sessionId, params["session_id"])
+            assertEquals("init", (params["name"] as JsonPrimitive).content)
+            assertEquals("extra context here", (params["arg"] as JsonPrimitive).content)
+            assertEquals(sessionId, (params["session_id"] as JsonPrimitive).content)
         }
 
     @Test
@@ -379,9 +380,9 @@ class SlashCommandDispatchRpcTest {
 
             assertEquals(WsMethods.COMMAND_DISPATCH, fakeTransport.requests.last().method)
             val params = fakeTransport.requests.last().params
-            assertEquals("focus", params["name"])
-            assertEquals("", params["arg"])
-            assertEquals(sessionId, params["session_id"])
+            assertEquals("focus", (params["name"] as JsonPrimitive).content)
+            assertEquals("", (params["arg"] as JsonPrimitive).content)
+            assertEquals(sessionId, (params["session_id"] as JsonPrimitive).content)
         }
 
     @Test
@@ -394,9 +395,9 @@ class SlashCommandDispatchRpcTest {
 
             assertEquals(WsMethods.COMMAND_DISPATCH, fakeTransport.requests.last().method)
             val params = fakeTransport.requests.last().params
-            assertEquals("focus", params["name"])
-            assertEquals("on", params["arg"])
-            assertEquals(sessionId, params["session_id"])
+            assertEquals("focus", (params["name"] as JsonPrimitive).content)
+            assertEquals("on", (params["arg"] as JsonPrimitive).content)
+            assertEquals(sessionId, (params["session_id"] as JsonPrimitive).content)
         }
 
     @Test

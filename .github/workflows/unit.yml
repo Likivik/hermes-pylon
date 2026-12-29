@@ -265,6 +265,14 @@ jobs:
           python3 scripts/check_viewmodel_factories.py
           cd scripts && python3 -m unittest test_check_viewmodel_factories
 
+      # Every production WS verb goes through a typed WsContracts endpoint; hand-built
+      # WsMethods.* request maps are invisible to the contract-drift test. The inline
+      # gateway.ping liveness probe in HermesWsClient.kt is the sole allowlist entry.
+      - name: Check typed WS calls
+        run: |
+          python3 scripts/check_ws_typed_calls.py
+          cd scripts && python3 -m unittest test_check_ws_typed_calls
+
       # An `actual` can be empty, a TODO, or a capability that always answers the same
       # constant and still compile green — silently disabling a feature on one platform.
       - name: Check the actual implementations

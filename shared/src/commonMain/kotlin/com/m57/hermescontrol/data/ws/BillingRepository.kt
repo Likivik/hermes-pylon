@@ -1,85 +1,56 @@
 package com.m57.hermescontrol.data.ws
 
-import com.m57.hermescontrol.data.model.SubscriptionChangeRequest
-import com.m57.hermescontrol.data.model.SubscriptionChangeResponse
-import com.m57.hermescontrol.data.model.SubscriptionPreviewResponse
-import com.m57.hermescontrol.data.model.SubscriptionResumeResponse
-import com.m57.hermescontrol.data.model.SubscriptionStateResponse
-import com.m57.hermescontrol.data.model.SubscriptionUpgradeResponse
-import com.m57.hermescontrol.data.model.UsageBarsResponse
-import com.m57.hermescontrol.data.remote.HermesJson
-import kotlinx.serialization.serializer
+import com.m57.hermescontrol.data.ws.rpc.WsContracts
+import com.m57.hermescontrol.data.ws.rpc.generated.BillingPendingChangeResult
+import com.m57.hermescontrol.data.ws.rpc.generated.ProfileParams
+import com.m57.hermescontrol.data.ws.rpc.generated.SubscriptionChangeParams
+import com.m57.hermescontrol.data.ws.rpc.generated.SubscriptionPreviewParams
+import com.m57.hermescontrol.data.ws.rpc.generated.SubscriptionPreviewResult
+import com.m57.hermescontrol.data.ws.rpc.generated.SubscriptionStateResult
+import com.m57.hermescontrol.data.ws.rpc.generated.SubscriptionUpgradeParams
+import com.m57.hermescontrol.data.ws.rpc.generated.SubscriptionUpgradeResult
+import com.m57.hermescontrol.data.ws.rpc.generated.UsageModel
 
 /**
  * Client for the billing/subscription WebSocket RPC surface (issue #628).
  *
- * Mirrors [HermesWsClient.request]: every call returns the backend `result`
- * payload decoded into a typed model, or throws [HermesWsClient.HermesRpcException]
- * on an RPC error (e.g. `-32601 unknown method`).
- *
- * Defensive note: an old cached mobile build may still dispatch the removed
- * `credits.view` method and receive `-32601`. We never dispatch it ourselves,
- * but [HermesRpcException] from any billing call is surfaced as a clean
- * "feature unavailable" state by the ViewModel rather than a crash.
- *
- * NOTE: [HermesWsClient] hands back `result` already converted via
- * `JsonElement.toAny()` (a `Map<String, Any?>`), not a raw `JsonElement`.
- * [decode] normalizes it through [toContractElement], which also restores the
- * integer type the `toAny()` bridge widened to a Double.
+ * Every call goes through the typed [WsContracts] endpoint: params are encoded from the generated
+ * wire models, never hand-built maps. A gateway refusal throws [HermesWsClient.HermesRpcException]
+ * on an RPC error (e.g. `-32601 unknown method`); the ViewModel maps that to a clean
+ * "feature unavailable" state rather than a crash.
  */
 object BillingRepository {
-    private val json get() = HermesJson.instance
+    private val profile get() = ProfileParams()
 
-    private inline fun <reified T> decode(result: Any?): T? {
-        if (result == null) return null
-        return json.decodeFromJsonElement(serializer<T>(), result.toContractElement())
-    }
+    suspend fun getSubscriptionState(): SubscriptionStateResult? =
+        HermesWsClient.callEndpoint(WsContracts.subscriptionState, profile)
 
-    suspend fun getSubscriptionState(): SubscriptionStateResponse? {
-        val result = HermesWsClient.request(WsMethods.SUBSCRIPTION_STATE).await()
-        return decode(result)
-    }
+    suspend fun getUsageBars(): UsageModel? = HermesWsClient.callEndpoint(WsContracts.usageBars, profile)
 
-    suspend fun getUsageBars(): UsageBarsResponse? {
-        val result = HermesWsClient.request(WsMethods.USAGE_BARS).await()
-        return decode(result)
-    }
+    suspend fun previewSubscription(subscriptionTypeId: String): SubscriptionPreviewResult? =
+        HermesWsClient.callEndpoint(
+            WsContracts.subscriptionPreview,
+            SubscriptionPreviewParams(subscriptionTypeId = subscriptionTypeId),
+        )
 
-    suspend fun previewSubscription(subscriptionTypeId: String): SubscriptionPreviewResponse? {
-        val result =
-            HermesWsClient
-                .request(
-                    WsMethods.SUBSCRIPTION_PREVIEW,
-                    mapOf("subscription_type_id" to subscriptionTypeId),
-                ).await()
-        return decode(result)
-    }
+    suspend fun changeSubscription(
+        subscriptionTypeId: String?,
+        cancel: Boolean?,
+    ): BillingPendingChangeResult? =
+        HermesWsClient.callEndpoint(
+            WsContracts.subscriptionChange,
+            SubscriptionChangeParams(
+                subscriptionTypeId = subscriptionTypeId,
+                cancel = cancel ?: false,
+            ),
+        )
 
-    suspend fun changeSubscription(request: SubscriptionChangeRequest): SubscriptionChangeResponse? {
-        val result =
-            HermesWsClient
-                .request(
-                    WsMethods.SUBSCRIPTION_CHANGE,
-                    buildMap {
-                        request.subscription_type_id?.let { put("subscription_type_id", it) }
-                        request.cancel?.let { put("cancel", it) }
-                    },
-                ).await()
-        return decode(result)
-    }
+    suspend fun resumeSubscription(): BillingPendingChangeResult? =
+        HermesWsClient.callEndpoint(WsContracts.subscriptionResume, profile)
 
-    suspend fun resumeSubscription(): SubscriptionResumeResponse? {
-        val result = HermesWsClient.request(WsMethods.SUBSCRIPTION_RESUME).await()
-        return decode(result)
-    }
-
-    suspend fun upgradeSubscription(subscriptionTypeId: String): SubscriptionUpgradeResponse? {
-        val result =
-            HermesWsClient
-                .request(
-                    WsMethods.SUBSCRIPTION_UPGRADE,
-                    mapOf("subscription_type_id" to subscriptionTypeId),
-                ).await()
-        return decode(result)
-    }
+    suspend fun upgradeSubscription(subscriptionTypeId: String): SubscriptionUpgradeResult? =
+        HermesWsClient.callEndpoint(
+            WsContracts.subscriptionUpgrade,
+            SubscriptionUpgradeParams(subscriptionTypeId = subscriptionTypeId),
+        )
 }

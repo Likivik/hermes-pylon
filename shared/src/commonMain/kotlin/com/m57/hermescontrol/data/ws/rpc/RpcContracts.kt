@@ -1,6 +1,8 @@
 package com.m57.hermescontrol.data.ws.rpc
 
 import com.m57.hermescontrol.data.remote.HermesJson
+import com.m57.hermescontrol.data.ws.CommandCatalog
+import com.m57.hermescontrol.data.ws.CommandCategory
 import com.m57.hermescontrol.data.ws.WsMethods
 import com.m57.hermescontrol.data.ws.rpc.generated.ClientCapabilitiesParams
 import com.m57.hermescontrol.data.ws.rpc.generated.ClientCapabilitiesResult
@@ -13,6 +15,12 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
+import com.m57.hermescontrol.data.ws.rpc.generated.CommandDispatchParams as WireCommandDispatchParams
+import com.m57.hermescontrol.data.ws.rpc.generated.CommandsCatalogParams as WireCommandsCatalogParams
+import com.m57.hermescontrol.data.ws.rpc.generated.CommandsCatalogResult as WireCommandsCatalogResult
+import com.m57.hermescontrol.data.ws.rpc.generated.FileAttachParams as WireFileAttachParams
+import com.m57.hermescontrol.data.ws.rpc.generated.ImageAttachBytesParams as WireImageAttachBytesParams
+import com.m57.hermescontrol.data.ws.rpc.generated.SlashExecParams as WireSlashExecParams
 
 /**
  * One gateway verb, declared once: its wire name plus the typed params and result it speaks.
@@ -349,6 +357,66 @@ object WsContracts {
             paramFields = setOf("project_id", "limit", "cursor"),
         )
 
+    // ── Billing ──────────────────────────────────────────────────────────────
+
+    val subscriptionState = GeneratedWsContracts.subscriptionState
+
+    val subscriptionPreview = GeneratedWsContracts.subscriptionPreview
+
+    val subscriptionChange = GeneratedWsContracts.subscriptionChange
+
+    val subscriptionResume = GeneratedWsContracts.subscriptionResume
+
+    val subscriptionUpgrade = GeneratedWsContracts.subscriptionUpgrade
+
+    val usageBars = GeneratedWsContracts.usageBars
+
+    // ── Processes ────────────────────────────────────────────────────────────
+
+    val processList = GeneratedWsContracts.processList
+
+    val processKill = GeneratedWsContracts.processKill
+
+    // ── Slash commands / config ──────────────────────────────────────────────
+
+    val commandsCatalog =
+        mappedEndpoint(
+            GeneratedWsContracts.commandsCatalog,
+            { params: WireCommandsCatalogParams -> params },
+            WireCommandsCatalogResult::toCommandCatalog,
+            paramFields = setOf("session_id", "profile"),
+        )
+
+    val commandDispatch =
+        mappedRawEndpoint(
+            GeneratedWsContracts.commandDispatch,
+            { params: WireCommandDispatchParams -> params },
+            paramFields = setOf("name", "arg", "session_id", "profile"),
+        )
+
+    val slashExec =
+        mappedRawEndpoint(
+            GeneratedWsContracts.slashExec,
+            { params: WireSlashExecParams -> params },
+            paramFields = setOf("session_id", "command", "profile", "ask_owner"),
+        )
+
+    // ── Attachments ──────────────────────────────────────────────────────────
+
+    val imageAttachBytes =
+        mappedRawEndpoint(
+            GeneratedWsContracts.imageAttachBytes,
+            { params: WireImageAttachBytesParams -> params },
+            paramFields = setOf("session_id", "profile", "content_base64", "data", "filename", "ext"),
+        )
+
+    val fileAttach =
+        mappedRawEndpoint(
+            GeneratedWsContracts.fileAttach,
+            { params: WireFileAttachParams -> params },
+            paramFields = setOf("session_id", "profile", "path", "data_url", "name", "staged_upload"),
+        )
+
     /** Every declared endpoint; the contract-drift test walks this. */
     val all: List<RpcEndpoint<*, *>> =
         listOf(
@@ -370,8 +438,37 @@ object WsContracts {
             sessionActiveList,
             projectsTree,
             projectsProjectSessions,
+            subscriptionState,
+            subscriptionPreview,
+            subscriptionChange,
+            subscriptionResume,
+            subscriptionUpgrade,
+            usageBars,
+            processList,
+            processKill,
+            commandsCatalog,
+            commandDispatch,
+            slashExec,
+            imageAttachBytes,
+            fileAttach,
         )
 }
+
+private fun WireCommandsCatalogResult.toCommandCatalog(): CommandCatalog =
+    CommandCatalog(
+        pairs = pairs ?: emptyList(),
+        sub = sub ?: emptyMap(),
+        canon = canon ?: emptyMap(),
+        categories =
+            categories?.map { category ->
+                CommandCategory(
+                    name = category.name,
+                    pairs = category.pairs ?: emptyList(),
+                )
+            } ?: emptyList(),
+        skillCount = skillCount.toDouble(),
+        warning = warning,
+    )
 
 // ── Refusals and the policy table ──────────────────────────────────────────────────────────────
 

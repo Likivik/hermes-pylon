@@ -2,11 +2,11 @@ package com.m57.hermescontrol.ui.billing
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.m57.hermescontrol.data.model.SubscriptionChangeRequest
-import com.m57.hermescontrol.data.model.SubscriptionStateResponse
-import com.m57.hermescontrol.data.model.UsageBarsResponse
 import com.m57.hermescontrol.data.ws.BillingRepository
 import com.m57.hermescontrol.data.ws.HermesWsClient
+import com.m57.hermescontrol.data.ws.rpc.generated.SubscriptionPreviewResult
+import com.m57.hermescontrol.data.ws.rpc.generated.SubscriptionStateResult
+import com.m57.hermescontrol.data.ws.rpc.generated.UsageModel
 import com.m57.hermescontrol.ui.common.UiFailure
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -29,9 +29,9 @@ import kotlinx.coroutines.launch
 data class BillingUiState(
     val isLoading: Boolean = false,
     val isActionInFlight: Boolean = false,
-    val subscription: SubscriptionStateResponse? = null,
-    val usage: UsageBarsResponse? = null,
-    val preview: com.m57.hermescontrol.data.model.SubscriptionPreviewResponse? = null,
+    val subscription: SubscriptionStateResult? = null,
+    val usage: UsageModel? = null,
+    val preview: SubscriptionPreviewResult? = null,
     /** Set when an RPC method is unavailable on the connected backend (e.g. -32601). */
     val featureUnavailable: Boolean = false,
     val errorMessage: UiFailure? = null,
@@ -53,7 +53,7 @@ class BillingViewModel : ViewModel() {
                 coroutineScope {
                     val subDeferred =
                         async {
-                            var sub: SubscriptionStateResponse? = null
+                            var sub: SubscriptionStateResult? = null
                             var unavailable = false
                             var error: UiFailure? = null
                             try {
@@ -83,7 +83,7 @@ class BillingViewModel : ViewModel() {
 
                     val barsDeferred =
                         async {
-                            var bars: UsageBarsResponse? = null
+                            var bars: UsageModel? = null
                             var error: UiFailure? = null
                             try {
                                 bars = BillingRepository.getUsageBars()
@@ -137,7 +137,7 @@ class BillingViewModel : ViewModel() {
                         }
                         return@onSuccess
                     }
-                    if (preview.ok == false) {
+                    if (!preview.ok) {
                         _uiState.update {
                             it.copy(
                                 isActionInFlight = false,
@@ -187,7 +187,7 @@ class BillingViewModel : ViewModel() {
                         }
                         return@onSuccess
                     }
-                    if (resp.ok == false) {
+                    if (!resp.ok) {
                         _uiState.update {
                             it.copy(
                                 isActionInFlight = false,
@@ -198,10 +198,9 @@ class BillingViewModel : ViewModel() {
                     }
                     val msg =
                         when {
-                            resp.requires_action == true && resp.recovery_url != null ->
-                                "Action required — open: ${resp.recovery_url}"
-                            resp.payment_failed == true -> resp.message ?: "Payment failed"
-                            resp.ok == true -> "Upgrade successful"
+                            resp.recoveryUrl != null ->
+                                "Action required — open: ${resp.recoveryUrl}"
+                            resp.ok -> "Upgrade successful"
                             else -> resp.message ?: "Upgrade requested"
                         }
                     _uiState.update { it.copy(isActionInFlight = false, actionMessage = msg) }
@@ -237,7 +236,7 @@ class BillingViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(isActionInFlight = true, errorMessage = null, actionMessage = null) }
             // inventory: handled — errorMessage carries the failure and the spinner is cleared
-            runCatching { BillingRepository.changeSubscription(SubscriptionChangeRequest(subscriptionTypeId, cancel)) }
+            runCatching { BillingRepository.changeSubscription(subscriptionTypeId, cancel) }
                 .onSuccess { resp ->
                     if (resp == null) {
                         _uiState.update {
@@ -248,7 +247,7 @@ class BillingViewModel : ViewModel() {
                         }
                         return@onSuccess
                     }
-                    if (resp.ok == false) {
+                    if (!resp.ok) {
                         _uiState.update {
                             it.copy(
                                 isActionInFlight = false,
@@ -305,7 +304,7 @@ class BillingViewModel : ViewModel() {
                         }
                         return@onSuccess
                     }
-                    if (resp.ok == false) {
+                    if (!resp.ok) {
                         _uiState.update {
                             it.copy(
                                 isActionInFlight = false,

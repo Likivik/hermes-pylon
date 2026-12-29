@@ -193,5 +193,82 @@ internal object GeneratedGatewayContractFields {
                     "project_id",
                     "session_limit",
                 ),
+            "subscription.state" to
+                setOf(
+                    "profile",
+                ),
+            "subscription.preview" to
+                setOf(
+                    "profile",
+                    "subscription_type_id",
+                ),
+            "subscription.change" to
+                setOf(
+                    "cancel",
+                    "profile",
+                    "subscription_type_id",
+                ),
+            "subscription.resume" to
+                setOf(
+                    "profile",
+                ),
+            "subscription.upgrade" to
+                setOf(
+                    "idempotency_key",
+                    "profile",
+                    "subscription_type_id",
+                ),
+            "usage.bars" to
+                setOf(
+                    "profile",
+                ),
+            "process.list" to
+                setOf(
+                    "profile",
+                    "session_id",
+                ),
+            "process.kill" to
+                setOf(
+                    "process_id",
+                    "profile",
+                    "session_id",
+                ),
+            "commands.catalog" to
+                setOf(
+                    "profile",
+                    "session_id",
+                ),
+            "command.dispatch" to
+                setOf(
+                    "arg",
+                    "name",
+                    "profile",
+                    "session_id",
+                ),
+            "slash.exec" to
+                setOf(
+                    "ask_owner",
+                    "command",
+                    "profile",
+                    "session_id",
+                ),
+            "image.attach_bytes" to
+                setOf(
+                    "content_base64",
+                    "data",
+                    "ext",
+                    "filename",
+                    "profile",
+                    "session_id",
+                ),
+            "file.attach" to
+                setOf(
+                    "data_url",
+                    "name",
+                    "path",
+                    "profile",
+                    "session_id",
+                    "staged_upload",
+                ),
         )
 }
