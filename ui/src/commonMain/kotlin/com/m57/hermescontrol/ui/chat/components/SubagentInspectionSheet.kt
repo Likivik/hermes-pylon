@@ -20,7 +20,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +30,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import com.m57.hermescontrol.data.ws.rpc.generated.SubagentSnapshot
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.subagent_status_cancelled
 import com.m57.hermescontrol.generated.resources.subagent_status_completed
@@ -51,6 +54,9 @@ import org.jetbrains.compose.resources.stringResource
 fun SubagentInspectionSheet(
     indicators: List<SubagentIndicator> = emptyList(),
     todos: List<TodoItem> = emptyList(),
+    roster: Map<String, SubagentSnapshot> = emptyMap(),
+    onSteer: (subagentId: String, text: String) -> Unit = { _, _ -> },
+    onInterrupt: (subagentId: String) -> Unit = {},
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -170,7 +176,17 @@ fun SubagentInspectionSheet(
                                 "subagent-${indicator.subagentId ?: indicator.goal ?: "${indicator.type}_$index"}"
                             },
                         ) { _, indicator ->
-                            InspectionItemCard(indicator = indicator)
+                            Column {
+                                InspectionItemCard(indicator = indicator)
+                                indicator.subagentId?.let { id ->
+                                    SubagentControlCard(
+                                        subagentId = id,
+                                        acceptingSteer = roster[id]?.acceptingSteer == true,
+                                        onSteer = onSteer,
+                                        onInterrupt = onInterrupt,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -339,5 +355,83 @@ fun InspectionItemCard(indicator: SubagentIndicator) {
                 }
             }
         }
+    }
+}
+
+/**
+ * Steer + interrupt controls for one live subagent.
+ *
+ * The steer field is enabled only while the gateway roster reports
+ * `accepting_steer`; interrupt always asks for confirmation because it stops
+ * the subagent (partial work is kept server-side).
+ */
+@Composable
+private fun SubagentControlCard(
+    subagentId: String,
+    acceptingSteer: Boolean,
+    onSteer: (subagentId: String, text: String) -> Unit,
+    onInterrupt: (subagentId: String) -> Unit,
+) {
+    var steerText by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    var confirmInterrupt by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.OutlinedTextField(
+                value = steerText,
+                onValueChange = { steerText = it },
+                modifier = Modifier.weight(1f).testTag("subagent_steer_input"),
+                enabled = acceptingSteer,
+                singleLine = true,
+                placeholder = {
+                    Text(
+                        if (acceptingSteer) "Steer this subagent…" else "Not accepting input right now",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                },
+            )
+            IconButton(
+                onClick = {
+                    onSteer(subagentId, steerText)
+                    steerText = ""
+                },
+                enabled = acceptingSteer && steerText.isNotBlank(),
+                modifier = Modifier.testTag("subagent_steer_send"),
+            ) {
+                HermesSymbol(icon = HermesIcon.Send, contentDescription = "Steer")
+            }
+            IconButton(
+                onClick = { confirmInterrupt = true },
+                modifier = Modifier.testTag("subagent_interrupt"),
+            ) {
+                HermesSymbol(icon = HermesIcon.Stop, contentDescription = "Interrupt subagent")
+            }
+        }
+    }
+
+    if (confirmInterrupt) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmInterrupt = false },
+            title = { Text("Stop this subagent?") },
+            text = { Text("Its partial work is kept.") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        confirmInterrupt = false
+                        onInterrupt(subagentId)
+                    },
+                ) {
+                    Text("Stop")
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { confirmInterrupt = false }) {
+                    Text("Cancel")
+                }
+            },
+        )
     }
 }

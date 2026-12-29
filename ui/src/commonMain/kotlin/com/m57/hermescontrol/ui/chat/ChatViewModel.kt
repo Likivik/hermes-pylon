@@ -55,7 +55,12 @@ import com.m57.hermescontrol.data.ws.rpc.generated.CommandDispatchParams
 import com.m57.hermescontrol.data.ws.rpc.generated.CommandsCatalogParams
 import com.m57.hermescontrol.data.ws.rpc.generated.FileAttachParams
 import com.m57.hermescontrol.data.ws.rpc.generated.ImageAttachBytesParams
+import com.m57.hermescontrol.data.ws.rpc.generated.SessionParams
 import com.m57.hermescontrol.data.ws.rpc.generated.SlashExecParams
+import com.m57.hermescontrol.data.ws.rpc.generated.SteerStatus
+import com.m57.hermescontrol.data.ws.rpc.generated.SubagentIdParams
+import com.m57.hermescontrol.data.ws.rpc.generated.SubagentSnapshot
+import com.m57.hermescontrol.data.ws.rpc.generated.SubagentSteerParams
 import com.m57.hermescontrol.data.ws.toAny
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.attachment_error_access_denied
@@ -3957,6 +3962,139 @@ class ChatViewModel(
     }
 
     companion object {
+    }
+
+    // ── Gateway slash completion ────────────────────────────────────────────
+
+    private val slashCompletion =
+        SlashCompletionController(
+            scope = viewModelScope,
+            complete = { params ->
+                WsContracts.completeSlash.decodeResult(
+                    wsClient.edge.request(WsContracts.completeSlash, params).await(),
+                )
+            },
+        )
+
+    /** Dropdown state for the composer; empty items mean hidden. */
+    val slashCompletionState: StateFlow<SlashCompletionUi> get() = slashCompletion.state
+
+    /** Feed every composer text change; non-slash input hides the dropdown immediately. */
+    fun onComposerTextChanged(text: String) {
+        slashCompletion.onTextChanged(text, uiStateMutable.value.currentSessionId, selectedProfileNow())
+    }
+
+    fun moveSlashSelection(delta: Int) = slashCompletion.moveSelection(delta)
+
+    fun dismissSlashCompletion() = slashCompletion.dismiss()
+
+    /**
+     * Accept the highlighted (or tapped) completion. Returns the replacement
+     * composer text + cursor, or null when the dropdown is hidden.
+     */
+    fun acceptSlashCompletion(index: Int = -1): SlashCompletionAccept? =
+        if (index >= 0) slashCompletion.accept(index) else slashCompletion.accept()
+
+    // ── Subagent control ────────────────────────────────────────────────────
+
+    private val _subagentRoster = MutableStateFlow<Map<String, SubagentSnapshot>>(emptyMap())
+
+    /** Latest `subagent.list` snapshot by id; refreshed when the inspection sheet opens. */
+    val subagentRoster: StateFlow<Map<String, SubagentSnapshot>> = _subagentRoster.asStateFlow()
+
+    private val _subagentNotice = MutableStateFlow<String?>(null)
+
+    /** One-shot message for the chat snackbar (steer/interrupt/roster outcomes). */
+    val subagentNotice: StateFlow<String?> = _subagentNotice.asStateFlow()
+
+    fun clearSubagentNotice() {
+        _subagentNotice.value = null
+    }
+
+    private var subagentRosterJob: Job? = null
+
+    /** Single-flight roster refresh; failures surface as a notice, never a crash. */
+    fun refreshSubagentRoster() {
+        if (subagentRosterJob?.isActive == true) return
+        val sessionId = uiStateMutable.value.currentSessionId ?: return
+        subagentRosterJob =
+            viewModelScope.launch(io) {
+                try {
+                    val result =
+                        WsContracts.subagentList.decodeResult(
+                            wsClient.edge
+                                .request(
+                                    WsContracts.subagentList,
+                                    SessionParams(sessionId = sessionId, profile = selectedProfileNow()),
+                                ).await(),
+                        )
+                    _subagentRoster.value = result?.subagents.orEmpty().associateBy { it.subagentId }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _subagentNotice.value = "Couldn't load subagents: ${e.message}"
+                }
+            }
+    }
+
+    /** Whether the steer field is enabled for [subagentId] right now. */
+    fun isSteerAccepted(subagentId: String): Boolean = _subagentRoster.value[subagentId]?.acceptingSteer == true
+
+    fun steerSubagent(
+        subagentId: String,
+        text: String,
+    ) {
+        val sessionId = uiStateMutable.value.currentSessionId ?: return
+        viewModelScope.launch(io) {
+            try {
+                val result =
+                    WsContracts.subagentSteer.decodeResult(
+                        wsClient.edge
+                            .request(
+                                WsContracts.subagentSteer,
+                                SubagentSteerParams(
+                                    sessionId = sessionId,
+                                    profile = selectedProfileNow(),
+                                    subagentId = subagentId,
+                                    text = text,
+                                ),
+                            ).await(),
+                    )
+                if (result != null && result.status != SteerStatus.queued) {
+                    _subagentNotice.value = "Steer ${result.status}: the subagent did not accept the input"
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _subagentNotice.value = "Steer failed: ${e.message}"
+            }
+        }
+    }
+
+    fun interruptSubagent(subagentId: String) {
+        val sessionId = uiStateMutable.value.currentSessionId ?: return
+        viewModelScope.launch(io) {
+            try {
+                val result =
+                    WsContracts.subagentInterrupt.decodeResult(
+                        wsClient.edge
+                            .request(
+                                WsContracts.subagentInterrupt,
+                                SubagentIdParams(
+                                    sessionId = sessionId,
+                                    profile = selectedProfileNow(),
+                                    subagentId = subagentId,
+                                ),
+                            ).await(),
+                    )
+                if (result?.found == false) _subagentNotice.value = "Subagent already finished"
+                refreshSubagentRoster()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _subagentNotice.value = "Interrupt failed: ${e.message}"
+            }
+        }
     }
 
     fun reconnect() {

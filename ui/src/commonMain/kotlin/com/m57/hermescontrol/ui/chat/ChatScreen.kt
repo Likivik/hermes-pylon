@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -146,6 +147,9 @@ fun ChatScreen(
         onDispose(viewModel::closeMediaPlayer)
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val slashCompletion by viewModel.slashCompletionState.collectAsStateWithLifecycle()
+    val subagentRoster by viewModel.subagentRoster.collectAsStateWithLifecycle()
+    val subagentNotice by viewModel.subagentNotice.collectAsStateWithLifecycle()
     val streamingState by viewModel.streamingState.collectAsStateWithLifecycle()
     val currentModelCapabilities =
         remember(state.currentSessionModel, state.modelPickerProviders) {
@@ -285,6 +289,15 @@ fun ChatScreen(
     var showSubagentInspectionSheet by rememberSaveable { mutableStateOf(false) }
     var viewingImage by rememberSaveable { mutableStateOf<ImageViewerModel?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(showSubagentInspectionSheet) {
+        if (showSubagentInspectionSheet) viewModel.refreshSubagentRoster()
+    }
+    LaunchedEffect(subagentNotice) {
+        subagentNotice?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearSubagentNotice()
+        }
+    }
     val isDark = isSystemInDarkTheme()
     val darkChrome = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
@@ -515,7 +528,10 @@ fun ChatScreen(
                         ChatFontScale {
                             ChatInputBar(
                                 inputFieldValue = inputFieldValue,
-                                onInputChange = { inputFieldValue = it },
+                                onInputChange = {
+                                    inputFieldValue = it
+                                    viewModel.onComposerTextChanged(it.text)
+                                },
                                 onSend = {
                                     if (viewModel.sendMessage(inputFieldValue.text)) {
                                         inputFieldValue = TextFieldValue("")
@@ -553,6 +569,18 @@ fun ChatScreen(
                                 onReasoningTap = { level -> viewModel.setReasoningLevel(level) },
                                 glassModifier = glassModifier,
                                 sendKeyMode = chatPrefs.sendMode,
+                                slashCompletion = slashCompletion,
+                                onSlashAccept = { index ->
+                                    viewModel.acceptSlashCompletion(index)?.let { accepted ->
+                                        inputFieldValue =
+                                            TextFieldValue(
+                                                text = accepted.text,
+                                                selection = TextRange(accepted.cursor),
+                                            )
+                                    }
+                                },
+                                onSlashMove = viewModel::moveSlashSelection,
+                                onSlashDismiss = viewModel::dismissSlashCompletion,
                             )
                         }
                     },
@@ -805,6 +833,9 @@ fun ChatScreen(
                 SubagentInspectionSheet(
                     indicators = state.subagentIndicators,
                     todos = state.todos,
+                    roster = subagentRoster,
+                    onSteer = viewModel::steerSubagent,
+                    onInterrupt = viewModel::interruptSubagent,
                     onDismiss = { showSubagentInspectionSheet = false },
                 )
             }

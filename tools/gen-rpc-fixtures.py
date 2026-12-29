@@ -126,6 +126,10 @@ METHODS = (
     "slash.exec",
     "image.attach_bytes",
     "file.attach",
+    "complete.slash",
+    "subagent.list",
+    "subagent.steer",
+    "subagent.interrupt",
 )
 
 
