@@ -106,6 +106,7 @@ fun SkillsRoute(
         modifier = modifier,
         onOpenDrawer = onOpenDrawer,
         onRefresh = viewModel::loadSkills,
+        onReloadSkills = viewModel::reloadSkills,
         onSearchHub = viewModel::searchHub,
         onUpdateFromHub = viewModel::updateSkillsFromHub,
         onSetViewMode = viewModel::setViewMode,
@@ -130,6 +131,7 @@ fun SkillsScreen(
     modifier: Modifier = Modifier,
     onOpenDrawer: () -> Unit = {},
     onRefresh: () -> Unit,
+    onReloadSkills: () -> Unit = onRefresh,
     onSearchHub: (String) -> Unit,
     onUpdateFromHub: () -> Unit,
     onSetViewMode: (SkillsViewMode) -> Unit,
@@ -165,6 +167,8 @@ fun SkillsScreen(
             } else {
                 null
             },
+        isReloading = state.isReloading,
+        onReloadSkills = onReloadSkills,
         onOpenDrawer = onOpenDrawer,
     ) { insets ->
         Column(
@@ -263,6 +267,8 @@ fun SkillsScaffold(
     isRefreshing: Boolean,
     onReload: () -> Unit,
     onUpdateFromHub: (() -> Unit)?,
+    isReloading: Boolean = false,
+    onReloadSkills: () -> Unit = onReload,
     onOpenDrawer: () -> Unit = {},
     content: @Composable (ChromeInsets) -> Unit,
 ) {
@@ -273,6 +279,15 @@ fun SkillsScaffold(
         isRefreshing = isRefreshing,
         onRefresh = onReload,
         actions = {
+            IconButton(
+                onClick = onReloadSkills,
+                enabled = !isReloading,
+            ) {
+                HermesSymbol(
+                    icon = HermesIcon.Refresh,
+                    contentDescription = "Reload skills",
+                )
+            }
             if (onUpdateFromHub != null) {
                 IconButton(onClick = onUpdateFromHub) {
                     HermesSymbol(

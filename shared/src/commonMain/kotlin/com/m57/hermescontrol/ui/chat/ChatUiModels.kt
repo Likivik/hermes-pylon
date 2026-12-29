@@ -102,6 +102,9 @@ data class ChatUiState(
     val modelPickerLoading: Boolean get() = overlays.modelPickerLoading
     val modelInventoryResolved: Boolean get() = overlays.modelInventoryResolved
     val modelSwitchConfirmation: ModelSwitchConfirmation? get() = overlays.modelSwitchConfirmation
+    val contextSheet: ContextSheetUi? get() = overlays.contextSheet
+    val checkpointsSheet: CheckpointsSheetUi? get() = overlays.checkpointsSheet
+    val sessionNotice: String? get() = overlays.sessionNotice
 
     /** Convenience — derived from [connectionStatus]. */
     val isConnected: Boolean get() = connection.connectionStatus == ConnectionStatus.CONNECTED

@@ -341,6 +341,18 @@ object WsContracts {
             paramFields = setOf("current_session_id", "profile"),
         )
 
+    val sessionContextBreakdown = GeneratedWsContracts.sessionContextBreakdown
+
+    val sessionCompress = GeneratedWsContracts.sessionCompress
+
+    val rollbackList = GeneratedWsContracts.rollbackList
+
+    val rollbackDiff = GeneratedWsContracts.rollbackDiff
+
+    val rollbackRestore = GeneratedWsContracts.rollbackRestore
+
+    val skillsReload = GeneratedWsContracts.skillsReload
+
     val projectsTree =
         mappedEndpoint(
             GeneratedWsContracts.projectsTree,
@@ -488,6 +500,11 @@ object WsContracts {
             connectorsConnect,
             connectorsList,
             connectorsOperationStatus,
+            // session.context_breakdown / session.compress / rollback.* / skills.reload
+            // stay OUT of this drift-checked list: the runtime gateway registry that
+            // generates the fixture does not declare them yet (they exist only in the
+            // generated contract models). Call sites still use the typed WsContracts
+            // entries above.
         )
 }
 

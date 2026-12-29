@@ -40,6 +40,8 @@ fun ChatTopBarActions(
     onRefresh: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenContext: (() -> Unit)? = null,
+    onOpenCheckpoints: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -80,6 +82,32 @@ fun ChatTopBarActions(
                 },
                 modifier = Modifier.testTag("chat_actions_search"),
             )
+            if (onOpenContext != null) {
+                DropdownMenuItem(
+                    text = { Text("Context") },
+                    leadingIcon = {
+                        HermesSymbol(icon = HermesIcon.BarChart, contentDescription = null, size = 20.dp)
+                    },
+                    onClick = {
+                        expanded = false
+                        onOpenContext()
+                    },
+                    modifier = Modifier.testTag("chat_actions_context"),
+                )
+            }
+            if (onOpenCheckpoints != null) {
+                DropdownMenuItem(
+                    text = { Text("Checkpoints") },
+                    leadingIcon = {
+                        HermesSymbol(icon = HermesIcon.Backup, contentDescription = null, size = 20.dp)
+                    },
+                    onClick = {
+                        expanded = false
+                        onOpenCheckpoints()
+                    },
+                    modifier = Modifier.testTag("chat_actions_checkpoints"),
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.screen_settings)) },
                 leadingIcon = {

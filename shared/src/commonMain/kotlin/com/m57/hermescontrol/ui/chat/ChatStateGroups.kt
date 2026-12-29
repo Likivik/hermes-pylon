@@ -99,4 +99,10 @@ data class OverlaysState(
     val modelPickerLoading: Boolean = false,
     val modelInventoryResolved: Boolean = false,
     val modelSwitchConfirmation: ModelSwitchConfirmation? = null,
+    /** Open context breakdown sheet, null when closed. */
+    val contextSheet: ContextSheetUi? = null,
+    /** Open checkpoints sheet, null when closed. */
+    val checkpointsSheet: CheckpointsSheetUi? = null,
+    /** Transient snackbar notice from session-safety actions. */
+    val sessionNotice: String? = null,
 )
