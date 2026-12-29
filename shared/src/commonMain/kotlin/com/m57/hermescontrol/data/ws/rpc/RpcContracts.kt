@@ -401,6 +401,16 @@ object WsContracts {
             paramFields = setOf("session_id", "command", "profile", "ask_owner"),
         )
 
+    // ── Slash completion / subagent control ──────────────────────────────────
+
+    val completeSlash = GeneratedWsContracts.completeSlash
+
+    val subagentList = GeneratedWsContracts.subagentList
+
+    val subagentSteer = GeneratedWsContracts.subagentSteer
+
+    val subagentInterrupt = GeneratedWsContracts.subagentInterrupt
+
     // ── Attachments ──────────────────────────────────────────────────────────
 
     val imageAttachBytes =
@@ -449,6 +459,10 @@ object WsContracts {
             commandsCatalog,
             commandDispatch,
             slashExec,
+            completeSlash,
+            subagentList,
+            subagentSteer,
+            subagentInterrupt,
             imageAttachBytes,
             fileAttach,
         )

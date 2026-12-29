@@ -270,5 +270,29 @@ internal object GeneratedGatewayContractFields {
                     "session_id",
                     "staged_upload",
                 ),
+            "complete.slash" to
+                setOf(
+                    "profile",
+                    "session_id",
+                    "text",
+                ),
+            "subagent.list" to
+                setOf(
+                    "profile",
+                    "session_id",
+                ),
+            "subagent.steer" to
+                setOf(
+                    "profile",
+                    "session_id",
+                    "subagent_id",
+                    "text",
+                ),
+            "subagent.interrupt" to
+                setOf(
+                    "profile",
+                    "session_id",
+                    "subagent_id",
+                ),
         )
 }
