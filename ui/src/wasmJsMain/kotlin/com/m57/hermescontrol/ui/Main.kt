@@ -137,6 +137,11 @@ fun main() {
                 config = com.m57.hermescontrol.data.remote.HermesHttpConfig.Probe,
             ),
         )
+        // Registered only after the transport exists: the monitor emits its current
+        // state immediately, and a reconnect without a transport throws.
+        com.m57.hermescontrol.data.ws.HermesWsClient.installNetworkMonitor(
+            com.m57.hermescontrol.data.remote.BrowserNetworkMonitor,
+        )
         com.m57.hermescontrol.data.ws.HermesWsClient.connect()
         // Read-only facts for the browser spec; installed before the viewport so it answers on
         // the sign-in wall as well as inside the app.
