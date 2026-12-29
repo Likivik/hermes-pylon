@@ -55,6 +55,11 @@ import com.m57.hermescontrol.data.ws.rpc.generated.CommandDispatchParams
 import com.m57.hermescontrol.data.ws.rpc.generated.CommandsCatalogParams
 import com.m57.hermescontrol.data.ws.rpc.generated.FileAttachParams
 import com.m57.hermescontrol.data.ws.rpc.generated.ImageAttachBytesParams
+import com.m57.hermescontrol.data.ws.rpc.generated.RollbackDiffParams
+import com.m57.hermescontrol.data.ws.rpc.generated.RollbackListParams
+import com.m57.hermescontrol.data.ws.rpc.generated.RollbackRestoreParams
+import com.m57.hermescontrol.data.ws.rpc.generated.SessionCompressParams
+import com.m57.hermescontrol.data.ws.rpc.generated.SessionContextBreakdownParams
 import com.m57.hermescontrol.data.ws.rpc.generated.SessionParams
 import com.m57.hermescontrol.data.ws.rpc.generated.SlashExecParams
 import com.m57.hermescontrol.data.ws.rpc.generated.SteerStatus
@@ -4112,6 +4117,417 @@ class ChatViewModel(
         viewModelScope.launch {
             delay(500)
             connectWebSocket(setLoading = true)
+        }
+    }
+
+    // ── Session safety: context breakdown, compress, checkpoints ─────────
+
+    private fun activeSafetySessionId(): String? = runtimeSessionId ?: uiStateMutable.value.currentSessionId
+
+    fun clearSessionNotice() {
+        uiStateMutable.update { it.copy(overlays = it.overlays.copy(sessionNotice = null)) }
+    }
+
+    fun openContextBreakdown() {
+        val sessionId = activeSafetySessionId()
+        if (sessionId == null) {
+            uiStateMutable.update {
+                it.copy(overlays = it.overlays.copy(sessionNotice = "Open a session first."))
+            }
+            return
+        }
+        uiStateMutable.update {
+            it.copy(
+                overlays =
+                    it.overlays.copy(
+                        contextSheet = ContextSheetUi(state = ContextSheetState.Loading),
+                    ),
+            )
+        }
+        loadContextBreakdown(sessionId)
+    }
+
+    fun retryContextBreakdown() {
+        val sessionId = activeSafetySessionId() ?: return
+        uiStateMutable.update {
+            val sheet = it.overlays.contextSheet ?: ContextSheetUi()
+            it.copy(
+                overlays = it.overlays.copy(contextSheet = sheet.copy(state = ContextSheetState.Loading)),
+            )
+        }
+        loadContextBreakdown(sessionId)
+    }
+
+    fun closeContextBreakdown() {
+        uiStateMutable.update {
+            it.copy(overlays = it.overlays.copy(contextSheet = null))
+        }
+    }
+
+    private fun loadContextBreakdown(sessionId: String) {
+        viewModelScope.launch(io) {
+            try {
+                val raw =
+                    wsClient.edge
+                        .request(
+                            WsContracts.sessionContextBreakdown,
+                            SessionContextBreakdownParams(sessionId = sessionId),
+                        ).await()
+                val decoded = WsContracts.sessionContextBreakdown.decodeResult(raw)
+                if (decoded == null) {
+                    throw IllegalStateException("The gateway returned no context breakdown.")
+                }
+                val breakdown = mapContextBreakdown(decoded)
+                uiStateMutable.update { state ->
+                    if (activeSafetySessionId() != sessionId) return@update state
+                    val sheet = state.overlays.contextSheet ?: return@update state
+                    state.copy(
+                        overlays =
+                            state.overlays.copy(
+                                contextSheet = sheet.copy(state = ContextSheetState.Loaded(breakdown)),
+                            ),
+                    )
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                uiStateMutable.update { state ->
+                    if (activeSafetySessionId() != sessionId) return@update state
+                    val sheet = state.overlays.contextSheet ?: return@update state
+                    state.copy(
+                        overlays =
+                            state.overlays.copy(
+                                contextSheet =
+                                    sheet.copy(
+                                        state =
+                                            ContextSheetState.Failed(
+                                                e.message?.takeIf { it.isNotBlank() }
+                                                    ?: "Failed to load context breakdown.",
+                                            ),
+                                    ),
+                            ),
+                    )
+                }
+            }
+        }
+    }
+
+    fun compressContext(focusTopic: String? = null) {
+        val sessionId = activeSafetySessionId() ?: return
+        val sheet = uiStateMutable.value.overlays.contextSheet ?: return
+        if (sheet.compressing) return
+        uiStateMutable.update {
+            val current = it.overlays.contextSheet ?: sheet
+            it.copy(
+                overlays =
+                    it.overlays.copy(
+                        contextSheet = current.copy(compressing = true, compressSummary = null),
+                    ),
+            )
+        }
+        viewModelScope.launch(io) {
+            try {
+                val raw =
+                    wsClient.edge
+                        .request(
+                            WsContracts.sessionCompress,
+                            SessionCompressParams(
+                                sessionId = sessionId,
+                                focusTopic = focusTopic?.trim()?.takeIf { it.isNotEmpty() },
+                            ),
+                        ).await()
+                val decoded = WsContracts.sessionCompress.decodeResult(raw)
+                if (decoded == null) {
+                    throw IllegalStateException("The gateway returned no compression result.")
+                }
+                when (val outcome = reduceSessionCompress(decoded, sessionId, nowMillis())) {
+                    is SessionCompressOutcome.Applied -> {
+                        uiStateMutable.update { state ->
+                            if (activeSafetySessionId() != sessionId) return@update state
+                            state.copy(
+                                transcript =
+                                    state.transcript.copy(
+                                        messages = outcome.messages,
+                                        contextUsage = outcome.usage ?: state.transcript.contextUsage,
+                                    ),
+                                overlays =
+                                    state.overlays.copy(
+                                        contextSheet =
+                                            state.overlays.contextSheet?.copy(
+                                                compressing = false,
+                                                compressSummary = outcome.summary,
+                                            ),
+                                        sessionNotice = outcome.summary,
+                                    ),
+                            )
+                        }
+                    }
+
+                    is SessionCompressOutcome.Unchanged -> {
+                        uiStateMutable.update { state ->
+                            if (activeSafetySessionId() != sessionId) return@update state
+                            state.copy(
+                                overlays =
+                                    state.overlays.copy(
+                                        contextSheet =
+                                            state.overlays.contextSheet?.copy(compressing = false),
+                                        sessionNotice = outcome.message,
+                                    ),
+                            )
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                uiStateMutable.update { state ->
+                    if (activeSafetySessionId() != sessionId) return@update state
+                    state.copy(
+                        overlays =
+                            state.overlays.copy(
+                                contextSheet = state.overlays.contextSheet?.copy(compressing = false),
+                                sessionNotice = e.message?.takeIf { it.isNotBlank() } ?: "Compression failed.",
+                            ),
+                    )
+                }
+            }
+        }
+    }
+
+    fun openCheckpoints() {
+        uiStateMutable.update {
+            it.copy(
+                overlays =
+                    it.overlays.copy(
+                        checkpointsSheet = CheckpointsSheetUi(list = CheckpointsListState.Loading),
+                    ),
+            )
+        }
+        val sessionId = activeSafetySessionId()
+        if (sessionId == null) {
+            uiStateMutable.update {
+                it.copy(
+                    overlays =
+                        it.overlays.copy(
+                            checkpointsSheet =
+                                CheckpointsSheetUi(
+                                    list = CheckpointsListState.Failed("Open a session first."),
+                                ),
+                        ),
+                )
+            }
+            return
+        }
+        loadRollbackList(sessionId)
+    }
+
+    fun closeCheckpoints() {
+        uiStateMutable.update {
+            it.copy(overlays = it.overlays.copy(checkpointsSheet = null))
+        }
+    }
+
+    private fun loadRollbackList(sessionId: String) {
+        viewModelScope.launch(io) {
+            try {
+                val raw =
+                    wsClient.edge
+                        .request(
+                            WsContracts.rollbackList,
+                            RollbackListParams(sessionId = sessionId),
+                        ).await()
+                val decoded = WsContracts.rollbackList.decodeResult(raw)
+                if (decoded == null) {
+                    throw IllegalStateException("The gateway returned no checkpoint list.")
+                }
+                val listState = mapRollbackList(decoded)
+                uiStateMutable.update { state ->
+                    if (activeSafetySessionId() != sessionId) return@update state
+                    val sheet = state.overlays.checkpointsSheet ?: return@update state
+                    state.copy(
+                        overlays =
+                            state.overlays.copy(
+                                checkpointsSheet = sheet.copy(list = listState),
+                            ),
+                    )
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                uiStateMutable.update { state ->
+                    if (activeSafetySessionId() != sessionId) return@update state
+                    val sheet = state.overlays.checkpointsSheet ?: return@update state
+                    state.copy(
+                        overlays =
+                            state.overlays.copy(
+                                checkpointsSheet =
+                                    sheet.copy(
+                                        list =
+                                            CheckpointsListState.Failed(
+                                                e.message?.takeIf { it.isNotBlank() }
+                                                    ?: "Failed to load checkpoints.",
+                                            ),
+                                    ),
+                            ),
+                    )
+                }
+            }
+        }
+    }
+
+    fun loadCheckpointDiff(hash: String) {
+        val sessionId = activeSafetySessionId() ?: return
+        val sheet = uiStateMutable.value.overlays.checkpointsSheet ?: return
+        if (sheet.list is CheckpointsListState.Disabled) return
+        uiStateMutable.update { state ->
+            val current = state.overlays.checkpointsSheet ?: return@update state
+            state.copy(
+                overlays =
+                    state.overlays.copy(
+                        checkpointsSheet =
+                            current.copy(
+                                diff = CheckpointDiffUi(hash = hash, diffText = "", stat = "", loading = true),
+                            ),
+                    ),
+            )
+        }
+        viewModelScope.launch(io) {
+            try {
+                val raw =
+                    wsClient.edge
+                        .request(
+                            WsContracts.rollbackDiff,
+                            RollbackDiffParams(sessionId = sessionId, hash = hash),
+                        ).await()
+                val decoded = WsContracts.rollbackDiff.decodeResult(raw)
+                if (decoded == null) {
+                    throw IllegalStateException("The gateway returned no diff.")
+                }
+                val text = decoded.rendered?.takeIf { it.isNotBlank() } ?: decoded.diff
+                uiStateMutable.update { state ->
+                    val current = state.overlays.checkpointsSheet ?: return@update state
+                    state.copy(
+                        overlays =
+                            state.overlays.copy(
+                                checkpointsSheet =
+                                    current.copy(
+                                        diff =
+                                            CheckpointDiffUi(
+                                                hash = hash,
+                                                diffText = text,
+                                                stat = decoded.stat,
+                                                loading = false,
+                                            ),
+                                    ),
+                            ),
+                    )
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                uiStateMutable.update { state ->
+                    val current = state.overlays.checkpointsSheet ?: return@update state
+                    state.copy(
+                        overlays =
+                            state.overlays.copy(
+                                checkpointsSheet =
+                                    current.copy(
+                                        diff =
+                                            CheckpointDiffUi(
+                                                hash = hash,
+                                                diffText = "",
+                                                stat = "",
+                                                loading = false,
+                                                error = e.message?.takeIf { it.isNotBlank() } ?: "Failed to load diff.",
+                                            ),
+                                    ),
+                            ),
+                    )
+                }
+            }
+        }
+    }
+
+    fun restoreCheckpoint(hash: String) {
+        val sessionId = activeSafetySessionId() ?: return
+        val sheet = uiStateMutable.value.overlays.checkpointsSheet ?: return
+        if (sheet.list is CheckpointsListState.Disabled) return
+        if (sheet.restoringHash != null) return
+        uiStateMutable.update { state ->
+            val current = state.overlays.checkpointsSheet ?: return@update state
+            state.copy(
+                overlays =
+                    state.overlays.copy(
+                        checkpointsSheet = current.copy(restoringHash = hash, restoreResult = null),
+                    ),
+            )
+        }
+        viewModelScope.launch(io) {
+            try {
+                val raw =
+                    wsClient.edge
+                        .request(
+                            WsContracts.rollbackRestore,
+                            RollbackRestoreParams(sessionId = sessionId, hash = hash, all = true),
+                        ).await()
+                val decoded = WsContracts.rollbackRestore.decodeResult(raw)
+                if (decoded == null) {
+                    throw IllegalStateException("The gateway returned no restore result.")
+                }
+                when (val outcome = reduceRollbackRestore(decoded)) {
+                    is RollbackRestoreOutcome.Failure -> {
+                        uiStateMutable.update { state ->
+                            state.copy(
+                                overlays =
+                                    state.overlays.copy(
+                                        checkpointsSheet =
+                                            state.overlays.checkpointsSheet?.copy(
+                                                restoringHash = null,
+                                                restoreResult = null,
+                                            ),
+                                        sessionNotice = outcome.message,
+                                    ),
+                            )
+                        }
+                    }
+
+                    is RollbackRestoreOutcome.Success -> {
+                        val count = outcome.result.restoredFiles.size
+                        val warningCount = outcome.result.warnings.size
+                        val notice =
+                            buildString {
+                                append("Restored $count file")
+                                if (count != 1) append("s")
+                                if (warningCount > 0) {
+                                    append(
+                                        " with $warningCount warning${if (warningCount == 1) "" else "s"}",
+                                    )
+                                }
+                            }
+                        uiStateMutable.update { state ->
+                            state.copy(
+                                overlays =
+                                    state.overlays.copy(
+                                        checkpointsSheet =
+                                            state.overlays.checkpointsSheet?.copy(
+                                                restoringHash = null,
+                                                restoreResult = outcome.result,
+                                            ),
+                                        sessionNotice = notice,
+                                    ),
+                            )
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                uiStateMutable.update { state ->
+                    state.copy(
+                        overlays =
+                            state.overlays.copy(
+                                checkpointsSheet =
+                                    state.overlays.checkpointsSheet?.copy(restoringHash = null),
+                                sessionNotice = e.message?.takeIf { it.isNotBlank() } ?: "Restore failed.",
+                            ),
+                    )
+                }
+            }
         }
     }
 }

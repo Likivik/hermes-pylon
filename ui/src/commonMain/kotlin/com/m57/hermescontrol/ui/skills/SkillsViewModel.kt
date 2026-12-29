@@ -16,13 +16,18 @@ import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.DefaultSkills
 import com.m57.hermescontrol.data.remote.source.Skills
+import com.m57.hermescontrol.data.ws.rpc.WsContracts
+import com.m57.hermescontrol.data.ws.rpc.generated.SkillsReloadParams
+import com.m57.hermescontrol.data.ws.rpc.generated.SkillsReloadResult
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.skills_status_all
 import com.m57.hermescontrol.generated.resources.skills_status_disabled
 import com.m57.hermescontrol.generated.resources.skills_status_enabled
+import com.m57.hermescontrol.ui.chat.DefaultChatTransport
 import com.m57.hermescontrol.ui.common.ToastHost
 import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
+import com.m57.hermescontrol.util.HermesLog
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -84,6 +89,8 @@ data class SkillsUiState(
     val isLoadingPreview: Boolean = false,
     // Source filter for installed tab
     val sourceFilter: String? = null,
+    /** True while a `skills.reload` RPC is in flight (single-flight). */
+    val isReloading: Boolean = false,
 )
 
 /**
@@ -101,6 +108,14 @@ val SkillsViewModelFactory: ViewModelProvider.Factory =
 class SkillsViewModel(
     private val ioDispatcher: CoroutineDispatcher = com.m57.hermescontrol.concurrent.ioDispatcher,
     private val source: Skills = DefaultSkills(GatewayConnection.hermesApi),
+    /** Sends the typed `skills.reload` RPC. Tests replace it with a fake result or failure. */
+    private val reloadSkillsRpc: suspend () -> SkillsReloadResult = {
+        val raw =
+            DefaultChatTransport.edge
+                .request(WsContracts.skillsReload, SkillsReloadParams()).await()
+        WsContracts.skillsReload.decodeResult(raw)
+            ?: error("The gateway returned no skills.reload result.")
+    },
 ) : ViewModel(),
     ToastHost {
     private val _uiState = MutableStateFlow(SkillsUiState())
@@ -108,6 +123,43 @@ class SkillsViewModel(
 
     private var loadJob: Job? = null
     private var searchJob: Job? = null
+    private var reloadJob: Job? = null
+
+    /**
+     * Toolbar Reload: one `skills.reload` RPC, then exactly one HTTP list refresh.
+     *
+     * Concurrent taps are single-flight; a refusal leaves the loaded list untouched.
+     */
+    fun reloadSkills() {
+        if (reloadJob?.isActive == true || _uiState.value.isReloading) return
+        _uiState.update { it.copy(isReloading = true) }
+        reloadJob =
+            viewModelScope.launch {
+                try {
+                    val result = withContext(ioDispatcher) { reloadSkillsRpc() }
+                    val added = result.result.added.orEmpty().size
+                    val removed = result.result.removed.orEmpty().size
+                    _uiState.update {
+                        it.copy(
+                            isReloading = false,
+                            toastMessage = "Reloaded: $added added, $removed removed",
+                        )
+                    }
+                    loadSkills()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    HermesLog.w("Skills", "reload failed: ${e.message}")
+                    _uiState.update {
+                        it.copy(
+                            isReloading = false,
+                            toastMessage =
+                                "Reload failed: ${e.message?.takeIf { msg -> msg.isNotBlank() } ?: "unknown error"}",
+                        )
+                    }
+                }
+            }
+    }
 
     fun loadSkills() {
         loadJob =

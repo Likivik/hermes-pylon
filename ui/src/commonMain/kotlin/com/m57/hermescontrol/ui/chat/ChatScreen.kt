@@ -96,6 +96,8 @@ import com.m57.hermescontrol.ui.chat.components.ChatScrollToBottomFab
 import com.m57.hermescontrol.ui.chat.components.ChatSearchBar
 import com.m57.hermescontrol.ui.chat.components.ChatTimelineNoPrefetchStrategy
 import com.m57.hermescontrol.ui.chat.components.ChatTopBarActions
+import com.m57.hermescontrol.ui.chat.components.CheckpointsSheet
+import com.m57.hermescontrol.ui.chat.components.ContextBreakdownSheet
 import com.m57.hermescontrol.ui.chat.components.ReactionHeartsOverlay
 import com.m57.hermescontrol.ui.chat.components.ReloginDialog
 import com.m57.hermescontrol.ui.chat.components.StickySubagentBar
@@ -298,6 +300,12 @@ fun ChatScreen(
             viewModel.clearSubagentNotice()
         }
     }
+    LaunchedEffect(state.overlays.sessionNotice) {
+        state.overlays.sessionNotice?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearSessionNotice()
+        }
+    }
     val isDark = isSystemInDarkTheme()
     val darkChrome = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
@@ -488,6 +496,8 @@ fun ChatScreen(
                                         onSearch = { viewModel.toggleSearch() },
                                         onRefresh = { viewModel.refreshSessions() },
                                         onOpenSettings = { NavigationController.pushTo(SettingsScreen) },
+                                        onOpenContext = viewModel::openContextBreakdown,
+                                        onOpenCheckpoints = viewModel::openCheckpoints,
                                     )
                                 }
                             },
@@ -837,6 +847,24 @@ fun ChatScreen(
                     onSteer = viewModel::steerSubagent,
                     onInterrupt = viewModel::interruptSubagent,
                     onDismiss = { showSubagentInspectionSheet = false },
+                )
+            }
+
+            state.overlays.contextSheet?.let { sheet: ContextSheetUi ->
+                ContextBreakdownSheet(
+                    sheet = sheet,
+                    onDismiss = viewModel::closeContextBreakdown,
+                    onRetry = viewModel::retryContextBreakdown,
+                    onCompress = { topic -> viewModel.compressContext(topic) },
+                )
+            }
+
+            state.overlays.checkpointsSheet?.let { sheet: CheckpointsSheetUi ->
+                CheckpointsSheet(
+                    sheet = sheet,
+                    onDismiss = viewModel::closeCheckpoints,
+                    onDiff = viewModel::loadCheckpointDiff,
+                    onRestore = viewModel::restoreCheckpoint,
                 )
             }
 
