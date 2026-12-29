@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -42,10 +43,41 @@ fun main() {
     // tokens and cookies in 0600 files under the app config directory.
     com.m57.hermescontrol.data.local.AuthManager.init(com.m57.hermescontrol.data.local.JvmAuthPlatform())
     application {
+        // The desktop entry installs the same WS seams the Android entry does, so a
+        // socket started from the desktop shell behaves like any other platform.
+        com.m57.hermescontrol.data.ws.HermesWsClient.installAuth(
+            com.m57.hermescontrol.data.local.AuthManager,
+        )
+        com.m57.hermescontrol.data.ws.HermesWsClient.installTransport(
+            com.m57.hermescontrol.data.ws.KtorWsTransport(),
+        )
+        com.m57.hermescontrol.data.ws.HermesWsClient.installHttpClient(
+            com.m57.hermescontrol.data.remote.createGatewayTransportClient(
+                com.m57.hermescontrol.data.remote.GatewayClientKind.Session,
+                config = com.m57.hermescontrol.data.remote.HermesHttpConfig.Probe,
+            ),
+        )
+        // The composition-owned scope is cancelled when the application exits, which
+        // stops the network poll loop with it.
+        val monitorScope = rememberCoroutineScope()
+        com.m57.hermescontrol.data.ws.HermesWsClient.installNetworkMonitor(
+            com.m57.hermescontrol.data.remote.DesktopNetworkMonitor(scope = monitorScope),
+        )
+        val windowState = androidx.compose.ui.window.rememberWindowState()
         Window(
             onCloseRequest = ::exitApplication,
             title = "Pylon",
+            state = windowState,
         ) {
+            // Focus + minimize drive the same foreground seam the Android
+            // notification service drives, so a hidden desktop window idles its
+            // socket exactly like a backgrounded tab or app.
+            val windowInfo = androidx.compose.ui.platform.LocalWindowInfo.current
+            androidx.compose.runtime.LaunchedEffect(windowInfo.isWindowFocused, windowState.isMinimized) {
+                com.m57.hermescontrol.data.ws.HermesWsClient.setAppForeground(
+                    foregroundFor(windowInfo.isWindowFocused, windowState.isMinimized),
+                )
+            }
             PylonDesktopEntry()
         }
     }
