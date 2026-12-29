@@ -63,10 +63,21 @@ fun main() {
         com.m57.hermescontrol.data.ws.HermesWsClient.installNetworkMonitor(
             com.m57.hermescontrol.data.remote.DesktopNetworkMonitor(scope = monitorScope),
         )
+        val windowState = androidx.compose.ui.window.rememberWindowState()
         Window(
             onCloseRequest = ::exitApplication,
             title = "Pylon",
+            state = windowState,
         ) {
+            // Focus + minimize drive the same foreground seam the Android
+            // notification service drives, so a hidden desktop window idles its
+            // socket exactly like a backgrounded tab or app.
+            val windowInfo = androidx.compose.ui.platform.LocalWindowInfo.current
+            androidx.compose.runtime.LaunchedEffect(windowInfo.isWindowFocused, windowState.isMinimized) {
+                com.m57.hermescontrol.data.ws.HermesWsClient.setAppForeground(
+                    foregroundFor(windowInfo.isWindowFocused, windowState.isMinimized),
+                )
+            }
             PylonDesktopEntry()
         }
     }
