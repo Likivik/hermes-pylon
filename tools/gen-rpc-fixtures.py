@@ -113,6 +113,19 @@ METHODS = (
     "session.active_list",
     "projects.tree",
     "projects.project_sessions",
+    "subscription.state",
+    "subscription.preview",
+    "subscription.change",
+    "subscription.resume",
+    "subscription.upgrade",
+    "usage.bars",
+    "process.list",
+    "process.kill",
+    "commands.catalog",
+    "command.dispatch",
+    "slash.exec",
+    "image.attach_bytes",
+    "file.attach",
 )
 
 

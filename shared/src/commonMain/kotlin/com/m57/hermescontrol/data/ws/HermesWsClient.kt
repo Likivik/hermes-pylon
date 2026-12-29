@@ -1062,7 +1062,7 @@ object HermesWsClient {
         if (serverCapabilityAdvertisedGeneration.get() == eventSocketGeneration) return
         serverCapabilityAdvertisedGeneration.set(eventSocketGeneration)
         rpcEngine.request(
-            method = WsMethods.CLIENT_CAPABILITIES,
+            method = WsContracts.clientCapabilities.method,
             params =
                 WsContracts.clientCapabilities.encodeParams(
                     ClientCapabilitiesParams(serverRequests = true),

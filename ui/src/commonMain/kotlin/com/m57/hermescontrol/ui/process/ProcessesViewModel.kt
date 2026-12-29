@@ -5,7 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.data.model.ProcessInfo
 import com.m57.hermescontrol.data.session.ActiveSessionHolder
 import com.m57.hermescontrol.data.ws.HermesWsClient
-import com.m57.hermescontrol.data.ws.WsMethods
+import com.m57.hermescontrol.data.ws.rpc.WsContracts
+import com.m57.hermescontrol.data.ws.rpc.generated.ProcessEntry
+import com.m57.hermescontrol.data.ws.rpc.generated.ProcessKillParams
+import com.m57.hermescontrol.data.ws.rpc.generated.ProcessListParams
 import com.m57.hermescontrol.ui.common.ToastHost
 import com.m57.hermescontrol.ui.common.UiFailure
 import kotlinx.coroutines.CancellationException
@@ -77,10 +80,11 @@ class ProcessesViewModel(
         _uiState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
             try {
+                val endpoint = WsContracts.processList
                 val result =
                     request(
-                        WsMethods.PROCESS_LIST,
-                        mapOf("session_id" to sessionId),
+                        endpoint.method,
+                        endpoint.encodeParams(ProcessListParams(sessionId = sessionId)),
                     ).await()
                 val processes = parseProcessList(result)
                 _uiState.update {
@@ -121,11 +125,14 @@ class ProcessesViewModel(
         _uiState.update { it.copy(killingId = processId) }
         viewModelScope.launch {
             try {
+                val endpoint = WsContracts.processKill
                 request(
-                    WsMethods.PROCESS_KILL,
-                    mapOf(
-                        "process_id" to processId,
-                        "session_id" to sessionId,
+                    endpoint.method,
+                    endpoint.encodeParams(
+                        ProcessKillParams(
+                            sessionId = sessionId,
+                            processId = processId,
+                        ),
                     ),
                 ).await()
                 _uiState.update { it.copy(killingId = null, toastMessage = "Process killed") }
@@ -160,12 +167,9 @@ class ProcessesViewModel(
      * Double/Long/Int, booleans as Boolean) — see [HermesWsClient].
      */
     private fun parseProcessList(result: Any?): List<ProcessInfo> {
-        val map = result as? Map<*, *> ?: return emptyList()
-        val rawList = map["processes"] as? List<*> ?: return emptyList()
-        return rawList.mapNotNull { entry ->
-            val proc = entry as? Map<*, *> ?: return@mapNotNull null
-            ProcessInfo.fromMap(proc)
-        }
+        // inventory: handled — a malformed payload yields an empty list, never a crash
+        val decoded = runCatching { WsContracts.processList.decodeResult(result) }.getOrNull()
+        return decoded?.processes.orEmpty().map { it.toProcessInfo() }
     }
 }
 
@@ -193,3 +197,18 @@ fun ProcessInfo.Companion.fromMap(raw: Map<*, *>): ProcessInfo? {
         sessionScoped = m.bool("session_scoped"),
     )
 }
+
+private fun ProcessEntry.toProcessInfo(): ProcessInfo =
+    ProcessInfo(
+        sessionId = sessionId,
+        command = command.ifBlank { null },
+        cwd = cwd,
+        pid = pid?.toInt(),
+        startedAt = startedAt,
+        uptimeSeconds = uptimeSeconds?.toInt(),
+        status = status,
+        outputPreview = outputPreview.ifBlank { null },
+        outputTail = outputTail,
+        exitCode = exitCode?.toInt(),
+        sessionScoped = sessionScoped ?: false,
+    )

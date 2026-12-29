@@ -25,8 +25,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.m57.hermescontrol.data.model.SubscriptionCurrent
-import com.m57.hermescontrol.data.model.SubscriptionStateResponse
+import com.m57.hermescontrol.data.ws.rpc.generated.CurrentSubscription
+import com.m57.hermescontrol.data.ws.rpc.generated.SubscriptionStateResult
+import com.m57.hermescontrol.data.ws.rpc.generated.UsageBar
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.billing_cancel
 import com.m57.hermescontrol.generated.resources.billing_credits_remaining
@@ -122,12 +123,12 @@ private fun BillingContent(
         verticalArrangement = listItemSpacing,
     ) {
         val sub = subscription
-        if (sub != null && sub.logged_in == true) {
+        if (sub != null && sub.loggedIn) {
             val current = sub.current
             if (current != null) {
                 item { PlanCard(current) }
             }
-            if (sub.can_change_plan == true) {
+            if (sub.canChangePlan == true) {
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -180,12 +181,12 @@ private fun BillingContent(
             }
         }
 
-        if (usage != null && usage.available == true && (usage.plan_bar != null || usage.topup_bar != null)) {
+        if (usage != null && usage.available && (usage.planBar != null || usage.topupBar != null)) {
             item { SectionTitle(stringResource(Res.string.billing_usage)) }
-            usage.plan_bar?.let { bar ->
+            usage.planBar?.let { bar ->
                 item { UsageBarRow(label = stringResource(Res.string.billing_plan), bar = bar) }
             }
-            usage.topup_bar?.let { bar ->
+            usage.topupBar?.let { bar ->
                 item { UsageBarRow(label = stringResource(Res.string.billing_topup), bar = bar) }
             }
         }
@@ -193,7 +194,7 @@ private fun BillingContent(
 }
 
 @Composable
-private fun PlanCard(subscription: SubscriptionCurrent) {
+private fun PlanCard(subscription: CurrentSubscription) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -201,10 +202,10 @@ private fun PlanCard(subscription: SubscriptionCurrent) {
     ) {
         Column(modifier = Modifier.padding(Spacing.md)) {
             Text(
-                text = subscription.tier_name ?: stringResource(Res.string.billing_free_plan),
+                text = subscription.tierName ?: stringResource(Res.string.billing_free_plan),
                 style = MaterialTheme.typography.headlineSmall,
             )
-            val creditsRemaining = subscription.credits_remaining
+            val creditsRemaining = subscription.creditsRemaining
             if (creditsRemaining != null) {
                 Text(
                     text =
@@ -217,7 +218,7 @@ private fun PlanCard(subscription: SubscriptionCurrent) {
                     modifier = Modifier.padding(top = Spacing.xs),
                 )
             }
-            val cycleEndsAt = subscription.cycle_ends_at
+            val cycleEndsAt = subscription.cycleEndsAt
             if (cycleEndsAt != null) {
                 Text(
                     text = stringResource(Res.string.billing_renews, cycleEndsAt),
@@ -226,9 +227,9 @@ private fun PlanCard(subscription: SubscriptionCurrent) {
                     modifier = Modifier.padding(top = Spacing.xs),
                 )
             }
-            if (subscription.pending_downgrade_display != null) {
+            if (subscription.pendingDowngradeDisplay != null) {
                 Text(
-                    text = subscription.pending_downgrade_display ?: "",
+                    text = subscription.pendingDowngradeDisplay ?: "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = Spacing.xs),
@@ -239,7 +240,7 @@ private fun PlanCard(subscription: SubscriptionCurrent) {
 }
 
 @Composable
-private fun NoActivePlanCard(subscription: SubscriptionStateResponse) {
+private fun NoActivePlanCard(subscription: SubscriptionStateResult) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -252,7 +253,7 @@ private fun NoActivePlanCard(subscription: SubscriptionStateResponse) {
             )
             Text(
                 text =
-                    if (subscription.logged_in == true) {
+                    if (subscription.loggedIn) {
                         stringResource(Res.string.billing_no_active_plan)
                     } else {
                         stringResource(Res.string.billing_login_required)
@@ -268,10 +269,10 @@ private fun NoActivePlanCard(subscription: SubscriptionStateResponse) {
 @Composable
 private fun UsageBarRow(
     label: String,
-    bar: com.m57.hermescontrol.data.model.UsageBar,
+    bar: UsageBar,
 ) {
-    val fraction = (bar.fill_fraction ?: 0.0).toFloat().coerceIn(0f, 1f)
-    val summary = bar.remaining_display ?: bar.total_display ?: ""
+    val fraction = bar.fillFraction.toFloat().coerceIn(0f, 1f)
+    val summary = bar.remainingDisplay.ifBlank { bar.totalDisplay }
     Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(

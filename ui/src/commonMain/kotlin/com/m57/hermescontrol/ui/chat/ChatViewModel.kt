@@ -51,6 +51,11 @@ import com.m57.hermescontrol.data.ws.rpc.SessionListParams
 import com.m57.hermescontrol.data.ws.rpc.SessionResumeParams
 import com.m57.hermescontrol.data.ws.rpc.SessionTitleParams
 import com.m57.hermescontrol.data.ws.rpc.WsContracts
+import com.m57.hermescontrol.data.ws.rpc.generated.CommandDispatchParams
+import com.m57.hermescontrol.data.ws.rpc.generated.CommandsCatalogParams
+import com.m57.hermescontrol.data.ws.rpc.generated.FileAttachParams
+import com.m57.hermescontrol.data.ws.rpc.generated.ImageAttachBytesParams
+import com.m57.hermescontrol.data.ws.rpc.generated.SlashExecParams
 import com.m57.hermescontrol.data.ws.toAny
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.attachment_error_access_denied
@@ -858,16 +863,16 @@ class ChatViewModel(
                         // image was dropped). Requires session_id or the gateway
                         // 4001s "session not found" (desktop passes it too).
                         val response =
-                            sendRpcAndAwait(
-                                method = WsMethods.IMAGE_ATTACH_BYTES,
-                                params =
-                                    mapOf(
-                                        "session_id" to agentSessionId,
-                                        "content_base64" to "data:${attachment.mimeType};base64,$b64",
-                                        "filename" to attachment.name,
-                                        "ext" to attachment.fileExtension,
+                            wsClient.edge
+                                .request(
+                                    WsContracts.imageAttachBytes,
+                                    ImageAttachBytesParams(
+                                        sessionId = agentSessionId,
+                                        contentBase64 = "data:${attachment.mimeType};base64,$b64",
+                                        filename = attachment.name,
+                                        ext = attachment.fileExtension,
                                     ),
-                            )
+                                ).await()
                         if (response != null) {
                             val result = if (response is JsonElement) response.toAny() else response
                             val ok = (result as? Map<*, *>)?.get("attached") as? Boolean
@@ -879,19 +884,20 @@ class ChatViewModel(
                         // Await the @file: ref text so we can embed it in the prompt.
                         // file.attach also requires session_id or the gateway 4001s
                         // "session not found" (same resolver as image.attach_bytes).
-                        sendRpcAndAwait(
-                            method = WsMethods.FILE_ATTACH,
-                            params =
-                                mapOf(
-                                    "session_id" to agentSessionId,
-                                    "data_url" to "data:${attachment.mimeType};base64,$b64",
-                                    "name" to attachment.name,
+                        wsClient.edge
+                            .request(
+                                WsContracts.fileAttach,
+                                FileAttachParams(
+                                    sessionId = agentSessionId,
+                                    dataUrl = "data:${attachment.mimeType};base64,$b64",
+                                    name = attachment.name,
                                 ),
-                        )?.let { response ->
-                            val result = if (response is JsonElement) response.toAny() else response
-                            val refText = (result as? Map<*, *>)?.get("ref_text") as? String
-                            if (!refText.isNullOrBlank()) fileRefs.add(refText)
-                        }
+                            ).await()
+                            ?.let { response ->
+                                val result = if (response is JsonElement) response.toAny() else response
+                                val refText = (result as? Map<*, *>)?.get("ref_text") as? String
+                                if (!refText.isNullOrBlank()) fileRefs.add(refText)
+                            }
                     }
                 } catch (e: Exception) {
                     HermesLog.e(TAG, "Failed to upload attachment (${e::class.simpleName})")
@@ -1007,22 +1013,6 @@ class ChatViewModel(
      * returns null and the attachment is skipped rather than failing the send.
      */
     private suspend fun readContentUriBase64(uriString: String): String? = attachmentReader?.readBase64(uriString)
-
-    /**
-     * Send a JSON-RPC call and suspend until the response arrives, delegating the deferred + 120s
-     * timeout to the injected transport (issue #526).
-     *
-     * This used to call `HermesWsClient.request` directly, which was the last place the ViewModel
-     * touched the singleton: attachment sends could not be driven by a fake, so the ordering that
-     * issues #526 and #710 were about — staging an image *before* `prompt.submit` — had no test.
-     *
-     * Throws [HermesWsClient.HermesRpcException] on RPC error, or
-     * [kotlinx.coroutines.TimeoutCancellationException] if the server never answers in time.
-     */
-    private suspend fun sendRpcAndAwait(
-        method: String,
-        params: Map<String, Any>,
-    ): Any? = wsClient.request(method, params).await()
 
     // ── Attachment management ─────────────────────────────────────────────
 
@@ -1317,11 +1307,15 @@ class ChatViewModel(
         viewModelScope.launch(io) {
             try {
                 val result =
-                    wsClient
-                        .requestForConnection(
+                    wsClient.edge
+                        .bound(
+                            WsContracts.commandDispatch,
                             fence.connectionBinding,
-                            WsMethods.COMMAND_DISPATCH,
-                            mapOf("name" to "undo", "arg" to count, "session_id" to agentSessionId),
+                            CommandDispatchParams(
+                                name = "undo",
+                                arg = count,
+                                sessionId = agentSessionId,
+                            ),
                         ).await()
                 if (!isUndoFenceCurrent(fence)) return@launch
                 recordAcceptedSlash(command)
@@ -1459,10 +1453,14 @@ class ChatViewModel(
                 // #576). For those we fall back to slash.exec, which runs the
                 // full COMMAND_REGISTRY through the worker.
                 val result =
-                    wsClient
+                    wsClient.edge
                         .request(
-                            WsMethods.COMMAND_DISPATCH,
-                            mapOf("name" to name, "arg" to arg, "session_id" to sessionId),
+                            WsContracts.commandDispatch,
+                            CommandDispatchParams(
+                                name = name,
+                                arg = arg,
+                                sessionId = sessionId,
+                            ),
                         ).await()
                 recordAcceptedSlash(command)
                 handleDispatchResult(result)
@@ -1477,12 +1475,12 @@ class ChatViewModel(
                     // which routes the full CLI command set through the worker.
                     try {
                         val result =
-                            wsClient
+                            wsClient.edge
                                 .request(
-                                    WsMethods.SLASH_EXEC,
-                                    mapOf(
-                                        "command" to "/$name${if (arg.isNotEmpty()) " $arg" else ""}",
-                                        "session_id" to sessionId,
+                                    WsContracts.slashExec,
+                                    SlashExecParams(
+                                        sessionId = sessionId,
+                                        command = "/$name${if (arg.isNotEmpty()) " $arg" else ""}",
                                     ),
                                 ).await()
                         recordAcceptedSlash(command)
@@ -2172,9 +2170,10 @@ class ChatViewModel(
 
     private fun fetchCommandCatalog() {
         viewModelScope.launch(io) {
-            wsClient.send(
-                WsMethods.COMMANDS_CATALOG,
-                onSent = { id -> trackRequest(id, WsMethods.COMMANDS_CATALOG) },
+            wsClient.edge.fireAndForget(
+                WsContracts.commandsCatalog,
+                CommandsCatalogParams(),
+                onSent = { id -> trackRequest(id, WsContracts.commandsCatalog.method) },
             )
         }
     }
