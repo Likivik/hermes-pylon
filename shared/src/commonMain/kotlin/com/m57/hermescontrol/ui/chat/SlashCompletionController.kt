@@ -57,7 +57,10 @@ class SlashCompletionController(
         currentText = text
         generation++
         debounceJob?.cancel()
-        if (!text.startsWith("/")) {
+        // A slash at the start of the text or at the start of a word opens a
+        // completion query (the gateway's replaceFrom points at that slash).
+        val slashQuery = text.startsWith("/") || Regex("""\s/\S*$""").containsMatchIn(text)
+        if (!slashQuery) {
             _state.value = SlashCompletionUi()
             return
         }
@@ -102,7 +105,7 @@ class SlashCompletionController(
         if (next != ui.selectedIndex) _state.value = ui.copy(selectedIndex = next)
     }
 
-    /** Accept item [index] (default: the highlighted one), replacing `text[replaceFrom..]`. */
+    /** Accept item [index] (default: the highlighted one), replacing the text from replaceFrom onward. */
     fun accept(index: Int = _state.value.selectedIndex): SlashCompletionAccept? {
         val ui = _state.value
         if (!ui.isVisible) return null

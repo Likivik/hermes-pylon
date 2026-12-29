@@ -109,5 +109,10 @@ private fun stubChatViewModel(): ChatViewModel {
     every { viewModel.uiState } returns MutableStateFlow(uiState).asStateFlow()
     every { viewModel.streamingState } returns MutableStateFlow(StreamingState()).asStateFlow()
     every { viewModel.railMeta } returns MutableStateFlow(emptyMap<String, RailMeta>()).asStateFlow()
+    every { viewModel.slashCompletionState } returns
+        MutableStateFlow(com.m57.hermescontrol.ui.chat.SlashCompletionUi()).asStateFlow()
+    every { viewModel.subagentRoster } returns
+        MutableStateFlow(emptyMap<String, com.m57.hermescontrol.data.ws.rpc.generated.SubagentSnapshot>()).asStateFlow()
+    every { viewModel.subagentNotice } returns MutableStateFlow<String?>(null).asStateFlow()
     return viewModel
 }

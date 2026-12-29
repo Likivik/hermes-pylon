@@ -83,6 +83,7 @@ import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.chat.ChatInputPolicy
 import com.m57.hermescontrol.ui.chat.ComposerEnterAction
 import com.m57.hermescontrol.ui.chat.ComposerEnterKeyPolicy
+import com.m57.hermescontrol.ui.chat.SlashCompletionUi
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
 import com.m57.hermescontrol.ui.media.HermesRemoteImage
@@ -120,6 +121,10 @@ fun ChatInputBar(
     onReasoningTap: (String?) -> Unit = {},
     glassModifier: Modifier = Modifier,
     sendKeyMode: ComposerSendMode = ComposerSendMode.ENTER_SENDS,
+    slashCompletion: SlashCompletionUi = SlashCompletionUi(),
+    onSlashAccept: (Int) -> Unit = {},
+    onSlashMove: (Int) -> Unit = {},
+    onSlashDismiss: () -> Unit = {},
 ) {
     // Allow sending while the agent is mid-turn or awaiting approval: the
     // gateway's prompt.submit busy-input policy queues it as the next turn
@@ -168,16 +173,15 @@ fun ChatInputBar(
                         .filter { it.lowercase() !in hiddenSlashDisplay }
 
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = inputFieldValue.text.startsWith("/") && !inputFieldValue.text.contains(" "),
+                    visible =
+                        slashCompletion.isVisible ||
+                            (inputFieldValue.text.startsWith("/") && !inputFieldValue.text.contains(" ")),
                     enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandVertically(),
                     exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.shrinkVertically(),
                 ) {
-                    val filteredCommands =
-                        ChatInputPolicy.sortSlashSuggestions(
-                            commandNames.filter { it.startsWith(inputFieldValue.text, ignoreCase = true) },
-                            slashUsageCounts,
-                        )
-                    if (filteredCommands.isNotEmpty()) {
+                    if (slashCompletion.isVisible) {
+                        // Gateway-backed completion: richer than the local catalog
+                        // (descriptions + kinds), with keyboard navigation.
                         androidx.compose.material3.Surface(
                             modifier =
                                 Modifier
@@ -194,17 +198,71 @@ fun ChatInputBar(
                             LazyColumn(
                                 modifier = Modifier.heightIn(max = 200.dp),
                             ) {
-                                items(filteredCommands, key = { it }) { cmd ->
+                                items(slashCompletion.items.size) { index ->
+                                    val item = slashCompletion.items[index]
                                     DropdownMenuItem(
                                         text = {
-                                            Text(
-                                                cmd,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.primary,
-                                            )
+                                            Column {
+                                                Text(
+                                                    item.display ?: item.text,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color =
+                                                        if (index == slashCompletion.selectedIndex) {
+                                                            MaterialTheme.colorScheme.primary
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurface
+                                                        },
+                                                )
+                                                item.meta?.let { meta ->
+                                                    Text(
+                                                        meta,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 1,
+                                                    )
+                                                }
+                                            }
                                         },
-                                        onClick = { onInputChange(ChatInputPolicy.commandFieldValue(cmd)) },
+                                        onClick = { onSlashAccept(index) },
                                     )
+                                }
+                            }
+                        }
+                    } else {
+                        val filteredCommands =
+                            ChatInputPolicy.sortSlashSuggestions(
+                                commandNames.filter { it.startsWith(inputFieldValue.text, ignoreCase = true) },
+                                slashUsageCounts,
+                            )
+                        if (filteredCommands.isNotEmpty()) {
+                            androidx.compose.material3.Surface(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = ChatMetrics.FIELD_PADDING_H, vertical = Spacing.xs),
+                                shape = MaterialTheme.shapes.medium,
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                border =
+                                    BorderStroke(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                                    ),
+                            ) {
+                                LazyColumn(
+                                    modifier = Modifier.heightIn(max = 200.dp),
+                                ) {
+                                    items(filteredCommands, key = { it }) { cmd ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    cmd,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                )
+                                            },
+                                            onClick = { onInputChange(ChatInputPolicy.commandFieldValue(cmd)) },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -284,6 +342,32 @@ fun ChatInputBar(
                                     .onFocusChanged { isFocused = it.isFocused }
                                     .onPreviewKeyEvent { event ->
                                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                        // While the gateway completion is visible it owns the
+                                        // keyboard: navigation, accept, dismiss — Enter never sends.
+                                        if (slashCompletion.isVisible) {
+                                            when (event.key) {
+                                                Key.DirectionUp -> {
+                                                    onSlashMove(-1)
+                                                    return@onPreviewKeyEvent true
+                                                }
+                                                Key.DirectionDown -> {
+                                                    onSlashMove(1)
+                                                    return@onPreviewKeyEvent true
+                                                }
+                                                Key.Tab -> {
+                                                    onSlashAccept(slashCompletion.selectedIndex)
+                                                    return@onPreviewKeyEvent true
+                                                }
+                                                Key.Escape -> {
+                                                    onSlashDismiss()
+                                                    return@onPreviewKeyEvent true
+                                                }
+                                                Key.Enter, Key.NumPadEnter -> {
+                                                    onSlashAccept(slashCompletion.selectedIndex)
+                                                    return@onPreviewKeyEvent true
+                                                }
+                                            }
+                                        }
                                         if (event.key != Key.Enter && event.key != Key.NumPadEnter) {
                                             return@onPreviewKeyEvent false
                                         }
