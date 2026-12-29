@@ -1,9 +1,9 @@
 package com.m57.hermescontrol.data.remote
 
-import kotlin.js.ExperimentalWasmJsInterop
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlin.js.ExperimentalWasmJsInterop
 
 @OptIn(ExperimentalWasmJsInterop::class)
 @JsFun(
