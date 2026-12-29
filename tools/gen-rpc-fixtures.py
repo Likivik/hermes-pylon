@@ -130,6 +130,13 @@ METHODS = (
     "subagent.list",
     "subagent.steer",
     "subagent.interrupt",
+    "connectors.accounts",
+    "connectors.accounts.remove",
+    "connectors.accounts.rename",
+    "connectors.catalog",
+    "connectors.connect",
+    "connectors.list",
+    "connectors.operation.status",
 )
 
 

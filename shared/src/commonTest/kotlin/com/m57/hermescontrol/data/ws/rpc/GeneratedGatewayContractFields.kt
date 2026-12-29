@@ -294,5 +294,45 @@ internal object GeneratedGatewayContractFields {
                     "session_id",
                     "subagent_id",
                 ),
+            "connectors.accounts" to
+                setOf(
+                    "connector",
+                    "profile",
+                ),
+            "connectors.accounts.remove" to
+                setOf(
+                    "connection_id",
+                    "profile",
+                ),
+            "connectors.accounts.rename" to
+                setOf(
+                    "alias",
+                    "connection_id",
+                    "profile",
+                ),
+            "connectors.catalog" to
+                setOf(
+                    "profile",
+                ),
+            "connectors.connect" to
+                setOf(
+                    "alias",
+                    "connection_id",
+                    "connectors",
+                    "owner",
+                    "profile",
+                    "reconnect",
+                ),
+            "connectors.list" to
+                setOf(
+                    "owner",
+                    "profile",
+                ),
+            "connectors.operation.status" to
+                setOf(
+                    "op_id",
+                    "owner",
+                    "profile",
+                ),
         )
 }
