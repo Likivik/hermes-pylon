@@ -145,6 +145,7 @@ private val navStateConfiguration: SavedStateConfiguration =
                     subclass(AchievementsScreen.serializer())
                     subclass(ConfigScreen.serializer())
                     subclass(McpServersScreen.serializer())
+                    subclass(ConnectorsScreen.serializer())
                     subclass(WebhooksScreen.serializer())
                     subclass(ModelScreen.serializer())
                     subclass(LogsScreen.serializer())

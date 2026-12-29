@@ -1115,4 +1115,5 @@
     <string name="chat_activity_file_written">written</string>
     <string name="chat_activity_file_unknown">changed</string>
     <string name="chat_prompt_not_delivered_retry">Not delivered — retry</string>
+    <string name="screen_connectors">Connectors</string>
 </resources>

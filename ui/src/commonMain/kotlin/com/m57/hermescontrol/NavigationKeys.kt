@@ -29,6 +29,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object McpServersScreen : NavKey
 
+@Serializable data object ConnectorsScreen : NavKey
+
 @Serializable data object WebhooksScreen : NavKey
 
 @Serializable data object ModelScreen : NavKey

@@ -427,6 +427,22 @@ object WsContracts {
             paramFields = setOf("session_id", "profile", "path", "data_url", "name", "staged_upload"),
         )
 
+    // ── Connectors ───────────────────────────────────────────────────────────
+
+    val connectorsAccounts = GeneratedWsContracts.connectorsAccounts
+
+    val connectorsAccountsRemove = GeneratedWsContracts.connectorsAccountsRemove
+
+    val connectorsAccountsRename = GeneratedWsContracts.connectorsAccountsRename
+
+    val connectorsCatalog = GeneratedWsContracts.connectorsCatalog
+
+    val connectorsConnect = GeneratedWsContracts.connectorsConnect
+
+    val connectorsList = GeneratedWsContracts.connectorsList
+
+    val connectorsOperationStatus = GeneratedWsContracts.connectorsOperationStatus
+
     /** Every declared endpoint; the contract-drift test walks this. */
     val all: List<RpcEndpoint<*, *>> =
         listOf(
@@ -465,6 +481,13 @@ object WsContracts {
             subagentInterrupt,
             imageAttachBytes,
             fileAttach,
+            connectorsAccounts,
+            connectorsAccountsRemove,
+            connectorsAccountsRename,
+            connectorsCatalog,
+            connectorsConnect,
+            connectorsList,
+            connectorsOperationStatus,
         )
 }
 

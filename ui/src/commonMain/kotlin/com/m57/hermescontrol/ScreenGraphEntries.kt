@@ -8,6 +8,7 @@ import com.m57.hermescontrol.generated.resources.screen_billing
 import com.m57.hermescontrol.generated.resources.screen_channels
 import com.m57.hermescontrol.generated.resources.screen_chat
 import com.m57.hermescontrol.generated.resources.screen_config
+import com.m57.hermescontrol.generated.resources.screen_connectors
 import com.m57.hermescontrol.generated.resources.screen_cron
 import com.m57.hermescontrol.generated.resources.screen_files
 import com.m57.hermescontrol.generated.resources.screen_gateway
@@ -35,6 +36,7 @@ import com.m57.hermescontrol.ui.analytics.AnalyticsScreen as AnalyticsScreenCont
 import com.m57.hermescontrol.ui.billing.BillingScreen as BillingScreenContent
 import com.m57.hermescontrol.ui.channels.ChannelsRoute as ChannelsRouteContent
 import com.m57.hermescontrol.ui.config.ConfigScreen as ConfigScreenContent
+import com.m57.hermescontrol.ui.connectors.ConnectorsRoute as ConnectorsScreenContent
 import com.m57.hermescontrol.ui.cron.CronJobsRoute as CronJobsRouteContent
 import com.m57.hermescontrol.ui.files.FilesRoute as FilesScreenContent
 import com.m57.hermescontrol.ui.gateway.GatewayScreen as GatewayScreenContent
@@ -134,6 +136,12 @@ private fun commonScreens(): List<ScreenDefinition> =
             HermesIcon.Dashboard,
             DrawerSection.CONFIGURE,
         ) { sessionId, openDrawer -> McpServersScreenContent(onOpenDrawer = openDrawer) },
+        ScreenDefinition(
+            ConnectorsScreen,
+            Res.string.screen_connectors,
+            HermesIcon.Link,
+            DrawerSection.CONFIGURE,
+        ) { sessionId, openDrawer -> ConnectorsScreenContent(onOpenDrawer = openDrawer) },
         ScreenDefinition(
             ModelScreen,
             Res.string.screen_models,
