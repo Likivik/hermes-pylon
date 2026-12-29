@@ -10,6 +10,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -161,8 +162,8 @@ class ProcessesViewModelTest {
             }
         vm.kill("p1")
 
-        assertEquals("p1", killParams?.get("process_id"))
-        assertEquals("sess-1", killParams?.get("session_id"))
+        assertEquals("p1", (killParams?.get("process_id") as? JsonPrimitive)?.content)
+        assertEquals("sess-1", (killParams?.get("session_id") as? JsonPrimitive)?.content)
         // list is called once on init (session emitted) + once after kill refresh
         assertTrue(listCalls >= 2)
         assertNull(vm.uiState.value.killingId)

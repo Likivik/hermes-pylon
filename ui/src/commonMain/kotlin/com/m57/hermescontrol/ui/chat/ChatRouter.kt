@@ -16,7 +16,6 @@ import com.m57.hermescontrol.data.model.SessionInfo
 import com.m57.hermescontrol.data.session.ActiveSessionHolder
 import com.m57.hermescontrol.data.ws.WsEvent
 import com.m57.hermescontrol.data.ws.WsMethods
-import com.m57.hermescontrol.data.ws.parseCommandCatalogResult
 import com.m57.hermescontrol.data.ws.rpc.WsContracts
 import com.m57.hermescontrol.util.HermesLog
 import kotlinx.coroutines.delay
@@ -677,7 +676,9 @@ internal fun ChatViewModel.handleRpcResult(
         }
 
         WsMethods.COMMANDS_CATALOG -> {
-            val catalog = parseCommandCatalogResult(result) ?: return
+            // inventory: intentional-ignore — a malformed unsolicited catalog frame is
+            // dropped; the composer keeps its previous catalog and the next refresh wins.
+            val catalog = runCatching { WsContracts.commandsCatalog.decodeResult(result) }.getOrNull() ?: return
             if (catalog != null) {
                 uiStateMutable.update {
                     it.copy(

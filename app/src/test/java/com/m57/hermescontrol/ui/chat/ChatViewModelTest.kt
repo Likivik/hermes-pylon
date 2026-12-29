@@ -110,7 +110,7 @@ class ChatViewModelTest {
         result: CompletableDeferred<Any?>,
     ) {
         transport.onRequest = { method, params, _ ->
-            if (method == WsMethods.COMMAND_DISPATCH && params["name"] == name) {
+            if (method == WsMethods.COMMAND_DISPATCH && (params["name"] as? JsonPrimitive)?.content == name) {
                 result
             } else {
                 CompletableDeferred(mapOf("ok" to true))
@@ -418,8 +418,8 @@ class ChatViewModelTest {
             viewModel.addAttachment("content://safe", "safe.txt", "text/plain", 4)
             val undoResult = CompletableDeferred<Any?>()
             transport.onRequest = { method, params, _ ->
-                if (method == WsMethods.COMMAND_DISPATCH && params["name"] == "undo") {
-                    assertEquals("2", params["arg"])
+                if (method == WsMethods.COMMAND_DISPATCH && (params["name"] as? JsonPrimitive)?.content == "undo") {
+                    assertEquals("2", (params["arg"] as JsonPrimitive).content)
                     undoResult
                 } else {
                     CompletableDeferred(mapOf("ok" to true))
@@ -5610,9 +5610,11 @@ class ChatViewModelTest {
 
             // Verify the image attach RPC was issued with session_id.
             assertRequested(WsMethods.IMAGE_ATTACH_BYTES)
+            val imageAttach =
+                transport.requests.single { it.method == WsMethods.IMAGE_ATTACH_BYTES }
             assertEquals(
                 sessionId,
-                transport.requests.single { it.method == WsMethods.IMAGE_ATTACH_BYTES }.params["session_id"],
+                (imageAttach.params["session_id"] as JsonPrimitive).content,
                 "session_id must be forwarded to image.attach_bytes",
             )
         }

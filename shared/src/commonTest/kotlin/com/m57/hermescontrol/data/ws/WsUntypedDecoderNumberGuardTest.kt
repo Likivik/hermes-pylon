@@ -56,14 +56,15 @@ class WsUntypedDecoderNumberGuardTest {
                     listener,
                     socket,
                     """{"ok":true,"available":true,"status":"active",""" +
-                        """"plan_bar":{"kind":"plan","pct_used":2,"fill_fraction":1},"topup_count":2}""",
+                        """"plan_bar":{"kind":"plan","remaining_display":"$5","total_display":"$10",""" +
+                        """"spent_display":"$5","pct_used":2,"fill_fraction":1},"topup_count":2}""",
                 )
 
                 val bars = assertNotNull(call.await())
                 assertTrue(bars.ok == true)
                 assertEquals("active", bars.status)
-                assertEquals(2.0, bars.plan_bar?.pct_used)
-                assertEquals(1.0, bars.plan_bar?.fill_fraction)
+                assertEquals(2L, bars.planBar?.pctUsed)
+                assertEquals(1.0, bars.planBar?.fillFraction)
             } finally {
                 HermesWsClient.cancelBackgroundWorkForTest()
                 HermesWsClient.resetForTest()
@@ -87,15 +88,16 @@ class WsUntypedDecoderNumberGuardTest {
                 respond(
                     listener,
                     socket,
-                    """{"ok":true,"logged_in":true,"current":{"tier_id":"pro","tier_name":"Pro"},""" +
+                    """{"ok":true,"logged_in":true,""" +
+                        """"current":{"tier_id":"pro","tier_name":"Pro","cancel_at_period_end":false},""" +
                         """"tiers":[{"tier_id":"pro","name":"Pro","tier_order":5,""" +
-                        """"is_current":true,"is_enabled":true}]}""",
+                        """"dollars_per_month_display":"$20","is_current":true,"is_enabled":true}]}""",
                 )
 
                 val state = assertNotNull(call.await())
-                assertEquals("pro", state.current?.tier_id)
-                val tier = assertNotNull(state.tiers.singleOrNull())
-                assertEquals(5.0, tier.tier_order)
+                assertEquals("pro", state.current?.tierId)
+                val tier = assertNotNull(state.tiers?.singleOrNull())
+                assertEquals(5L, tier.tierOrder)
             } finally {
                 HermesWsClient.cancelBackgroundWorkForTest()
                 HermesWsClient.resetForTest()
