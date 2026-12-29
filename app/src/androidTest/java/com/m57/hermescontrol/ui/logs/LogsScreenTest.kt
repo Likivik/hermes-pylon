@@ -6,6 +6,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import com.m57.hermescontrol.theme.HermesControlTheme
+import com.m57.hermescontrol.ui.common.UiFailure
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -80,7 +81,7 @@ class LogsScreenTest {
     fun filtersRemainAvailableAfterARequestFailure() {
         val state =
             MutableStateFlow(
-                LogsUiState(errorMessage = "Failed to load logs"),
+                LogsUiState(errorMessage = UiFailure.expected("Failed to load logs")),
             )
         val viewModel = mockk<LogsViewModel>(relaxed = true)
         every { viewModel.uiState } returns state.asStateFlow()
