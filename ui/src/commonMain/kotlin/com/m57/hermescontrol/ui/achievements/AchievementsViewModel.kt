@@ -8,6 +8,7 @@ import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.Achievements
 import com.m57.hermescontrol.data.remote.source.DefaultAchievements
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,7 +24,7 @@ data class AchievementsUiState(
     val totalCount: Int = 0,
     val isStale: Boolean = false,
     val generatedAt: Long? = null,
-    val errorMessage: String? = null,
+    val errorMessage: UiFailure? = null,
     // Scan status
     val scanState: String = "idle",
     val scanLastError: String? = null,
@@ -49,7 +50,7 @@ class AchievementsViewModel(
 
     fun loadAchievements() {
         safeLaunchLoad(
-            apiCall = { safeApiCall { source.getAchievements() } },
+            apiCall = { safeApiCall(operation = "load achievements") { source.getAchievements() } },
             onStart = {
                 _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             },
@@ -77,11 +78,11 @@ class AchievementsViewModel(
                     )
                 }
             },
-            onError = { errorMsg ->
+            onError = { result ->
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Failed to load achievements: $errorMsg",
+                        errorMessage = UiFailure.fromNetwork(result, "Failed to load achievements"),
                     )
                 }
             },
@@ -90,7 +91,7 @@ class AchievementsViewModel(
 
     fun loadRecentUnlocks() {
         safeLaunchLoad(
-            apiCall = { safeApiCall { source.getRecentUnlocks() } },
+            apiCall = { safeApiCall(operation = "load recent unlocks") { source.getRecentUnlocks() } },
             onStart = { /* silent background refresh */ },
             onSuccess = { unlocks ->
                 _uiState.update { it.copy(recentUnlocks = unlocks) }
@@ -101,7 +102,7 @@ class AchievementsViewModel(
 
     fun rescan() {
         safeLaunchLoad(
-            apiCall = { safeApiCall { source.rescanAchievements() } },
+            apiCall = { safeApiCall(operation = "rescan achievements") { source.rescanAchievements() } },
             onStart = {
                 _uiState.update { it.copy(isRescanning = true) }
             },
@@ -143,7 +144,7 @@ class AchievementsViewModel(
 
     fun resetState() {
         safeLaunchLoad(
-            apiCall = { safeApiCall { source.resetAchievementState() } },
+            apiCall = { safeApiCall(operation = "reset achievement state") { source.resetAchievementState() } },
             onStart = {
                 _uiState.update { it.copy(isResetting = true) }
             },

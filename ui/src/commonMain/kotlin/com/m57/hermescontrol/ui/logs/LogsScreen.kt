@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.m57.hermescontrol.generated.resources.Res
-import com.m57.hermescontrol.generated.resources.error_unknown
 import com.m57.hermescontrol.generated.resources.logs_action_export
 import com.m57.hermescontrol.generated.resources.logs_action_pause
 import com.m57.hermescontrol.generated.resources.logs_action_resume
@@ -83,6 +82,7 @@ fun LogsScreen(
     viewModel: LogsViewModel = viewModel { LogsViewModel() },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val loadError = state.errorMessage
     val spacing = LocalSpacing.current
     val listState = rememberLazyListState()
 
@@ -169,7 +169,7 @@ fun LogsScreen(
                 SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
-            state.errorMessage != null -> {
+            loadError != null -> {
                 Column(
                     modifier =
                         Modifier
@@ -186,7 +186,7 @@ fun LogsScreen(
                         onFiltersChange = viewModel::setFilters,
                     )
                     ErrorState(
-                        message = state.errorMessage ?: stringResource(Res.string.error_unknown),
+                        failure = loadError,
                         onRetry = { viewModel.loadLogs() },
                         modifier = Modifier.weight(1f),
                     )

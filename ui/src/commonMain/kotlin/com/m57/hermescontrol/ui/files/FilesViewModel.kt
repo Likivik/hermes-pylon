@@ -21,13 +21,15 @@ import com.m57.hermescontrol.generated.resources.files_error_create_folder
 import com.m57.hermescontrol.generated.resources.files_error_delete
 import com.m57.hermescontrol.generated.resources.files_error_folder_name_required
 import com.m57.hermescontrol.generated.resources.files_error_folder_name_slash
-import com.m57.hermescontrol.generated.resources.files_error_list
 import com.m57.hermescontrol.generated.resources.files_error_upload_file
 import com.m57.hermescontrol.generated.resources.files_status_deleted
 import com.m57.hermescontrol.generated.resources.files_status_file_uploaded
 import com.m57.hermescontrol.generated.resources.files_status_folder_created
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
+import com.m57.hermescontrol.util.LogSeverity
+import com.m57.hermescontrol.util.reportUnexpectedFailure
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,7 +47,7 @@ data class FilesUiState(
     val crumbs: List<Pair<String, String>> = emptyList(),
     val entries: List<ManagedFileEntry> = emptyList(),
     val isLoading: Boolean = false,
-    val errorMessage: FilesUiText? = null,
+    val errorMessage: UiFailure? = null,
     // ── Transient action state ──
     val busyPaths: Set<String> = emptySet(),
     val isCreatingDir: Boolean = false,
@@ -92,7 +94,7 @@ class FilesViewModel(
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
             apiCall = {
-                safeApiCall { source.listManagedFiles(path) }
+                safeApiCall(operation = "list managed files") { source.listManagedFiles(path) }
             },
             onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
             onSuccess = { data ->
@@ -106,11 +108,11 @@ class FilesViewModel(
                     )
                 }
             },
-            onError = { errorMsg ->
+            onError = { failure ->
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = FilesUiText(Res.string.files_error_list, listOf(errorMsg)),
+                        errorMessage = UiFailure.fromNetwork(failure, "Failed to list files"),
                     )
                 }
             },
@@ -159,7 +161,7 @@ class FilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "create managed directory") {
                         source.createManagedDirectory(ManagedDirectoryCreate(target))
                     }
                 }
@@ -183,7 +185,7 @@ class FilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "upload managed file") {
                         source.uploadManagedFileStream(
                             path = target,
                             overwrite = true,
@@ -221,7 +223,7 @@ class FilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "delete managed file") {
                         source.deleteManagedFile(
                             ManagedFileDelete(target.path, recursive = target.isDirectory),
                         )
@@ -291,13 +293,22 @@ class FilesViewModel(
                         NetworkResult.Failure(NetworkError.Http(404, "File was not found"))
                     MediaResult.TooLarge ->
                         NetworkResult.Failure(NetworkError.Http(413, "File is too large to open on this device"))
-                    is MediaResult.Failure ->
+                    is MediaResult.Failure -> {
+                        val report =
+                            reportUnexpectedFailure(
+                                component = "files",
+                                operation = "download managed file",
+                                error = download.throwable,
+                                severity = LogSeverity.ERROR,
+                            )
                         NetworkResult.Failure(
                             NetworkError.Unknown(
-                                download.throwable.message ?: "File download failed",
+                                "File download failed",
                                 download.throwable,
                             ),
+                            report,
                         )
+                    }
                 }
             _uiState.update { it.copy(openingPath = null) }
             onResult(result)

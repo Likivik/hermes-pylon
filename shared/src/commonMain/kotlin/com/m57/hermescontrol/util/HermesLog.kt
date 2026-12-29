@@ -147,6 +147,7 @@ object HermesLog : LogSink {
         attributes: Map<String, String> = emptyMap(),
         error: Throwable? = null,
         requestId: String? = null,
+        diagnosticId: String? = null,
     ) {
         val record =
             LogRecord(
@@ -158,6 +159,7 @@ object HermesLog : LogSink {
                 attributes = LogRedaction.attributes(attributes),
                 errorType = error?.let { it::class.simpleName },
                 requestId = requestId,
+                diagnosticId = diagnosticId,
             )
         ring.record(record)
         installed.forEach { sink ->

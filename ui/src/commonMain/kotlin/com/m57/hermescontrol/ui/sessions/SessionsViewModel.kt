@@ -27,6 +27,7 @@ import com.m57.hermescontrol.data.ws.HermesSessionLiveStatusSource
 import com.m57.hermescontrol.data.ws.SessionLiveConnection
 import com.m57.hermescontrol.data.ws.SessionLiveStatusSource
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import com.m57.hermescontrol.ui.profiles.ProfileProvider
 import kotlinx.coroutines.CoroutineDispatcher
@@ -54,7 +55,7 @@ data class SessionsUiState(
     val serverOffset: Int = 0,
     val paginationExhausted: Boolean = false,
     val total: Int = 0,
-    val errorMessage: String? = null,
+    val errorMessage: UiFailure? = null,
     val stats: SessionStats = SessionStats(),
     val isLoadingStats: Boolean = false,
     val statsError: String? = null,
@@ -71,7 +72,7 @@ data class SessionsUiState(
     val searchQuery: String = "",
     val isSearching: Boolean = false,
     val searchResults: List<SessionSearchResult> = emptyList(),
-    val searchError: String? = null,
+    val searchError: UiFailure? = null,
     val searchTitles: Map<String, String> = emptyMap(),
     val liveStatuses: Map<String, SessionLiveStatus> = emptyMap(),
     val liveStatusesAuthoritative: Boolean = false,
@@ -211,7 +212,7 @@ class SessionsViewModel(
                 currentJob = loadJob,
                 ioDispatcher = ioDispatcher,
                 apiCall = {
-                    safeApiCall {
+                    safeApiCall(operation = "load sessions") {
                         source.getSessions(
                             limit = PAGE_SIZE,
                             offset = 0,
@@ -239,13 +240,13 @@ class SessionsViewModel(
                         )
                     }
                 },
-                onError = { errorMsg ->
+                onError = { result ->
                     if (generation != loadGeneration) return@safeLaunchLoad
                     _uiState.update {
                         it.copy(
                             isLoading = false,
                             isLoadingMore = false,
-                            errorMessage = "Failed to load sessions: $errorMsg",
+                            errorMessage = UiFailure.fromNetwork(result, "Failed to load sessions"),
                         )
                     }
                 },
@@ -262,7 +263,7 @@ class SessionsViewModel(
         loadMoreJob =
             viewModelScope.launch {
                 val result =
-                    safeApiCall {
+                    safeApiCall(operation = "load more sessions") {
                         // Paginate strictly on the server window: the offset counts rows the
                         // server returned, never the locally merged or filtered row count.
                         source.getSessions(
@@ -296,7 +297,7 @@ class SessionsViewModel(
                             if (generation != loadGeneration) return@update it
                             it.copy(
                                 isLoadingMore = false,
-                                errorMessage = "Failed to load more: ${result.error.message}",
+                                errorMessage = UiFailure.fromNetwork(result, "Failed to load more"),
                             )
                         }
                     }
@@ -401,7 +402,7 @@ class SessionsViewModel(
                     return@launch
                 }
                 val result =
-                    safeApiCall {
+                    safeApiCall(operation = "search sessions") {
                         source.searchSessions(
                             q = query,
                             profile = null,
@@ -441,7 +442,7 @@ class SessionsViewModel(
                             it.copy(
                                 isSearching = false,
                                 searchResults = emptyList(),
-                                searchError = "Search failed: ${result.error.message}",
+                                searchError = UiFailure.fromNetwork(result, "Search failed"),
                             )
                         }
                     }
@@ -457,7 +458,7 @@ class SessionsViewModel(
                 currentJob = statsJob,
                 ioDispatcher = ioDispatcher,
                 apiCall = {
-                    safeApiCall { source.getSessionStats() }
+                    safeApiCall(operation = "load session stats") { source.getSessionStats() }
                 },
                 onStart = { _uiState.update { it.copy(isLoadingStats = true, statsError = null) } },
                 onSuccess = { data ->
@@ -473,7 +474,7 @@ class SessionsViewModel(
                     _uiState.update {
                         it.copy(
                             isLoadingStats = false,
-                            statsError = errorMsg,
+                            statsError = UiFailure.fromNetwork(errorMsg, "Failed to load session stats").message,
                         )
                     }
                 },
@@ -533,7 +534,7 @@ class SessionsViewModel(
             }
             val profile = requireProfile() ?: return@launch
             val result =
-                safeApiCall {
+                safeApiCall(operation = "rename session") {
                     source.renameSession(
                         sessionId = sessionId,
                         body =
@@ -611,7 +612,7 @@ class SessionsViewModel(
                 return@launch
             }
             val result =
-                safeApiCall {
+                safeApiCall(operation = "delete session") {
                     source.deleteSession(
                         sessionId = sessionId,
                         fence = fence,
@@ -667,7 +668,10 @@ class SessionsViewModel(
         action: String,
     ): SessionFence? {
         row?.let { SessionFence.forRow(it) }?.takeIf { it.revision != null }?.let { return it }
-        val fresh = withTimeoutOrNull(FENCE_RESOLVE_TIMEOUT_MS) { safeApiCall { source.getSession(sessionId) } }
+        val fresh =
+            withTimeoutOrNull(
+                FENCE_RESOLVE_TIMEOUT_MS,
+            ) { safeApiCall(operation = "load session") { source.getSession(sessionId) } }
         if (fresh == null) {
             _uiState.update { it.copy(toastMessage = "$action paused: the gateway did not answer — retry") }
             return null
@@ -777,7 +781,7 @@ class SessionsViewModel(
                 return@launch
             }
             val result =
-                safeApiCall {
+                safeApiCall(operation = "bulk delete sessions") {
                     source.bulkDeleteSessions(
                         request = BulkDeleteRequest(ids = ids, profile = profile),
                     )
@@ -853,7 +857,7 @@ class SessionsViewModel(
                 return@launch
             }
             val result =
-                safeApiCall {
+                safeApiCall(operation = "prune sessions") {
                     source.pruneSessions(
                         body = PruneRequest(olderThanDays = days, profile = profile),
                     )

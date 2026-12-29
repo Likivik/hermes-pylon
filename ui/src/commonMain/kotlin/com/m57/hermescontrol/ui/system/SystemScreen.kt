@@ -50,7 +50,6 @@ import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.action_cancel
 import com.m57.hermescontrol.generated.resources.action_delete
 import com.m57.hermescontrol.generated.resources.action_ok
-import com.m57.hermescontrol.generated.resources.error_unknown
 import com.m57.hermescontrol.generated.resources.screen_system
 import com.m57.hermescontrol.generated.resources.system_action_check_updates
 import com.m57.hermescontrol.generated.resources.system_action_log_done
@@ -370,7 +369,7 @@ fun SystemScreen(
 
             state.errorMessage != null -> {
                 ErrorState(
-                    message = state.errorMessage ?: stringResource(Res.string.error_unknown),
+                    failure = requireNotNull(state.errorMessage),
                     onRetry = { viewModel.loadAll() },
                     modifier = Modifier.padding(top = insets.top),
                 )

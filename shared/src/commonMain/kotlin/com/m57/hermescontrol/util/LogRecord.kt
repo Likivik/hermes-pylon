@@ -40,6 +40,7 @@ data class LogRecord(
     val attributes: Map<String, String> = emptyMap(),
     val errorType: String? = null,
     val requestId: String? = null,
+    val diagnosticId: String? = null,
 ) {
     /** Single-line rendering for consoles, share bundles and test assertions. */
     fun render(): String =
@@ -51,6 +52,7 @@ data class LogRecord(
             append(message)
             errorType?.let { append(" error=").append(it) }
             requestId?.let { append(" req=").append(it) }
+            diagnosticId?.let { append(" diag=").append(it) }
             attributes.forEach { (key, value) ->
                 append(' ')
                 append(key)

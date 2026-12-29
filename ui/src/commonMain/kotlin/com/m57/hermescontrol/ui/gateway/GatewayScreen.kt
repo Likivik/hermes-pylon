@@ -94,9 +94,9 @@ fun GatewayScreen(
                 SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
-            state.errorMessage != null -> {
+            state.error != null -> {
                 ErrorState(
-                    message = state.errorMessage ?: "",
+                    failure = state.error!!,
                     onRetry = { viewModel.loadStatus() },
                     modifier = Modifier.padding(top = insets.top),
                 )
@@ -106,13 +106,13 @@ fun GatewayScreen(
                 Box(Modifier.fillMaxSize()) {
                     if (state.isLoading && state.status == null) {
                         LoadingState()
-                    } else if (state.errorMessage != null && state.status == null) {
+                    } else if (state.error != null && state.status == null) {
                         Column(
                             modifier = Modifier.padding(Spacing.md),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(
-                                text = state.errorMessage ?: "",
+                                text = state.error!!.message,
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodyMedium,
                             )

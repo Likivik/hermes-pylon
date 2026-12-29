@@ -17,6 +17,7 @@ import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.DefaultPlugins
 import com.m57.hermescontrol.data.remote.source.Plugins
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,7 +53,7 @@ data class PluginsUiState(
     val isLoading: Boolean = false,
     val plugins: List<PluginInfo> = emptyList(),
     val orphanPlugins: List<PluginInfo> = emptyList(),
-    val errorMessage: String? = null,
+    val error: UiFailure? = null,
     val toastMessage: String? = null,
     // Install state
     val installUrl: String = "",
@@ -102,8 +103,8 @@ class PluginsViewModel(
     fun loadPlugins() {
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
-            apiCall = { safeApiCall { source.getPlugins() } },
-            onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
+            apiCall = { safeApiCall("load plugins") { source.getPlugins() } },
+            onStart = { _uiState.update { it.copy(isLoading = true, error = null) } },
             onSuccess = { data ->
                 val plugins = data.plugins.orEmpty()
                 val providers = data.providers
@@ -128,11 +129,11 @@ class PluginsViewModel(
                     )
                 }
             },
-            onError = { errorMsg ->
+            onError = { result ->
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Failed to load plugins: $errorMsg",
+                        error = UiFailure.fromNetwork(result, "Failed to load plugins"),
                     )
                 }
             },
@@ -204,7 +205,7 @@ class PluginsViewModel(
             _uiState.update { it.copy(installBusy = true) }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.installPluginResult(body) }
+                    safeApiCall("install plugin") { source.installPluginResult(body) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -289,7 +290,7 @@ class PluginsViewModel(
             val state = _uiState.value
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall("save plugin providers") {
                         source.savePluginProviders(
                             PluginProvidersPutRequest(
                                 memoryProvider = if (state.isMemoryBuiltin) "" else state.memoryProvider,
@@ -321,7 +322,7 @@ class PluginsViewModel(
             _uiState.update { it.copy(rescanBusy = true) }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.rescanPlugins() }
+                    safeApiCall("rescan plugins") { source.rescanPlugins() }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -363,9 +364,9 @@ class PluginsViewModel(
             val result =
                 withContext(ioDispatcher) {
                     if (targetEnabled) {
-                        safeApiCall { source.enablePlugin(plugin.name) }
+                        safeApiCall("enable plugin") { source.enablePlugin(plugin.name) }
                     } else {
-                        safeApiCall { source.disablePlugin(plugin.name) }
+                        safeApiCall("disable plugin") { source.disablePlugin(plugin.name) }
                     }
                 }
             if (result is NetworkResult.Failure) {
@@ -378,7 +379,7 @@ class PluginsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.enablePlugin(plugin.name) }
+                    safeApiCall("enable plugin") { source.enablePlugin(plugin.name) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -410,7 +411,7 @@ class PluginsViewModel(
             setRowBusy(name)
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.uninstallPlugin(name) }
+                    safeApiCall("uninstall plugin") { source.uninstallPlugin(name) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -440,7 +441,7 @@ class PluginsViewModel(
             setRowBusy(name)
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.updatePluginResult(name, acceptCapabilities, force) }
+                    safeApiCall("update plugin") { source.updatePluginResult(name, acceptCapabilities, force) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -528,7 +529,7 @@ class PluginsViewModel(
             _uiState.update { it.copy(catalogBusy = true) }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.getPluginCatalog() }
+                    safeApiCall("load plugin catalog") { source.getPluginCatalog() }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -557,7 +558,7 @@ class PluginsViewModel(
             _uiState.update { it.copy(autoUpdateBusy = true) }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.getPluginAutoUpdate() }
+                    safeApiCall("load plugin auto-update") { source.getPluginAutoUpdate() }
                 }
             when (result) {
                 is NetworkResult.Success ->
@@ -579,7 +580,7 @@ class PluginsViewModel(
             _uiState.update { it.copy(autoUpdateBusy = true) }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.setPluginAutoUpdate(enabled) }
+                    safeApiCall("set plugin auto-update") { source.setPluginAutoUpdate(enabled) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -609,7 +610,7 @@ class PluginsViewModel(
             _uiState.update { it.copy(updateAllBusy = true) }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.updateAllPlugins() }
+                    safeApiCall("update all plugins") { source.updateAllPlugins() }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -643,7 +644,7 @@ class PluginsViewModel(
             val targetHidden = !plugin.userHidden
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall("set plugin visibility") {
                         source.setPluginVisibility(
                             plugin.name,
                             mapOf("hidden" to targetHidden),

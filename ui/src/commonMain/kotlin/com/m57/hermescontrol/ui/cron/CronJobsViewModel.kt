@@ -14,6 +14,7 @@ import com.m57.hermescontrol.data.remote.source.CronJobs
 import com.m57.hermescontrol.data.remote.source.DefaultCronJobs
 import com.m57.hermescontrol.data.ws.toJsonElement
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +29,7 @@ import kotlinx.serialization.json.JsonPrimitive
 data class CronJobsUiState(
     val isLoading: Boolean = false,
     val jobs: List<CronJob> = emptyList(),
-    val errorMessage: String? = null,
+    val error: UiFailure? = null,
     val toastMessage: String? = null,
     val deleteTarget: CronJob? = null,
     // Editor state
@@ -52,16 +53,16 @@ class CronJobsViewModel(
             safeLaunchLoad(
                 currentJob = loadJob,
                 ioDispatcher = ioDispatcher,
-                apiCall = { safeApiCall { source.getCronJobs() } },
-                onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
+                apiCall = { safeApiCall(operation = "load cron jobs") { source.getCronJobs() } },
+                onStart = { _uiState.update { it.copy(isLoading = true, error = null) } },
                 onSuccess = { data ->
                     _uiState.update { it.copy(isLoading = false, jobs = data.orEmpty()) }
                 },
-                onError = { errorMsg ->
+                onError = { result ->
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = "Failed to load cron jobs: $errorMsg",
+                            error = UiFailure.fromNetwork(result, "Failed to load cron jobs"),
                         )
                     }
                 },
@@ -81,7 +82,7 @@ class CronJobsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.pauseCronJob(id) }
+                    safeApiCall(operation = "pause cron job") { source.pauseCronJob(id) }
                 }
             if (result is NetworkResult.Failure) {
                 revertJobs(originalJobs, "Failed to pause cron job: ${result.error.message}")
@@ -102,7 +103,7 @@ class CronJobsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.resumeCronJob(id) }
+                    safeApiCall(operation = "resume cron job") { source.resumeCronJob(id) }
                 }
             if (result is NetworkResult.Failure) {
                 revertJobs(originalJobs, "Failed to resume cron job: ${result.error.message}")
@@ -114,7 +115,7 @@ class CronJobsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.triggerCronJob(id) }
+                    safeApiCall(operation = "trigger cron job") { source.triggerCronJob(id) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -136,7 +137,7 @@ class CronJobsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.deleteCronJob(id) }
+                    safeApiCall(operation = "delete cron job") { source.deleteCronJob(id) }
                 }
             if (result is NetworkResult.Failure) {
                 revertJobs(originalJobs, "Failed to delete cron job: ${result.error.message}")
@@ -187,7 +188,7 @@ class CronJobsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.getCronJob(id) }
+                    safeApiCall(operation = "load cron job") { source.getCronJob(id) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -276,7 +277,7 @@ class CronJobsViewModel(
                 withContext(ioDispatcher) {
                     if (editor.isNew) {
                         val created =
-                            safeApiCall {
+                            safeApiCall(operation = "create cron job") {
                                 source.createCronJob(
                                     CreateCronJobRequest(
                                         name = editor.name,
@@ -299,7 +300,7 @@ class CronJobsViewModel(
                         val monitorUpdates = editorMonitorUpdates(editor)
                         if (created is NetworkResult.Success && monitorUpdates.isNotEmpty()) {
                             val applied =
-                                safeApiCall {
+                                safeApiCall(operation = "update cron job") {
                                     source.updateCronJob(
                                         created.data.id,
                                         UpdateCronJobRequest(
@@ -331,7 +332,7 @@ class CronJobsViewModel(
                         updates["context_from"] = editor.continuityContextSources().ifEmpty { null }
                         updates["monitor_script"] = editor.monitor_script.ifBlank { null }
                         updates["monitor_url"] = editor.monitor_url.ifBlank { null }
-                        safeApiCall {
+                        safeApiCall(operation = "update cron job") {
                             source.updateCronJob(
                                 editor.jobId ?: "",
                                 UpdateCronJobRequest(updates = updates.mapValues { it.value.toJsonElement() }),

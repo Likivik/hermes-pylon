@@ -3,14 +3,20 @@ package com.m57.hermescontrol.data.remote
 import com.m57.hermescontrol.data.edge.GatewayError
 import com.m57.hermescontrol.data.edge.GatewayResult
 import com.m57.hermescontrol.data.local.AuthSessionState
+import com.m57.hermescontrol.util.HermesLog
+import com.m57.hermescontrol.util.LogSeverity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.SerializationException
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -20,10 +26,18 @@ import kotlin.test.assertTrue
  * never touches the session-expiry latch.
  */
 class HttpGatewayErrorTest {
+    @BeforeTest
+    fun resetLog() {
+        HermesLog.ring.clear()
+        HermesLog.clearInstalledSinks()
+    }
+
     @AfterTest
     fun tearDown() {
         AuthRenewal.resetForTest()
         AuthSessionState.resetForTest()
+        HermesLog.ring.clear()
+        HermesLog.clearInstalledSinks()
     }
 
     @Test
@@ -104,7 +118,7 @@ class HttpGatewayErrorTest {
         runTest {
             AuthSessionState.markAuthenticated()
             val result =
-                safeApiCall<Unit> {
+                safeApiCall<Unit>(operation = "authenticate session") {
                     GatewayResponse.error(401, """{"detail":"expired"}""")
                 }
 
@@ -117,7 +131,7 @@ class HttpGatewayErrorTest {
     fun transportFailureMapsToUnavailableAndConnectionError() =
         runTest {
             val result =
-                safeApiCall<Unit>(retries = 0) {
+                safeApiCall<Unit>(operation = "connect to gateway", retries = 0) {
                     throw IOException("connection reset")
                 }
 
@@ -131,7 +145,7 @@ class HttpGatewayErrorTest {
     fun malformedBodyMapsToMalformedAndUnexpectedError() =
         runTest {
             val result =
-                safeApiCall<String> {
+                safeApiCall<String>(operation = "decode response") {
                     throw SerializationException("unexpected token")
                 }
 
@@ -139,6 +153,131 @@ class HttpGatewayErrorTest {
             val unknown = assertIs<NetworkError.Unknown>(failure.error)
             assertTrue(unknown.message.contains("unexpected token"))
             assertIs<GatewayError.Malformed>(SerializationException("bad body").toGatewayError())
+        }
+
+    @Test
+    fun serializationFailureIsReportedOnceAsErrorWithMatchingReport() =
+        runTest {
+            val result =
+                safeApiCall<String>(operation = "decode plugins") {
+                    throw SerializationException("raw payload secret-body")
+                }
+
+            val failure = assertIs<NetworkResult.Failure>(result)
+            val report = assertNotNull(failure.report)
+            assertTrue(report.diagnosticId.startsWith("pf-"))
+            val records = HermesLog.records.value
+            assertEquals(1, records.size)
+            val record = records.single()
+            assertEquals(LogSeverity.ERROR, record.severity)
+            assertEquals("decode plugins", record.message)
+            assertEquals("SerializationException", record.errorType)
+            assertEquals(report.diagnosticId, record.diagnosticId)
+            assertFalse(record.render().contains("secret-body"))
+        }
+
+    @Test
+    fun unexpectedFailureIsReportedOnceAsErrorWithMatchingReport() =
+        runTest {
+            val result =
+                safeApiCall<String>(operation = "load plugins") {
+                    throw IllegalStateException("raw input value")
+                }
+
+            val failure = assertIs<NetworkResult.Failure>(result)
+            val report = assertNotNull(failure.report)
+            assertTrue(report.diagnosticId.startsWith("pf-"))
+            val records = HermesLog.records.value
+            assertEquals(1, records.size)
+            val record = records.single()
+            assertEquals(LogSeverity.ERROR, record.severity)
+            assertEquals("load plugins", record.message)
+            assertEquals("IllegalStateException", record.errorType)
+            assertEquals(report.diagnosticId, record.diagnosticId)
+            assertFalse(record.render().contains("raw input value"))
+        }
+
+    @Test
+    fun terminalTransportFailureIsReportedOnceAsWarn() =
+        runTest {
+            val result =
+                safeApiCall<String>(operation = "load transcript", retries = 0) {
+                    throw IOException("connection reset raw detail")
+                }
+
+            val failure = assertIs<NetworkResult.Failure>(result)
+            val report = assertNotNull(failure.report)
+            val records = HermesLog.records.value
+            assertEquals(1, records.size)
+            val record = records.single()
+            assertEquals(LogSeverity.WARN, record.severity)
+            assertEquals("load transcript", record.message)
+            assertEquals("IOException", record.errorType)
+            assertEquals(report.diagnosticId, record.diagnosticId)
+            assertFalse(record.render().contains("raw detail"))
+        }
+
+    @Test
+    fun retryableTransportThatEventuallySucceedsStaysQuiet() =
+        runTest {
+            var attempts = 0
+            val result =
+                safeApiCall<Unit>(operation = "load plugins", retries = 1) {
+                    attempts++
+                    if (attempts == 1) throw IOException("transient reset")
+                    GatewayResponse.success(Unit)
+                }
+
+            assertIs<NetworkResult.Success<Unit>>(result)
+            assertEquals(2, attempts)
+            assertTrue(HermesLog.records.value.none { it.severity.passes(LogSeverity.WARN) })
+        }
+
+    @Test
+    fun http404StaysQuietWithNullReport() =
+        runTest {
+            val result =
+                safeApiCall<Unit>(operation = "load plugins") {
+                    GatewayResponse.error(404, """{"detail":"not found secret-body"}""")
+                }
+
+            val failure = assertIs<NetworkResult.Failure>(result)
+            assertNull(failure.report)
+            assertTrue(HermesLog.records.value.none { it.severity.passes(LogSeverity.WARN) })
+        }
+
+    @Test
+    fun terminalHttp503IsReportedOnceAsWarnWithStatusButNoBody() =
+        runTest {
+            val result =
+                safeApiCall<Unit>(operation = "load plugins", retries = 1) {
+                    GatewayResponse.error(503, """{"detail":"secret-body"}""")
+                }
+
+            val failure = assertIs<NetworkResult.Failure>(result)
+            val report = assertNotNull(failure.report)
+            val records = HermesLog.records.value
+            assertEquals(1, records.size)
+            val record = records.single()
+            assertEquals(LogSeverity.WARN, record.severity)
+            assertEquals("load plugins", record.message)
+            assertEquals("503", record.attributes["status"])
+            assertEquals(report.diagnosticId, record.diagnosticId)
+            assertTrue(record.render().contains("diag=${report.diagnosticId}"))
+            assertTrue(record.render().contains("503"))
+            assertFalse(record.render().contains("secret-body"))
+        }
+
+    @Test
+    fun cancellationIsRethrownWithoutAFailureRecord() =
+        runTest {
+            assertFailsWith<CancellationException> {
+                safeApiCall<Unit>(operation = "load plugins") {
+                    throw CancellationException("cancelled")
+                }
+            }
+
+            assertTrue(HermesLog.records.value.isEmpty())
         }
 
     @Test

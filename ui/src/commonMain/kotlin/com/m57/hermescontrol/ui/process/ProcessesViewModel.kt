@@ -7,6 +7,8 @@ import com.m57.hermescontrol.data.session.ActiveSessionHolder
 import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.data.ws.WsMethods
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +19,7 @@ import kotlinx.coroutines.launch
 data class ProcessesUiState(
     val isLoading: Boolean = false,
     val processes: List<ProcessInfo> = emptyList(),
-    val errorMessage: String? = null,
+    val error: UiFailure? = null,
     val toastMessage: String? = null,
     /** The process id currently being killed (drives the in-row spinner). */
     val killingId: String? = null,
@@ -46,7 +48,7 @@ class ProcessesViewModel(
                     _uiState.update {
                         it.copy(
                             processes = emptyList(),
-                            errorMessage = null,
+                            error = null,
                         )
                     }
                 }
@@ -63,13 +65,16 @@ class ProcessesViewModel(
                         it.copy(
                             isLoading = false,
                             processes = emptyList(),
-                            errorMessage = "Open a chat session first — process list is session-scoped.",
+                            error =
+                                UiFailure.expected(
+                                    "Open a chat session first — process list is session-scoped.",
+                                ),
                         )
                     }
                     return
                 }
 
-        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        _uiState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
             try {
                 val result =
@@ -82,14 +87,21 @@ class ProcessesViewModel(
                     it.copy(
                         isLoading = false,
                         processes = processes,
-                        errorMessage = null,
+                        error = null,
                     )
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Could not load processes: ${e.message ?: e::class.simpleName ?: "error"}",
+                        error =
+                            UiFailure.unexpected(
+                                component = "ui",
+                                operation = "load processes",
+                                error = e,
+                                message = "Could not load processes",
+                            ),
                     )
                 }
             }
@@ -118,11 +130,20 @@ class ProcessesViewModel(
                 ).await()
                 _uiState.update { it.copy(killingId = null, toastMessage = "Process killed") }
                 load()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                val failure =
+                    UiFailure.unexpected(
+                        component = "ProcessesViewModel",
+                        operation = "kill process",
+                        error = e,
+                        message = "Could not kill process",
+                    )
                 _uiState.update {
                     it.copy(
                         killingId = null,
-                        toastMessage = "Kill failed: ${e.message ?: e::class.simpleName ?: "error"}",
+                        toastMessage = failure.message,
                     )
                 }
             }

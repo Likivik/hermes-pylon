@@ -18,6 +18,7 @@ import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.DefaultModels
 import com.m57.hermescontrol.data.remote.source.Models
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,7 +49,7 @@ data class ModelUiState(
     val isLoading: Boolean = false,
     val providers: List<ModelProvider> = emptyList(),
     val activeProfile: ProfileInfo? = null,
-    val errorMessage: String? = null,
+    val errorMessage: UiFailure? = null,
     val toastMessage: String? = null,
     val pinnedModels: List<PinnedModel> = emptyList(),
     // Main model
@@ -91,25 +92,27 @@ class ModelViewModel(
             // Phase 1: Launch fast lightweight calls first (profiles, aux, moa)
             val activeProfileDeferred =
                 async(ioDispatcher) {
-                    safeApiCall { source.getActiveProfile() }
+                    safeApiCall(operation = "load active profile") { source.getActiveProfile() }
                 }
             val profilesDeferred =
                 async(ioDispatcher) {
-                    safeApiCall { source.getProfiles() }
+                    safeApiCall(operation = "load profiles") { source.getProfiles() }
                 }
             val auxDeferred =
                 async(ioDispatcher) {
-                    safeApiCall { source.getAuxiliaryModels() }
+                    safeApiCall(operation = "load auxiliary models") { source.getAuxiliaryModels() }
                 }
             val moaDeferred =
                 async(ioDispatcher) {
-                    safeApiCall { source.getMoaModels() }
+                    safeApiCall(operation = "load moa models") { source.getMoaModels() }
                 }
 
             // Phase 2: Launch model options concurrently
             val optionsDeferred =
                 async(ioDispatcher) {
-                    safeApiCall { source.getModelOptions(refresh = refresh, includeUnconfigured = false) }
+                    safeApiCall(
+                        operation = "load model options",
+                    ) { source.getModelOptions(refresh = refresh, includeUnconfigured = false) }
                 }
 
             // Await Phase 1 calls (~40-190ms total) and update UI immediately with available state
@@ -179,7 +182,7 @@ class ModelViewModel(
                             isLoading = false,
                             errorMessage =
                                 if (it.providers.isEmpty()) {
-                                    "Failed to load model options: ${optionsResult.error.message}"
+                                    UiFailure.fromNetwork(optionsResult, "Failed to load model options")
                                 } else {
                                     null
                                 },
@@ -195,15 +198,15 @@ class ModelViewModel(
         viewModelScope.launch {
             val activeProfileDeferred =
                 async(ioDispatcher) {
-                    safeApiCall { source.getActiveProfile() }
+                    safeApiCall(operation = "load active profile") { source.getActiveProfile() }
                 }
             val profilesDeferred =
                 async(ioDispatcher) {
-                    safeApiCall { source.getProfiles() }
+                    safeApiCall(operation = "load profiles") { source.getProfiles() }
                 }
             val auxDeferred =
                 async(ioDispatcher) {
-                    safeApiCall { source.getAuxiliaryModels() }
+                    safeApiCall(operation = "load auxiliary models") { source.getAuxiliaryModels() }
                 }
 
             val activeProfileResult = activeProfileDeferred.await()
@@ -265,7 +268,7 @@ class ModelViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "set main model") {
                         source.setModelAssignment(
                             ModelAssignmentRequest(
                                 scope = "main",
@@ -311,7 +314,7 @@ class ModelViewModel(
                 is NetworkResult.Failure -> {
                     _uiState.update {
                         it.copy(
-                            toastMessage = "Failed to set main model: ${result.error.message}",
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to set main model").message,
                             modelPickerBusy = false,
                         )
                     }
@@ -327,7 +330,7 @@ class ModelViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "set main model") {
                         source.setModelAssignment(
                             ModelAssignmentRequest(
                                 confirm_expensive_model = true,
@@ -353,7 +356,7 @@ class ModelViewModel(
                 is NetworkResult.Failure -> {
                     _uiState.update {
                         it.copy(
-                            toastMessage = "Failed to set main model: ${result.error.message}",
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to set main model").message,
                             modelPickerBusy = false,
                         )
                     }
@@ -403,7 +406,7 @@ class ModelViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "set auxiliary task") {
                         source.setModelAssignment(
                             ModelAssignmentRequest(
                                 scope = "auxiliary",
@@ -429,7 +432,7 @@ class ModelViewModel(
                 is NetworkResult.Failure -> {
                     _uiState.update {
                         it.copy(
-                            toastMessage = "Failed to set aux task: ${result.error.message}",
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to set aux task").message,
                         )
                     }
                 }
@@ -443,7 +446,7 @@ class ModelViewModel(
             _uiState.update { it.copy(modelPickerBusy = true) }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "reset auxiliary tasks") {
                         source.setModelAssignment(
                             ModelAssignmentRequest(
                                 scope = "auxiliary",
@@ -465,7 +468,7 @@ class ModelViewModel(
                 is NetworkResult.Failure -> {
                     _uiState.update {
                         it.copy(
-                            toastMessage = "Failed to reset aux tasks: ${result.error.message}",
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to reset aux tasks").message,
                             modelPickerBusy = false,
                         )
                     }
@@ -489,7 +492,7 @@ class ModelViewModel(
             _uiState.update { it.copy(modelPickerBusy = true) }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "save moa config") {
                         source.saveMoaModels(config)
                     }
                 }
@@ -508,7 +511,7 @@ class ModelViewModel(
                 is NetworkResult.Failure -> {
                     _uiState.update {
                         it.copy(
-                            toastMessage = "Failed to save MOA config: ${result.error.message}",
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to save MOA config").message,
                             modelPickerBusy = false,
                         )
                     }
@@ -531,14 +534,17 @@ class ModelViewModel(
                 } else {
                     val activeProfileNameResResult =
                         withContext(ioDispatcher) {
-                            safeApiCall { source.getActiveProfile() }
+                            safeApiCall(operation = "load active profile") { source.getActiveProfile() }
                         }
                     when (activeProfileNameResResult) {
                         is NetworkResult.Failure -> {
                             _uiState.update {
                                 it.copy(
                                     toastMessage =
-                                        "Failed to fetch active profile: ${activeProfileNameResResult.error.message}",
+                                        UiFailure.fromNetwork(
+                                            activeProfileNameResResult,
+                                            "Failed to fetch active profile",
+                                        ).message,
                                 )
                             }
                             return@launch
@@ -550,7 +556,7 @@ class ModelViewModel(
 
             val updateResResult =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "update profile model") {
                         source.updateProfileModel(
                             activeProfileName,
                             UpdateProfileModelRequest(providerSlug, modelName),
@@ -566,7 +572,11 @@ class ModelViewModel(
                 is NetworkResult.Failure -> {
                     _uiState.update {
                         it.copy(
-                            toastMessage = "Failed to set profile model: ${updateResResult.error.message}",
+                            toastMessage =
+                                UiFailure.fromNetwork(
+                                    updateResResult,
+                                    "Failed to set profile model",
+                                ).message,
                         )
                     }
                 }

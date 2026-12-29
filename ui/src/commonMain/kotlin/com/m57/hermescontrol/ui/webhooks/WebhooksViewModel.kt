@@ -12,6 +12,7 @@ import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.DefaultWebhooks
 import com.m57.hermescontrol.data.remote.source.Webhooks
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import com.m57.hermescontrol.util.ioDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +28,7 @@ data class WebhooksUiState(
     val enabled: Boolean = false,
     val baseUrl: String? = null,
     val subscriptions: List<WebhookSubscription> = emptyList(),
-    val errorMessage: String? = null,
+    val errorMessage: UiFailure? = null,
     val toastMessage: String? = null,
     // Create form state
     val showCreateDialog: Boolean = false,
@@ -36,7 +37,7 @@ data class WebhooksUiState(
     val createFormEvents: String = "",
     val createFormDeliver: String = "log",
     val createFormSecret: String = "",
-    val createFormError: String? = null,
+    val createFormError: UiFailure? = null,
     // Delete confirmation state
     val deleteTarget: WebhookSubscription? = null,
     val isDeleting: Boolean = false,
@@ -54,7 +55,7 @@ class WebhooksViewModel(
 
     fun loadWebhooks() {
         safeLaunchLoad(
-            apiCall = { safeApiCall { source.getWebhooks() } },
+            apiCall = { safeApiCall(operation = "load webhooks") { source.getWebhooks() } },
             onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
             onSuccess = { data ->
                 val body = data
@@ -67,11 +68,11 @@ class WebhooksViewModel(
                     )
                 }
             },
-            onError = { errorMsg ->
+            onError = { result ->
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Failed to load webhooks: $errorMsg",
+                        errorMessage = UiFailure.fromNetwork(result, "Failed to load webhooks"),
                     )
                 }
             },
@@ -85,7 +86,9 @@ class WebhooksViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.toggleWebhooks(WebhooksToggleRequest(targetEnabled)) }
+                    safeApiCall(
+                        operation = "toggle webhooks",
+                    ) { source.toggleWebhooks(WebhooksToggleRequest(targetEnabled)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -101,7 +104,7 @@ class WebhooksViewModel(
                     _uiState.update {
                         it.copy(
                             enabled = originalEnabled,
-                            toastMessage = "Failed to toggle webhooks: ${result.error.message}",
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to toggle webhooks").message,
                         )
                     }
                 }
@@ -153,7 +156,7 @@ class WebhooksViewModel(
         val state = _uiState.value
         val name = state.createFormName.trim()
         if (name.isBlank()) {
-            _uiState.update { it.copy(createFormError = "Name is required") }
+            _uiState.update { it.copy(createFormError = UiFailure.expected("Name is required")) }
             return
         }
 
@@ -168,7 +171,7 @@ class WebhooksViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "create webhook") {
                         source.createWebhook(
                             CreateWebhookRequest(
                                 name = name,
@@ -196,7 +199,7 @@ class WebhooksViewModel(
                     _uiState.update {
                         it.copy(
                             isActionRunning = false,
-                            createFormError = result.error.message,
+                            createFormError = UiFailure.fromNetwork(result, "Failed to create subscription"),
                         )
                     }
                 }
@@ -215,7 +218,7 @@ class WebhooksViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "toggle webhook") {
                         source.setWebhookEnabled(
                             name = name,
                             body = WebhookToggleSubscriptionRequest(enabled = enabled),
@@ -235,7 +238,7 @@ class WebhooksViewModel(
 
                 is NetworkResult.Failure -> {
                     _uiState.update {
-                        it.copy(toastMessage = "Failed to toggle \"$name\": ${result.error.message}")
+                        it.copy(toastMessage = UiFailure.fromNetwork(result, "Failed to toggle \"$name\"").message)
                     }
                 }
             }
@@ -259,7 +262,7 @@ class WebhooksViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.deleteWebhook(target.name) }
+                    safeApiCall(operation = "delete webhook") { source.deleteWebhook(target.name) }
                 }
             _uiState.update { it.copy(isDeleting = false, deleteTarget = null) }
             when (result) {
@@ -272,7 +275,9 @@ class WebhooksViewModel(
 
                 is NetworkResult.Failure -> {
                     _uiState.update {
-                        it.copy(toastMessage = "Failed to delete \"${target.name}\": ${result.error.message}")
+                        it.copy(
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to delete \"${target.name}\"").message,
+                        )
                     }
                 }
             }

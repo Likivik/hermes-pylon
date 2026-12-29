@@ -10,6 +10,8 @@ import com.m57.hermescontrol.data.model.PluginUpdateResult
 import com.m57.hermescontrol.data.model.PluginsHubResponse
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.source.Plugins
+import com.m57.hermescontrol.util.HermesLog
+import com.m57.hermescontrol.util.LogSeverity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -34,12 +36,50 @@ class PluginsViewModelTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        HermesLog.ring.clear()
+        HermesLog.clearInstalledSinks()
     }
 
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
+        HermesLog.ring.clear()
+        HermesLog.clearInstalledSinks()
     }
+
+    @Test
+    fun `parse failure is reported once and carried to the plugins ui`() =
+        runBlocking {
+            val raw = "Failed to parse literal '4…'"
+            val fake =
+                FakePlugins().apply {
+                    getPluginsFailure = IllegalArgumentException(raw)
+                }
+            val viewModel = PluginsViewModel(ioDispatcher = testDispatcher, source = fake)
+
+            viewModel.loadPlugins()
+            val state =
+                withTimeout(5_000) {
+                    viewModel.uiState.first { it.error != null }
+                }
+
+            val failure = state.error
+            assertNotNull(failure)
+            assertEquals("Failed to load plugins", failure!!.message)
+            assertFalse(failure.message.contains(raw))
+
+            val records = HermesLog.records.value
+            assertEquals(1, records.size)
+            val record = records.single()
+            assertEquals("load plugins", record.message)
+            assertEquals(LogSeverity.ERROR, record.severity)
+            assertEquals("IllegalArgumentException", record.errorType)
+            assertNotNull(record.diagnosticId)
+            assertTrue(record.diagnosticId!!.isNotBlank())
+            assertEquals(record.diagnosticId, failure.diagnosticId)
+            assertEquals(record.diagnosticId, failure.report?.diagnosticId)
+            assertTrue(records.none { it.render().contains(raw) })
+        }
 
     @Test
     fun `update stops at capability consent and does not apply silently`() =
@@ -110,13 +150,16 @@ private class FakePlugins : Plugins {
 
     val updateCalls = mutableListOf<UpdateCall>()
     var applied = false
+    var getPluginsFailure: Throwable? = null
 
     override suspend fun disablePlugin(name: String): GatewayResponse<Unit> = GatewayResponse.success(Unit)
 
     override suspend fun enablePlugin(name: String): GatewayResponse<Unit> = GatewayResponse.success(Unit)
 
-    override suspend fun getPlugins(): GatewayResponse<PluginsHubResponse> =
-        GatewayResponse.success(PluginsHubResponse(plugins = emptyList()))
+    override suspend fun getPlugins(): GatewayResponse<PluginsHubResponse> {
+        getPluginsFailure?.let { throw it }
+        return GatewayResponse.success(PluginsHubResponse(plugins = emptyList()))
+    }
 
     override suspend fun installPlugin(body: AgentPluginInstallBody): GatewayResponse<Unit> =
         GatewayResponse.success(Unit)

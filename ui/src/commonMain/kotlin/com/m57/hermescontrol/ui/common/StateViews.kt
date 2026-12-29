@@ -27,6 +27,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +44,7 @@ import com.m57.hermescontrol.generated.resources.action_retry
 import com.m57.hermescontrol.theme.LocalSpacing
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
+import com.m57.hermescontrol.ui.keys.rememberSensitiveCopy
 import org.jetbrains.compose.resources.stringResource
 
 // Unified loading / error / empty / skeleton placeholders so every screen
@@ -87,16 +89,19 @@ fun LoadingState(
 
 @Composable
 fun ErrorState(
-    message: String,
+    failure: UiFailure,
     onRetry: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalSpacing.current
+    val copy = rememberSensitiveCopy()
+    val copyDetails = remember(failure) { failure.copyDetails() }
     Column(
         modifier =
             modifier
                 .fillMaxSize()
-                .padding(spacing.lg),
+                .padding(spacing.lg)
+                .testTag("error_state"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -108,11 +113,33 @@ fun ErrorState(
         )
         Spacer(modifier = Modifier.height(spacing.sm))
         Text(
-            text = message,
+            text = failure.message,
+            modifier = Modifier.testTag("error_message"),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium,
         )
+        failure.details?.let { details ->
+            Spacer(modifier = Modifier.height(spacing.xs))
+            Text(
+                text = details,
+                modifier = Modifier.testTag("error_details"),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        val shortId = failure.shortDiagnosticId
+        if (shortId != null) {
+            Spacer(modifier = Modifier.height(spacing.xs))
+            Text(
+                text = "Diagnostic ID: $shortId",
+                modifier = Modifier.testTag("error_diagnostic_id"),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
         if (onRetry != null) {
             Spacer(modifier = Modifier.height(spacing.md))
             Button(
@@ -126,6 +153,15 @@ fun ErrorState(
                 )
                 Spacer(modifier = Modifier.size(spacing.sm))
                 Text(stringResource(Res.string.action_retry))
+            }
+        }
+        if (copyDetails != null) {
+            Spacer(modifier = Modifier.height(spacing.sm))
+            OutlinedButton(
+                onClick = { copy("Pylon error details", copyDetails) },
+                modifier = Modifier.testTag("error_copy_details_button"),
+            ) {
+                Text("Copy details")
             }
         }
     }

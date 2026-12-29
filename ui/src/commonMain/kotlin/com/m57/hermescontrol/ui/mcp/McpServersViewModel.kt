@@ -18,6 +18,7 @@ import com.m57.hermescontrol.data.remote.source.DefaultMcpServers
 import com.m57.hermescontrol.data.remote.source.McpServers
 import com.m57.hermescontrol.data.remote.toJsonObject
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import com.m57.hermescontrol.util.monotonicMillis
 import kotlinx.coroutines.Job
@@ -43,7 +44,7 @@ enum class AddServerMode { HTTP, Stdio }
 data class McpServersUiState(
     val isLoading: Boolean = false,
     val servers: List<McpServer> = emptyList(),
-    val errorMessage: String? = null,
+    val errorMessage: UiFailure? = null,
     val toastMessage: String? = null,
     // Add server form
     val showAddForm: Boolean = false,
@@ -66,7 +67,7 @@ data class McpServersUiState(
     val catalogQuery: String = "",
     val catalogEntries: List<McpCatalogEntry> = emptyList(),
     val catalogLoading: Boolean = false,
-    val catalogError: String? = null,
+    val catalogError: UiFailure? = null,
     val installingCatalogEntry: String? = null,
     val catalogInstallEnv: Map<String, String> = emptyMap(),
     val activeOAuthFlow: McpOAuthFlowResponse? = null,
@@ -92,7 +93,7 @@ class McpServersViewModel(
     fun loadServers() {
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
-            apiCall = { safeApiCall { source.getMcpServers() } },
+            apiCall = { safeApiCall(operation = "load mcp servers") { source.getMcpServers() } },
             onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
             onSuccess = { data ->
                 _uiState.update {
@@ -104,11 +105,11 @@ class McpServersViewModel(
                     )
                 }
             },
-            onError = { errorMsg ->
+            onError = { result ->
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Failed to load MCP servers: $errorMsg",
+                        errorMessage = UiFailure.fromNetwork(result, "Failed to load MCP servers"),
                     )
                 }
             },
@@ -133,7 +134,7 @@ class McpServersViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "toggle mcp server") {
                         source.toggleMcpServer(
                             server.name,
                             McpServerToggleRequest(targetEnabled),
@@ -219,7 +220,7 @@ class McpServersViewModel(
                 val result =
                     serverTestConcurrencyLimiter.withPermit {
                         withContext(ioDispatcher) {
-                            safeApiCall { source.testMcpServer(name) }
+                            safeApiCall(operation = "test mcp server") { source.testMcpServer(name) }
                         }
                     }
                 val response =
@@ -245,7 +246,7 @@ class McpServersViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.deleteMcpServer(name) }
+                    safeApiCall(operation = "delete mcp server") { source.deleteMcpServer(name) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -336,7 +337,7 @@ class McpServersViewModel(
                 )
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.addMcpServer(request) }
+                    safeApiCall(operation = "add mcp server") { source.addMcpServer(request) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -399,7 +400,7 @@ class McpServersViewModel(
             val updatedEnv = existingEnv + (key to value)
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "add server env var") {
                         source.updateMcpServer(
                             serverName,
                             mapOf("env" to updatedEnv).toJsonObject(),
@@ -435,7 +436,7 @@ class McpServersViewModel(
             val updatedEnv = existingEnv - key
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "remove server env var") {
                         source.updateMcpServer(
                             serverName,
                             mapOf("env" to updatedEnv).toJsonObject(),
@@ -462,7 +463,7 @@ class McpServersViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.getMcpCatalog() }
+                    safeApiCall(operation = "load mcp catalog") { source.getMcpCatalog() }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -478,7 +479,7 @@ class McpServersViewModel(
                     _uiState.update {
                         it.copy(
                             catalogLoading = false,
-                            catalogError = "Failed to load catalog: ${result.error.message}",
+                            catalogError = UiFailure.fromNetwork(result, "Failed to load catalog"),
                         )
                     }
                 }
@@ -501,7 +502,7 @@ class McpServersViewModel(
                 )
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.installMcpCatalogEntry(request) }
+                    safeApiCall(operation = "install mcp catalog entry") { source.installMcpCatalogEntry(request) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -565,7 +566,7 @@ class McpServersViewModel(
                 try {
                     val result =
                         withContext(ioDispatcher) {
-                            safeApiCall {
+                            safeApiCall(operation = "start mcp oauth flow") {
                                 source.authMcpServer(server.name)
                             }
                         }
@@ -681,7 +682,9 @@ class McpServersViewModel(
                             delay(McpOAuthPolicy.POLL_INTERVAL_MS)
                             val result =
                                 withContext(ioDispatcher) {
-                                    safeApiCall { source.getMcpOAuthFlowStatus(flowId) }
+                                    safeApiCall(
+                                        operation = "poll mcp oauth flow",
+                                    ) { source.getMcpOAuthFlowStatus(flowId) }
                                 }
                             if (_uiState.value.activeOAuthFlow?.flowId != flowId) {
                                 return@withTimeoutOrNull true

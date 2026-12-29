@@ -4,13 +4,16 @@ import com.m57.hermescontrol.data.model.ActiveProfileResponse
 import com.m57.hermescontrol.data.model.CreateProfileRequest
 import com.m57.hermescontrol.data.model.ProfileInfo
 import com.m57.hermescontrol.data.model.ProfilesResponse
+import com.m57.hermescontrol.data.model.Skill
 import com.m57.hermescontrol.data.remote.ApiProvider
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.HermesApi
+import com.m57.hermescontrol.util.HermesLog
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.unmockkAll
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -18,6 +21,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -45,6 +49,35 @@ class ProfilesViewModelTest {
     fun tearDown() {
         Dispatchers.resetMain()
         unmockkAll()
+    }
+
+    @Test
+    fun `cancelled profile load reports nothing`() {
+        coEvery { mockApi.getProfiles() } coAnswers { throw CancellationException("cancelled") }
+        HermesLog.ring.clear()
+        val viewModel = ProfilesViewModel(ioDispatcher = testDispatcher, api = ApiProvider { mockApi })
+
+        viewModel.loadProfiles()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.error)
+        assertTrue(HermesLog.records.value.isEmpty())
+    }
+
+    @Test
+    fun `cancelled builder load reports nothing`() {
+        coEvery { mockApi.getModelOptions(any(), any()) } coAnswers {
+            throw CancellationException("cancelled")
+        }
+        coEvery { mockApi.getSkills() } returns GatewayResponse.success(emptyList<Skill>())
+        HermesLog.ring.clear()
+        val viewModel = ProfilesViewModel(ioDispatcher = testDispatcher, api = ApiProvider { mockApi })
+
+        viewModel.loadBuilderData()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.error)
+        assertTrue(HermesLog.records.value.isEmpty())
     }
 
     @Test

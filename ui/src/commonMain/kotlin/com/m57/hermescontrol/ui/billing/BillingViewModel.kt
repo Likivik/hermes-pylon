@@ -7,6 +7,7 @@ import com.m57.hermescontrol.data.model.SubscriptionStateResponse
 import com.m57.hermescontrol.data.model.UsageBarsResponse
 import com.m57.hermescontrol.data.ws.BillingRepository
 import com.m57.hermescontrol.data.ws.HermesWsClient
+import com.m57.hermescontrol.ui.common.UiFailure
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -33,7 +34,7 @@ data class BillingUiState(
     val preview: com.m57.hermescontrol.data.model.SubscriptionPreviewResponse? = null,
     /** Set when an RPC method is unavailable on the connected backend (e.g. -32601). */
     val featureUnavailable: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: UiFailure? = null,
     /** Transient success/info toast after an action (upgrade/resume/cancel). */
     val actionMessage: String? = null,
 )
@@ -54,21 +55,28 @@ class BillingViewModel : ViewModel() {
                         async {
                             var sub: SubscriptionStateResponse? = null
                             var unavailable = false
-                            var error: String? = null
+                            var error: UiFailure? = null
                             try {
                                 sub = BillingRepository.getSubscriptionState()
                                 if (sub?.ok == false) {
                                     unavailable = true
-                                    error = sub.error ?: "Billing unavailable"
+                                    error = UiFailure.expected(sub.error ?: "Billing unavailable")
                                 } else if (sub == null) {
-                                    if (error == null) error = "No billing data returned"
+                                    if (error == null) error = UiFailure.expected("No billing data returned")
                                 }
                             } catch (e: HermesWsClient.HermesRpcException) {
                                 unavailable = true
-                                error = e.message
+                                // inventory: expected-ui-error — typed gateway refusal, safe domain text
+                                error = UiFailure.expected(e.message ?: "Billing unavailable")
                             } catch (e: Exception) {
                                 if (e is kotlinx.coroutines.CancellationException) throw e
-                                error = e.message ?: "Failed to load subscription"
+                                error =
+                                    UiFailure.unexpected(
+                                        component = "ui",
+                                        operation = "load subscription",
+                                        error = e,
+                                        message = "Failed to load subscription",
+                                    )
                             }
                             Triple(sub, unavailable, error)
                         }
@@ -76,17 +84,23 @@ class BillingViewModel : ViewModel() {
                     val barsDeferred =
                         async {
                             var bars: UsageBarsResponse? = null
-                            var error: String? = null
+                            var error: UiFailure? = null
                             try {
                                 bars = BillingRepository.getUsageBars()
                                 if (bars?.ok == false) {
-                                    error = "Usage data unavailable"
+                                    error = UiFailure.expected("Usage data unavailable")
                                 }
                             } catch (e: HermesWsClient.HermesRpcException) {
                                 // usage unavailable is non-fatal
                             } catch (e: Exception) {
                                 if (e is kotlinx.coroutines.CancellationException) throw e
-                                error = e.message ?: "Failed to load usage"
+                                error =
+                                    UiFailure.unexpected(
+                                        component = "ui",
+                                        operation = "load usage",
+                                        error = e,
+                                        message = "Failed to load usage",
+                                    )
                             }
                             Pair(bars, error)
                         }
@@ -116,7 +130,10 @@ class BillingViewModel : ViewModel() {
                 .onSuccess { preview ->
                     if (preview == null) {
                         _uiState.update {
-                            it.copy(isActionInFlight = false, errorMessage = "No billing data returned")
+                            it.copy(
+                                isActionInFlight = false,
+                                errorMessage = UiFailure.expected("No billing data returned"),
+                            )
                         }
                         return@onSuccess
                     }
@@ -124,17 +141,31 @@ class BillingViewModel : ViewModel() {
                         _uiState.update {
                             it.copy(
                                 isActionInFlight = false,
-                                errorMessage = preview.error ?: preview.message ?: "Preview unavailable",
+                                errorMessage =
+                                    UiFailure.expected(preview.error ?: preview.message ?: "Preview unavailable"),
                             )
                         }
                     } else {
                         _uiState.update { it.copy(isActionInFlight = false, preview = preview) }
                     }
                 }.onFailure { e ->
+                    if (e is kotlinx.coroutines.CancellationException) throw e
                     _uiState.update {
                         it.copy(
                             isActionInFlight = false,
-                            errorMessage = (e as? HermesWsClient.HermesRpcException)?.message ?: e.message,
+                            errorMessage =
+                                when (e) {
+                                    is HermesWsClient.HermesRpcException ->
+                                        // inventory: expected-ui-error — typed gateway refusal, safe domain text
+                                        UiFailure.expected(e.message ?: "Preview unavailable")
+                                    else ->
+                                        UiFailure.unexpected(
+                                            component = "ui",
+                                            operation = "preview subscription",
+                                            error = e,
+                                            message = "Preview unavailable",
+                                        )
+                                },
                         )
                     }
                 }
@@ -149,7 +180,10 @@ class BillingViewModel : ViewModel() {
                 .onSuccess { resp ->
                     if (resp == null) {
                         _uiState.update {
-                            it.copy(isActionInFlight = false, errorMessage = "No billing data returned")
+                            it.copy(
+                                isActionInFlight = false,
+                                errorMessage = UiFailure.expected("No billing data returned"),
+                            )
                         }
                         return@onSuccess
                     }
@@ -157,7 +191,7 @@ class BillingViewModel : ViewModel() {
                         _uiState.update {
                             it.copy(
                                 isActionInFlight = false,
-                                errorMessage = resp.error ?: resp.message ?: "Upgrade unavailable",
+                                errorMessage = UiFailure.expected(resp.error ?: resp.message ?: "Upgrade unavailable"),
                             )
                         }
                         return@onSuccess
@@ -173,10 +207,23 @@ class BillingViewModel : ViewModel() {
                     _uiState.update { it.copy(isActionInFlight = false, actionMessage = msg) }
                     load()
                 }.onFailure { e ->
+                    if (e is kotlinx.coroutines.CancellationException) throw e
                     _uiState.update {
                         it.copy(
                             isActionInFlight = false,
-                            errorMessage = (e as? HermesWsClient.HermesRpcException)?.message ?: e.message,
+                            errorMessage =
+                                when (e) {
+                                    is HermesWsClient.HermesRpcException ->
+                                        // inventory: expected-ui-error — typed gateway refusal, safe domain text
+                                        UiFailure.expected(e.message ?: "Upgrade unavailable")
+                                    else ->
+                                        UiFailure.unexpected(
+                                            component = "ui",
+                                            operation = "upgrade subscription",
+                                            error = e,
+                                            message = "Upgrade unavailable",
+                                        )
+                                },
                         )
                     }
                 }
@@ -194,7 +241,10 @@ class BillingViewModel : ViewModel() {
                 .onSuccess { resp ->
                     if (resp == null) {
                         _uiState.update {
-                            it.copy(isActionInFlight = false, errorMessage = "No billing data returned")
+                            it.copy(
+                                isActionInFlight = false,
+                                errorMessage = UiFailure.expected("No billing data returned"),
+                            )
                         }
                         return@onSuccess
                     }
@@ -202,7 +252,8 @@ class BillingViewModel : ViewModel() {
                         _uiState.update {
                             it.copy(
                                 isActionInFlight = false,
-                                errorMessage = resp.error ?: resp.message ?: "Plan change unavailable",
+                                errorMessage =
+                                    UiFailure.expected(resp.error ?: resp.message ?: "Plan change unavailable"),
                             )
                         }
                         return@onSuccess
@@ -216,10 +267,23 @@ class BillingViewModel : ViewModel() {
                     }
                     load()
                 }.onFailure { e ->
+                    if (e is kotlinx.coroutines.CancellationException) throw e
                     _uiState.update {
                         it.copy(
                             isActionInFlight = false,
-                            errorMessage = (e as? HermesWsClient.HermesRpcException)?.message ?: e.message,
+                            errorMessage =
+                                when (e) {
+                                    is HermesWsClient.HermesRpcException ->
+                                        // inventory: expected-ui-error — typed gateway refusal, safe domain text
+                                        UiFailure.expected(e.message ?: "Plan change unavailable")
+                                    else ->
+                                        UiFailure.unexpected(
+                                            component = "ui",
+                                            operation = "change subscription",
+                                            error = e,
+                                            message = "Plan change unavailable",
+                                        )
+                                },
                         )
                     }
                 }
@@ -234,7 +298,10 @@ class BillingViewModel : ViewModel() {
                 .onSuccess { resp ->
                     if (resp == null) {
                         _uiState.update {
-                            it.copy(isActionInFlight = false, errorMessage = "No billing data returned")
+                            it.copy(
+                                isActionInFlight = false,
+                                errorMessage = UiFailure.expected("No billing data returned"),
+                            )
                         }
                         return@onSuccess
                     }
@@ -242,7 +309,7 @@ class BillingViewModel : ViewModel() {
                         _uiState.update {
                             it.copy(
                                 isActionInFlight = false,
-                                errorMessage = resp.error ?: resp.message ?: "Resume unavailable",
+                                errorMessage = UiFailure.expected(resp.error ?: resp.message ?: "Resume unavailable"),
                             )
                         }
                         return@onSuccess
@@ -255,10 +322,23 @@ class BillingViewModel : ViewModel() {
                     }
                     load()
                 }.onFailure { e ->
+                    if (e is kotlinx.coroutines.CancellationException) throw e
                     _uiState.update {
                         it.copy(
                             isActionInFlight = false,
-                            errorMessage = (e as? HermesWsClient.HermesRpcException)?.message ?: e.message,
+                            errorMessage =
+                                when (e) {
+                                    is HermesWsClient.HermesRpcException ->
+                                        // inventory: expected-ui-error — typed gateway refusal, safe domain text
+                                        UiFailure.expected(e.message ?: "Resume unavailable")
+                                    else ->
+                                        UiFailure.unexpected(
+                                            component = "ui",
+                                            operation = "resume subscription",
+                                            error = e,
+                                            message = "Resume unavailable",
+                                        )
+                                },
                         )
                     }
                 }

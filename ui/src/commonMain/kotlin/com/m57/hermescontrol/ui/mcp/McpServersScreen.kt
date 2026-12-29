@@ -346,7 +346,7 @@ fun McpServersScreen(
 
             state.errorMessage != null -> {
                 ErrorState(
-                    message = state.errorMessage ?: "",
+                    failure = state.errorMessage,
                     onRetry = { actions.loadServers() },
                     modifier = Modifier.padding(top = insets.top),
                 )
@@ -959,7 +959,7 @@ private fun CatalogSection(
 
                 state.catalogError != null -> {
                     ErrorState(
-                        message = state.catalogError,
+                        failure = state.catalogError,
                         onRetry = { actions.loadCatalog() },
                     )
                 }

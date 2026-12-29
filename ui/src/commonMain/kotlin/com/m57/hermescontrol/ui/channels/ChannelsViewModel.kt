@@ -15,6 +15,7 @@ import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.Channels
 import com.m57.hermescontrol.data.remote.source.DefaultChannels
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import com.m57.hermescontrol.ui.gateway.GatewayActionController
 import com.m57.hermescontrol.ui.gateway.message
@@ -41,7 +42,7 @@ enum class OnboardingPhase {
 data class ChannelsUiState(
     val isLoading: Boolean = false,
     val platforms: List<MessagingPlatform> = emptyList(),
-    val errorMessage: String? = null,
+    val errorMessage: UiFailure? = null,
     val toastMessage: String? = null,
     val restartNeeded: Boolean = false,
     val isRestarting: Boolean = false,
@@ -79,7 +80,7 @@ class ChannelsViewModel(
     fun loadPlatforms() {
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
-            apiCall = { safeApiCall { source.getMessagingPlatforms() } },
+            apiCall = { safeApiCall("load messaging platforms") { source.getMessagingPlatforms() } },
             onStart = {
                 _uiState.update {
                     it.copy(isLoading = true, errorMessage = null)
@@ -95,11 +96,11 @@ class ChannelsViewModel(
                     )
                 }
             },
-            onError = { errorMsg ->
+            onError = { result ->
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Failed to load platforms: $errorMsg",
+                        errorMessage = UiFailure.fromNetwork(result, "Failed to load platforms"),
                     )
                 }
             },
@@ -115,7 +116,7 @@ class ChannelsViewModel(
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
             apiCall = {
-                safeApiCall {
+                safeApiCall("toggle platform") {
                     source.configurePlatform(
                         platformId,
                         MessagingPlatformUpdate(enabled = enabled),
@@ -146,7 +147,7 @@ class ChannelsViewModel(
                 _uiState.update {
                     it.copy(
                         togglingId = null,
-                        toastMessage = "Toggle failed: $error",
+                        toastMessage = UiFailure.fromNetwork(error, "Toggle failed").message,
                     )
                 }
             },
@@ -159,7 +160,7 @@ class ChannelsViewModel(
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
             apiCall = {
-                safeApiCall {
+                safeApiCall("remove platform") {
                     source.removeMessagingPlatform(platformId)
                 }
             },
@@ -177,7 +178,7 @@ class ChannelsViewModel(
                 _uiState.update {
                     it.copy(
                         removingId = null,
-                        toastMessage = "Failed to remove: $error",
+                        toastMessage = UiFailure.fromNetwork(error, "Failed to remove platform").message,
                     )
                 }
             },
@@ -192,7 +193,7 @@ class ChannelsViewModel(
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
             apiCall = {
-                safeApiCall {
+                safeApiCall("configure platform") {
                     source.configurePlatform(platformId, update)
                 }
             },
@@ -212,11 +213,11 @@ class ChannelsViewModel(
                 }
                 loadPlatforms()
             },
-            onError = { errorMsg ->
+            onError = { result ->
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        toastMessage = "Failed to configure: $errorMsg",
+                        toastMessage = UiFailure.fromNetwork(result, "Failed to configure platform").message,
                     )
                 }
             },
@@ -236,7 +237,7 @@ class ChannelsViewModel(
         _uiState.update { it.copy(testingId = platformId) }
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
-            apiCall = { safeApiCall { source.testMessagingPlatform(platformId) } },
+            apiCall = { safeApiCall("test platform") { source.testMessagingPlatform(platformId) } },
             onStart = {},
             onSuccess = { result ->
                 val msg = result.message
@@ -246,7 +247,7 @@ class ChannelsViewModel(
             },
             onError = { error ->
                 _uiState.update {
-                    it.copy(testingId = null, toastMessage = "Test failed: $error")
+                    it.copy(testingId = null, toastMessage = UiFailure.fromNetwork(error, "Test failed").message)
                 }
             },
         )
@@ -299,7 +300,7 @@ class ChannelsViewModel(
         }
         viewModelScope.launch {
             val result =
-                safeApiCall {
+                safeApiCall("start telegram onboarding") {
                     source.startTelegramOnboarding(
                         TelegramOnboardingStartRequest(botName = "Hermes Agent"),
                     )
@@ -319,7 +320,8 @@ class ChannelsViewModel(
                     is com.m57.hermescontrol.data.remote.NetworkResult.Failure -> {
                         it.copy(
                             onboardingPhase = OnboardingPhase.IDLE,
-                            onboardingError = result.error.message,
+                            onboardingError =
+                                UiFailure.fromNetwork(result, "Failed to start Telegram onboarding").message,
                         )
                     }
                 }
@@ -338,7 +340,7 @@ class ChannelsViewModel(
                     delay(2000)
                     val pairingId = _uiState.value.onboardingSetup?.pairingId ?: break
                     val result =
-                        safeApiCall {
+                        safeApiCall("load telegram onboarding status") {
                             source.getTelegramOnboardingStatus(pairingId)
                         }
                     when (result) {
@@ -403,7 +405,7 @@ class ChannelsViewModel(
         launchJob?.cancel()
         if (pairingId != null) {
             viewModelScope.launch {
-                safeApiCall {
+                safeApiCall("cancel telegram onboarding") {
                     source.cancelTelegramOnboarding(pairingId)
                 }
             }
@@ -463,7 +465,7 @@ class ChannelsViewModel(
         }
         viewModelScope.launch {
             val result =
-                safeApiCall {
+                safeApiCall("apply telegram onboarding") {
                     source.applyTelegramOnboarding(
                         setup.pairingId,
                         TelegramOnboardingApplyRequest(
@@ -491,7 +493,8 @@ class ChannelsViewModel(
                     _uiState.update {
                         it.copy(
                             onboardingPhase = OnboardingPhase.READY,
-                            onboardingError = result.error.message,
+                            onboardingError =
+                                UiFailure.fromNetwork(result, "Failed to apply Telegram onboarding").message,
                         )
                     }
                 }

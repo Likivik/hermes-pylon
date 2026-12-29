@@ -145,7 +145,10 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: wasm-test-reports
-          path: shared/build/reports/tests/
+          path: |
+            shared/build/reports/tests/
+            shared/build/test-results/wasmJsBrowserTest/
+            ui/build/test-results/wasmJsBrowserTest/
           retention-days: 14
 
   unit-tests:
@@ -207,6 +210,25 @@ jobs:
 
       - name: Run JVM tests
         run: ./gradlew :shared:jvmTest :ui:jvmTest testDebugUnitTest --continue -Dorg.gradle.workers.max=4
+
+      # Evidence for a red suite, not only a green one: XML results for the guard/report and HTML
+      # reports for the failing test names. Covers :app, :shared and :ui JVM tests; the Wasm
+      # artifact stays separate below. Ignore when a target produced nothing so an early
+      # compile failure still uploads whatever ran.
+      - name: Upload JVM test results and reports
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: jvm-test-results
+          path: |
+            app/build/test-results/testDebugUnitTest/
+            app/build/reports/tests/testDebugUnitTest/
+            shared/build/test-results/jvmTest/
+            shared/build/reports/tests/jvmTest/
+            ui/build/test-results/jvmTest/
+            ui/build/reports/tests/jvmTest/
+          retention-days: 7
+          if-no-files-found: ignore
 
       # AGP and Gradle both keep BUILD SUCCESSFUL when a suite collapses to nothing, so the counts are
       # checked against the reports. 1200 against the 1307 tests in :app today: ordinary churn passes,

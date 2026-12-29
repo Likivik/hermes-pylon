@@ -22,7 +22,9 @@ import com.m57.hermescontrol.generated.resources.config_save_yaml_failed
 import com.m57.hermescontrol.generated.resources.config_saved
 import com.m57.hermescontrol.generated.resources.config_yaml_saved
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.util.ioDispatcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -56,8 +58,8 @@ data class ConfigUiState(
     val yamlMode: Boolean = false,
     val yamlIsLoading: Boolean = false,
     val yamlIsSaving: Boolean = false,
-    val yamlLoadError: String? = null,
-    val errorMessage: String? = null,
+    val yamlLoadError: UiFailure? = null,
+    val errorMessage: UiFailure? = null,
     val toastMessage: ConfigUiText? = null,
 )
 
@@ -140,7 +142,7 @@ data class StructuredRefreshAfterYamlSave(
     val values: Map<String, JsonElement>?,
     val uncoveredPaths: List<String>? = null,
     val activeCategory: String? = null,
-    val errorMessage: String?,
+    val errorMessage: UiFailure?,
 )
 
 data class ReconciledStructuredConfig(
@@ -188,7 +190,7 @@ fun structuredRefreshAfterYamlSave(
         is NetworkResult.Failure ->
             StructuredRefreshAfterYamlSave(
                 values = null,
-                errorMessage = result.error.message,
+                errorMessage = UiFailure.fromNetwork(result, "Failed to load configuration"),
             )
     }
 
@@ -219,12 +221,13 @@ class ConfigViewModel(
                 _uiState.update { it.copy(isLoading = true, errorMessage = null) }
                 try {
                     coroutineScope {
-                        val configDeferred = async(ioDispatcher) { safeApiCall { source.getConfig() } }
+                        val configDeferred = async(ioDispatcher) { safeApiCall("load config") { source.getConfig() } }
                         val schemaDeferred =
-                            async(ioDispatcher) { safeApiCall { source.getConfigSchema() } }
+                            async(ioDispatcher) { safeApiCall("load config schema") { source.getConfigSchema() } }
                         val defaultsDeferred =
-                            async(ioDispatcher) { safeApiCall { source.getConfigDefaults() } }
-                        val rawDeferred = async(ioDispatcher) { safeApiCall { source.getRawConfig() } }
+                            async(ioDispatcher) { safeApiCall("load config defaults") { source.getConfigDefaults() } }
+                        val rawDeferred =
+                            async(ioDispatcher) { safeApiCall("load raw config") { source.getRawConfig() } }
 
                         val configResult = configDeferred.await()
                         val schemaResult = schemaDeferred.await()
@@ -274,27 +277,37 @@ class ConfigViewModel(
                                 )
                             }
                         } else {
-                            val errorMsg =
-                                (
-                                    (configResult as? NetworkResult.Failure)
-                                        ?: (schemaResult as? NetworkResult.Failure)
-                                )?.error?.message.orEmpty()
+                            val failureResult =
+                                (configResult as? NetworkResult.Failure)
+                                    ?: (schemaResult as? NetworkResult.Failure)
+                            val failure =
+                                failureResult?.let {
+                                    UiFailure.fromNetwork(it, "Failed to load configuration")
+                                } ?: UiFailure.expected("Failed to load configuration")
                             _uiState.update {
                                 it.copy(
                                     isLoading = false,
-                                    errorMessage = errorMsg,
-                                    toastMessage = ConfigUiText(Res.string.config_load_failed, listOf(errorMsg)),
+                                    errorMessage = failure,
+                                    toastMessage = ConfigUiText(Res.string.config_load_failed, listOf(failure.message)),
                                 )
                             }
                         }
                     }
                 } catch (e: Exception) {
+                    if (e is CancellationException) throw e
                     if (generation != loadGeneration) return@launch
+                    val failure =
+                        UiFailure.unexpected(
+                            component = "ConfigViewModel",
+                            operation = "load config",
+                            error = e,
+                            message = "Failed to load configuration",
+                        )
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = e.message.orEmpty(),
-                            toastMessage = ConfigUiText(Res.string.config_load_failed, listOf(e.message.orEmpty())),
+                            errorMessage = failure,
+                            toastMessage = ConfigUiText(Res.string.config_load_failed, listOf(failure.message)),
                         )
                     }
                 }
@@ -396,7 +409,7 @@ class ConfigViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.getRawConfig() }
+                    safeApiCall("load raw config") { source.getRawConfig() }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -416,7 +429,8 @@ class ConfigViewModel(
                                 it.copy(
                                     yamlIsLoading = false,
                                     yamlText = null,
-                                    yamlLoadError = loadResult.message,
+                                    yamlLoadError =
+                                        UiFailure.expected("Failed to load YAML: ${loadResult.message}"),
                                     toastMessage =
                                         ConfigUiText(
                                             Res.string.config_load_yaml_failed,
@@ -433,7 +447,7 @@ class ConfigViewModel(
                         it.copy(
                             yamlIsLoading = false,
                             yamlText = null,
-                            yamlLoadError = result.error.message,
+                            yamlLoadError = UiFailure.fromNetwork(result, "Failed to load YAML"),
                             toastMessage =
                                 ConfigUiText(
                                     Res.string.config_load_yaml_failed,
@@ -448,7 +462,7 @@ class ConfigViewModel(
 
     fun setYamlText(text: String) {
         _uiState.update {
-            if (isYamlDocumentEditable(it.yamlText, it.yamlIsLoading, it.yamlLoadError) && !it.yamlIsSaving) {
+            if (isYamlDocumentEditable(it.yamlText, it.yamlIsLoading, it.yamlLoadError?.message) && !it.yamlIsSaving) {
                 it.copy(yamlText = text)
             } else {
                 it
@@ -466,7 +480,7 @@ class ConfigViewModel(
             val changeset = nestConfigChanges(submitted)
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall("save config") {
                         source.updateConfig(
                             ConfigUpdateRequest(config = changeset),
                         )
@@ -477,7 +491,7 @@ class ConfigViewModel(
                     acknowledgeSubmittedChanges(pendingChanges, submitted)
                     val configResult =
                         withContext(ioDispatcher) {
-                            safeApiCall { source.getConfig() }
+                            safeApiCall("load config") { source.getConfig() }
                         }
                     val refreshed =
                         (configResult as? NetworkResult.Success)?.data?.let {
@@ -519,7 +533,7 @@ class ConfigViewModel(
                 yamlText = state.yamlText,
                 isLoading = state.yamlIsLoading,
                 isSaving = state.yamlIsSaving,
-                loadError = state.yamlLoadError,
+                loadError = state.yamlLoadError?.message,
             )
         ) {
             return
@@ -530,7 +544,7 @@ class ConfigViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall("save raw config") {
                         source.updateRawConfig(
                             UpdateRawConfigRequest(yaml_text = yamlText),
                         )
@@ -542,7 +556,7 @@ class ConfigViewModel(
                     pendingChanges.clear()
                     val configResult =
                         withContext(ioDispatcher) {
-                            safeApiCall { source.getConfig() }
+                            safeApiCall("load config") { source.getConfig() }
                         }
                     val current = uiState.value
                     val structuredRefresh =
@@ -550,7 +564,7 @@ class ConfigViewModel(
                             structuredRefreshAfterYamlSave(configResult, schema, current.activeCategory)
                         } ?: StructuredRefreshAfterYamlSave(
                             values = null,
-                            errorMessage = "Config schema unavailable after YAML save",
+                            errorMessage = UiFailure.expected("Config schema unavailable after YAML save"),
                         )
                     _uiState.update {
                         it.copy(

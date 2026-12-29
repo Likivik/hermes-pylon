@@ -67,6 +67,30 @@ jobs:
           echo "--- dist proxy (static + /api + websocket relay) ---"
           podman logs pylon-test-dist 2>&1 | tail -60 || true
 
+      # Pylon's own evidence: dev-server-requests.log carries one JSON line per request and
+      # one kind=client-error line per browser error, with query strings stripped and
+      # secret-shaped assignments redacted. Copy only that file out of the dist container.
+      # Raw gateway logs stay on the runner and are never uploaded.
+      - name: Collect redacted Pylon request and client-error log
+        if: always()
+        run: |
+          mkdir -p deploy/test/browser/pylon-logs
+          podman exec pylon-test-dist sh -c \
+            'cat "$HOME/.local/state/pylon/dev-server-requests.log" 2>/dev/null || cat /root/.local/state/pylon/dev-server-requests.log 2>/dev/null || true' \
+            > deploy/test/browser/pylon-logs/dev-server-requests.log || true
+
+      - name: Upload Playwright and Pylon evidence
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: browser-files-evidence
+          path: |
+            deploy/test/browser/test-results/
+            deploy/test/browser/playwright-report/
+            deploy/test/browser/pylon-logs/dev-server-requests.log
+          retention-days: 7
+          if-no-files-found: ignore
+
       - name: Stop the pod
         if: always()
         run: bash deploy/test/pod.sh down || true

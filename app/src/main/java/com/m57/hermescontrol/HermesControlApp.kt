@@ -40,6 +40,9 @@ class HermesControlApp :
     @OptIn(ExperimentalMediaQueryApi::class, ExperimentalComposeUiApi::class)
     override fun onCreate() {
         super.onCreate()
+        // Outermost fatal reporter first: uncaught failures from the rest of startup
+        // and the running app get one diagnostic before chaining to the previous handler.
+        com.m57.hermescontrol.ui.common.installFatalFailureReporter()
         // `mediaQuery` reads `LocalUiMediaScope`, which Compose only provides once this flag is on.
         // It was never on, so every `rememberFinePointer()` call threw "LocalUiMediaScope not
         // present" - the device suite caught it in ChatScreenTest, which means the shipped chat

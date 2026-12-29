@@ -216,9 +216,9 @@ fun CronJobsScreen(
                 SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
-            state.errorMessage != null -> {
+            state.error != null -> {
                 ErrorState(
-                    message = state.errorMessage ?: "Unknown error",
+                    failure = state.error!!,
                     onRetry = onRetry,
                     modifier = Modifier.padding(top = insets.top),
                 )

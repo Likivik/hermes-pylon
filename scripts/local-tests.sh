@@ -111,6 +111,8 @@ PY
 case "${1:-help}" in
   sdk)          setup_sdk ;;
   unit)         python3 scripts/check_kmp_boundary.py || exit 1
+                python3 scripts/check_swallowed_exceptions.py || exit 1
+                ( cd scripts && python3 -m unittest test_check_swallowed_exceptions ) || exit 1
                 gradle ":shared:compileKotlinWasmJs :shared:compileTestKotlinWasmJs :app:testDebugUnitTest --console=plain --rerun" ; summarise unit ;;
   # The only non-JVM runtime :shared/commonMain is exercised on. Compiling it in
   # `unit` above is not enough — a JVM-only assumption (e.g. relying on an

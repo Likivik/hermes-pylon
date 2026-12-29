@@ -466,6 +466,119 @@ class DevServerTest(unittest.TestCase):
         self.assertEqual(1700000000000, entry.get("client_ts"))
         self.assertIn("stack", entry)
 
+    def test_console_error_client_error_keeps_operation_type_and_full_diag_and_redacts_secrets(self):
+        diag = f"pf-{time.time_ns():x}-console"
+        payload = json.dumps(
+            {
+                "kind": "console.error",
+                "message": (
+                    "net ERROR decode plugins error=SerializationException "
+                    f"diag={diag} password=hunter2 token: raw-token api_key=sk-live-secret"
+                ),
+                "stack": "Error: refresh_token=refresh-secret at decode (ui.js:1:1)",
+                "page": "http://127.0.0.1/?ticket=page-ticket&safe=kept",
+                "diagnosticId": diag,
+                "ts": 1700000000001,
+            }
+        ).encode()
+        status, _headers, body = self._post_client_error(payload)
+        self.assertEqual(204, status, "a console.error summary must be accepted with 204")
+        self.assertEqual(b"", body)
+
+        deadline = time.time() + 5
+        entry = None
+        while time.time() < deadline:
+            entries = [
+                e for e in self._request_log_entries()
+                if e.get("kind") == "client-error" and diag in str(e.get("diagnosticId", ""))
+            ]
+            if entries:
+                entry = entries[0]
+                break
+            time.sleep(0.1)
+        self.assertIsNotNone(entry, "the console.error summary was not appended to PROXY_LOG")
+        assert entry is not None
+
+        serialized = json.dumps(entry)
+        self.assertEqual("console.error", entry.get("client_kind"))
+        self.assertEqual(diag, entry.get("diagnosticId"), "the full diagnostic id must be preserved")
+        self.assertIn("decode plugins", entry.get("message", ""))
+        self.assertIn("error=SerializationException", entry.get("message", ""))
+        self.assertIn(f"diag={diag}", entry.get("message", ""), "the rendered diag must survive redaction")
+        self.assertIn("password=[redacted]", entry.get("message", ""))
+        self.assertIn("token=[redacted]", entry.get("message", ""))
+        self.assertIn("api_key=[redacted]", entry.get("message", ""))
+        self.assertIn("refresh_token=[redacted]", entry.get("stack", ""))
+        self.assertIn("ticket=[redacted]", entry.get("page", ""))
+        self.assertIn("safe=kept", entry.get("page", ""), "non-secret fields must be untouched")
+        for secret in (
+            "hunter2",
+            "raw-token",
+            "sk-live-secret",
+            "refresh-secret",
+            "page-ticket",
+        ):
+            self.assertNotIn(secret, serialized, f"secret value leaked into the request log: {secret}")
+
+    def test_client_error_redaction_covers_quoted_and_unquoted_assignments(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("serve", PROXY)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        diag = "pf-0123456789abcdef"
+        text = (
+            f"diag={diag} token=\"secret\" password:'hunter2' "
+            "api_key=`quoted-key` secret=plain refresh_token=plain-refresh"
+        )
+        redacted = module.redact_client_error_text(text)
+
+        self.assertIn(f"diag={diag}", redacted, "diagnostic ids must survive redaction")
+        for key in ("token", "password", "api_key", "secret", "refresh_token"):
+            self.assertIn(f"{key}=[redacted]", redacted, key)
+        for secret in ("secret\"", "hunter2", "quoted-key", "plain", "plain-refresh"):
+            self.assertNotIn(secret, redacted, secret)
+
+    def test_client_error_accepts_double_and_single_quoted_secrets(self):
+        diag = f"pf-{time.time_ns():x}-quoted"
+        payload = json.dumps(
+            {
+                "kind": "console.error",
+                "message": (
+                    f"diag={diag} token=\"double-secret\" password:'hunter2' "
+                    "safe=kept"
+                ),
+                "diagnosticId": diag,
+            }
+        ).encode()
+        status, _headers, body = self._post_client_error(payload)
+        self.assertEqual(204, status)
+        self.assertEqual(b"", body)
+
+        deadline = time.time() + 5
+        entry = None
+        while time.time() < deadline:
+            entries = [
+                e for e in self._request_log_entries()
+                if e.get("kind") == "client-error" and diag in str(e.get("diagnosticId", ""))
+            ]
+            if entries:
+                entry = entries[0]
+                break
+            time.sleep(0.1)
+        self.assertIsNotNone(entry)
+        assert entry is not None
+        serialized = json.dumps(entry)
+        message = entry.get("message", "")
+        self.assertIn(f"diag={diag}", message, "diagnostic id must survive redaction")
+        self.assertIn("token=[redacted]", message)
+        self.assertIn("password=[redacted]", message)
+        self.assertIn("safe=kept", message)
+        self.assertNotIn("double-secret", serialized)
+        self.assertNotIn("hunter2", serialized)
+
     def test_client_error_rejects_invalid_json(self):
         status, _headers, body = self._post_client_error(b"{not json")
         self.assertEqual(400, status)

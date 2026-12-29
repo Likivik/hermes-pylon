@@ -512,7 +512,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.getStatus() }
+                    safeApiCall(operation = "load status") { source.getStatus() }
                 }
             when (result) {
                 is NetworkResult.Success -> {

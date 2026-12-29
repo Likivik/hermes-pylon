@@ -29,7 +29,7 @@ inline fun <T> ViewModel.safeLaunchLoad(
     crossinline apiCall: suspend () -> NetworkResult<T>,
     crossinline onStart: () -> Unit,
     crossinline onSuccess: (T) -> Unit,
-    crossinline onError: (String) -> Unit,
+    crossinline onError: (NetworkResult.Failure) -> Unit,
 ): Job {
     if (currentJob?.isActive == true) return currentJob
     onStart()
@@ -37,7 +37,7 @@ inline fun <T> ViewModel.safeLaunchLoad(
         val result = withContext(ioDispatcher) { apiCall() }
         when (result) {
             is NetworkResult.Success -> onSuccess(result.data)
-            is NetworkResult.Failure -> onError(result.error.message)
+            is NetworkResult.Failure -> onError(result)
         }
     }
 }

@@ -61,8 +61,6 @@ import com.m57.hermescontrol.generated.resources.config_action_save_yaml
 import com.m57.hermescontrol.generated.resources.config_category_other
 import com.m57.hermescontrol.generated.resources.config_clear_value
 import com.m57.hermescontrol.generated.resources.config_invalid_json
-import com.m57.hermescontrol.generated.resources.config_load_failed
-import com.m57.hermescontrol.generated.resources.config_load_yaml_failed
 import com.m57.hermescontrol.generated.resources.config_mode_form
 import com.m57.hermescontrol.generated.resources.config_mode_yaml
 import com.m57.hermescontrol.generated.resources.config_no_category_fields
@@ -87,6 +85,7 @@ import com.m57.hermescontrol.ui.common.NavIcon
 import com.m57.hermescontrol.ui.common.SearchBar
 import com.m57.hermescontrol.ui.common.SkeletonListState
 import com.m57.hermescontrol.ui.common.ToastEffect
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
 import kotlinx.serialization.json.JsonElement
@@ -127,14 +126,15 @@ fun ConfigScreen(
             }
         },
     ) { insets ->
+        val errorFailure = state.errorMessage
         when {
             state.isLoading && state.values == null -> {
                 SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
-            state.errorMessage != null && state.values == null -> {
+            errorFailure != null && state.values == null -> {
                 ErrorState(
-                    message = stringResource(Res.string.config_load_failed, state.errorMessage.orEmpty()),
+                    failure = errorFailure,
                     onRetry = { viewModel.loadAll() },
                     modifier = Modifier.padding(top = insets.top),
                 )
@@ -325,7 +325,7 @@ private fun YAMLEditor(
     onYamlTextChange: (String) -> Unit,
     isSaving: Boolean,
     isLoading: Boolean,
-    loadError: String?,
+    loadError: UiFailure?,
     onSave: () -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -336,13 +336,13 @@ private fun YAMLEditor(
 
     if (loadError != null) {
         ErrorState(
-            message = stringResource(Res.string.config_load_yaml_failed, loadError),
+            failure = loadError,
             onRetry = onRetry,
         )
         return
     }
 
-    if (!isYamlDocumentEditable(yamlText, isLoading, loadError)) return
+    if (!isYamlDocumentEditable(yamlText, isLoading, loadError?.message)) return
     val loadedYaml = yamlText ?: return
 
     Column(

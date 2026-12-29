@@ -43,11 +43,15 @@ object AnalyticsPreloader {
                 // Skip windows already cached on disk — don't refetch what we have.
                 if (store.load(days, null) != null) continue
                 val usage =
-                    safeApiCall<com.m57.hermescontrol.data.model.AnalyticsResponse> {
+                    safeApiCall<com.m57.hermescontrol.data.model.AnalyticsResponse>(
+                        operation = "load usage analytics",
+                    ) {
                         source.getAnalytics(days, null)
                     }
                 val models =
-                    safeApiCall<com.m57.hermescontrol.data.model.ModelsAnalyticsResponse> {
+                    safeApiCall<com.m57.hermescontrol.data.model.ModelsAnalyticsResponse>(
+                        operation = "load models analytics",
+                    ) {
                         source.getModelsAnalytics(days, null)
                     }
                 val usageData = (usage as? NetworkResult.Success)?.data ?: continue

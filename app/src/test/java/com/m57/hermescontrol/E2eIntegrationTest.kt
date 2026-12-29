@@ -256,10 +256,8 @@ class E2eIntegrationTest {
 
             assertFalse(viewModel.uiState.value.isLoading)
             assertNotNull(viewModel.uiState.value.errorMessage)
-            assertTrue(
-                viewModel.uiState.value.errorMessage!!
-                    .contains("HTTP 500"),
-            )
+            assertEquals("Failed to load skills", viewModel.uiState.value.errorMessage!!.message)
+            assertNotNull(viewModel.uiState.value.errorMessage!!.diagnosticId)
         }
 
     @Test
@@ -349,10 +347,8 @@ class E2eIntegrationTest {
             advanceUntilIdle()
             assertFalse(viewModel.uiState.value.isHubSearching)
             assertNotNull(viewModel.uiState.value.hubSearchError)
-            assertTrue(
-                viewModel.uiState.value.hubSearchError!!
-                    .contains("HTTP 500"),
-            )
+            assertEquals("Search failed", viewModel.uiState.value.hubSearchError!!.message)
+            assertNotNull(viewModel.uiState.value.hubSearchError!!.diagnosticId)
         }
 
     @Test
@@ -605,11 +601,9 @@ class E2eIntegrationTest {
             advanceUntilIdle()
 
             assertFalse(viewModel.uiState.value.isLoading)
-            assertNotNull(viewModel.uiState.value.errorMessage)
-            assertTrue(
-                viewModel.uiState.value.errorMessage!!
-                    .contains("HTTP 500"),
-            )
+            val failure = viewModel.uiState.value.error
+            assertNotNull(failure)
+            assertEquals("Failed to load cron jobs", failure!!.message)
         }
 
     // Sessions History Screen:
@@ -662,10 +656,8 @@ class E2eIntegrationTest {
 
             assertFalse(viewModel.uiState.value.isLoading)
             assertNotNull(viewModel.uiState.value.errorMessage)
-            assertTrue(
-                viewModel.uiState.value.errorMessage!!
-                    .contains("HTTP 500"),
-            )
+            assertEquals("Failed to load sessions", viewModel.uiState.value.errorMessage!!.message)
+            assertNotNull(viewModel.uiState.value.errorMessage!!.diagnosticId)
         }
 
     @Test
@@ -731,7 +723,7 @@ class E2eIntegrationTest {
             viewModel.loadSkills()
             advanceUntilIdle()
             assertTrue(
-                viewModel.uiState.value.errorMessage!!
+                viewModel.uiState.value.errorMessage!!.message
                     .contains("HTTP 400"),
             )
         }
@@ -744,7 +736,7 @@ class E2eIntegrationTest {
             viewModel.loadSkills()
             advanceUntilIdle()
             assertTrue(
-                viewModel.uiState.value.errorMessage!!
+                viewModel.uiState.value.errorMessage!!.message
                     .contains("HTTP 404"),
             )
         }
@@ -756,10 +748,8 @@ class E2eIntegrationTest {
             val viewModel = SkillsViewModel(ioDispatcher = testDispatcher)
             viewModel.loadSkills()
             advanceUntilIdle()
-            assertTrue(
-                viewModel.uiState.value.errorMessage!!
-                    .contains("HTTP 500"),
-            )
+            assertEquals("Failed to load skills", viewModel.uiState.value.errorMessage!!.message)
+            assertNotNull(viewModel.uiState.value.errorMessage!!.diagnosticId)
         }
 
     @Test
@@ -769,10 +759,8 @@ class E2eIntegrationTest {
             val viewModel = SkillsViewModel(ioDispatcher = testDispatcher)
             viewModel.loadSkills()
             advanceUntilIdle()
-            assertTrue(
-                viewModel.uiState.value.errorMessage!!
-                    .contains("Timeout"),
-            )
+            assertEquals("Failed to load skills", viewModel.uiState.value.errorMessage!!.message)
+            assertNotNull(viewModel.uiState.value.errorMessage!!.diagnosticId)
         }
 
     @Test
@@ -822,10 +810,8 @@ class E2eIntegrationTest {
             val viewModel = CronJobsViewModel(ioDispatcher = testDispatcher)
             viewModel.loadCronJobs()
             advanceUntilIdle()
-            assertTrue(
-                viewModel.uiState.value.errorMessage!!
-                    .contains("HTTP 500"),
-            )
+            assertEquals("Failed to load cron jobs", viewModel.uiState.value.error?.message)
+            assertNotNull(viewModel.uiState.value.error?.diagnosticId)
         }
 
     @Test
@@ -896,10 +882,8 @@ class E2eIntegrationTest {
             val viewModel = CronJobsViewModel(ioDispatcher = testDispatcher)
             viewModel.loadCronJobs()
             advanceUntilIdle()
-            assertTrue(
-                viewModel.uiState.value.errorMessage!!
-                    .contains("Timeout"),
-            )
+            assertEquals("Failed to load cron jobs", viewModel.uiState.value.error?.message)
+            assertNotNull(viewModel.uiState.value.error?.diagnosticId)
         }
 
     @Test
@@ -914,7 +898,7 @@ class E2eIntegrationTest {
                 viewModel.uiState.value.jobs
                     .isEmpty(),
             )
-            assertNull(viewModel.uiState.value.errorMessage)
+            assertNull(viewModel.uiState.value.error)
         }
 
     // ── Tier 3: Cross-Feature Combinations ────────────────────────────────
@@ -1458,7 +1442,7 @@ class E2eIntegrationTest {
             advanceUntilIdle()
 
             assertEquals("board-2", viewModel.uiState.value.selectedBoard?.id)
-            assertNull(viewModel.uiState.value.errorMessage)
+            assertNull(viewModel.uiState.value.error)
             coVerify(exactly = 1) { mockApiService.switchKanbanBoard("board-2") }
         }
 
@@ -1500,7 +1484,7 @@ class E2eIntegrationTest {
             advanceUntilIdle()
 
             assertEquals("board-2", viewModel.uiState.value.selectedBoard?.id)
-            assertNull(viewModel.uiState.value.errorMessage)
+            assertNull(viewModel.uiState.value.error)
         }
 
     @Test
@@ -1540,7 +1524,7 @@ class E2eIntegrationTest {
             advanceUntilIdle()
 
             assertEquals("board-3", viewModel.uiState.value.selectedBoard?.id)
-            assertNull(viewModel.uiState.value.errorMessage)
+            assertNull(viewModel.uiState.value.error)
         }
 
     @Test

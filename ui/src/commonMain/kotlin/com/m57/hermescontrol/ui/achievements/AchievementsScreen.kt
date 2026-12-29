@@ -206,7 +206,7 @@ fun AchievementsScreen(
 
             state.errorMessage != null && state.achievements.isEmpty() -> {
                 ErrorState(
-                    message = state.errorMessage ?: "",
+                    failure = requireNotNull(state.errorMessage),
                     onRetry = { viewModel.loadAchievements() },
                     modifier = Modifier.padding(top = insets.top),
                 )

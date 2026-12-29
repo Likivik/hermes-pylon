@@ -201,6 +201,19 @@ _DISABLED_LOG_VALUES = {"off", "0", "none", "false"}
 # never proxied upstream — the gateway knows nothing about it.
 CLIENT_ERROR_PATH = "/__pylon/client-error"
 CLIENT_ERROR_MAX_BODY = 16 * 1024
+# The shell redacts before POSTing, but the endpoint is reachable by anything on the preview
+# origin. Redact again here so a raw or older client cannot write a credential-shaped
+# assignment into PROXY_LOG. Keep the same key vocabulary as index.html.
+CLIENT_ERROR_REDACT_KEYS = "ticket|token|key|secret|password|access_token|refresh_token|api_key"
+CLIENT_ERROR_ASSIGNMENT = re.compile(
+    r"(?i)\b(" + CLIENT_ERROR_REDACT_KEYS + r")\s*[:=]\s*"
+    r"(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|[^\s,;&\"'`]+)"
+)
+
+
+def redact_client_error_text(text: str) -> str:
+    """Mask secret-shaped assignments while preserving diagnostic IDs and safe fields."""
+    return CLIENT_ERROR_ASSIGNMENT.sub(r"\1=[redacted]", text)
 
 
 def resolve_proxy_log() -> str | None:
@@ -541,7 +554,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 continue
             name = key[:64]
             if isinstance(value, str):
-                summary[name] = value[:2048]
+                summary[name] = redact_client_error_text(value)[:2048]
             elif isinstance(value, bool) or value is None:
                 summary[name] = value
             elif isinstance(value, (int, float)):

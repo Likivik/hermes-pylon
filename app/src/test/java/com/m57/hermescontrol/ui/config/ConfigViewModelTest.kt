@@ -10,6 +10,9 @@ import com.m57.hermescontrol.data.model.SchemaField
 import com.m57.hermescontrol.data.remote.ApiProvider
 import com.m57.hermescontrol.data.remote.GatewayResponse
 import com.m57.hermescontrol.data.remote.HermesApi
+import com.m57.hermescontrol.generated.resources.Res
+import com.m57.hermescontrol.generated.resources.config_load_failed
+import com.m57.hermescontrol.util.HermesLog
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -34,6 +37,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -149,6 +153,52 @@ class ConfigViewModelTest {
 
             viewModel.loadAll()
             awaitModel(viewModel, "later-refresh")
+        }
+
+    @Test
+    fun `cancelled load stays quiet and never reports cancellation`() =
+        runBlocking {
+            val pending = CompletableDeferred<GatewayResponse<Map<String, JsonElement>>>()
+            val configCalls = AtomicInteger()
+            stubStableLoadEndpoints()
+            coEvery { mockApi.getConfig() } coAnswers {
+                if (configCalls.incrementAndGet() == 1) configResponse("initial") else pending.await()
+            }
+            HermesLog.ring.clear()
+
+            val viewModel = createViewModel()
+            awaitModel(viewModel, "initial")
+            viewModel.loadAll()
+            withTimeout(5_000) { viewModel.uiState.first { it.isLoading } }
+            viewModelStore.clear()
+            withTimeout(5_000) { viewModelJobs.forEach { it.join() } }
+
+            assertNull(viewModel.uiState.value.errorMessage)
+            assertNull(viewModel.uiState.value.toastMessage)
+            assertTrue(HermesLog.records.value.isEmpty())
+        }
+
+    @Test
+    fun `aggregate load failure builds UiFailure once and reuses its message in toast`() =
+        runBlocking {
+            stubStableLoadEndpoints()
+            coEvery { mockApi.getConfig() } returns GatewayResponse.error(400, """{"detail":"bad config"}""")
+            HermesLog.ring.clear()
+
+            val viewModel = createViewModel()
+            withTimeout(5_000) {
+                viewModel.uiState.first { !it.isLoading && it.errorMessage != null }
+            }
+
+            val failure = requireNotNull(viewModel.uiState.value.errorMessage)
+            assertEquals("Failed to load configuration: bad config", failure.message)
+            assertNull(failure.report)
+            assertEquals(
+                Res.string.config_load_failed,
+                viewModel.uiState.value.toastMessage?.resourceId,
+            )
+            assertEquals(listOf(failure.message), viewModel.uiState.value.toastMessage?.args)
+            assertTrue(HermesLog.records.value.isEmpty())
         }
 
     @Test

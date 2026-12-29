@@ -8,6 +8,7 @@ import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.LogsSource
 import com.m57.hermescontrol.data.remote.source.LogsSourceOf
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -35,7 +36,7 @@ data class LogsFilters(
 data class LogsUiState(
     val isLoading: Boolean = false,
     val logs: List<String> = emptyList(),
-    val errorMessage: String? = null,
+    val errorMessage: UiFailure? = null,
     val toastMessage: String? = null,
     val filters: LogsFilters = LogsFilters(),
 )
@@ -59,7 +60,7 @@ class LogsViewModel(
                 currentJob = loadJob,
                 ioDispatcher = ioDispatcher,
                 apiCall = {
-                    safeApiCall {
+                    safeApiCall(operation = "load logs") {
                         source.getLogs(
                             file = filters.file,
                             lines = filters.lines,
@@ -73,11 +74,11 @@ class LogsViewModel(
                     val logsList = data.lines ?: data.logs ?: emptyList()
                     _uiState.update { it.copy(isLoading = false, logs = logsList) }
                 },
-                onError = { errorMsg ->
+                onError = { result ->
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = "Failed to load logs: $errorMsg",
+                            errorMessage = UiFailure.fromNetwork(result, "Failed to load logs"),
                         )
                     }
                 },
@@ -132,7 +133,7 @@ class LogsViewModel(
                 } else {
                     for (file in files) {
                         val result =
-                            safeApiCall {
+                            safeApiCall(operation = "upload log file") {
                                 source.uploadManagedFileStream(
                                     path = "logs/${'$'}{file.name}",
                                     overwrite = true,

@@ -271,7 +271,7 @@ class GatewayConnectionTest {
             GatewayConnection.rebuild()
             mockWebServer.enqueue(MockResponse().setResponseCode(401))
 
-            val result = safeApiCall { GatewayConnection.hermesApi.getSessions() }
+            val result = safeApiCall(operation = "load sessions") { GatewayConnection.hermesApi.getSessions() }
 
             assertTrue(result is NetworkResult.Failure)
             assertTrue(AuthSessionState.signInRequired.value)
@@ -303,7 +303,7 @@ class GatewayConnectionTest {
                 MockResponse().setResponseCode(200).setBody("""{"sessions":[],"total":0}"""),
             )
 
-            val result = safeApiCall { GatewayConnection.hermesApi.getSessions() }
+            val result = safeApiCall(operation = "load sessions") { GatewayConnection.hermesApi.getSessions() }
 
             assertTrue(result is NetworkResult.Success)
             assertFalse(AuthSessionState.signInRequired.value)

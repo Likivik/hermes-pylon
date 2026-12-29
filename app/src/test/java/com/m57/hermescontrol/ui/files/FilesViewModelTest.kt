@@ -19,6 +19,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -110,6 +112,33 @@ class FilesViewModelTest {
 
             val error = (result as NetworkResult.Failure).error as NetworkError.Http
             assertEquals(413, error.code)
+            assertNull(viewModel.uiState.value.openingPath)
+        }
+
+    @Test
+    fun `downloadFile reports media failure and keeps raw throwable text out of the result`() =
+        runTest(dispatcher) {
+            val cacheDir =
+                java.io.File(
+                    System.getProperty("java.io.tmpdir"),
+                    "files-${System.nanoTime()}",
+                ).apply { mkdirs() }
+            val rawText = "raw secret /tmp/private/path"
+            media.next = MediaResult.Failure(IllegalStateException(rawText))
+            val viewModel = FilesViewModel(ioDispatcher = dispatcher, source = source, media = media)
+            var result: NetworkResult<DownloadedFile>? = null
+
+            viewModel.downloadFile(
+                ManagedFileEntry(name = "broken.bin", path = "/tmp/broken.bin"),
+                cacheDir.absolutePath,
+            ) { result = it }
+            advanceUntilIdle()
+
+            val failure = result as NetworkResult.Failure
+            val error = failure.error as NetworkError.Unknown
+            assertNotNull(failure.report, "technical media failures must carry a report")
+            assertEquals("File download failed", error.message)
+            assertFalse(error.message.contains(rawText))
             assertNull(viewModel.uiState.value.openingPath)
         }
 }

@@ -10,6 +10,7 @@ import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.Analytics
 import com.m57.hermescontrol.data.remote.source.DefaultAnalytics
+import com.m57.hermescontrol.ui.common.UiFailure
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,7 +41,7 @@ data class AnalyticsUiState(
     // (models + totals) shows immediately and the slow half (usage charts) streams
     // in behind a slim placeholder instead of holding the whole tab hostage.
     val usageLoading: Boolean = false,
-    val errorMessage: String? = null,
+    val error: UiFailure? = null,
 )
 
 class AnalyticsViewModel(
@@ -89,7 +90,7 @@ class AnalyticsViewModel(
                     usage = cached.usage,
                     models = cached.models,
                     usageLoading = false,
-                    errorMessage = null,
+                    error = null,
                 )
             }
             // Refresh in background silently.
@@ -97,7 +98,7 @@ class AnalyticsViewModel(
             return
         }
 
-        _uiState.update { it.copy(isLoading = true, usageLoading = true, errorMessage = null) }
+        _uiState.update { it.copy(isLoading = true, usageLoading = true, error = null) }
         fetchAndCache(days, profile, showLoading = true)
     }
 
@@ -114,7 +115,11 @@ class AnalyticsViewModel(
                 // usage call is what's slow on a cold backend, so we must not let it
                 // block the models/totals render.
                 val modelsDeferred =
-                    async { safeApiCall<ModelsAnalyticsResponse> { source.getModelsAnalytics(days, profile) } }
+                    async {
+                        safeApiCall<ModelsAnalyticsResponse>(
+                            operation = "load models analytics",
+                        ) { source.getModelsAnalytics(days, profile) }
+                    }
 
                 // Surface models immediately when it arrives (before usage finishes).
                 val modelsResult = modelsDeferred.await()
@@ -130,7 +135,7 @@ class AnalyticsViewModel(
                                 isLoading = false,
                                 models = models,
                                 usageLoading = it.usage == null,
-                                errorMessage = null,
+                                error = null,
                             )
                         }
                     }
@@ -138,7 +143,11 @@ class AnalyticsViewModel(
 
                 // Now the slow usage call.
                 val usageDeferred =
-                    async { safeApiCall<AnalyticsResponse> { source.getAnalytics(days, profile) } }
+                    async {
+                        safeApiCall<AnalyticsResponse>(
+                            operation = "load usage analytics",
+                        ) { source.getAnalytics(days, profile) }
+                    }
                 val usageResult = usageDeferred.await()
                 val usage = (usageResult as? NetworkResult.Success)?.data ?: _uiState.value.usage
 
@@ -151,29 +160,23 @@ class AnalyticsViewModel(
 
                 // Surface the REAL failure (HTTP code / connection / parse error)
                 // instead of a generic string so the root cause is never hidden.
-                val failure =
+                val failedResult =
                     when {
-                        usageResult is NetworkResult.Failure -> usageResult.error
-                        modelsResult is NetworkResult.Failure -> modelsResult.error
+                        usageResult is NetworkResult.Failure -> usageResult
+                        modelsResult is NetworkResult.Failure -> modelsResult
+                        else -> null
+                    }
+                val message =
+                    when {
+                        usage == null && models == null -> "Failed to load analytics"
+                        usage == null -> "Failed to load usage analytics"
+                        models == null -> "Failed to load model analytics"
                         else -> null
                     }
                 val error =
-                    when {
-                        usage == null && models == null -> {
-                            failure?.message ?: "Failed to load analytics"
-                        }
-
-                        usage == null -> {
-                            failure?.message ?: "Failed to load usage analytics"
-                        }
-
-                        models == null -> {
-                            failure?.message ?: "Failed to load model analytics"
-                        }
-
-                        else -> {
-                            null
-                        }
+                    message?.let { safeMessage ->
+                        failedResult?.let { UiFailure.fromNetwork(it, safeMessage) }
+                            ?: UiFailure.expected(safeMessage)
                     }
                 // Only update UI if this is still the active day window.
                 if (_uiState.value.days == days) {
@@ -183,7 +186,7 @@ class AnalyticsViewModel(
                             usage = usage,
                             models = models ?: it.models,
                             usageLoading = false,
-                            errorMessage = error,
+                            error = error,
                         )
                     }
                 }
@@ -203,9 +206,17 @@ class AnalyticsViewModel(
             if (cache.containsKey(otherDays)) return@forEach
             viewModelScope.launch {
                 val usageDeferred =
-                    async { safeApiCall<AnalyticsResponse> { source.getAnalytics(otherDays, profile) } }
+                    async {
+                        safeApiCall<AnalyticsResponse>(
+                            operation = "load usage analytics",
+                        ) { source.getAnalytics(otherDays, profile) }
+                    }
                 val modelsDeferred =
-                    async { safeApiCall<ModelsAnalyticsResponse> { source.getModelsAnalytics(otherDays, profile) } }
+                    async {
+                        safeApiCall<ModelsAnalyticsResponse>(operation = "load models analytics") {
+                            source.getModelsAnalytics(otherDays, profile)
+                        }
+                    }
                 val usageResult = (usageDeferred.await() as? NetworkResult.Success)?.data
                 val modelsResult = (modelsDeferred.await() as? NetworkResult.Success)?.data
                 if (usageResult != null) {

@@ -65,6 +65,7 @@ fun ToolsetsScreen(
     viewModel: ToolsetsViewModel = viewModel { ToolsetsViewModel() },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val loadError = state.errorMessage
 
     var query by remember { mutableStateOf("") }
     var showDetail by remember { mutableStateOf<Toolset?>(null) }
@@ -95,9 +96,9 @@ fun ToolsetsScreen(
                 SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
-            state.errorMessage != null -> {
+            loadError != null -> {
                 ErrorState(
-                    message = state.errorMessage ?: "",
+                    failure = loadError,
                     onRetry = { viewModel.loadToolsets() },
                     modifier = Modifier.padding(top = insets.top),
                 )
@@ -117,12 +118,12 @@ fun ToolsetsScreen(
                 Box(Modifier.fillMaxSize()) {
                     if (state.isLoading && state.toolsets.isEmpty()) {
                         LoadingState()
-                    } else if (state.errorMessage != null && state.toolsets.isEmpty()) {
+                    } else if (loadError != null && state.toolsets.isEmpty()) {
                         Column(
                             modifier = Modifier.padding(Spacing.md),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Text(text = state.errorMessage ?: "", color = MaterialTheme.colorScheme.error)
+                            Text(text = loadError.message, color = MaterialTheme.colorScheme.error)
                             Spacer(modifier = Modifier.height(16.dp))
                             IconButton(onClick = { viewModel.loadToolsets() }) {
                                 HermesSymbol(

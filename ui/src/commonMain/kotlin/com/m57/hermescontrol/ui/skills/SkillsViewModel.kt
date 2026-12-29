@@ -21,6 +21,7 @@ import com.m57.hermescontrol.generated.resources.skills_status_all
 import com.m57.hermescontrol.generated.resources.skills_status_disabled
 import com.m57.hermescontrol.generated.resources.skills_status_enabled
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -53,7 +54,7 @@ enum class CategoryFilter {
 data class SkillsUiState(
     val isLoading: Boolean = false,
     val skills: List<Skill> = emptyList(),
-    val errorMessage: String? = null,
+    val errorMessage: UiFailure? = null,
     val toastMessage: String? = null,
     val isLoadingContent: Boolean = false,
     val editingSkillName: String? = null,
@@ -66,7 +67,7 @@ data class SkillsUiState(
     val hubQuery: String = "",
     val hubResults: List<HubSkill> = emptyList(),
     val isHubSearching: Boolean = false,
-    val hubSearchError: String? = null,
+    val hubSearchError: UiFailure? = null,
     // Hub detail preview (full description/content via preview endpoint)
     val hubPreviewIdentifier: String? = null,
     val hubPreviewContent: String? = null,
@@ -113,16 +114,16 @@ class SkillsViewModel(
             safeLaunchLoad(
                 currentJob = loadJob,
                 ioDispatcher = ioDispatcher,
-                apiCall = { safeApiCall { source.getSkills() } },
+                apiCall = { safeApiCall(operation = "load skills") { source.getSkills() } },
                 onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
                 onSuccess = { data ->
                     _uiState.update { it.copy(isLoading = false, skills = data.orEmpty()) }
                 },
-                onError = { errorMsg ->
+                onError = { result ->
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = "Failed to load skills: $errorMsg",
+                            errorMessage = UiFailure.fromNetwork(result, "Failed to load skills"),
                         )
                     }
                 },
@@ -158,17 +159,17 @@ class SkillsViewModel(
                 currentJob = searchJob,
                 ioDispatcher = ioDispatcher,
                 apiCall = {
-                    safeApiCall { source.searchSkillsHub(q = query) }
+                    safeApiCall(operation = "search hub skills") { source.searchSkillsHub(q = query) }
                 },
                 onStart = { _uiState.update { it.copy(isHubSearching = true) } },
                 onSuccess = { data ->
                     _uiState.update { it.copy(isHubSearching = false, hubResults = data.results.orEmpty()) }
                 },
-                onError = { errorMsg ->
+                onError = { result ->
                     _uiState.update {
                         it.copy(
                             isHubSearching = false,
-                            hubSearchError = "Search failed: $errorMsg",
+                            hubSearchError = UiFailure.fromNetwork(result, "Search failed"),
                         )
                     }
                 },
@@ -205,7 +206,7 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.previewHubSkill(identifier = identifier) }
+                    safeApiCall(operation = "preview hub skill") { source.previewHubSkill(identifier = identifier) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -241,7 +242,9 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.installHubSkill(SkillHubInstallRequest(identifier = identifier)) }
+                    safeApiCall(
+                        operation = "install hub skill",
+                    ) { source.installHubSkill(SkillHubInstallRequest(identifier = identifier)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -279,7 +282,9 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.uninstallHubSkill(SkillHubUninstallRequest(name = name)) }
+                    safeApiCall(
+                        operation = "uninstall hub skill",
+                    ) { source.uninstallHubSkill(SkillHubUninstallRequest(name = name)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -334,7 +339,9 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.toggleSkill(ToggleSkillRequest(skill.name, targetEnabled)) }
+                    safeApiCall(
+                        operation = "toggle skill",
+                    ) { source.toggleSkill(ToggleSkillRequest(skill.name, targetEnabled)) }
                 }
             if (result is NetworkResult.Failure) {
                 revertSkillToggle(
@@ -374,7 +381,7 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.getSkillContent(skillName) }
+                    safeApiCall(operation = "load skill content") { source.getSkillContent(skillName) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -407,7 +414,7 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall(operation = "save skill content") {
                         source.saveSkillContent(
                             SaveSkillContentRequest(
                                 name = skillName,
@@ -445,7 +452,7 @@ class SkillsViewModel(
             _uiState.update { it.copy(toastMessage = "Updating skills from hub…") }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.updateSkillsFromHub() }
+                    safeApiCall(operation = "update skills") { source.updateSkillsFromHub() }
                 }
             when (result) {
                 is NetworkResult.Success -> {

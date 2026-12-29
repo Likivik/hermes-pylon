@@ -87,9 +87,11 @@ import com.m57.hermescontrol.ui.common.SecureGatewayMediaRequest
 import com.m57.hermescontrol.ui.common.SecureMediaOpenRoute
 import com.m57.hermescontrol.ui.common.SkeletonListState
 import com.m57.hermescontrol.ui.common.ToastEffect
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.routeManagedFileOpen
 import com.m57.hermescontrol.ui.icons.HermesIcon
 import com.m57.hermescontrol.ui.icons.HermesSymbol
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -339,14 +341,15 @@ fun FilesScreen(
         },
     ) { insets ->
         Box(modifier = Modifier.fillMaxSize()) {
+            val errorFailure = state.errorMessage
             when {
                 state.isLoading && !hasEntries -> {
                     SkeletonListState(modifier = Modifier.padding(top = insets.top))
                 }
 
-                state.errorMessage != null && !hasEntries -> {
+                errorFailure != null && !hasEntries -> {
                     ErrorState(
-                        message = state.errorMessage?.let { filesText(it) }.orEmpty(),
+                        failure = errorFailure,
                         onRetry = actions::refresh,
                         modifier = Modifier.padding(top = insets.top),
                     )
@@ -658,19 +661,13 @@ private fun openManagedFile(
                     return@downloadFile
                 }
                 scope.launch {
-                    platform
-                        .openDownloaded(
-                            cachePath = data.cachePath ?: error("no cache path for ${data.name}"),
-                            name = data.name,
-                            mimeType = data.mimeType,
-                        ).onFailure {
-                            actions.showToast(
-                                FilesUiText(
-                                    Res.string.files_error_open,
-                                    listOf(it.message.orEmpty()),
-                                ),
-                            )
-                        }
+                    openDownloadedFile(
+                        platform = platform,
+                        cachePath = data.cachePath ?: error("no cache path for ${data.name}"),
+                        name = data.name,
+                        mimeType = data.mimeType,
+                        actions = actions,
+                    )
                 }
             }
 
@@ -701,5 +698,39 @@ private fun openManagedFile(
                 actions.showToast(message)
             }
         }
+    }
+}
+
+/** Opens a staged download, reporting technical failures once and staying quiet on cancellation. */
+internal suspend fun openDownloadedFile(
+    platform: FilesPlatform,
+    cachePath: String,
+    name: String,
+    mimeType: String,
+    actions: FilesActions,
+) {
+    val outcome =
+        try {
+            platform.openDownloaded(cachePath, name, mimeType)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
+            Result.failure(error)
+        }
+    outcome.onFailure { error ->
+        if (error is CancellationException) throw error
+        val failure =
+            UiFailure.unexpected(
+                component = "FilesScreen",
+                operation = "open downloaded file",
+                error = error,
+                message = "Could not open file",
+            )
+        actions.showToast(
+            FilesUiText(
+                Res.string.files_error_open_failed,
+                listOf(failure.message),
+            ),
+        )
     }
 }

@@ -13,6 +13,7 @@ import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.DefaultGateways
 import com.m57.hermescontrol.data.remote.source.Gateways
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.reconcilePressureStatus
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import kotlinx.coroutines.CoroutineDispatcher
@@ -26,7 +27,7 @@ data class GatewayUiState(
     val isLoading: Boolean = false,
     val isActionRunning: Boolean = false,
     val status: StatusResponse? = null,
-    val errorMessage: String? = null,
+    val error: UiFailure? = null,
     val toastMessage: String? = null,
     /**
      * The last lifecycle outcome, kept on screen. The web build has no toast surface, so an
@@ -65,8 +66,8 @@ class GatewayViewModel(
         val requestedProfileId = profileId
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
-            apiCall = { safeApiCall { source.getStatus() } },
-            onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
+            apiCall = { safeApiCall(operation = "load status") { source.getStatus() } },
+            onStart = { _uiState.update { it.copy(isLoading = true, error = null) } },
             onSuccess = { data ->
                 if (profileId == requestedProfileId && generation == statusGeneration) {
                     _uiState.update { current ->
@@ -82,12 +83,12 @@ class GatewayViewModel(
                     }
                 }
             },
-            onError = { errorMsg ->
+            onError = { result ->
                 if (profileId == requestedProfileId && generation == statusGeneration) {
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = "Failed to load status: $errorMsg",
+                            error = UiFailure.fromNetwork(result, "Failed to load status"),
                             status = null,
                         )
                     }

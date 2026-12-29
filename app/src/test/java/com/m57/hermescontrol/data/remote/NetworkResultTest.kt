@@ -72,7 +72,7 @@ class NetworkResultTest {
     fun testSafeApiCall_successWithBody() =
         runBlocking {
             val result =
-                safeApiCall {
+                safeApiCall(operation = "load resource") {
                     GatewayResponse.success("Success")
                 }
             assertEquals(NetworkResult.Success::class, result::class)
@@ -84,7 +84,7 @@ class NetworkResultTest {
         runBlocking {
             var cancellationPropagated = false
             try {
-                safeApiCall<String> {
+                safeApiCall<String>(operation = "load resource") {
                     throw CancellationException("cancelled")
                 }
             } catch (_: CancellationException) {
@@ -98,7 +98,7 @@ class NetworkResultTest {
     fun testSafeApiCall_successWithNullBody() =
         runBlocking {
             val result =
-                safeApiCall<String?> {
+                safeApiCall<String?>(operation = "load resource") {
                     GatewayResponse.success(null)
                 }
             if (result is NetworkResult.Failure) {
@@ -113,7 +113,7 @@ class NetworkResultTest {
         runBlocking {
             var callCount = 0
             val result =
-                safeApiCall<String> {
+                safeApiCall<String>(operation = "load resource") {
                     callCount++
                     GatewayResponse.error(404, "Not Found")
                 }
@@ -130,7 +130,7 @@ class NetworkResultTest {
             AuthSessionState.markAuthenticated()
             try {
                 val result =
-                    safeApiCall<String> {
+                    safeApiCall<String>(operation = "load resource") {
                         GatewayResponse.error(
                             401,
                             "Unauthorized",
@@ -154,7 +154,7 @@ class NetworkResultTest {
             AuthSessionState.markAuthenticated()
             try {
                 val result =
-                    safeApiCall<String>(reportAuthExpiry = false) {
+                    safeApiCall<String>(operation = "load resource", reportAuthExpiry = false) {
                         GatewayResponse.error(
                             401,
                             "Unauthorized",
@@ -174,7 +174,7 @@ class NetworkResultTest {
         runBlocking {
             var callCount = 0
             val result =
-                safeApiCall<String> {
+                safeApiCall<String>(operation = "load resource") {
                     callCount++
                     if (callCount == 1) {
                         GatewayResponse.error(500, "Server Error")
@@ -192,7 +192,7 @@ class NetworkResultTest {
         runBlocking {
             var callCount = 0
             val result =
-                safeApiCall<String>(retries = 2) {
+                safeApiCall<String>(operation = "load resource", retries = 2) {
                     callCount++
                     GatewayResponse.error(503, "Service Unavailable")
                 }
@@ -208,7 +208,7 @@ class NetworkResultTest {
         runBlocking {
             var callCount = 0
             val result =
-                safeApiCall<String> {
+                safeApiCall<String>(operation = "load resource") {
                     callCount++
                     if (callCount == 1) {
                         throw IOException("Network error")
@@ -226,7 +226,7 @@ class NetworkResultTest {
         runBlocking {
             var callCount = 0
             val result =
-                safeApiCall<String>(retries = 2) {
+                safeApiCall<String>(operation = "load resource", retries = 2) {
                     callCount++
                     throw IOException("Network timeout")
                 }
@@ -244,7 +244,7 @@ class NetworkResultTest {
         runBlocking {
             var callCount = 0
             val result =
-                safeApiCall<String> {
+                safeApiCall<String>(operation = "load resource") {
                     callCount++
                     throw RuntimeException("Unexpected error")
                 }
@@ -264,7 +264,7 @@ class NetworkResultTest {
             assertFalse(AuthSessionState.signInRequired.value)
 
             val result =
-                safeApiCall<String>(reportAuthExpiry = true) {
+                safeApiCall<String>(operation = "load resource", reportAuthExpiry = true) {
                     GatewayResponse.error(401, "Unauthorized")
                 }
 
@@ -280,7 +280,7 @@ class NetworkResultTest {
             assertFalse(AuthSessionState.signInRequired.value)
 
             val result =
-                safeApiCall<String>(reportAuthExpiry = false) {
+                safeApiCall<String>(operation = "load resource", reportAuthExpiry = false) {
                     GatewayResponse.error(401, "Unauthorized")
                 }
 

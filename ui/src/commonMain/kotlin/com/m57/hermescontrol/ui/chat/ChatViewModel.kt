@@ -2188,7 +2188,7 @@ class ChatViewModel(
      */
     private fun fetchModelContextLength() {
         viewModelScope.launch(io) {
-            when (val result = safeApiCall { api.hermesApi.getModelInfo() }) {
+            when (val result = safeApiCall(operation = "load model info") { api.hermesApi.getModelInfo() }) {
                 is NetworkResult.Success -> {
                     val length =
                         result.data.effectiveContextLength
@@ -2221,7 +2221,7 @@ class ChatViewModel(
     private fun preloadModelOptions() {
         viewModelScope.launch(io) {
             val result =
-                safeApiCall {
+                safeApiCall(operation = "load model options") {
                     api.hermesApi.getModelOptions(refresh = false)
                 }
             when (result) {
@@ -2285,7 +2285,7 @@ class ChatViewModel(
         }
         viewModelScope.launch(io) {
             val result =
-                safeApiCall {
+                safeApiCall(operation = "load model options") {
                     api.hermesApi.getModelOptions(refresh = true)
                 }
             when (result) {

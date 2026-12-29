@@ -13,6 +13,7 @@ import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.DefaultProviders
 import com.m57.hermescontrol.data.remote.source.Providers
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -46,7 +47,7 @@ enum class OAuthFlowPhase {
 data class ProvidersUiState(
     val isLoading: Boolean = false,
     val providers: List<OAuthProvider> = emptyList(),
-    val errorMessage: String? = null,
+    val errorMessage: UiFailure? = null,
     val toastMessage: String? = null,
     val actingId: String? = null,
     // ── Re-auth flow ──
@@ -57,7 +58,7 @@ data class ProvidersUiState(
     val flowProviderId: String = "",
     val flowCodeInput: String = "",
     val flowStatus: String = "pending",
-    val flowErrorMessage: String? = null,
+    val flowErrorMessage: UiFailure? = null,
     val flowExpiresIn: String = "",
 )
 
@@ -73,7 +74,7 @@ class ProvidersViewModel(
 
     fun load() {
         safeLaunchLoad(
-            apiCall = { safeApiCall { source.getOAuthProviders() } },
+            apiCall = { safeApiCall(operation = "load oauth providers") { source.getOAuthProviders() } },
             onStart = {
                 _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             },
@@ -85,11 +86,11 @@ class ProvidersViewModel(
                     )
                 }
             },
-            onError = { errorMsg ->
+            onError = { result ->
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Failed to load providers: $errorMsg",
+                        errorMessage = UiFailure.fromNetwork(result, "Failed to load providers"),
                     )
                 }
             },
@@ -100,7 +101,11 @@ class ProvidersViewModel(
     fun disconnectProvider(providerId: String) {
         _uiState.update { it.copy(actingId = providerId) }
         safeLaunchLoad(
-            apiCall = { safeApiCall { source.disconnectOAuthProvider(providerId) } },
+            apiCall = {
+                safeApiCall(
+                    operation = "disconnect oauth provider",
+                ) { source.disconnectOAuthProvider(providerId) }
+            },
             onStart = {},
             onSuccess = {
                 _uiState.update {
@@ -162,7 +167,7 @@ class ProvidersViewModel(
             )
         }
         viewModelScope.launch {
-            val result = safeApiCall { source.startOAuthLogin(provider.id) }
+            val result = safeApiCall(operation = "start oauth login") { source.startOAuthLogin(provider.id) }
             when (result) {
                 is NetworkResult.Success -> {
                     val start = result.data
@@ -188,7 +193,7 @@ class ProvidersViewModel(
                     _uiState.update {
                         it.copy(
                             flowPhase = OAuthFlowPhase.IDLE,
-                            flowErrorMessage = result.error.message,
+                            flowErrorMessage = UiFailure.fromNetwork(result, "Failed to start OAuth"),
                         )
                     }
                 }
@@ -204,13 +209,13 @@ class ProvidersViewModel(
         val state = _uiState.value
         val code = state.flowCodeInput.trim()
         if (code.isEmpty()) {
-            _uiState.update { it.copy(flowErrorMessage = "Paste the authorization code first.") }
+            _uiState.update { it.copy(flowErrorMessage = UiFailure.expected("Paste the authorization code first.")) }
             return
         }
         _uiState.update { it.copy(flowStatus = "pending", flowErrorMessage = null) }
         viewModelScope.launch {
             val result =
-                safeApiCall {
+                safeApiCall(operation = "submit oauth code") {
                     source.submitOAuthCode(
                         state.flowProviderId,
                         OAuthSubmitRequest(sessionId = state.flowSessionId, code = code),
@@ -225,7 +230,7 @@ class ProvidersViewModel(
                         _uiState.update {
                             it.copy(
                                 flowStatus = submit.status ?: "error",
-                                flowErrorMessage = submit.message ?: "Submission rejected",
+                                flowErrorMessage = UiFailure.expected(submit.message ?: "Submission rejected"),
                             )
                         }
                     }
@@ -235,7 +240,7 @@ class ProvidersViewModel(
                     _uiState.update {
                         it.copy(
                             flowStatus = "error",
-                            flowErrorMessage = result.error.message,
+                            flowErrorMessage = UiFailure.fromNetwork(result, "Failed to submit authorization code"),
                         )
                     }
                 }
@@ -253,7 +258,7 @@ class ProvidersViewModel(
                 while (_uiState.value.flowPhase == OAuthFlowPhase.POLLING) {
                     delay((_uiState.value.flowStart?.pollInterval ?: 5).toLong() * 1000)
                     val result =
-                        safeApiCall {
+                        safeApiCall(operation = "poll oauth session") {
                             source.pollOAuthSession(providerId, sessionId)
                         }
                     when (result) {
@@ -273,8 +278,10 @@ class ProvidersViewModel(
                                             flowPhase = OAuthFlowPhase.ERROR,
                                             flowStatus = status,
                                             flowErrorMessage =
-                                                poll?.errorMessage
-                                                    ?: "OAuth flow ended ($status)",
+                                                UiFailure.expected(
+                                                    poll?.errorMessage
+                                                        ?: "OAuth flow ended ($status)",
+                                                ),
                                         )
                                     }
                                     return@launch
@@ -292,7 +299,7 @@ class ProvidersViewModel(
                                 _uiState.update {
                                     it.copy(
                                         flowPhase = OAuthFlowPhase.ERROR,
-                                        flowErrorMessage = result.error.message,
+                                        flowErrorMessage = UiFailure.fromNetwork(result, "OAuth authorization failed"),
                                     )
                                 }
                                 return@launch
@@ -350,7 +357,7 @@ class ProvidersViewModel(
         }
         if (sessionId.isNotEmpty()) {
             viewModelScope.launch {
-                safeApiCall { source.cancelOAuthSession(sessionId) }
+                safeApiCall(operation = "cancel oauth session") { source.cancelOAuthSession(sessionId) }
             }
         }
     }

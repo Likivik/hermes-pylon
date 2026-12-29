@@ -16,6 +16,7 @@ import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.source.DefaultKeys
 import com.m57.hermescontrol.data.remote.source.Keys
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.safeLaunchLoad
 import com.m57.hermescontrol.ui.gateway.GatewayActionController
 import com.m57.hermescontrol.ui.gateway.message
@@ -46,7 +47,7 @@ data class KeysUiState(
     val deletingKeys: Set<String> = emptySet(),
     val keysChanged: Boolean = false,
     val isRestartingGateway: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: UiFailure? = null,
     val toastMessage: String? = null,
 )
 
@@ -107,7 +108,7 @@ class KeysViewModel(
     fun loadKeys() {
         safeLaunchLoad(
             ioDispatcher = ioDispatcher,
-            apiCall = { safeApiCall { source.getEnvVars() } },
+            apiCall = { safeApiCall(operation = "load env vars") { source.getEnvVars() } },
             onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
             onSuccess = { data ->
                 val envVars = data.orEmpty()
@@ -124,11 +125,11 @@ class KeysViewModel(
                     )
                 }
             },
-            onError = { errorMsg ->
+            onError = { result ->
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Failed to load keys: $errorMsg",
+                        errorMessage = UiFailure.fromNetwork(result, "Failed to load keys"),
                     )
                 }
             },
@@ -184,7 +185,7 @@ class KeysViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.updateEnvVar(EnvVarUpdate(key, value)) }
+                    safeApiCall(operation = "add env var") { source.updateEnvVar(EnvVarUpdate(key, value)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -205,7 +206,7 @@ class KeysViewModel(
                     _uiState.update {
                         it.copy(
                             isAddingKey = false,
-                            toastMessage = "Failed to add key: ${result.error.message}",
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to add key").message,
                         )
                     }
                 }
@@ -232,7 +233,7 @@ class KeysViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.deleteEnvVar(EnvVarDeleteRequest(key)) }
+                    safeApiCall(operation = "delete env var") { source.deleteEnvVar(EnvVarDeleteRequest(key)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -251,7 +252,7 @@ class KeysViewModel(
                     _uiState.update {
                         it.copy(
                             deletingKeys = it.deletingKeys - key,
-                            toastMessage = "Failed to delete key: ${result.error.message}",
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to delete key").message,
                         )
                     }
                 }
@@ -263,7 +264,7 @@ class KeysViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.revealEnvVar(EnvVarRevealRequest(key)) }
+                    safeApiCall(operation = "reveal env var") { source.revealEnvVar(EnvVarRevealRequest(key)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -276,7 +277,11 @@ class KeysViewModel(
                 }
 
                 is NetworkResult.Failure -> {
-                    _uiState.update { it.copy(toastMessage = "Failed to reveal key: ${result.error.message}") }
+                    _uiState.update {
+                        it.copy(
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to reveal key").message,
+                        )
+                    }
                 }
             }
         }
@@ -297,7 +302,7 @@ class KeysViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.updateEnvVar(EnvVarUpdate(key, value)) }
+                    safeApiCall(operation = "update env var") { source.updateEnvVar(EnvVarUpdate(key, value)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -312,7 +317,11 @@ class KeysViewModel(
                 }
 
                 is NetworkResult.Failure -> {
-                    _uiState.update { it.copy(toastMessage = "Failed to update key: ${result.error.message}") }
+                    _uiState.update {
+                        it.copy(
+                            toastMessage = UiFailure.fromNetwork(result, "Failed to update key").message,
+                        )
+                    }
                 }
             }
         }

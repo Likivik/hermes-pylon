@@ -63,6 +63,7 @@ import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.NavIcon
 import com.m57.hermescontrol.ui.common.SkeletonListState
 import com.m57.hermescontrol.ui.common.ToastEffect
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.ui.common.listContentPadding
 import com.m57.hermescontrol.ui.common.listItemSpacing
 import com.m57.hermescontrol.ui.icons.HermesIcon
@@ -137,7 +138,7 @@ fun ProvidersScreen(
 
             state.errorMessage != null && state.providers.isEmpty() -> {
                 ErrorState(
-                    message = state.errorMessage ?: "",
+                    failure = state.errorMessage,
                     onRetry = onRefresh,
                     modifier = Modifier.padding(top = insets.top),
                 )
@@ -373,7 +374,7 @@ private fun OAuthFlowDialog(
 
                     state.flowErrorMessage != null -> {
                         Text(
-                            text = state.flowErrorMessage,
+                            text = state.flowErrorMessage.message,
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodyMedium,
                         )
@@ -412,7 +413,7 @@ private fun PkceFlowContent(
     code: String,
     onCodeChange: (String) -> Unit,
     onOpenBrowser: (String) -> Unit,
-    error: String?,
+    error: UiFailure?,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(
@@ -446,7 +447,7 @@ private fun PkceFlowContent(
         )
         error?.let {
             Text(
-                text = it,
+                text = it.message,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -459,7 +460,7 @@ private fun DeviceCodeFlowContent(
     start: OAuthStartResponse?,
     status: String,
     expiresIn: String,
-    error: String?,
+    error: UiFailure?,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -509,7 +510,7 @@ private fun DeviceCodeFlowContent(
         }
         error?.let {
             Text(
-                text = it,
+                text = it.message,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.labelSmall,
             )

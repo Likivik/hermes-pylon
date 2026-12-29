@@ -197,6 +197,7 @@ fun ChannelsScreen(
     modifier: Modifier = Modifier,
     onOpenDrawer: (() -> Unit)? = null,
 ) {
+    val loadError = state.errorMessage
     var query by remember { mutableStateOf("") }
 
     val filteredPlatforms =
@@ -228,9 +229,9 @@ fun ChannelsScreen(
                 SkeletonListState(modifier = Modifier.padding(top = insets.top))
             }
 
-            state.errorMessage != null && state.platforms.isEmpty() -> {
+            loadError != null && state.platforms.isEmpty() -> {
                 ErrorState(
-                    message = state.errorMessage ?: "",
+                    failure = loadError,
                     onRetry = onRetry,
                     modifier = Modifier.padding(top = insets.top),
                 )

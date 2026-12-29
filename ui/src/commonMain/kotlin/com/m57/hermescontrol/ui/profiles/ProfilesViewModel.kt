@@ -22,7 +22,9 @@ import com.m57.hermescontrol.data.remote.source.DefaultProfiles
 import com.m57.hermescontrol.data.remote.source.Profiles
 import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.ui.common.ToastHost
+import com.m57.hermescontrol.ui.common.UiFailure
 import com.m57.hermescontrol.util.HermesLog
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
@@ -45,7 +47,7 @@ data class ProfilesUiState(
     val pendingProfileName: String? = null,
     val selectedSoulContent: String? = null,
     val isLoadingSoul: Boolean = false,
-    val errorMessage: String? = null,
+    val error: UiFailure? = null,
     val toastMessage: String? = null,
     // Profile Builder states
     val modelProviders: List<ModelProvider> = emptyList(),
@@ -86,13 +88,13 @@ class ProfilesViewModel(
     val uiState: StateFlow<ProfilesUiState> = _uiState.asStateFlow()
 
     fun loadProfiles() {
-        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        _uiState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
             try {
                 coroutineScope {
-                    val profilesDeferred = async(ioDispatcher) { safeApiCall { source.getProfiles() } }
+                    val profilesDeferred = async(ioDispatcher) { safeApiCall("load profiles") { source.getProfiles() } }
                     val activeDeferred =
-                        async(ioDispatcher) { safeApiCall { source.getActiveProfile() } }
+                        async(ioDispatcher) { safeApiCall("load active profile") { source.getActiveProfile() } }
 
                     val profilesResult = profilesDeferred.await()
                     val activeResult = activeDeferred.await()
@@ -115,21 +117,33 @@ class ProfilesViewModel(
                         }
                         loadAvatars(profilesResult.data.profiles.orEmpty().map { it.name })
                     } else {
-                        val profilesError = (profilesResult as? NetworkResult.Failure)?.error?.message ?: "Success"
-                        val activeError = (activeResult as? NetworkResult.Failure)?.error?.message ?: "Success"
+                        val failure =
+                            (profilesResult as? NetworkResult.Failure)
+                                ?: (activeResult as? NetworkResult.Failure)
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage =
-                                    "Failed to load profiles/active: " +
-                                        "Profiles: $profilesError, Active: $activeError",
+                                error =
+                                    failure?.let {
+                                        UiFailure.fromNetwork(it, "Failed to load profiles/active")
+                                    },
                             )
                         }
                     }
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 _uiState.update {
-                    it.copy(isLoading = false, errorMessage = "Failed to load profiles: ${e.message}")
+                    it.copy(
+                        isLoading = false,
+                        error =
+                            UiFailure.unexpected(
+                                component = "ui",
+                                operation = "load profiles",
+                                error = e,
+                                message = "Failed to load profiles",
+                            ),
+                    )
                 }
             }
         }
@@ -178,13 +192,13 @@ class ProfilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.setActiveProfile(SetActiveProfileRequest(name)) }
+                    safeApiCall("set active profile") { source.setActiveProfile(SetActiveProfileRequest(name)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
                     val pair =
                         withContext(ioDispatcher) {
-                            safeApiCall { source.getActiveProfile() }
+                            safeApiCall("load active profile") { source.getActiveProfile() }
                         }
                     val activated = (pair as? NetworkResult.Success)?.data?.current
                     val outcome = profileSwitchOutcome(name, activated)
@@ -223,7 +237,7 @@ class ProfilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.getProfileSoul(profileName) }
+                    safeApiCall("load profile soul") { source.getProfileSoul(profileName) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -254,7 +268,7 @@ class ProfilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall("save profile soul") {
                         source.updateProfileSoul(
                             profileName,
                             UpdateProfileSoulRequest(content),
@@ -291,7 +305,7 @@ class ProfilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall("update profile model") {
                         source.updateProfileModel(
                             profileName,
                             UpdateProfileModelRequest(provider, model),
@@ -331,7 +345,7 @@ class ProfilesViewModel(
             _uiState.update { it.copy(isLoading = true) }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall("clone profile") {
                         source.createProfile(
                             CreateProfileRequest(
                                 name = newProfileName,
@@ -370,7 +384,7 @@ class ProfilesViewModel(
             _uiState.update { it.copy(isLoading = true) }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall {
+                    safeApiCall("update profile description") {
                         source.updateProfileDescription(
                             profileName,
                             UpdateProfileDescriptionRequest(description),
@@ -400,12 +414,13 @@ class ProfilesViewModel(
     }
 
     fun loadBuilderData() {
-        _uiState.update { it.copy(isLoadingBuilderData = true, errorMessage = null) }
+        _uiState.update { it.copy(isLoadingBuilderData = true, error = null) }
         viewModelScope.launch {
             try {
                 coroutineScope {
-                    val modelsDeferred = async(ioDispatcher) { safeApiCall { source.getModelOptions() } }
-                    val skillsDeferred = async(ioDispatcher) { safeApiCall { source.getSkills() } }
+                    val modelsDeferred =
+                        async(ioDispatcher) { safeApiCall("load model options") { source.getModelOptions() } }
+                    val skillsDeferred = async(ioDispatcher) { safeApiCall("load skills") { source.getSkills() } }
 
                     val modelsResult = modelsDeferred.await()
                     val skillsResult = skillsDeferred.await()
@@ -419,23 +434,32 @@ class ProfilesViewModel(
                             )
                         }
                     } else {
-                        val modelsError = (modelsResult as? NetworkResult.Failure)?.error?.message ?: "Success"
-                        val skillsError = (skillsResult as? NetworkResult.Failure)?.error?.message ?: "Success"
+                        val failure =
+                            (modelsResult as? NetworkResult.Failure)
+                                ?: (skillsResult as? NetworkResult.Failure)
                         _uiState.update {
                             it.copy(
                                 isLoadingBuilderData = false,
-                                errorMessage =
-                                    "Failed to load builder data: " +
-                                        "Models: $modelsError, Skills: $skillsError",
+                                error =
+                                    failure?.let {
+                                        UiFailure.fromNetwork(it, "Failed to load builder data")
+                                    },
                             )
                         }
                     }
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 _uiState.update {
                     it.copy(
                         isLoadingBuilderData = false,
-                        errorMessage = "Failed to load builder data: ${e.message}",
+                        error =
+                            UiFailure.unexpected(
+                                component = "ui",
+                                operation = "load builder data",
+                                error = e,
+                                message = "Failed to load builder data",
+                            ),
                     )
                 }
             }
@@ -448,7 +472,7 @@ class ProfilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.searchSkillsHub(query) }
+                    safeApiCall("search skills hub") { source.searchSkillsHub(query) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -480,7 +504,7 @@ class ProfilesViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { source.createProfile(request) }
+                    safeApiCall("create profile") { source.createProfile(request) }
                 }
             when (result) {
                 is NetworkResult.Success -> {

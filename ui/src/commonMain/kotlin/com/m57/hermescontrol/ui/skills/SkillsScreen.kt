@@ -393,7 +393,7 @@ private fun InstalledSkillsView(
 
             state.errorMessage != null -> {
                 ErrorState(
-                    message = state.errorMessage,
+                    failure = state.errorMessage,
                     onRetry = onRefresh,
                 )
             }

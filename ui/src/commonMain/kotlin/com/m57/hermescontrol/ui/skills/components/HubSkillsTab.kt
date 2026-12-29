@@ -131,7 +131,7 @@ fun HubBrowseView(
 
             state.hubSearchError != null -> {
                 ErrorState(
-                    message = state.hubSearchError,
+                    failure = state.hubSearchError,
                     onRetry = { onSearch(hubQuery) },
                 )
             }
