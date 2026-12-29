@@ -8,4 +8,7 @@ package com.m57.hermescontrol.ui
  * its existing idle-grace path instead of holding the socket open forever.
  * Pure and platform-free so the JVM test drives every combination.
  */
-fun foregroundFor(isFocused: Boolean, isMinimized: Boolean): Boolean = isFocused && !isMinimized
+fun foregroundFor(
+    isFocused: Boolean,
+    isMinimized: Boolean,
+): Boolean = isFocused && !isMinimized
