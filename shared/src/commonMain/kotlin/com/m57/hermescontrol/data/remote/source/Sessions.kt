@@ -61,6 +61,9 @@ interface Sessions {
          * sessions for a user working in any other one.
          */
         profile: String? = null,
+        archived: String? = null,
+        minMessages: Int? = null,
+        cwdPrefix: String? = null,
     ): GatewayResponse<SessionListResponse>
 
     suspend fun getSessionStats(): GatewayResponse<SessionStatsResponse>

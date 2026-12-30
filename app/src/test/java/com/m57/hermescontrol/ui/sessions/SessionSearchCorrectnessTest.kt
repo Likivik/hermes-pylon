@@ -40,7 +40,7 @@ class SessionSearchCorrectnessTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        coEvery { api.getSessions(any(), any(), any(), any(), any()) } returns
+        coEvery { api.getSessions(any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns
             GatewayResponse.success(SessionListResponse(emptyList()))
         coEvery { api.getSessionStats() } returns
             GatewayResponse.success(com.m57.hermescontrol.data.model.SessionStatsResponse())
@@ -165,7 +165,7 @@ class SessionSearchCorrectnessTest {
     fun `cancel resistant history page cannot undo a rename or resurrect a deletion`() {
         for (delete in listOf(false, true)) {
             lateinit var pending: Continuation<GatewayResponse<SessionListResponse>>
-            coEvery { api.getSessions(any(), any(), any(), any(), any()) } coAnswers {
+            coEvery { api.getSessions(any(), any(), any(), any(), any(), any(), any(), any(), any()) } coAnswers {
                 suspendCoroutine { pending = it }
             }
             coEvery { api.renameSession(any(), any()) } returns GatewayResponse.success(Unit)
@@ -221,10 +221,22 @@ class SessionSearchCorrectnessTest {
 
     @Test
     fun `mutation fences pending next page`() {
-        coEvery { api.getSessions(any(), 0, any(), any(), any()) } returns
+        coEvery { api.getSessions(any(), 0, any(), any(), any(), any(), any(), any(), any()) } returns
             GatewayResponse.success(SessionListResponse(listOf(SessionInfo("base")), total = 2))
         var page: Continuation<GatewayResponse<SessionListResponse>>? = null
-        coEvery { api.getSessions(any(), match { it > 0 }, any(), any(), any()) } coAnswers {
+        coEvery {
+            api.getSessions(
+                any(),
+                match { it > 0 },
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+            )
+        } coAnswers {
             suspendCoroutine { page = it }
         }
         coEvery { api.deleteSession("a", any(), any()) } returns GatewayResponse.success(Unit)
@@ -340,7 +352,6 @@ class SessionSearchCorrectnessTest {
     fun `section switch fences cancel resistant old section response`() {
         lateinit var stale: Continuation<GatewayResponse<SessionSearchResponse>>
         coEvery { api.searchSessions("a", null, null, "cron") } coAnswers { suspendCoroutine { stale = it } }
-        coEvery { api.searchSessions("a", null, "cron", null) } returns hits("automation")
         val vm = viewModel()
         vm.setSearchQuery("a")
         dispatcher.scheduler.advanceUntilIdle()
@@ -348,7 +359,8 @@ class SessionSearchCorrectnessTest {
         dispatcher.scheduler.advanceUntilIdle()
         stale.resume(hits("conversation"))
         dispatcher.scheduler.advanceUntilIdle()
-        assertEquals(listOf("automation"), vm.uiState.value.searchResults.map { it.session_id })
+        assertEquals("", vm.uiState.value.searchQuery)
+        assertTrue(vm.uiState.value.searchResults.isEmpty())
     }
 
     @Test

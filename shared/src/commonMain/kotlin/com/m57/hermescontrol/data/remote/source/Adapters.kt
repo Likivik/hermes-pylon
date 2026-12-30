@@ -599,7 +599,21 @@ class DefaultSessions(private val api: HermesApi) : Sessions {
          * sessions for a user working in any other one.
          */
         profile: String?,
-    ): GatewayResponse<SessionListResponse> = api.getSessions(limit, offset, order, source, excludeSources)
+        archived: String?,
+        minMessages: Int?,
+        cwdPrefix: String?,
+    ): GatewayResponse<SessionListResponse> =
+        api.getSessions(
+            limit,
+            offset,
+            order,
+            source,
+            excludeSources,
+            profile,
+            archived,
+            minMessages,
+            cwdPrefix,
+        )
 
     override suspend fun getSessionStats(): GatewayResponse<SessionStatsResponse> = api.getSessionStats()
 

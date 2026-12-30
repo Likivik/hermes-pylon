@@ -96,7 +96,7 @@
     <string name="screen_logs">Logs</string>
     <string name="screen_kanban">Kanban</string>
     <string name="screen_achievements">Achievements</string>
-    <string name="screen_history">History</string>
+    <string name="screen_history">Sessions</string>
     <string name="screen_processes">Processes</string>
     <string name="screen_providers">Providers</string>
     <string name="screen_analytics">Analytics</string>
@@ -529,8 +529,10 @@
     <string name="sessions_action_delete_n">Delete %1$d</string>
     <string name="sessions_section_pinned">Pinned</string>
     <string name="sessions_section_recent">Recent</string>
-    <string name="sessions_tab_conversations">Conversations</string>
-    <string name="sessions_tab_automations">Automations</string>
+    <string name="sessions_tab_conversations">Sessions</string>
+    <string name="sessions_tab_automations">Cron</string>
+    <string name="sessions_tab_archived">Archived</string>
+
     <string name="sessions_automations_empty_title">No automation history</string>
     <string name="sessions_automations_empty_desc">Runs started by scheduled automations will appear here.</string>
     <string name="sessions_section_automation_job">Job %1$s</string>
@@ -542,6 +544,35 @@
     <string name="content_desc_unpin_session">Unpin session</string>
     <string name="content_desc_enter_selection">Select sessions</string>
     <string name="content_desc_exit_selection">Exit selection</string>
+    <string name="sessions_filter_action">Filter</string>
+    <string name="sessions_filter_title">Filters</string>
+    <string name="sessions_filter_done">Done</string>
+    <string name="sessions_filter_reset_all">Reset all</string>
+    <string name="sessions_filter_sort_label">Sort</string>
+    <string name="sessions_sort_recent">Recent</string>
+    <string name="sessions_sort_created">Created</string>
+    <string name="sessions_filter_source_include">Include source</string>
+    <string name="sessions_filter_source_any">Any source</string>
+    <string name="sessions_filter_source_exclude">Exclude sources</string>
+    <string name="sessions_filter_profile">Profile</string>
+    <string name="sessions_filter_profile_placeholder">Profile name</string>
+    <string name="sessions_filter_project">Project / path prefix</string>
+    <string name="sessions_filter_project_placeholder">/path/to/project</string>
+    <string name="sessions_filter_min_messages">Minimum messages</string>
+    <string name="sessions_filter_min_messages_placeholder">0</string>
+    <string name="sessions_filter_chip_source">Source: %1$s</string>
+    <string name="sessions_filter_chip_excluded">Excluding: %1$s</string>
+    <string name="sessions_filter_chip_profile">Profile: %1$s</string>
+    <string name="sessions_filter_chip_project">Path: %1$s</string>
+    <string name="sessions_filter_chip_min">Min messages: %1$s</string>
+    <string name="sessions_filter_remove_chip">Remove filter %1$s</string>
+    <string name="sessions_tab_archived_empty_title">No archived sessions</string>
+    <string name="sessions_tab_archived_empty_desc">Archived sessions will appear here.</string>
+    <string name="sessions_action_unarchive">Unarchive</string>
+    <string name="sessions_action_unarchive_n">Unarchive %1$d</string>
+    <string name="sessions_cron_manage">Manage cron jobs</string>
+    <string name="sessions_cron_manage_desc">Open Cron management</string>
+
 
     <!-- Toolsets Screen -->
     <string name="toolsets_empty_title">No toolsets reported</string>

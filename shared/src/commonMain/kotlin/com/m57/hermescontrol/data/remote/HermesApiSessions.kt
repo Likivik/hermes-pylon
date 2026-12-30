@@ -30,6 +30,9 @@ internal data class SessionListRequest(
     val source: String? = null,
     val excludeSources: String? = null,
     val profile: String? = null,
+    val archived: String? = null,
+    val minMessages: Int? = null,
+    val cwdPrefix: String? = null,
 )
 
 /** Request parameters for `GET /api/sessions/{session_id}`. */
@@ -91,6 +94,9 @@ internal object SessionsRoutes {
                     "source" to request.source,
                     "exclude_sources" to request.excludeSources,
                     "profile" to request.profile,
+                    "archived" to request.archived,
+                    "min_messages" to request.minMessages?.toString(),
+                    "cwd_prefix" to request.cwdPrefix,
                 )
             },
             resultSerializer = GetSessionsApiSessionsGetResponse.serializer(),
@@ -205,6 +211,9 @@ internal class SessionsDomain(
         source: String?,
         excludeSources: String?,
         profile: String?,
+        archived: String? = null,
+        minMessages: Int? = null,
+        cwdPrefix: String? = null,
     ): GatewayResponse<SessionListResponse> =
         executor.execute(
             SessionsRoutes.list,
@@ -215,6 +224,9 @@ internal class SessionsDomain(
                 source = source,
                 excludeSources = excludeSources,
                 profile = profile,
+                archived = archived,
+                minMessages = minMessages,
+                cwdPrefix = cwdPrefix,
             ),
         ).mapBody { it.toDomain() }
 

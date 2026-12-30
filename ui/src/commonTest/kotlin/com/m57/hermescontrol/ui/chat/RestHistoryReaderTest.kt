@@ -50,6 +50,9 @@ class RestHistoryReaderTest {
             source: String?,
             excludeSources: String?,
             profile: String?,
+            archived: String?,
+            minMessages: Int?,
+            cwdPrefix: String?,
         ): GatewayResponse<SessionListResponse> = GatewayResponse.error(404)
 
         override suspend fun getSession(sessionId: String): GatewayResponse<SessionInfo> {

@@ -53,16 +53,12 @@ fun HermesScreenChrome(
         snackbarHost = { snackbarHost() },
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .hazeSource(hazeState),
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier =
                     Modifier
                         .fillMaxSize()
+                        .hazeSource(hazeState)
                         .background(MaterialTheme.colorScheme.surface),
             )
             content(hazeState)

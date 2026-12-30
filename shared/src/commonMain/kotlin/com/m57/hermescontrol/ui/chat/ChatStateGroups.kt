@@ -7,6 +7,8 @@ import com.m57.hermescontrol.data.ws.CommandCatalog
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.ui.chat.rail.ProjectRailRow
 import com.m57.hermescontrol.ui.chat.rail.RailLoadStatus
+import com.m57.hermescontrol.ui.chat.rail.RailPreferences
+import com.m57.hermescontrol.ui.chat.rail.RailProjectOption
 import com.m57.hermescontrol.ui.common.SecureGatewayMediaRequest
 
 // The chat screen's state, split by *who owns the lifecycle*.
@@ -54,6 +56,11 @@ data class RailState(
     val railRefreshing: Boolean = false,
     val railStatus: RailLoadStatus = RailLoadStatus.Loading,
     val showSessionPicker: Boolean = false,
+    val preferences: RailPreferences = RailPreferences(),
+    val projectOptions: List<RailProjectOption> = emptyList(),
+    val railSources: List<String> = emptyList(),
+    val oldExpandedProjectIds: Set<String> = emptySet(),
+    val loadingProjectIds: Set<String> = emptySet(),
 )
 
 /** What the user is composing: draft, attachments, commands, model choice, typing prefs. */

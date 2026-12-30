@@ -109,14 +109,14 @@ class SessionsViewModelTest {
                 selectedProfileId = { null },
                 connectionGeneration = { 0L },
             )
-        coEvery { mockApi.getSessions(50, 0, "recent", null, "cron") } returns
+        coEvery { mockApi.getSessions(50, 0, "recent", null, "cron", null, "exclude", null, null) } returns
             GatewayResponse.success(
                 SessionListResponse(
                     sessions = listOf(SessionInfo("recent-1"), SessionInfo("recent-2")),
                     total = 3,
                 ),
             )
-        coEvery { mockApi.getSessions(50, 2, "recent", null, "cron") } returns
+        coEvery { mockApi.getSessions(50, 2, "recent", null, "cron", null, "exclude", null, null) } returns
             GatewayResponse.success(
                 SessionListResponse(
                     sessions = listOf(SessionInfo("recent-2"), SessionInfo("recent-3")),
@@ -130,7 +130,7 @@ class SessionsViewModelTest {
         vm.loadMore()
         awaitState { !vm.uiState.value.isLoadingMore && vm.uiState.value.loadedSessionIds.size == 3 }
 
-        coVerify { mockApi.getSessions(50, 2, "recent", null, "cron") }
+        coVerify { mockApi.getSessions(50, 2, "recent", null, "cron", null, "exclude", null, null) }
         assertEquals(
             setOf("recent-1", "recent-2", "recent-3"),
             vm.uiState.value.sessions.map { it.id }.toSet(),
@@ -149,21 +149,21 @@ class SessionsViewModelTest {
                 selectedProfileId = { null },
                 connectionGeneration = { 0L },
             )
-        coEvery { mockApi.getSessions(50, 0, "recent", null, "cron") } returns
+        coEvery { mockApi.getSessions(50, 0, "recent", null, "cron", null, "exclude", null, null) } returns
             GatewayResponse.success(
                 SessionListResponse(
                     sessions = listOf(SessionInfo("recent-1"), SessionInfo("recent-2")),
                     total = 5,
                 ),
             )
-        coEvery { mockApi.getSessions(50, 2, "recent", null, "cron") } returns
+        coEvery { mockApi.getSessions(50, 2, "recent", null, "cron", null, "exclude", null, null) } returns
             GatewayResponse.success(
                 SessionListResponse(
                     sessions = listOf(SessionInfo("recent-1"), SessionInfo("recent-2")),
                     total = 5,
                 ),
             )
-        coEvery { mockApi.getSessions(50, 4, "recent", null, "cron") } returns
+        coEvery { mockApi.getSessions(50, 4, "recent", null, "cron", null, "exclude", null, null) } returns
             GatewayResponse.success(SessionListResponse(sessions = emptyList(), total = 4))
 
         vm.loadSessions()
@@ -173,8 +173,8 @@ class SessionsViewModelTest {
         vm.loadMore()
         awaitState { !vm.uiState.value.isLoadingMore && !vm.uiState.value.hasMore }
 
-        coVerify { mockApi.getSessions(50, 2, "recent", null, "cron") }
-        coVerify { mockApi.getSessions(50, 4, "recent", null, "cron") }
+        coVerify { mockApi.getSessions(50, 2, "recent", null, "cron", null, "exclude", null, null) }
+        coVerify { mockApi.getSessions(50, 4, "recent", null, "cron", null, "exclude", null, null) }
     }
 
     @Test
@@ -188,7 +188,7 @@ class SessionsViewModelTest {
                 connectionGeneration = { 0L },
             )
         val stalePage = CompletableDeferred<GatewayResponse<SessionListResponse>>()
-        coEvery { mockApi.getSessions(50, 0, "recent", null, "cron") } returnsMany
+        coEvery { mockApi.getSessions(50, 0, "recent", null, "cron", null, "exclude", null, null) } returnsMany
             listOf(
                 GatewayResponse.success(
                     SessionListResponse(
@@ -203,7 +203,9 @@ class SessionsViewModelTest {
                     ),
                 ),
             )
-        coEvery { mockApi.getSessions(50, 2, "recent", null, "cron") } coAnswers { stalePage.await() }
+        coEvery {
+            mockApi.getSessions(50, 2, "recent", null, "cron", null, "exclude", null, null)
+        } coAnswers { stalePage.await() }
 
         vm.loadSessions()
         awaitState { vm.uiState.value.sessions.map { it.id } == listOf("old-1", "old-2") }
@@ -249,9 +251,9 @@ class SessionsViewModelTest {
                 SessionInfo("cron_job-a_20260905_180000", source = "cron"),
                 SessionInfo("cron_job-a_20260905_180500", source = "cron"),
             )
-        coEvery { mockApi.getSessions(50, 0, "recent", "cron", null) } returns
+        coEvery { mockApi.getSessions(50, 0, "recent", "cron", null, null, "exclude", null, null) } returns
             GatewayResponse.success(SessionListResponse(sessions = firstPage, total = 3))
-        coEvery { mockApi.getSessions(50, 2, "recent", "cron", null) } returns
+        coEvery { mockApi.getSessions(50, 2, "recent", "cron", null, null, "exclude", null, null) } returns
             GatewayResponse.success(
                 SessionListResponse(
                     sessions = listOf(SessionInfo("cron_job-a_20260905_190000", source = "cron")),
@@ -268,7 +270,7 @@ class SessionsViewModelTest {
         vm.loadMore()
         awaitState { !vm.uiState.value.isLoadingMore && vm.uiState.value.serverOffset == 3 }
 
-        coVerify { mockApi.getSessions(50, 2, "recent", "cron", null) }
+        coVerify { mockApi.getSessions(50, 2, "recent", "cron", null, null, "exclude", null, null) }
         assertFalse(vm.uiState.value.hasMore)
         assertEquals(
             listOf("job-a"),
@@ -279,7 +281,7 @@ class SessionsViewModelTest {
     @Test
     fun `automation pagination honors server offset and limit`() {
         val vm = createViewModel()
-        coEvery { mockApi.getSessions(50, 0, "recent", "cron", null) } returns
+        coEvery { mockApi.getSessions(50, 0, "recent", "cron", null, null, "exclude", null, null) } returns
             GatewayResponse.success(
                 SessionListResponse(
                     sessions = listOf(SessionInfo("cron_job_20260905_100000", source = "cron")),
@@ -288,7 +290,7 @@ class SessionsViewModelTest {
                     offset = 10,
                 ),
             )
-        coEvery { mockApi.getSessions(50, 35, "recent", "cron", null) } returns
+        coEvery { mockApi.getSessions(50, 35, "recent", "cron", null, null, "exclude", null, null) } returns
             GatewayResponse.success(
                 SessionListResponse(
                     sessions = listOf(SessionInfo("cron_job_20260905_110000", source = "cron")),
@@ -305,7 +307,7 @@ class SessionsViewModelTest {
         vm.loadMore()
         awaitState { !vm.uiState.value.isLoadingMore }
 
-        coVerify { mockApi.getSessions(50, 35, "recent", "cron", null) }
+        coVerify { mockApi.getSessions(50, 35, "recent", "cron", null, null, "exclude", null, null) }
         assertEquals(36, vm.uiState.value.serverOffset)
         assertEquals(36, vm.uiState.value.total)
         assertFalse(vm.uiState.value.hasMore)
@@ -338,22 +340,25 @@ class SessionsViewModelTest {
         vm.selectAll(setOf("chat-hit"))
 
         vm.selectSection(HistorySection.AUTOMATIONS)
-        assertEquals("deploy", vm.uiState.value.searchQuery)
+        assertEquals("", vm.uiState.value.searchQuery)
         assertTrue(vm.uiState.value.searchResults.isEmpty())
         assertTrue(vm.uiState.value.selectedIds.isEmpty())
-        awaitState { vm.uiState.value.searchResults.size == 1 }
+        awaitState { !vm.uiState.value.isLoading }
 
-        assertEquals("cron-hit", vm.uiState.value.searchResults.single().session_id)
+        assertEquals("", vm.uiState.value.searchQuery)
+        assertTrue(vm.uiState.value.searchResults.isEmpty())
         coVerify(exactly = 1) { mockApi.searchSessions("deploy", null, null, "cron") }
-        coVerify(exactly = 1) { mockApi.searchSessions("deploy", null, "cron", null) }
+        coVerify(exactly = 0) { mockApi.searchSessions("deploy", null, "cron", null) }
     }
 
     @Test
     fun `late conversation load cannot replace automation rows`() {
         val vm = createViewModel()
         val stalePage = CompletableDeferred<GatewayResponse<SessionListResponse>>()
-        coEvery { mockApi.getSessions(50, 0, "recent", null, "cron") } coAnswers { stalePage.await() }
-        coEvery { mockApi.getSessions(50, 0, "recent", "cron", null) } returns
+        coEvery {
+            mockApi.getSessions(50, 0, "recent", null, "cron", null, "exclude", null, null)
+        } coAnswers { stalePage.await() }
+        coEvery { mockApi.getSessions(50, 0, "recent", "cron", null, null, "exclude", null, null) } returns
             GatewayResponse.success(
                 SessionListResponse(
                     sessions = listOf(SessionInfo("cron_job_20260905_100000", source = "cron")),
@@ -384,7 +389,7 @@ class SessionsViewModelTest {
                 selectedProfileId = { null },
                 connectionGeneration = { 0L },
             )
-        coEvery { mockApi.getSessions(50, 0, "recent", "cron", null) } returns
+        coEvery { mockApi.getSessions(50, 0, "recent", "cron", null, null, "exclude", null, null) } returns
             GatewayResponse.success(
                 SessionListResponse(
                     sessions =

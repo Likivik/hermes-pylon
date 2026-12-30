@@ -80,10 +80,21 @@ import com.m57.hermescontrol.generated.resources.chat_model_switch_no_session
 import com.m57.hermescontrol.generated.resources.chat_model_switch_session_changed
 import com.m57.hermescontrol.generated.resources.chat_new_session_failed
 import com.m57.hermescontrol.generated.resources.chat_privileged_not_acknowledged
+import com.m57.hermescontrol.ui.chat.rail.RAIL_OLD_AFTER_SECONDS
+import com.m57.hermescontrol.ui.chat.rail.RailGroupOrder
 import com.m57.hermescontrol.ui.chat.rail.RailLoadStatus
+import com.m57.hermescontrol.ui.chat.rail.RailPreferences
+import com.m57.hermescontrol.ui.chat.rail.RailSessionOrder
+import com.m57.hermescontrol.ui.chat.rail.autoLoadProjects
 import com.m57.hermescontrol.ui.chat.rail.defaultExpandedProjectIds
+import com.m57.hermescontrol.ui.chat.rail.expandOwner
+import com.m57.hermescontrol.ui.chat.rail.loadRailOldExpanded
+import com.m57.hermescontrol.ui.chat.rail.loadRailPreferences
+import com.m57.hermescontrol.ui.chat.rail.ownerProject
 import com.m57.hermescontrol.ui.chat.rail.projectRailRows
 import com.m57.hermescontrol.ui.chat.rail.railLoadStatusOf
+import com.m57.hermescontrol.ui.chat.rail.saveRailOldExpanded
+import com.m57.hermescontrol.ui.chat.rail.saveRailPreferences
 import com.m57.hermescontrol.ui.common.StringResolver
 import com.m57.hermescontrol.ui.profiles.ProfileProvider
 import com.m57.hermescontrol.ui.sessions.PinWriteOutcome
@@ -2088,8 +2099,10 @@ class ChatViewModel(
     }
 
     private var railExpansionInitialized = false
+    private val railAttemptedPages = mutableSetOf<String>()
 
     internal fun requestRailRefresh(force: Boolean) {
+        if (force) railAttemptedPages.clear()
         projectTreeRepository.refresh(force)
     }
 
@@ -2097,16 +2110,37 @@ class ChatViewModel(
         val current = uiStateMutable.value
         val tree = treeState.tree
         val profile = selectedProfileNow()
+        val initializing = !railExpansionInitialized
+        if (initializing && tree != null) railExpansionInitialized = true
         val expanded =
-            if (!railExpansionInitialized && tree != null) {
-                railExpansionInitialized = true
+            if (initializing && tree != null) {
                 loadExpandedProjectIds(profile).ifEmpty {
                     defaultExpandedProjectIds(tree, current.currentSessionId)
                 }
             } else {
                 current.rail.expandedProjectIds
             }
-        withTree(uiStateMutable, tree, expanded, treeState.refreshing, railLoadStatusOf(treeState.status))
+        val prefs = if (initializing) loadRailPreferences(preferences, profile) else current.rail.preferences
+        val oldExpanded =
+            if (initializing) {
+                loadRailOldExpanded(
+                    preferences,
+                    profile,
+                )
+            } else {
+                current.rail.oldExpandedProjectIds
+            }
+        withTree(
+            uiStateMutable,
+            tree,
+            expanded,
+            treeState.refreshing,
+            railLoadStatusOf(treeState.status),
+            prefs,
+            oldExpanded,
+            treeState.loadingProjectIds,
+        )
+        autoLoadExpandedPages(tree)
     }
 
     private fun loadExpandedProjectIds(profile: String?): Set<String> =
@@ -2128,7 +2162,147 @@ class ChatViewModel(
             expanded,
             current.rail.railRefreshing,
             current.rail.railStatus,
+            loadingProjectIds = projectTreeRepository.state.value.loadingProjectIds,
         )
+        autoLoadExpandedPages(tree)
+    }
+
+    fun expandAllProjects() {
+        val tree = projectTreeRepository.state.value.tree ?: return
+        val current = uiStateMutable.value
+        val expanded = tree.projects.map { it.id }.toSet()
+        preferences.putStringSet(SessionPreferenceKeys.railExpanded(selectedProfileNow()), expanded)
+        withTree(
+            uiStateMutable,
+            tree,
+            expanded,
+            current.rail.railRefreshing,
+            current.rail.railStatus,
+            loadingProjectIds = projectTreeRepository.state.value.loadingProjectIds,
+        )
+        autoLoadExpandedPages(tree)
+    }
+
+    fun collapseAllProjects() {
+        val tree = projectTreeRepository.state.value.tree ?: return
+        val current = uiStateMutable.value
+        preferences.putStringSet(SessionPreferenceKeys.railExpanded(selectedProfileNow()), emptySet())
+        withTree(
+            uiStateMutable,
+            tree,
+            emptySet(),
+            current.rail.railRefreshing,
+            current.rail.railStatus,
+            loadingProjectIds = projectTreeRepository.state.value.loadingProjectIds,
+        )
+    }
+
+    fun setRailGroupOrder(order: RailGroupOrder) = updateRailPreferences { it.copy(groupOrder = order) }
+
+    fun setRailSessionOrder(order: RailSessionOrder) = updateRailPreferences { it.copy(sessionOrder = order) }
+
+    fun setRailPinnedOnly(pinnedOnly: Boolean) = updateRailPreferences { it.copy(pinnedOnly = pinnedOnly) }
+
+    fun setRailSource(source: String?) = updateRailPreferences { it.copy(source = source) }
+
+    fun setRailProjectFilter(selectedProjects: Set<String>?) =
+        updateRailPreferences {
+            it.copy(
+                selectedProjects =
+                    selectedProjects?.takeIf {
+                            selected ->
+                        selected.isNotEmpty()
+                    },
+            )
+        }
+
+    fun toggleOldSection(projectId: String) {
+        val tree = projectTreeRepository.state.value.tree ?: return
+        val current = uiStateMutable.value
+        val oldExpanded =
+            if (projectId in current.rail.oldExpandedProjectIds) {
+                current.rail.oldExpandedProjectIds - projectId
+            } else {
+                current.rail.oldExpandedProjectIds + projectId
+            }
+        saveRailOldExpanded(preferences, selectedProfileNow(), oldExpanded)
+        withTree(
+            uiStateMutable,
+            tree,
+            current.rail.expandedProjectIds,
+            current.rail.railRefreshing,
+            current.rail.railStatus,
+            oldExpanded = oldExpanded,
+        )
+    }
+
+    private fun updateRailPreferences(transform: (RailPreferences) -> RailPreferences) {
+        val tree = projectTreeRepository.state.value.tree ?: return
+        val current = uiStateMutable.value
+        val next = transform(current.rail.preferences)
+        saveRailPreferences(preferences, selectedProfileNow(), next)
+        withTree(
+            uiStateMutable,
+            tree,
+            current.rail.expandedProjectIds,
+            current.rail.railRefreshing,
+            current.rail.railStatus,
+            next,
+        )
+        autoLoadExpandedPages(tree)
+    }
+
+    private fun autoLoadExpandedPages(tree: ProjectTree?) {
+        if (tree == null) return
+        val rail = uiStateMutable.value.rail
+        val requests =
+            autoLoadProjects(
+                tree = tree,
+                expandedProjectIds = rail.expandedProjectIds,
+                attemptedKeys = railAttemptedPages,
+                loadingProjectIds = rail.loadingProjectIds,
+            )
+        for ((projectId, cursor) in requests) {
+            railAttemptedPages += "$projectId|$cursor"
+            projectTreeRepository.loadProjectPage(projectId, cursor)
+        }
+    }
+
+    /**
+     * Switching sessions reveals the owner group without collapsing any other expanded group,
+     * and opens the old section when the active session is folded there so it can be scrolled to.
+     */
+    private fun revealOwnerForSession(sessionId: String) {
+        val tree = projectTreeRepository.state.value.tree ?: return
+        val current = uiStateMutable.value
+        val expanded = expandOwner(current.rail.expandedProjectIds, tree, sessionId)
+        val owner = tree.ownerProject(sessionId)
+        val session = tree.findSession(sessionId)
+        val nowSec = nowMs() / 1000L
+        val activity =
+            session?.let {
+                    s ->
+                s.lastActive?.takeIf { it > 0.0 } ?: s.startedAt?.takeIf { it > 0.0 } ?: s.endedAt?.takeIf { it > 0.0 }
+            }
+        val isOldActive = activity != null && session.pinned != true && nowSec - activity >= RAIL_OLD_AFTER_SECONDS
+        var oldExpanded = current.rail.oldExpandedProjectIds
+        if (isOldActive && owner != null && owner.id !in oldExpanded) {
+            oldExpanded = oldExpanded + owner.id
+            saveRailOldExpanded(preferences, selectedProfileNow(), oldExpanded)
+        }
+        if (expanded == current.rail.expandedProjectIds && oldExpanded == current.rail.oldExpandedProjectIds) return
+        if (expanded != current.rail.expandedProjectIds) {
+            preferences.putStringSet(SessionPreferenceKeys.railExpanded(selectedProfileNow()), expanded)
+        }
+        withTree(
+            uiStateMutable,
+            tree,
+            expanded,
+            current.rail.railRefreshing,
+            current.rail.railStatus,
+            oldExpanded = oldExpanded,
+        )
+        autoLoadExpandedPages(tree)
     }
 
     fun loadMoreProject(
@@ -2144,25 +2318,41 @@ class ChatViewModel(
         expanded: Set<String>,
         refreshing: Boolean,
         status: RailLoadStatus,
+        prefs: RailPreferences = stateFlow.value.rail.preferences,
+        oldExpanded: Set<String> = stateFlow.value.rail.oldExpandedProjectIds,
+        loadingProjectIds: Set<String> = stateFlow.value.rail.loadingProjectIds,
     ) {
         val sessions = tree?.flatSessions().orEmpty()
+        val nowSec = nowMs() / 1000L
         stateFlow.update { state ->
             val newTitle = sessions.find { it.id == state.currentSessionId }?.title
+            val built =
+                tree?.let {
+                    projectRailRows(
+                        tree = it,
+                        expandedProjectIds = expanded,
+                        currentSessionId = state.currentSessionId,
+                        preferences = prefs,
+                        nowSeconds = nowSec,
+                        oldExpandedProjectIds = oldExpanded,
+                        loadingProjectIds = loadingProjectIds,
+                    )
+                }
             val updated =
                 state.copy(
                     transcript = state.transcript.copy(chatTitle = newTitle ?: state.chatTitle),
                     rail =
                         state.rail.copy(
                             sessions = sessions,
-                            rows =
-                                if (tree != null) {
-                                    projectRailRows(tree, expanded, state.currentSessionId)
-                                } else {
-                                    emptyList()
-                                },
+                            rows = built?.rows ?: emptyList(),
                             expandedProjectIds = expanded,
                             railRefreshing = refreshing,
                             railStatus = status,
+                            preferences = prefs,
+                            projectOptions = built?.projects ?: emptyList(),
+                            railSources = built?.sources ?: emptyList(),
+                            oldExpandedProjectIds = oldExpanded,
+                            loadingProjectIds = loadingProjectIds,
                         ),
                 )
             val currentId = updated.currentSessionId
@@ -2583,6 +2773,7 @@ class ChatViewModel(
         ActiveSessionHolder.set(sessionId)
         // Likivik patch: remember this as the last-open session for next launch.
         persistLastSession(sessionId)
+        revealOwnerForSession(sessionId)
         streamingStateMutable.update { StreamingState() }
         // Likivik patch: paint from Room cache immediately instead of staring at
         // a blank loading screen while the network round-trip completes. The
