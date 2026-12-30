@@ -49,13 +49,23 @@ class FixtureChatApi private constructor(
         source: String?,
         excludeSources: String?,
         profile: String?,
+        archived: String?,
+        minMessages: Int?,
+        cwdPrefix: String?,
     ): GatewayResponse<SessionListResponse> {
         val sources = splitSources(source)
         val excluded = splitSources(excludeSources)
+        val wantArchived = archived?.lowercase()
         val rows =
             snapshot.sessions
                 .filter { row ->
-                    (sources.isEmpty() || row.source in sources) && row.source !in excluded
+                    (sources.isEmpty() || row.source in sources) &&
+                        row.source !in excluded &&
+                        when (wantArchived) {
+                            "only" -> false
+                            else -> true
+                        } &&
+                        (minMessages == null || row.messageCount >= minMessages)
                 }.sortedWith(
                     if (order == "oldest") {
                         compareBy({ it.lastActivityAt ?: it.startedAt ?: 0.0 }, { it.id })

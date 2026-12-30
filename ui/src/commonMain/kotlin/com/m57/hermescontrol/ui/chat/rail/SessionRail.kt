@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -26,13 +27,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
@@ -83,7 +92,7 @@ fun SessionRail(
     modifier: Modifier = Modifier,
     glassModifier: Modifier = Modifier,
 ) {
-    if (state.rows.isEmpty()) {
+    if (state.rows.isEmpty() && state.status != RailLoadStatus.Ready) {
         when (val status = state.status) {
             is RailLoadStatus.Unavailable -> RailUnavailablePill(status, onEvent, modifier)
             RailLoadStatus.Empty -> RailEmptyStrip(modifier)
@@ -224,23 +233,266 @@ private fun RailBody(
     onEvent: (RailEvent) -> Unit,
 ) {
     val listState = rememberLazyListState()
-    LazyColumn(
-        state = listState,
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(top = Spacing.xs, bottom = Spacing.xs),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        userScrollEnabled = true,
-    ) {
-        items(
-            items = state.rows,
-            key = { it.key },
-            contentType = { it::class },
-        ) { row ->
-            RailRow(row = row, state = state, onEvent = onEvent)
+    val showScrollbar by remember { derivedStateOf { listState.isScrollInProgress } }
+    LaunchedEffect(state.currentSessionId, state.rows) {
+        val activeIndex =
+            state.rows.indexOfFirst { row ->
+                row is ProjectRailRow.Session && row.session.id == state.currentSessionId
+            }
+        if (activeIndex >= 0) {
+            val visible = listState.layoutInfo.visibleItemsInfo.any { it.index == activeIndex }
+            if (!visible) listState.animateScrollToItem(activeIndex)
         }
     }
+    Column(modifier = Modifier.fillMaxSize()) {
+        RailControls(state = state, onEvent = onEvent)
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(top = Spacing.xs, bottom = Spacing.xs),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                userScrollEnabled = true,
+            ) {
+                items(
+                    items = state.rows,
+                    key = { it.key },
+                    contentType = { it::class },
+                ) { row ->
+                    RailRow(row = row, state = state, onEvent = onEvent)
+                }
+                if (state.rows.isEmpty()) {
+                    item(key = "rail_no_matches") {
+                        Text(
+                            text = if (state.preferences.hasActiveFilters) "No matches" else "No sessions yet",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(Spacing.xs).testTag("rail_no_matches"),
+                        )
+                    }
+                }
+            }
+            RailFade(
+                top = true,
+                visible = listState.canScrollBackward,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+            RailFade(
+                top = false,
+                visible = listState.canScrollForward,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+            RailScrollbar(
+                listState = listState,
+                visible = showScrollbar,
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RailFade(
+    top: Boolean,
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val surface = MaterialTheme.colorScheme.surface
+    val brush =
+        if (top) {
+            Brush.verticalGradient(listOf(surface.copy(alpha = 0.85f), Color.Transparent))
+        } else {
+            Brush.verticalGradient(listOf(Color.Transparent, surface.copy(alpha = 0.85f)))
+        }
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(Spacing.compact)
+                .alpha(if (visible) 1f else 0f)
+                .background(brush)
+                .testTag(if (top) "rail_fade_top" else "rail_fade_bottom"),
+    )
+}
+
+@Composable
+private fun RailScrollbar(
+    listState: LazyListState,
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val color = MaterialTheme.colorScheme.primary
+    Box(
+        modifier =
+            modifier
+                .width(3.dp)
+                .fillMaxHeight()
+                .padding(vertical = Spacing.xs)
+                .drawBehind {
+                    if (!visible) return@drawBehind
+                    val info = listState.layoutInfo
+                    val total = info.totalItemsCount
+                    if (total <= 0) return@drawBehind
+                    val visibleCount = info.visibleItemsInfo.size.coerceAtLeast(1)
+                    val first = info.visibleItemsInfo.firstOrNull()?.index ?: 0
+                    val fraction = (visibleCount.toFloat() / total).coerceIn(0.08f, 1f)
+                    val thumbHeight = size.height * fraction
+                    val maxScroll = (total - visibleCount).coerceAtLeast(1)
+                    val y = (size.height - thumbHeight) * (first.toFloat() / maxScroll).coerceIn(0f, 1f)
+                    drawRoundRect(
+                        color = color.copy(alpha = 0.55f),
+                        topLeft = Offset(size.width / 2f - 1.dp.toPx(), y),
+                        size = Size(2.dp.toPx(), thumbHeight),
+                        cornerRadius = CornerRadius(1.dp.toPx()),
+                    )
+                }
+                .testTag("rail_scrollbar"),
+    )
+}
+
+@Composable
+private fun RailControls(
+    state: RailUiModel,
+    onEvent: (RailEvent) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val prefs = state.preferences
+    val allOptionIds = state.projects.map { it.id }.toSet()
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .combinedClickable(onClick = { open = true })
+                    .testTag("rail_controls"),
+            contentAlignment = Alignment.Center,
+        ) {
+            HermesSymbol(
+                icon = HermesIcon.Tune,
+                size = 14.dp,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                contentDescription = "Rail controls",
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            RailMenuItem("Expand all", "rail_expand_all", selected = false) {
+                open = false
+                onEvent(RailEvent.ExpandAll)
+            }
+            RailMenuItem("Collapse all", "rail_collapse_all", selected = false) {
+                open = false
+                onEvent(RailEvent.CollapseAll)
+            }
+            RailMenuLabel("Group order")
+            RailMenuItem("Recent", "rail_group_recent", prefs.groupOrder == RailGroupOrder.RECENT) {
+                open = false
+                onEvent(RailEvent.SetGroupOrder(RailGroupOrder.RECENT))
+            }
+            RailMenuItem("Name", "rail_group_name", prefs.groupOrder == RailGroupOrder.NAME) {
+                open = false
+                onEvent(RailEvent.SetGroupOrder(RailGroupOrder.NAME))
+            }
+            RailMenuLabel("Session order")
+            RailMenuItem(
+                "Recent activity",
+                "rail_session_recent",
+                prefs.sessionOrder == RailSessionOrder.RECENT_ACTIVITY,
+            ) {
+                open = false
+                onEvent(RailEvent.SetSessionOrder(RailSessionOrder.RECENT_ACTIVITY))
+            }
+            RailMenuItem("Created", "rail_session_created", prefs.sessionOrder == RailSessionOrder.CREATED) {
+                open = false
+                onEvent(RailEvent.SetSessionOrder(RailSessionOrder.CREATED))
+            }
+            RailMenuItem("Name", "rail_session_name", prefs.sessionOrder == RailSessionOrder.NAME) {
+                open = false
+                onEvent(RailEvent.SetSessionOrder(RailSessionOrder.NAME))
+            }
+            RailMenuLabel("Filters")
+            RailMenuItem("Pinned only", "rail_pinned_only", prefs.pinnedOnly) {
+                open = false
+                onEvent(RailEvent.SetPinnedOnly(!prefs.pinnedOnly))
+            }
+            RailMenuLabel("Source")
+            RailMenuItem("All sources", "rail_source_all", prefs.source == null) {
+                open = false
+                onEvent(RailEvent.SetSource(null))
+            }
+            state.sources.forEach { source ->
+                RailMenuItem(source, "rail_source_$source", prefs.source == source) {
+                    open = false
+                    onEvent(RailEvent.SetSource(source))
+                }
+            }
+            RailMenuLabel("Projects")
+            RailMenuItem("All projects", "rail_project_all", prefs.selectedProjects == null) {
+                open = false
+                onEvent(RailEvent.SetProjectFilter(null))
+            }
+            state.projects.forEach { project ->
+                val label = if (project.ungrouped) "Ungrouped · ${project.label}" else project.label
+                val selected = prefs.selectedProjects?.let { project.id in it } ?: true
+                RailMenuItem(label, "rail_project_option_${project.id}", selected) {
+                    open = false
+                    onEvent(
+                        RailEvent.SetProjectFilter(prefs.withProjectToggled(project.id, allOptionIds).selectedProjects),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RailMenuLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
+    )
+}
+
+@Composable
+private fun RailMenuItem(
+    text: String,
+    tag: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (selected) {
+                    HermesSymbol(
+                        icon = HermesIcon.Check,
+                        size = 14.dp,
+                        tint = MaterialTheme.colorScheme.primary,
+                        contentDescription = "Selected",
+                    )
+                } else {
+                    Spacer(Modifier.width(14.dp))
+                }
+                Spacer(Modifier.width(Spacing.sm))
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+        onClick = onClick,
+        modifier = Modifier.testTag(tag),
+    )
 }
 
 @Composable
@@ -251,7 +503,10 @@ private fun RailRow(
 ) {
     val tint = projectTint(row.tint)
     val neutral = MaterialTheme.colorScheme.surfaceVariant
-    val container = (tint ?: neutral).copy(alpha = if (row.collapsed) 0.26f else 0.17f)
+    // Expanded header and the sessions below it share one tint; only a collapsed header is
+    // stronger so groups still read as blocks while folded.
+    val alpha = if (row is ProjectRailRow.Header && row.collapsed) 0.26f else 0.17f
+    val container = (tint ?: neutral).copy(alpha = alpha)
     val shape = groupShape(row.firstInGroup, row.lastInGroup)
     Box(
         modifier =
@@ -271,10 +526,20 @@ private fun RailRow(
                 is ProjectRailRow.Repo -> LabelRow("${row.label} · ${row.count}", tint)
                 is ProjectRailRow.Lane -> LabelRow("${row.label} · ${row.count}", tint)
                 is ProjectRailRow.Session -> SessionRow(row, state, tint, onEvent)
+                is ProjectRailRow.Old ->
+                    RailActionRow(
+                        label = "old·${row.count} ${if (row.expanded) "▾" else "▸"}",
+                        tint = tint,
+                        tag = "rail_old_${row.projectId}",
+                    ) {
+                        onEvent(RailEvent.ToggleOld(row.projectId))
+                    }
                 is ProjectRailRow.LoadMore ->
                     RailActionRow("Load more", tint, "rail_load_more") {
                         onEvent(RailEvent.LoadMore(row.projectId, row.cursor))
                     }
+                is ProjectRailRow.Loading ->
+                    RailActionRow("Loading…", tint, "rail_loading_${row.projectId}") {}
                 is ProjectRailRow.Truncated ->
                     RailActionRow("Refresh", tint, "rail_truncated") {
                         onEvent(RailEvent.Retry)
@@ -299,11 +564,71 @@ private fun groupShape(
 }
 
 @Composable
+private fun CompactHeaderRow(
+    row: ProjectRailRow.Header,
+    tint: Color?,
+    onEvent: (RailEvent) -> Unit,
+) {
+    val spine = tint ?: MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(onClick = { onEvent(RailEvent.ToggleProject(row.projectId)) })
+                .padding(vertical = Spacing.xs, horizontal = Spacing.xs)
+                .testTag("rail_project_${row.projectId}"),
+    ) {
+        Box(
+            Modifier
+                .width(2.dp)
+                .height(Spacing.md)
+                .clip(CircleShape)
+                .background(spine),
+        )
+        val iconText = row.icon?.takeIf { it.isNotBlank() } ?: row.label.take(1).uppercase()
+        Text(
+            text = iconText,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = row.label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).testTag("rail_project_name_${row.projectId}"),
+        )
+        Text(
+            text =
+                buildString {
+                    append(row.count)
+                    if (row.pinnedCount > 0) append(" · 📌${row.pinnedCount}")
+                    append(" ▾")
+                },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.testTag("rail_project_count_${row.projectId}"),
+        )
+    }
+}
+
+@Composable
 private fun HeaderRow(
     row: ProjectRailRow.Header,
     tint: Color?,
     onEvent: (RailEvent) -> Unit,
 ) {
+    if (!row.collapsed) {
+        CompactHeaderRow(row, tint, onEvent)
+        return
+    }
     val spine = tint ?: MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
     Box(
         modifier =
@@ -510,11 +835,19 @@ private fun SessionRow(
                     Box(
                         Modifier
                             .align(Alignment.TopEnd)
-                            .size(4.dp)
+                            .size(12.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primary)
-                            .testTag("pinned_dot"),
-                    )
+                            .testTag("pinned_badge"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        HermesSymbol(
+                            icon = HermesIcon.PushPin,
+                            size = 8.dp,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            contentDescription = "Pinned",
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(CellPad))

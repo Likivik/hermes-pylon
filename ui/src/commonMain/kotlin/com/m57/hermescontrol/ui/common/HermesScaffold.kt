@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.ui.common
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerState
@@ -15,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -142,7 +144,11 @@ fun HermesScaffold(
                 )
             },
             content = { insets ->
-                val body: @Composable () -> Unit = { content(insets) }
+                val body: @Composable () -> Unit = {
+                    Box(modifier = Modifier.fillMaxSize().hazeSource(hazeState)) {
+                        content(insets)
+                    }
+                }
                 if (onRefresh != null) {
                     val pullState = rememberPullToRefreshState()
                     PullToRefreshBox(

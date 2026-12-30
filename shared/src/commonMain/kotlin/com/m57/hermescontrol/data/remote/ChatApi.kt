@@ -23,6 +23,10 @@ interface ChatApi {
         excludeSources: String? = null,
         /** Profile whose session store to list; omitting it lists the default profile. */
         profile: String? = null,
+        /** `exclude` (default), `only` or `include`, matching the gateway's archived filter. */
+        archived: String? = null,
+        minMessages: Int? = null,
+        cwdPrefix: String? = null,
     ): GatewayResponse<SessionListResponse>
 
     suspend fun getSession(sessionId: String): GatewayResponse<SessionInfo>

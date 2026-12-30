@@ -197,8 +197,21 @@ class HermesApi(
         source: String?,
         excludeSources: String?,
         profile: String?,
+        archived: String?,
+        minMessages: Int?,
+        cwdPrefix: String?,
     ): GatewayResponse<SessionListResponse> =
-        sessions.getSessions(limit, offset, order, source, excludeSources, profile)
+        sessions.getSessions(
+            limit,
+            offset,
+            order,
+            source,
+            excludeSources,
+            profile,
+            archived,
+            minMessages,
+            cwdPrefix,
+        )
 
     override suspend fun getSession(sessionId: String): GatewayResponse<SessionInfo> = sessions.getSession(sessionId)
 

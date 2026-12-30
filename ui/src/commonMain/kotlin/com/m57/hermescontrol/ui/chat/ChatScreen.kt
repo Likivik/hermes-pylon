@@ -118,6 +118,7 @@ import com.m57.hermescontrol.ui.common.SecureGatewayMediaPlayer
 import com.m57.hermescontrol.ui.common.rememberHermesGlassModifier
 import com.m57.hermescontrol.ui.model.components.ModelPickerDialog
 import com.m57.hermescontrol.ui.plugins.WardenPromptHost
+import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -390,6 +391,9 @@ fun ChatScreen(
                 currentSessionId = state.currentSessionId,
                 railMeta = railMeta,
                 status = state.railStatus,
+                preferences = state.rail.preferences,
+                projects = state.rail.projectOptions,
+                sources = state.rail.railSources,
             )
         val onRailEvent: (RailEvent) -> Unit = { event ->
             when (event) {
@@ -398,7 +402,15 @@ fun ChatScreen(
                 is RailEvent.Delete -> viewModel.deleteActiveRailSession(event.sessionId)
                 is RailEvent.Edit -> editingSessionId = event.sessionId
                 is RailEvent.ToggleProject -> viewModel.toggleProjectExpanded(event.projectId)
+                is RailEvent.ToggleOld -> viewModel.toggleOldSection(event.projectId)
                 is RailEvent.LoadMore -> viewModel.loadMoreProject(event.projectId, event.cursor)
+                RailEvent.ExpandAll -> viewModel.expandAllProjects()
+                RailEvent.CollapseAll -> viewModel.collapseAllProjects()
+                is RailEvent.SetGroupOrder -> viewModel.setRailGroupOrder(event.order)
+                is RailEvent.SetSessionOrder -> viewModel.setRailSessionOrder(event.order)
+                is RailEvent.SetPinnedOnly -> viewModel.setRailPinnedOnly(event.pinnedOnly)
+                is RailEvent.SetSource -> viewModel.setRailSource(event.source)
+                is RailEvent.SetProjectFilter -> viewModel.setRailProjectFilter(event.selectedProjects)
                 RailEvent.Retry -> viewModel.refreshSessions()
                 RailEvent.SignIn -> AuthSessionState.requireSignIn()
             }
@@ -599,6 +611,7 @@ fun ChatScreen(
                             modifier =
                                 Modifier
                                     .fillMaxSize()
+                                    .hazeSource(hazeState)
                                     .padding(start = RailGutter),
                         ) {
                             // Likivik patch: status pill as an overlay on the message list,
@@ -760,6 +773,7 @@ fun ChatScreen(
                                 Modifier
                                     .fillMaxWidth()
                                     .height(tintTotal)
+                                    .hazeSource(hazeState)
                                     .background(
                                         Brush.verticalGradient(
                                             colorStops =

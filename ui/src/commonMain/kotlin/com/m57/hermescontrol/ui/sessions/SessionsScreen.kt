@@ -39,14 +39,17 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -65,14 +68,17 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m57.hermescontrol.AppEnvironment
 import com.m57.hermescontrol.ChatScreen
+import com.m57.hermescontrol.CronJobsScreen
 import com.m57.hermescontrol.NavigationController
 import com.m57.hermescontrol.data.local.AuthDefaults
+import com.m57.hermescontrol.data.local.rememberPreferencesStore
 import com.m57.hermescontrol.data.model.SessionInfo
 import com.m57.hermescontrol.data.model.SessionLiveStatus
 import com.m57.hermescontrol.data.model.SessionSearchResult
@@ -99,12 +105,35 @@ import com.m57.hermescontrol.generated.resources.sessions_action_delete_n
 import com.m57.hermescontrol.generated.resources.sessions_action_deselect_all
 import com.m57.hermescontrol.generated.resources.sessions_action_prune
 import com.m57.hermescontrol.generated.resources.sessions_action_select_all
+import com.m57.hermescontrol.generated.resources.sessions_action_unarchive
+import com.m57.hermescontrol.generated.resources.sessions_action_unarchive_n
 import com.m57.hermescontrol.generated.resources.sessions_automations_empty_desc
 import com.m57.hermescontrol.generated.resources.sessions_automations_empty_title
 import com.m57.hermescontrol.generated.resources.sessions_bulk_delete_message
 import com.m57.hermescontrol.generated.resources.sessions_bulk_delete_title
+import com.m57.hermescontrol.generated.resources.sessions_cron_manage
 import com.m57.hermescontrol.generated.resources.sessions_delete_message
 import com.m57.hermescontrol.generated.resources.sessions_delete_title
+import com.m57.hermescontrol.generated.resources.sessions_filter_action
+import com.m57.hermescontrol.generated.resources.sessions_filter_chip_excluded
+import com.m57.hermescontrol.generated.resources.sessions_filter_chip_min
+import com.m57.hermescontrol.generated.resources.sessions_filter_chip_profile
+import com.m57.hermescontrol.generated.resources.sessions_filter_chip_project
+import com.m57.hermescontrol.generated.resources.sessions_filter_chip_source
+import com.m57.hermescontrol.generated.resources.sessions_filter_done
+import com.m57.hermescontrol.generated.resources.sessions_filter_min_messages
+import com.m57.hermescontrol.generated.resources.sessions_filter_min_messages_placeholder
+import com.m57.hermescontrol.generated.resources.sessions_filter_profile
+import com.m57.hermescontrol.generated.resources.sessions_filter_profile_placeholder
+import com.m57.hermescontrol.generated.resources.sessions_filter_project
+import com.m57.hermescontrol.generated.resources.sessions_filter_project_placeholder
+import com.m57.hermescontrol.generated.resources.sessions_filter_remove_chip
+import com.m57.hermescontrol.generated.resources.sessions_filter_reset_all
+import com.m57.hermescontrol.generated.resources.sessions_filter_sort_label
+import com.m57.hermescontrol.generated.resources.sessions_filter_source_any
+import com.m57.hermescontrol.generated.resources.sessions_filter_source_exclude
+import com.m57.hermescontrol.generated.resources.sessions_filter_source_include
+import com.m57.hermescontrol.generated.resources.sessions_filter_title
 import com.m57.hermescontrol.generated.resources.sessions_fork_indicator
 import com.m57.hermescontrol.generated.resources.sessions_live_status_waiting
 import com.m57.hermescontrol.generated.resources.sessions_live_status_working
@@ -124,8 +153,13 @@ import com.m57.hermescontrol.generated.resources.sessions_section_automation_run
 import com.m57.hermescontrol.generated.resources.sessions_section_automation_unknown
 import com.m57.hermescontrol.generated.resources.sessions_section_pinned
 import com.m57.hermescontrol.generated.resources.sessions_section_recent
+import com.m57.hermescontrol.generated.resources.sessions_sort_created
+import com.m57.hermescontrol.generated.resources.sessions_sort_recent
 import com.m57.hermescontrol.generated.resources.sessions_stat_messages
 import com.m57.hermescontrol.generated.resources.sessions_stat_total
+import com.m57.hermescontrol.generated.resources.sessions_tab_archived
+import com.m57.hermescontrol.generated.resources.sessions_tab_archived_empty_desc
+import com.m57.hermescontrol.generated.resources.sessions_tab_archived_empty_title
 import com.m57.hermescontrol.generated.resources.sessions_tab_automations
 import com.m57.hermescontrol.generated.resources.sessions_tab_conversations
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
@@ -133,6 +167,7 @@ import com.m57.hermescontrol.theme.LocalSpacing
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
+import com.m57.hermescontrol.ui.common.ExposedDropdownField
 import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.NavIcon
 import com.m57.hermescontrol.ui.common.SearchBar
@@ -331,7 +366,7 @@ fun rememberSessionsToDisplay(
         if (state.isSearchMode) displayedSessions(state) else sessionSections.pinned + sessionSections.recent
     }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SessionsScreen(
     modifier: Modifier = Modifier,
@@ -340,6 +375,7 @@ fun SessionsScreen(
 ) {
     val gatewayInstanceId =
         AppEnvironment.current.auth.getSelectedProfileId() ?: AuthDefaults.PROFILE_ID
+    val preferences = rememberPreferencesStore()
     val screenViewModel =
         viewModel
             ?: androidx.lifecycle.viewmodel.compose.viewModel(
@@ -347,6 +383,7 @@ fun SessionsScreen(
             ) {
                 SessionsViewModel(
                     profileProvider = ProfileProvider { GatewayConnection.currentProfileName() },
+                    preferences = preferences,
                 )
             }
     val state by screenViewModel.uiState.collectAsStateWithLifecycle()
@@ -522,6 +559,26 @@ fun SessionsScreen(
         )
     }
 
+    // Filter sheet: search stays visible above; every other control lives here.
+    if (state.showFilterSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { screenViewModel.closeFilterSheet() },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            modifier = Modifier.testTag("sessions_filter_sheet"),
+        ) {
+            SessionsFilterSheet(
+                state = state,
+                onSourceSelected = { screenViewModel.setSourceFilter(it) },
+                onToggleExcludedSource = { screenViewModel.toggleExcludedSource(it) },
+                onProfileChanged = { screenViewModel.setProfileFilter(it) },
+                onCwdPrefixChanged = { screenViewModel.setCwdPrefix(it) },
+                onMinMessagesChanged = { screenViewModel.setMinMessages(it) },
+                onResetAll = { screenViewModel.resetFilters() },
+                onDone = { screenViewModel.closeFilterSheet() },
+            )
+        }
+    }
+
     HermesScaffold(
         title = { Text(stringResource(Res.string.screen_history)) },
         navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
@@ -541,7 +598,7 @@ fun SessionsScreen(
                             start = spacing.md,
                             end = spacing.md,
                             top = insets.top + spacing.sm,
-                            bottom = spacing.sm,
+                            bottom = spacing.xs,
                         ),
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
@@ -557,9 +614,15 @@ fun SessionsScreen(
                     label = { Text(stringResource(Res.string.sessions_tab_automations)) },
                     modifier = Modifier.testTag("history_tab_automations"),
                 )
+                FilterChip(
+                    selected = state.section == HistorySection.ARCHIVED,
+                    onClick = { screenViewModel.selectSection(HistorySection.ARCHIVED) },
+                    label = { Text(stringResource(Res.string.sessions_tab_archived)) },
+                    modifier = Modifier.testTag("history_tab_archived"),
+                )
             }
 
-            // ── Search + bulk toggle (always visible) ─────────────
+            // ── Search + filter + bulk toggle (always visible) ─────
             Row(
                 modifier =
                     Modifier
@@ -573,7 +636,16 @@ fun SessionsScreen(
                     placeholder = stringResource(Res.string.sessions_search_placeholder),
                     modifier = Modifier.weight(1f),
                 )
-                Spacer(modifier = Modifier.width(Spacing.sm))
+                Spacer(modifier = Modifier.width(Spacing.xs))
+                IconButton(
+                    onClick = { screenViewModel.openFilterSheet() },
+                    modifier = Modifier.testTag("sessions_filter_button"),
+                ) {
+                    HermesSymbol(
+                        icon = HermesIcon.Tune,
+                        contentDescription = stringResource(Res.string.sessions_filter_action),
+                    )
+                }
                 IconButton(onClick = { screenViewModel.toggleSelecting() }) {
                     HermesSymbol(
                         icon = if (state.isSelecting) HermesIcon.Close else HermesIcon.SelectAll,
@@ -584,6 +656,75 @@ fun SessionsScreen(
                                 stringResource(Res.string.content_desc_enter_selection)
                             },
                     )
+                }
+            }
+
+            // ── Sort + active filter chips ─────────────────────────
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.md, vertical = spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.sessions_filter_sort_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FilterChip(
+                        selected = state.sort == SessionSort.RECENT,
+                        onClick = { screenViewModel.setSort(SessionSort.RECENT) },
+                        label = { Text(stringResource(Res.string.sessions_sort_recent)) },
+                        modifier = Modifier.testTag("sessions_sort_recent"),
+                    )
+                    FilterChip(
+                        selected = state.sort == SessionSort.CREATED,
+                        onClick = { screenViewModel.setSort(SessionSort.CREATED) },
+                        label = { Text(stringResource(Res.string.sessions_sort_created)) },
+                        modifier = Modifier.testTag("sessions_sort_created"),
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    val chips = activeFilterChips(state.section, state.filters)
+                    if (chips.isNotEmpty()) {
+                        TextButton(
+                            onClick = { screenViewModel.resetFilters() },
+                            modifier = Modifier.testTag("sessions_filter_reset_all"),
+                        ) {
+                            Text(stringResource(Res.string.sessions_filter_reset_all))
+                        }
+                    }
+                }
+                val activeChips = activeFilterChips(state.section, state.filters)
+                if (activeChips.isNotEmpty()) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        activeChips.forEach { chip ->
+                            val label = filterChipLabel(chip)
+                            FilterChip(
+                                selected = true,
+                                onClick = { screenViewModel.removeFilterChip(chip) },
+                                label = { Text(label) },
+                                trailingIcon = {
+                                    HermesSymbol(
+                                        icon = HermesIcon.Close,
+                                        contentDescription =
+                                            stringResource(Res.string.sessions_filter_remove_chip, label),
+                                        size = 16.dp,
+                                    )
+                                },
+                                modifier = Modifier.testTag("filter_chip_${chip.kind}_${chip.value}"),
+                            )
+                        }
+                    }
                 }
             }
 
@@ -649,7 +790,9 @@ fun SessionsScreen(
                                                     isSelecting = state.isSelecting,
                                                     isSelected = session.id in state.selectedIds,
                                                     isDeleting = session.id in state.deletingSessionIds,
+                                                    isUnarchiving = session.id in state.unarchivingSessionIds,
                                                     isPinned = session.pinned == true,
+                                                    showUnarchive = state.section == HistorySection.ARCHIVED,
                                                     highlightBackground = primaryContainer,
                                                     highlightForeground = onPrimaryContainer,
                                                     onCardClick = {
@@ -677,6 +820,9 @@ fun SessionsScreen(
                                                     onTogglePin = {
                                                         screenViewModel.toggleSessionPin(session)
                                                     },
+                                                    onUnarchive = {
+                                                        screenViewModel.unarchiveSession(session.id)
+                                                    },
                                                     onDelete = { screenViewModel.requestDeleteSession(session.id) },
                                                 )
                                             }
@@ -700,27 +846,28 @@ fun SessionsScreen(
 
                     state.sessions.isEmpty() -> {
                         val isAutomations = state.section == HistorySection.AUTOMATIONS
+                        val isArchived = state.section == HistorySection.ARCHIVED
                         EmptyState(
                             title =
                                 stringResource(
-                                    if (isAutomations) {
-                                        Res.string.sessions_automations_empty_title
-                                    } else {
-                                        Res.string.history_empty_title
+                                    when {
+                                        isArchived -> Res.string.sessions_tab_archived_empty_title
+                                        isAutomations -> Res.string.sessions_automations_empty_title
+                                        else -> Res.string.history_empty_title
                                     },
                                 ),
                             subtitle =
                                 stringResource(
-                                    if (isAutomations) {
-                                        Res.string.sessions_automations_empty_desc
-                                    } else {
-                                        Res.string.history_empty_desc
+                                    when {
+                                        isArchived -> Res.string.sessions_tab_archived_empty_desc
+                                        isAutomations -> Res.string.sessions_automations_empty_desc
+                                        else -> Res.string.history_empty_desc
                                     },
                                 ),
                             icon = HermesIcon.History,
                             // Automation runs are started by the scheduler, never from chat.
                             actionLabel =
-                                if (isAutomations) {
+                                if (isAutomations || isArchived) {
                                     null
                                 } else {
                                     stringResource(Res.string.empty_action_start_chat)
@@ -829,7 +976,9 @@ fun SessionsScreen(
                                     isSelecting = state.isSelecting,
                                     isSelected = session.id in state.selectedIds,
                                     isDeleting = session.id in state.deletingSessionIds,
+                                    isUnarchiving = session.id in state.unarchivingSessionIds,
                                     isPinned = session.pinned == true,
+                                    showUnarchive = state.section == HistorySection.ARCHIVED,
                                     highlightBackground = primaryContainer,
                                     highlightForeground = onPrimaryContainer,
                                     onCardClick = {
@@ -853,6 +1002,7 @@ fun SessionsScreen(
                                         screenViewModel.toggleSessionSelection(session.id)
                                     },
                                     onTogglePin = { screenViewModel.toggleSessionPin(session) },
+                                    onUnarchive = { screenViewModel.unarchiveSession(session.id) },
                                     onDelete = { screenViewModel.requestDeleteSession(session.id) },
                                 )
                             }
@@ -862,6 +1012,32 @@ fun SessionsScreen(
                                 contentPadding = listPadding,
                                 verticalArrangement = listItemSpacing,
                             ) {
+                                if (state.section == HistorySection.AUTOMATIONS) {
+                                    item(key = "cron_management_link") {
+                                        Row(
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(vertical = spacing.xs),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            OutlinedButton(
+                                                onClick = {
+                                                    NavigationController.pushTo(CronJobsScreen)
+                                                },
+                                                modifier = Modifier.testTag("sessions_cron_manage_link"),
+                                            ) {
+                                                HermesSymbol(
+                                                    icon = HermesIcon.Schedule,
+                                                    contentDescription = null,
+                                                    size = 18.dp,
+                                                )
+                                                Spacer(modifier = Modifier.width(spacing.xs))
+                                                Text(stringResource(Res.string.sessions_cron_manage))
+                                            }
+                                        }
+                                    }
+                                }
                                 if (sessionSections.pinned.isNotEmpty()) {
                                     item(key = "pinned_sessions_header") {
                                         SessionSectionHeader(
@@ -1016,6 +1192,28 @@ fun SessionsScreen(
                                     stringResource(Res.string.sessions_action_select_all)
                                 },
                             )
+                        }
+
+                        // Unarchive selected (Archived tab only)
+                        if (state.section == HistorySection.ARCHIVED) {
+                            OutlinedButton(
+                                onClick = { screenViewModel.unarchiveSelected() },
+                                enabled = !state.isDeletingBulk,
+                                modifier = Modifier.testTag("sessions_bulk_unarchive"),
+                            ) {
+                                HermesSymbol(
+                                    icon = HermesIcon.Update,
+                                    contentDescription = null,
+                                    size = 18.dp,
+                                )
+                                Spacer(modifier = Modifier.width(Spacing.xs))
+                                Text(
+                                    stringResource(
+                                        Res.string.sessions_action_unarchive_n,
+                                        state.selectedIds.size,
+                                    ),
+                                )
+                            }
                         }
 
                         // Delete selected
@@ -1211,13 +1409,16 @@ private fun SessionCard(
     isSelecting: Boolean,
     isSelected: Boolean,
     isDeleting: Boolean,
+    isUnarchiving: Boolean,
     isPinned: Boolean,
+    showUnarchive: Boolean,
     highlightBackground: Color,
     highlightForeground: Color,
     onCardClick: () -> Unit,
     onCardLongClick: () -> Unit,
     onToggleSelection: () -> Unit,
     onTogglePin: () -> Unit,
+    onUnarchive: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val spacing = LocalSpacing.current
@@ -1339,6 +1540,29 @@ private fun SessionCard(
             // Action buttons (not in select mode)
             if (!isSelecting) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    if (showUnarchive) {
+                        if (isUnarchiving) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            IconButton(
+                                onClick = onUnarchive,
+                                modifier =
+                                    Modifier
+                                        .size(32.dp)
+                                        .testTag("session_unarchive_${session.id}"),
+                            ) {
+                                HermesSymbol(
+                                    icon = HermesIcon.Update,
+                                    contentDescription = stringResource(Res.string.sessions_action_unarchive),
+                                    size = 16.dp,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
                     SessionPinButton(
                         sessionId = session.id,
                         isPinned = isPinned,
@@ -1402,13 +1626,16 @@ private fun SearchResultCard(
     isSelecting: Boolean,
     isSelected: Boolean,
     isDeleting: Boolean,
+    isUnarchiving: Boolean,
     isPinned: Boolean,
+    showUnarchive: Boolean,
     highlightBackground: Color,
     highlightForeground: Color,
     onCardClick: () -> Unit,
     onCardLongClick: () -> Unit,
     onToggleSelection: () -> Unit,
     onTogglePin: () -> Unit,
+    onUnarchive: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val spacing = LocalSpacing.current
@@ -1542,6 +1769,29 @@ private fun SearchResultCard(
             // Action buttons (not in select mode)
             if (!isSelecting) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    if (showUnarchive) {
+                        if (isUnarchiving) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            IconButton(
+                                onClick = onUnarchive,
+                                modifier =
+                                    Modifier
+                                        .size(32.dp)
+                                        .testTag("session_unarchive_${session.id}"),
+                            ) {
+                                HermesSymbol(
+                                    icon = HermesIcon.Update,
+                                    contentDescription = stringResource(Res.string.sessions_action_unarchive),
+                                    size = 16.dp,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
                     SessionPinButton(
                         sessionId = session.id,
                         isPinned = isPinned,
@@ -1566,6 +1816,131 @@ private fun SearchResultCard(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun filterChipLabel(chip: ActiveFilterChip): String =
+    when (chip.kind) {
+        SessionFilterKind.SOURCE -> stringResource(Res.string.sessions_filter_chip_source, chip.value)
+        SessionFilterKind.EXCLUDED_SOURCE ->
+            stringResource(Res.string.sessions_filter_chip_excluded, chip.value)
+        SessionFilterKind.PROFILE -> stringResource(Res.string.sessions_filter_chip_profile, chip.value)
+        SessionFilterKind.CWD_PREFIX ->
+            stringResource(Res.string.sessions_filter_chip_project, chip.value)
+        SessionFilterKind.MIN_MESSAGES ->
+            stringResource(Res.string.sessions_filter_chip_min, chip.value)
+    }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SessionsFilterSheet(
+    state: SessionsUiState,
+    onSourceSelected: (String?) -> Unit,
+    onToggleExcludedSource: (String) -> Unit,
+    onProfileChanged: (String?) -> Unit,
+    onCwdPrefixChanged: (String) -> Unit,
+    onMinMessagesChanged: (Int) -> Unit,
+    onResetAll: () -> Unit,
+    onDone: () -> Unit,
+) {
+    val spacing = LocalSpacing.current
+    val anySourceLabel = stringResource(Res.string.sessions_filter_source_any)
+    val sourceOptions =
+        if (state.section == HistorySection.ARCHIVED) {
+            listOf("telegram", "web", "cli", "api", "cron", "local")
+        } else {
+            listOf("telegram", "web", "cli", "api", "local")
+        }
+    var minMessagesText by remember(state.filters.minMessages) {
+        mutableStateOf(if (state.filters.minMessages > 0) state.filters.minMessages.toString() else "")
+    }
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.md)
+                .padding(bottom = spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+        Text(
+            text = stringResource(Res.string.sessions_filter_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        if (state.section.supportsSourceFilters) {
+            ExposedDropdownField(
+                label = stringResource(Res.string.sessions_filter_source_include),
+                options = listOf(anySourceLabel) + sourceOptions,
+                selectedValue = state.filters.source ?: anySourceLabel,
+                onOptionSelected = { option ->
+                    onSourceSelected(option.takeUnless { it == anySourceLabel })
+                },
+            )
+            Text(
+                text = stringResource(Res.string.sessions_filter_source_exclude),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                sourceOptions.forEach { source ->
+                    FilterChip(
+                        selected = source in state.filters.excludedSources,
+                        onClick = { onToggleExcludedSource(source) },
+                        label = { Text(source) },
+                        modifier = Modifier.testTag("filter_exclude_$source"),
+                    )
+                }
+            }
+        }
+        OutlinedTextField(
+            value = state.filters.profile.orEmpty(),
+            onValueChange = { onProfileChanged(it.takeIf(String::isNotBlank)) },
+            label = { Text(stringResource(Res.string.sessions_filter_profile)) },
+            placeholder = { Text(stringResource(Res.string.sessions_filter_profile_placeholder)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("filter_profile"),
+        )
+        OutlinedTextField(
+            value = state.filters.cwdPrefix,
+            onValueChange = onCwdPrefixChanged,
+            label = { Text(stringResource(Res.string.sessions_filter_project)) },
+            placeholder = { Text(stringResource(Res.string.sessions_filter_project_placeholder)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("filter_project"),
+        )
+        OutlinedTextField(
+            value = minMessagesText,
+            onValueChange = { value ->
+                val digits = value.filter { it.isDigit() }
+                minMessagesText = digits
+                onMinMessagesChanged(digits.toIntOrNull() ?: 0)
+            },
+            label = { Text(stringResource(Res.string.sessions_filter_min_messages)) },
+            placeholder = { Text(stringResource(Res.string.sessions_filter_min_messages_placeholder)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth().testTag("filter_min_messages"),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(
+                onClick = onResetAll,
+                modifier = Modifier.testTag("filter_sheet_reset_all"),
+            ) {
+                Text(stringResource(Res.string.sessions_filter_reset_all))
+            }
+            Button(onClick = onDone) {
+                Text(stringResource(Res.string.sessions_filter_done))
             }
         }
     }

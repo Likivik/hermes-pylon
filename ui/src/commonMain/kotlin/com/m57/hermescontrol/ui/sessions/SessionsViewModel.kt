@@ -3,6 +3,7 @@ package com.m57.hermescontrol.ui.sessions
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.AppEnvironment
+import com.m57.hermescontrol.data.local.PreferencesStore
 import com.m57.hermescontrol.data.local.authStore
 import com.m57.hermescontrol.data.model.BulkDeleteRequest
 import com.m57.hermescontrol.data.model.PruneRequest
@@ -76,6 +77,10 @@ data class SessionsUiState(
     val searchTitles: Map<String, String> = emptyMap(),
     val liveStatuses: Map<String, SessionLiveStatus> = emptyMap(),
     val liveStatusesAuthoritative: Boolean = false,
+    val sort: SessionSort = SessionSort.RECENT,
+    val filters: SessionFilters = SessionFilters(),
+    val showFilterSheet: Boolean = false,
+    val unarchivingSessionIds: Set<String> = emptySet(),
 ) {
     val hasMore: Boolean get() = !paginationExhausted && total > serverOffset
     val isSearchMode: Boolean get() = searchQuery.isNotBlank()
@@ -102,9 +107,14 @@ class SessionsViewModel(
         ),
     private val api: ApiProvider = DefaultApiProvider,
     private val source: Sessions = DefaultSessions(api.api()),
+    private val preferences: PreferencesStore? = null,
 ) : ViewModel(), ToastHost {
     private val _uiState = MutableStateFlow(SessionsUiState())
     val uiState: StateFlow<SessionsUiState> = _uiState.asStateFlow()
+
+    init {
+        restoreViewPreferences()
+    }
 
     private val pinWriter =
         SessionPinWriter(
@@ -165,9 +175,8 @@ class SessionsViewModel(
     }
 
     /**
-     * Switch between conversation and automation history. Every section owns its own
-     * server-paginated window, so the previous section's rows, offset, selection, and
-     * search results are dropped and its in-flight loads are fenced out by generation.
+     * Switch tabs. Search text, results, selection and the previous tab's paged window are
+     * dropped; in-flight loads are fenced out by generation. Tab/sort/filters are per profile.
      */
     fun selectSection(section: HistorySection) {
         if (_uiState.value.section == section) return
@@ -177,7 +186,6 @@ class SessionsViewModel(
         loadMoreJob?.cancel()
         loadMoreJob = null
         searchJob?.cancel()
-        val query = _uiState.value.searchQuery
         _uiState.update {
             it.copy(
                 section = section,
@@ -191,11 +199,118 @@ class SessionsViewModel(
                 errorMessage = null,
                 isSelecting = false,
                 selectedIds = emptySet(),
+                searchQuery = "",
                 isSearching = false,
                 searchResults = emptyList(),
                 searchError = null,
+                showFilterSheet = false,
             )
         }
+        persistViewPreferences()
+        loadSessions()
+    }
+
+    // ── Sort / filters / persistence ────────────────────────────────────
+
+    private fun restoreViewPreferences() {
+        val store = preferences ?: return
+        val saved =
+            decodeSessionViewPreferences(
+                store.getString(sessionViewPreferencesKey(selectedProfileId())),
+            )
+        if (saved != null) {
+            _uiState.update { it.copy(section = saved.section, sort = saved.sort, filters = saved.filters) }
+        }
+    }
+
+    private fun persistViewPreferences() {
+        val store = preferences ?: return
+        val state = _uiState.value
+        store.putString(
+            sessionViewPreferencesKey(selectedProfileId()),
+            encodeSessionViewPreferences(
+                SessionViewPreferences(section = state.section, sort = state.sort, filters = state.filters),
+            ),
+        )
+    }
+
+    fun setSort(sort: SessionSort) {
+        if (_uiState.value.sort == sort) return
+        _uiState.update { it.copy(sort = sort) }
+        reloadAfterQueryChange()
+    }
+
+    fun setSourceFilter(source: String?) {
+        val normalized = source?.trim()?.takeIf { it.isNotEmpty() }
+        if (_uiState.value.filters.source == normalized) return
+        _uiState.update { it.copy(filters = it.filters.copy(source = normalized)) }
+        reloadAfterQueryChange()
+    }
+
+    fun toggleExcludedSource(source: String) {
+        val value = source.trim()
+        if (value.isEmpty()) return
+        _uiState.update { state ->
+            val excluded = state.filters.excludedSources
+            val updated =
+                if (value in excluded) excluded - value else excluded + value
+            state.copy(filters = state.filters.copy(excludedSources = updated.distinct().sorted()))
+        }
+        reloadAfterQueryChange()
+    }
+
+    fun setProfileFilter(profile: String?) {
+        val normalized = profile?.trim()?.takeIf { it.isNotEmpty() }
+        if (_uiState.value.filters.profile == normalized) return
+        _uiState.update { it.copy(filters = it.filters.copy(profile = normalized)) }
+        reloadAfterQueryChange()
+    }
+
+    fun setCwdPrefix(value: String) {
+        if (_uiState.value.filters.cwdPrefix == value) return
+        _uiState.update { it.copy(filters = it.filters.copy(cwdPrefix = value)) }
+        reloadAfterQueryChange()
+    }
+
+    fun setMinMessages(value: Int) {
+        val normalized = value.coerceAtLeast(0)
+        if (_uiState.value.filters.minMessages == normalized) return
+        _uiState.update { it.copy(filters = it.filters.copy(minMessages = normalized)) }
+        reloadAfterQueryChange()
+    }
+
+    fun resetFilters() {
+        if (_uiState.value.filters == SessionFilters()) return
+        _uiState.update { it.copy(filters = SessionFilters()) }
+        reloadAfterQueryChange()
+    }
+
+    fun removeFilterChip(chip: ActiveFilterChip) {
+        when (chip.kind) {
+            SessionFilterKind.SOURCE -> setSourceFilter(null)
+            SessionFilterKind.EXCLUDED_SOURCE -> toggleExcludedSource(chip.value)
+            SessionFilterKind.PROFILE -> setProfileFilter(null)
+            SessionFilterKind.CWD_PREFIX -> setCwdPrefix("")
+            SessionFilterKind.MIN_MESSAGES -> setMinMessages(0)
+        }
+    }
+
+    fun openFilterSheet() {
+        _uiState.update { it.copy(showFilterSheet = true) }
+    }
+
+    fun closeFilterSheet() {
+        _uiState.update { it.copy(showFilterSheet = false) }
+    }
+
+    private fun reloadAfterQueryChange() {
+        _uiState.update { it.copy(isSelecting = false, selectedIds = emptySet()) }
+        persistViewPreferences()
+        loadJob?.cancel()
+        loadJob = null
+        loadMoreJob?.cancel()
+        loadMoreJob = null
+        val query = _uiState.value.searchQuery
         if (query.isBlank()) loadSessions() else setSearchQuery(query)
     }
 
@@ -204,7 +319,16 @@ class SessionsViewModel(
         loadGeneration += 1
         loadMoreJob?.cancel()
         loadMoreJob = null
-        val section = _uiState.value.section
+        val state = _uiState.value
+        val section = state.section
+        val query =
+            buildSessionListQuery(
+                section = section,
+                sort = state.sort,
+                filters = state.filters,
+                limit = PAGE_SIZE,
+                offset = 0,
+            )
         val generation = loadGeneration
         _uiState.update { it.copy(isLoadingMore = false) }
         loadJob =
@@ -214,11 +338,15 @@ class SessionsViewModel(
                 apiCall = {
                     safeApiCall(operation = "load sessions") {
                         source.getSessions(
-                            limit = PAGE_SIZE,
-                            offset = 0,
-                            order = "recent",
-                            source = section.source,
-                            excludeSources = section.excludeSources,
+                            limit = query.limit,
+                            offset = query.offset,
+                            order = query.order,
+                            source = query.source,
+                            excludeSources = query.excludeSources,
+                            profile = query.profile,
+                            archived = query.archived,
+                            minMessages = query.minMessages,
+                            cwdPrefix = query.cwdPrefix,
                         )
                     }
                 },
@@ -258,6 +386,14 @@ class SessionsViewModel(
         val state = _uiState.value
         if (state.isLoading || state.isLoadingMore || !state.hasMore || state.isSearchMode) return
         val generation = loadGeneration
+        val query =
+            buildSessionListQuery(
+                section = state.section,
+                sort = state.sort,
+                filters = state.filters,
+                limit = PAGE_SIZE,
+                offset = state.serverOffset,
+            )
 
         _uiState.update { it.copy(isLoadingMore = true) }
         loadMoreJob =
@@ -267,11 +403,15 @@ class SessionsViewModel(
                         // Paginate strictly on the server window: the offset counts rows the
                         // server returned, never the locally merged or filtered row count.
                         source.getSessions(
-                            limit = PAGE_SIZE,
-                            offset = state.serverOffset,
-                            order = "recent",
-                            source = state.section.source,
-                            excludeSources = state.section.excludeSources,
+                            limit = query.limit,
+                            offset = query.offset,
+                            order = query.order,
+                            source = query.source,
+                            excludeSources = query.excludeSources,
+                            profile = query.profile,
+                            archived = query.archived,
+                            minMessages = query.minMessages,
+                            cwdPrefix = query.cwdPrefix,
                         )
                     }
                 when (result) {
@@ -351,7 +491,16 @@ class SessionsViewModel(
      */
     fun setSearchQuery(query: String) {
         val generation = ++searchGeneration
-        val section = _uiState.value.section
+        val state = _uiState.value
+        val section = state.section
+        val listQuery =
+            buildSessionListQuery(
+                section = section,
+                sort = state.sort,
+                filters = state.filters,
+                limit = 20,
+                offset = 0,
+            )
         // A generation number, not object identity: a rebuild while this request is in flight bumps
         // connectionGeneration(), and the answer that comes back belongs to the old client.
         val startedAt = connectionGeneration()
@@ -405,9 +554,9 @@ class SessionsViewModel(
                     safeApiCall(operation = "search sessions") {
                         source.searchSessions(
                             q = query,
-                            profile = null,
-                            source = section.source,
-                            excludeSources = section.excludeSources,
+                            profile = listQuery.profile,
+                            source = listQuery.source,
+                            excludeSources = listQuery.excludeSources,
                         )
                     }
                 // #1186: query text alone cannot fence an A -> B -> A race.
@@ -431,7 +580,13 @@ class SessionsViewModel(
                                 // #1186: LazyList uses surfaced session IDs, not lineage roots.
                                 searchResults =
                                     result.data.results.distinctBy { hit -> hit.session_id }
-                                        .filterNot { hit -> hit.session_id in deletedSearchIds },
+                                        .filterNot { hit -> hit.session_id in deletedSearchIds }
+                                        .filter { hit ->
+                                            // Search has no archived parameter; the archived tab narrows
+                                            // hits to the archived rows its list has surfaced.
+                                            section != HistorySection.ARCHIVED ||
+                                                hit.session_id in it.loadedSessionIds
+                                        },
                                 searchError = null,
                             )
                         }
@@ -650,6 +805,144 @@ class SessionsViewModel(
                     }
                     refreshAfterConflict(result.error)
                 }
+            }
+        }
+    }
+
+    // ── Unarchive (existing PATCH capability: archived = false) ─────────
+
+    fun unarchiveSession(sessionId: String) {
+        val operation = ++mutationOperation
+        _uiState.update { it.copy(unarchivingSessionIds = it.unarchivingSessionIds + sessionId) }
+        val startedAt = connectionGeneration()
+        val apiNow = api.api()
+        val profileId = selectedProfileId()
+        viewModelScope.launch {
+            val row = _uiState.value.sessions.firstOrNull { it.id == sessionId }
+            val profile = requireProfile()
+            if (profile == null) {
+                clearUnarchiving(sessionId, operation)
+                return@launch
+            }
+            val fence = resolveFence(sessionId, row, "Unarchive")
+            if (fence == null) {
+                clearUnarchiving(sessionId, operation)
+                return@launch
+            }
+            val result =
+                safeApiCall(operation = "unarchive session") {
+                    source.renameSession(
+                        sessionId = sessionId,
+                        body =
+                            SessionRenameRequest(
+                                archived = false,
+                                profile = profile,
+                                requestId = fence.requestId,
+                                expectedRevision = fence.revision,
+                                expectedGeneration = fence.generation,
+                            ),
+                    )
+                }
+            if (connectionMoved(startedAt, apiNow, profileId)) {
+                clearUnarchiving(sessionId, operation)
+                return@launch
+            }
+            when (result) {
+                is NetworkResult.Success -> {
+                    fencePendingSessionLoads()
+                    _uiState.update {
+                        it.copy(
+                            unarchivingSessionIds = it.unarchivingSessionIds - sessionId,
+                            sessions = it.sessions.filterNot { s -> s.id == sessionId },
+                            loadedSessionIds = it.loadedSessionIds - sessionId,
+                            searchResults = it.searchResults.filterNot { r -> r.session_id == sessionId },
+                            total = (it.total - 1).coerceAtLeast(0),
+                            toastMessage = "Session restored",
+                        )
+                    }
+                }
+
+                is NetworkResult.Failure -> {
+                    clearUnarchiving(sessionId, operation)
+                    _uiState.update {
+                        it.copy(toastMessage = mutationFailureText("Unarchive", result.error))
+                    }
+                    refreshAfterConflict(result.error)
+                }
+            }
+        }
+    }
+
+    private fun clearUnarchiving(
+        sessionId: String,
+        operation: Long,
+    ) {
+        if (deleteOperations[sessionId] == operation) return
+        _uiState.update { it.copy(unarchivingSessionIds = it.unarchivingSessionIds - sessionId) }
+    }
+
+    fun unarchiveSelected() {
+        val ids = _uiState.value.selectedIds.toList()
+        if (ids.isEmpty()) return
+        _uiState.update {
+            it.copy(
+                unarchivingSessionIds = it.unarchivingSessionIds + ids,
+                isSelecting = false,
+                selectedIds = emptySet(),
+            )
+        }
+        val startedAt = connectionGeneration()
+        val apiNow = api.api()
+        val profileId = selectedProfileId()
+        viewModelScope.launch {
+            val profile = requireProfile()
+            if (profile == null) {
+                _uiState.update { it.copy(unarchivingSessionIds = it.unarchivingSessionIds - ids.toSet()) }
+                return@launch
+            }
+            val restored = mutableSetOf<String>()
+            val failures = mutableListOf<String>()
+            for (id in ids) {
+                val row = _uiState.value.sessions.firstOrNull { it.id == id }
+                val fence = resolveFence(id, row, "Unarchive") ?: continue
+                val result =
+                    safeApiCall(operation = "unarchive session") {
+                        source.renameSession(
+                            sessionId = id,
+                            body =
+                                SessionRenameRequest(
+                                    archived = false,
+                                    profile = profile,
+                                    requestId = fence.requestId,
+                                    expectedRevision = fence.revision,
+                                    expectedGeneration = fence.generation,
+                                ),
+                        )
+                    }
+                when (result) {
+                    is NetworkResult.Success -> restored += id
+                    is NetworkResult.Failure -> failures += mutationFailureText("Unarchive", result.error)
+                }
+            }
+            if (connectionMoved(startedAt, apiNow, profileId)) {
+                _uiState.update { it.copy(unarchivingSessionIds = it.unarchivingSessionIds - ids.toSet()) }
+                return@launch
+            }
+            if (restored.isNotEmpty()) fencePendingSessionLoads()
+            _uiState.update {
+                it.copy(
+                    unarchivingSessionIds = it.unarchivingSessionIds - ids.toSet(),
+                    sessions = it.sessions.filterNot { s -> s.id in restored },
+                    loadedSessionIds = it.loadedSessionIds - restored,
+                    searchResults = it.searchResults.filterNot { r -> r.session_id in restored },
+                    total = (it.total - restored.size).coerceAtLeast(0),
+                    toastMessage =
+                        when {
+                            failures.isNotEmpty() -> failures.first()
+                            restored.isNotEmpty() -> "${restored.size} session(s) restored"
+                            else -> null
+                        },
+                )
             }
         }
     }
