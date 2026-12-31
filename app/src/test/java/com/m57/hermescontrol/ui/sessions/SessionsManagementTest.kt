@@ -36,7 +36,7 @@ class SessionsManagementTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        coEvery { api.getSessions(any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns
+        coEvery { api.getSessions(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns
             GatewayResponse.success(SessionListResponse(emptyList()))
         coEvery { api.searchSessions(any(), any(), any(), any()) } returns
             GatewayResponse.success(com.m57.hermescontrol.data.model.SessionSearchResponse(emptyList()))
@@ -58,7 +58,7 @@ class SessionsManagementTest {
         )
 
     private fun stubList(rows: List<SessionInfo> = emptyList()) {
-        coEvery { api.getSessions(any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns
+        coEvery { api.getSessions(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns
             GatewayResponse.success(SessionListResponse(rows, total = rows.size))
     }
 
@@ -67,7 +67,7 @@ class SessionsManagementTest {
         val vm = viewModel()
         vm.loadSessions()
         dispatcher.scheduler.advanceUntilIdle()
-        coVerify { api.getSessions(50, 0, "recent", null, "cron", null, "exclude", null, null) }
+        coVerify { api.getSessions(50, 0, "recent", null, null, "cron", null, "exclude", null, null) }
     }
 
     @Test
@@ -77,23 +77,23 @@ class SessionsManagementTest {
         vm.setProfileFilter("work")
         vm.setCwdPrefix("/repo")
         vm.setMinMessages(3)
-        vm.setSourceFilter("telegram")
+        vm.toggleSourceFilter("telegram")
         vm.toggleExcludedSource("cli")
         dispatcher.scheduler.advanceUntilIdle()
         coVerify {
-            api.getSessions(50, 0, "created", "telegram", "cli,cron", "work", "exclude", 3, "/repo")
+            api.getSessions(50, 0, "created", null, "telegram", "cli,cron", "work", "exclude", 3, "/repo")
         }
         vm.selectSection(HistorySection.ARCHIVED)
         dispatcher.scheduler.advanceUntilIdle()
         coVerify {
-            api.getSessions(50, 0, "created", "telegram", "cli", "work", "only", 3, "/repo")
+            api.getSessions(50, 0, "created", null, "telegram", "cli", "work", "only", 3, "/repo")
         }
     }
 
     @Test
     fun `reset clears filters and chips and returns to recent default`() {
         val vm = viewModel()
-        vm.setSourceFilter("web")
+        vm.toggleSourceFilter("web")
         vm.setProfileFilter("work")
         vm.setMinMessages(5)
         dispatcher.scheduler.advanceUntilIdle()
@@ -103,7 +103,7 @@ class SessionsManagementTest {
         dispatcher.scheduler.advanceUntilIdle()
         assertEquals(SessionFilters(), vm.uiState.value.filters)
         assertTrue(activeFilterChips(vm.uiState.value.section, vm.uiState.value.filters).isEmpty())
-        coVerify { api.getSessions(50, 0, "recent", null, "cron", null, "exclude", null, null) }
+        coVerify { api.getSessions(50, 0, "recent", null, null, "cron", null, "exclude", null, null) }
     }
 
     @Test

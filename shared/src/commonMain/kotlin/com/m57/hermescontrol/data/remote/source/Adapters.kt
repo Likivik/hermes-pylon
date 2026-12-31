@@ -592,6 +592,7 @@ class DefaultSessions(private val api: HermesApi) : Sessions {
         offset: Int,
         order: String,
         source: String?,
+        sources: String?,
         excludeSources: String?,
         /**
          * Profile whose session store to list. The WS socket is already profile-scoped;
@@ -608,6 +609,7 @@ class DefaultSessions(private val api: HermesApi) : Sessions {
             offset,
             order,
             source,
+            sources,
             excludeSources,
             profile,
             archived,

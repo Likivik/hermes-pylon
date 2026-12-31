@@ -47,19 +47,20 @@ class FixtureChatApi private constructor(
         offset: Int,
         order: String,
         source: String?,
+        sources: String?,
         excludeSources: String?,
         profile: String?,
         archived: String?,
         minMessages: Int?,
         cwdPrefix: String?,
     ): GatewayResponse<SessionListResponse> {
-        val sources = splitSources(source)
+        val included = splitSources(source) + splitSources(sources)
         val excluded = splitSources(excludeSources)
         val wantArchived = archived?.lowercase()
         val rows =
             snapshot.sessions
                 .filter { row ->
-                    (sources.isEmpty() || row.source in sources) &&
+                    (included.isEmpty() || row.source in included) &&
                         row.source !in excluded &&
                         when (wantArchived) {
                             "only" -> false
@@ -258,7 +259,7 @@ class FixtureChatApi private constructor(
     private fun splitSources(raw: String?): Set<String> =
         raw.orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
 
-    private fun FixtureSession.toSessionInfo(): SessionInfo =
+    internal fun FixtureSession.toSessionInfo(): SessionInfo =
         SessionInfo(
             id = id,
             title = title,
@@ -269,6 +270,10 @@ class FixtureChatApi private constructor(
             parent_session_id = parentSessionId,
             model = model,
         )
+
+    /** Snapshot rows for the sessions-screen fixture adapter; same data the chat preview serves. */
+    internal val rows: List<FixtureSession>
+        get() = snapshot.sessions
 
     companion object {
         private const val RESOURCE = "fixtures/sessions.snapshot.json"
@@ -320,11 +325,11 @@ class FixtureChatApi private constructor(
     }
 }
 
-private data class FixtureSnapshot(
+internal data class FixtureSnapshot(
     val sessions: List<FixtureSession>,
 )
 
-private data class FixtureSession(
+internal data class FixtureSession(
     val id: String,
     val source: String? = null,
     val title: String? = null,
@@ -336,4 +341,6 @@ private data class FixtureSession(
     val toolCallCount: Int = 0,
     val fixtureBucket: String? = null,
     val fixtureTags: List<String> = emptyList(),
+    val archived: Boolean = false,
+    val cwd: String? = null,
 )

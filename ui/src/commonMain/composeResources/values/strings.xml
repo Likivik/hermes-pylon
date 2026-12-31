@@ -555,7 +555,7 @@
     <string name="sessions_filter_sort_label">Sort</string>
     <string name="sessions_sort_recent">Recent</string>
     <string name="sessions_sort_created">Created</string>
-    <string name="sessions_filter_source_include">Include source</string>
+    <string name="sessions_filter_source_include">Include sources</string>
     <string name="sessions_filter_source_any">Any source</string>
     <string name="sessions_filter_source_exclude">Exclude sources</string>
     <string name="sessions_filter_profile">Profile</string>

@@ -48,6 +48,7 @@ class RestHistoryReaderTest {
             offset: Int,
             order: String,
             source: String?,
+            sources: String?,
             excludeSources: String?,
             profile: String?,
             archived: String?,

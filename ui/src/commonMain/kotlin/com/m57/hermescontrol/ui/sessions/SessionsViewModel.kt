@@ -45,6 +45,7 @@ import com.m57.hermescontrol.util.ioDispatcher as ioDispatcher
 data class SessionStats(
     val total: Int = 0,
     val messages: Int = 0,
+    val bySource: Map<String, Int> = emptyMap(),
 )
 
 data class SessionsUiState(
@@ -240,10 +241,15 @@ class SessionsViewModel(
         reloadAfterQueryChange()
     }
 
-    fun setSourceFilter(source: String?) {
-        val normalized = source?.trim()?.takeIf { it.isNotEmpty() }
-        if (_uiState.value.filters.source == normalized) return
-        _uiState.update { it.copy(filters = it.filters.copy(source = normalized)) }
+    fun toggleSourceFilter(source: String) {
+        val value = source.trim()
+        if (value.isEmpty()) return
+        _uiState.update { state ->
+            val included = state.filters.sources
+            val updated =
+                if (value in included) included - value else included + value
+            state.copy(filters = state.filters.copy(sources = updated.distinct().sorted()))
+        }
         reloadAfterQueryChange()
     }
 
@@ -287,7 +293,7 @@ class SessionsViewModel(
 
     fun removeFilterChip(chip: ActiveFilterChip) {
         when (chip.kind) {
-            SessionFilterKind.SOURCE -> setSourceFilter(null)
+            SessionFilterKind.SOURCE -> toggleSourceFilter(chip.value)
             SessionFilterKind.EXCLUDED_SOURCE -> toggleExcludedSource(chip.value)
             SessionFilterKind.PROFILE -> setProfileFilter(null)
             SessionFilterKind.CWD_PREFIX -> setCwdPrefix("")
@@ -342,6 +348,7 @@ class SessionsViewModel(
                             offset = query.offset,
                             order = query.order,
                             source = query.source,
+                            sources = query.sources,
                             excludeSources = query.excludeSources,
                             profile = query.profile,
                             archived = query.archived,
@@ -407,6 +414,7 @@ class SessionsViewModel(
                             offset = query.offset,
                             order = query.order,
                             source = query.source,
+                            sources = query.sources,
                             excludeSources = query.excludeSources,
                             profile = query.profile,
                             archived = query.archived,
@@ -621,7 +629,11 @@ class SessionsViewModel(
                         it.copy(
                             isLoadingStats = false,
                             stats =
-                                SessionStats(total = data.total, messages = data.messages),
+                                SessionStats(
+                                    total = data.total,
+                                    messages = data.messages,
+                                    bySource = data.by_source.orEmpty(),
+                                ),
                         )
                     }
                 },
