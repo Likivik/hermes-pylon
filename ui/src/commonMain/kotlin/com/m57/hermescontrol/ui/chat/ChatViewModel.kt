@@ -2003,7 +2003,7 @@ class ChatViewModel(
         viewModelScope.launch(io) {
             wsClient.edge.fireAndForget(
                 WsContracts.sessionCreate,
-                SessionCreateParams(source = "desktop"),
+                SessionCreateParams(source = "gui"),
             ) { id ->
                 trackCreateRequest(id, generation)
                 onDispatched?.invoke()
