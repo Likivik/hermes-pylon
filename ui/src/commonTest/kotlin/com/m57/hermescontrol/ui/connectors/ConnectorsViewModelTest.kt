@@ -167,6 +167,33 @@ class ConnectorsViewModelTest {
         }
 
     @Test
+    fun `open sends the account owner when listing connectors`() =
+        runTest {
+            var listParams: JsonObject? = null
+            val vm =
+                ConnectorsViewModel(
+                    request = { method, params ->
+                        when (method) {
+                            "connectors.accounts" -> CompletableDeferred(accountsResult(emptyList()))
+                            "connectors.list" -> {
+                                listParams = params.toJsonObject()
+                                CompletableDeferred(listResult(true, emptyList()))
+                            }
+                            else -> error("unexpected call $method")
+                        }
+                    },
+                    scope = scope(),
+                    clock = clock(),
+                )
+
+            vm.open()
+            advanceUntilIdle()
+
+            val owner = listParams?.get("owner") as? JsonObject
+            assertEquals(JsonPrimitive("account"), owner?.get("type"))
+        }
+
+    @Test
     fun `available gateway with no accounts or catalog rows is an empty screen`() =
         runTest {
             val methods = mutableListOf<String>()
@@ -400,7 +427,7 @@ class ConnectorsViewModelTest {
                                 val refreshed = methods.count { it == "connectors.accounts" } > 1
                                 CompletableDeferred(
                                     accountsResult(
-                                        listOf(accountRow("c-1", alias = if (refreshed) "New name" else null)),
+                                        listOf(accountRow("c-1", alias = if (refreshed) "new-name" else null)),
                                     ),
                                 )
                             }
@@ -408,7 +435,7 @@ class ConnectorsViewModelTest {
                                 CompletableDeferred(listResult(true, listOf(connectorRow("gmail", connected = true))))
                             "connectors.accounts.rename" -> {
                                 renameParams = params.toJsonObject()
-                                CompletableDeferred(accountRow("c-1", alias = "New name"))
+                                CompletableDeferred(accountRow("c-1", alias = "new-name"))
                             }
                             else -> error("unexpected call $method")
                         }
@@ -419,14 +446,48 @@ class ConnectorsViewModelTest {
 
             vm.open()
             advanceUntilIdle()
-            vm.renameAccount("c-1", "New name")
+            vm.renameAccount("c-1", "new-name")
             advanceUntilIdle()
 
             assertEquals("c-1", (renameParams?.get("connection_id") as? JsonPrimitive)?.content)
-            assertEquals("New name", (renameParams?.get("alias") as? JsonPrimitive)?.content)
+            assertEquals("new-name", (renameParams?.get("alias") as? JsonPrimitive)?.content)
             assertEquals(2, methods.count { it == "connectors.accounts" })
             assertEquals(1, methods.count { it == "connectors.list" })
-            assertEquals("New name", vm.uiState.value.accounts.single().alias)
+            assertEquals("new-name", vm.uiState.value.accounts.single().alias)
+        }
+
+    @Test
+    fun `invalid aliases are refused locally without renaming or refreshing`() =
+        runTest {
+            val methods = mutableListOf<String>()
+            val vm =
+                ConnectorsViewModel(
+                    request = { method, _ ->
+                        methods += method
+                        when (method) {
+                            "connectors.accounts" -> CompletableDeferred(accountsResult(emptyList()))
+                            "connectors.list" -> CompletableDeferred(listResult(true, emptyList()))
+                            "connectors.accounts.rename" -> CompletableDeferred(emptyMap<String, Any?>())
+                            else -> error("unexpected call $method")
+                        }
+                    },
+                    scope = scope(),
+                    clock = clock(),
+                )
+
+            vm.open()
+            advanceUntilIdle()
+            listOf("", "New name", "bad_alias", "a".repeat(33)).forEach { alias ->
+                vm.renameAccount("c-1", alias)
+                advanceUntilIdle()
+            }
+
+            assertEquals(0, methods.count { it == "connectors.accounts.rename" })
+            assertEquals(1, methods.count { it == "connectors.accounts" })
+            assertEquals(
+                "Use 1-32 lowercase letters, digits, or hyphens; start with a letter or digit",
+                vm.uiState.value.toastMessage,
+            )
         }
 
     @Test
