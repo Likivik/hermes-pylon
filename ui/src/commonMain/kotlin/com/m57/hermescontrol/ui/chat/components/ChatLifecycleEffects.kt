@@ -72,7 +72,7 @@ fun ChatLifecycleEffects(
         val target =
             if (!sessionId.isNullOrBlank()) sessionId else pendingSessionId
         if (!target.isNullOrBlank()) {
-            viewModel.switchSession(target)
+            viewModel.switchSession(target, revealInRail = true)
             if (
                 target == pendingSessionId &&
                 pendingSessionTarget == NavigationController.pendingSessionTarget

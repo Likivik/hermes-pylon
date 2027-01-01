@@ -389,6 +389,7 @@ fun ChatScreen(
             RailUiModel(
                 rows = state.rail.rows,
                 currentSessionId = state.currentSessionId,
+                revealRequest = state.rail.revealRequest,
                 railMeta = railMeta,
                 status = state.railStatus,
                 preferences = state.rail.preferences,

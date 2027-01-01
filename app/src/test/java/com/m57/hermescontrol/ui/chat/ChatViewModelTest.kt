@@ -1696,8 +1696,34 @@ class ChatViewModelTest {
             advanceUntilIdle()
 
             assertEquals("session-from-notification", viewModel.uiState.value.currentSessionId)
+            assertEquals(
+                "session-from-notification",
+                viewModel.uiState.value.rail.revealRequest?.sessionId,
+            )
             assertSent(WsMethods.SESSION_RESUME) // Should NOT create a new session
             assertNotSent(WsMethods.SESSION_CREATE)
+        }
+
+    @Test
+    fun testSwitchSession_onlyExternalNavigationRequestsRailReveal() =
+        runTest {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            viewModel.switchSession("rail-selection")
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.rail.revealRequest)
+
+            viewModel.switchSession("external-selection", revealInRail = true)
+            advanceUntilIdle()
+            val first = viewModel.uiState.value.rail.revealRequest
+            assertEquals("external-selection", first?.sessionId)
+
+            viewModel.switchSession("external-selection", revealInRail = true)
+            advanceUntilIdle()
+            val second = viewModel.uiState.value.rail.revealRequest
+            assertEquals("external-selection", second?.sessionId)
+            assertTrue(second!!.sequence > first!!.sequence)
         }
 
     // ── RPC result tests ─────────────────────────────────────────────────────

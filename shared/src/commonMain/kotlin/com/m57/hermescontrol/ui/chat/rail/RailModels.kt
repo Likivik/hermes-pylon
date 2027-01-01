@@ -106,6 +106,12 @@ data class RailRows(
     val sources: List<String>,
 )
 
+/** A one-shot request to reveal a session after navigation from outside the rail. */
+data class RailRevealRequest(
+    val sessionId: String,
+    val sequence: Long,
+)
+
 /**
  * Single immutable snapshot of everything the rail renders. The ViewModel
  * exposes one StateFlow of this; the rail stays stateless and previewable.
@@ -113,6 +119,7 @@ data class RailRows(
 data class RailUiModel(
     val rows: List<ProjectRailRow> = emptyList(),
     val currentSessionId: String? = null,
+    val revealRequest: RailRevealRequest? = null,
     val railMeta: Map<String, RailMeta> = emptyMap(),
     val status: RailLoadStatus = RailLoadStatus.Loading,
     val preferences: RailPreferences = RailPreferences(),
