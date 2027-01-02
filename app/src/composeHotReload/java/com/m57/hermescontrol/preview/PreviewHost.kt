@@ -5,8 +5,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.m57.hermescontrol.data.local.InMemoryAuthStore
+import com.m57.hermescontrol.data.model.LiveSessionSnapshot
+import com.m57.hermescontrol.data.model.SessionLiveStatus
 import com.m57.hermescontrol.data.ws.ConnectionBinding
 import com.m57.hermescontrol.data.ws.ConnectionStatus
+import com.m57.hermescontrol.data.ws.SessionLiveConnection
+import com.m57.hermescontrol.data.ws.SessionLiveStatusSource
+import com.m57.hermescontrol.data.ws.SourcedSessionLiveEvent
 import com.m57.hermescontrol.ui.chat.ChatScreen
 import com.m57.hermescontrol.ui.chat.ChatViewModel
 import com.m57.hermescontrol.ui.chat.fakes.FakeChatGateway
@@ -14,22 +19,49 @@ import com.m57.hermescontrol.ui.chat.fakes.FakeChatMessageDao
 import com.m57.hermescontrol.ui.chat.fakes.FakeChatPersistenceRepository
 import com.m57.hermescontrol.ui.chat.fakes.FakeChatTransport
 import com.m57.hermescontrol.ui.chat.fakes.FixtureChatApi
+import com.m57.hermescontrol.ui.chat.fakes.FixtureSessions
 import com.m57.hermescontrol.ui.chat.fakes.testChatEnvironment
 import com.m57.hermescontrol.ui.common.ComposeResourcesStringResolver
 import com.m57.hermescontrol.ui.profiles.ProfileProvider
+import com.m57.hermescontrol.ui.sessions.SessionsScreen
+import com.m57.hermescontrol.ui.sessions.SessionsViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
+
+/** Screens the hot-reload preview can host; select with the `screen` launch extra. */
+enum class PreviewScreen {
+    CHAT,
+    SESSIONS,
+}
 
 /**
- * Compose hot-reload preview host: the real ChatScreen over the sanitized session snapshot.
+ * Compose hot-reload preview host: real screens over the sanitized session snapshot.
  *
- * The ChatViewModel is real; the transport, persistence and auth store are in-memory. The gateway
- * serves [FixtureChatApi]: the rail lists the exported session rows and opening a session loads a
- * transcript synthesized from those rows, so the preview shows real gateway shapes end to end.
+ * ViewModels are real; transports, persistence and auth stores are in-memory. The gateway serves
+ * [FixtureChatApi]/[FixtureSessions]: both screens read the same exported session rows, so the
+ * list and the opened transcript agree.
  */
 @Composable
-fun PreviewHost(modifier: Modifier = Modifier) {
-    val previewProfileId = "profile-preview"
+fun PreviewHost(
+    modifier: Modifier = Modifier,
+    screen: PreviewScreen = PreviewScreen.SESSIONS,
+) {
     val fixtureApi = remember { FixtureChatApi.load() }
+    when (screen) {
+        PreviewScreen.CHAT -> ChatPreview(fixtureApi, modifier)
+        PreviewScreen.SESSIONS -> SessionsPreview(fixtureApi, modifier)
+    }
+}
+
+@Composable
+private fun ChatPreview(
+    fixtureApi: FixtureChatApi,
+    modifier: Modifier = Modifier,
+) {
+    val previewProfileId = "profile-preview"
     val previewSessionId = remember { fixtureApi.firstSessionId }
     val environment = remember { testChatEnvironment() }
     val repository = remember { FakeChatPersistenceRepository(FakeChatMessageDao()) }
@@ -66,4 +98,48 @@ fun PreviewHost(modifier: Modifier = Modifier) {
         transport.status.value = ConnectionStatus.CONNECTED
     }
     ChatScreen(viewModel = viewModel, modifier = modifier)
+}
+
+@Composable
+private fun SessionsPreview(
+    fixtureApi: FixtureChatApi,
+    modifier: Modifier = Modifier,
+) {
+    val previewProfileId = "profile-preview"
+    val viewModel = remember {
+        SessionsViewModel(
+            connectionGeneration = { 0L },
+            selectedProfileId = { previewProfileId },
+            profileProvider = ProfileProvider { previewProfileId },
+            liveStatusSource = PreviewLiveStatusSource(fixtureApi, previewProfileId),
+            source = FixtureSessions(fixtureApi),
+        )
+    }
+    SessionsScreen(viewModel = viewModel, modifier = modifier)
+}
+
+/** Static live statuses for the preview: the newest session works, the next waits. */
+private class PreviewLiveStatusSource(
+    fixtureApi: FixtureChatApi,
+    private val profileId: String,
+) : SessionLiveStatusSource {
+    private val snapshot =
+        LiveSessionSnapshot(
+            statusByStoredId =
+                fixtureApi.rows
+                    .sortedByDescending { it.lastActivityAt ?: it.startedAt ?: 0.0 }
+                    .take(2)
+                    .mapIndexed { index, row ->
+                        row.id to if (index == 0) SessionLiveStatus.WORKING else SessionLiveStatus.WAITING
+                    }.toMap(),
+            storedIdByRuntimeId = emptyMap(),
+        )
+
+    override suspend fun fetchActiveSessionsSnapshot(connection: SessionLiveConnection): LiveSessionSnapshot = snapshot
+
+    override val sourcedEvents: Flow<SourcedSessionLiveEvent> = emptyFlow()
+    override val connectionStatus: StateFlow<ConnectionStatus> = MutableStateFlow(ConnectionStatus.CONNECTED)
+    override val selectedProfileIds: Flow<String> = flowOf(profileId)
+
+    override fun currentConnection(profileId: String): SessionLiveConnection = SessionLiveConnection(profileId, 0)
 }

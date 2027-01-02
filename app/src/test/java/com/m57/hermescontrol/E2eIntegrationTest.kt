@@ -612,7 +612,7 @@ class E2eIntegrationTest {
         runTest {
             val session = SessionInfo("session-123", "Session 1", "2026-06-15T15:10:00Z", 5, "active")
             coEvery {
-                mockApiService.getSessions(any(), any(), any(), null, "cron", any(), any(), any(), any())
+                mockApiService.getSessions(any(), any(), any(), null, null, "cron", any(), any(), any(), any())
             } returns GatewayResponse.success(SessionListResponse(listOf(session)))
 
             val viewModel = SessionsViewModel(ioDispatcher = testDispatcher)
@@ -649,7 +649,7 @@ class E2eIntegrationTest {
     fun testSessionsLoad_failure() =
         runTest {
             coEvery {
-                mockApiService.getSessions(any(), any(), any(), null, "cron", any(), any(), any(), any())
+                mockApiService.getSessions(any(), any(), any(), null, null, "cron", any(), any(), any(), any())
             } returns createErrorResponse(500)
 
             val viewModel = SessionsViewModel(ioDispatcher = testDispatcher)

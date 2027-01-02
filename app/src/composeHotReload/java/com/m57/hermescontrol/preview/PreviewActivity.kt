@@ -20,13 +20,16 @@ class PreviewActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         applyThemeExtra(intent)
         enableEdgeToEdge()
+        // `-e screen chat|sessions`; default sessions while that screen is being worked on.
+        val screen =
+            if (intent.getStringExtra("screen") == "chat") PreviewScreen.CHAT else PreviewScreen.SESSIONS
         setContent {
             HermesThemedRoot {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.surface,
                 ) {
-                    PreviewHost()
+                    PreviewHost(screen = screen)
                 }
             }
         }

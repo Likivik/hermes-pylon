@@ -20,6 +20,7 @@ interface ChatApi {
         offset: Int = 0,
         order: String = "recent",
         source: String? = null,
+        sources: String? = null,
         excludeSources: String? = null,
         /** Profile whose session store to list; omitting it lists the default profile. */
         profile: String? = null,

@@ -68,3 +68,31 @@ The next `up` recreates and reinstalls everything.
 `status` prints ADB state, `boot_completed`, the last screenshot, and whether
 the hot session or its Gradle registry is active. `snap` reloads the app,
 settles, and writes `.hermes/shots/<utc-timestamp>[-name].png`.
+
+## Screen and theme selection
+
+The preview hosts the real Sessions screen by default. Launch extras select
+what to show:
+
+```bash
+adb shell am start -n io.github.likivik.pylon/.preview.PreviewActivity -e screen chat
+adb shell am start -n io.github.likivik.pylon/.preview.PreviewActivity -e screen sessions
+```
+
+Both screens read the same sanitized snapshot (`FixtureChatApi` for chat,
+`FixtureSessions` for the list), so opening a session from the list shows the
+same rows the chat preview serves. Live statuses are fixture-static: the newest
+session is working, the next is waiting. Theme and font extras (`theme`,
+`font`) work as before. Start the activity with its full class name:
+`io.github.likivik.pylon/com.m57.hermescontrol.preview.PreviewActivity`.
+
+## Reload limits
+
+Android hot reload uses JVM `RedefineClasses`: it can edit method bodies but
+**cannot add new classes**. After pulling a new base, adding a screen, or
+introducing any new class, `:app:reload` fails with "Adding new classes is not
+supported" — run `down` + `up` to rebuild and reinstall instead. Keep `up`
+detached (`setsid nohup ./tools/ui-loop.sh up &`): the script's cleanup trap
+stops the emulator when its process dies. If a freshly installed build still
+renders the old UI, run `adb shell pm clear io.github.likivik.pylon`: stale
+per-app state survives reinstalls and force-stops and shadows new code.

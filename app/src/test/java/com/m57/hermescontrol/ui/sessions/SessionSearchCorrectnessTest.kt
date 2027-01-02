@@ -40,7 +40,7 @@ class SessionSearchCorrectnessTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        coEvery { api.getSessions(any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns
+        coEvery { api.getSessions(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns
             GatewayResponse.success(SessionListResponse(emptyList()))
         coEvery { api.getSessionStats() } returns
             GatewayResponse.success(com.m57.hermescontrol.data.model.SessionStatsResponse())
@@ -165,7 +165,20 @@ class SessionSearchCorrectnessTest {
     fun `cancel resistant history page cannot undo a rename or resurrect a deletion`() {
         for (delete in listOf(false, true)) {
             lateinit var pending: Continuation<GatewayResponse<SessionListResponse>>
-            coEvery { api.getSessions(any(), any(), any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+            coEvery {
+                api.getSessions(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            } coAnswers {
                 suspendCoroutine { pending = it }
             }
             coEvery { api.renameSession(any(), any()) } returns GatewayResponse.success(Unit)

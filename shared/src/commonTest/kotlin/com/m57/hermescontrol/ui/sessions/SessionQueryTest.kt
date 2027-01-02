@@ -11,7 +11,7 @@ class SessionQueryTest {
             profile = " work ",
             cwdPrefix = " /repo ",
             minMessages = 3,
-            source = "telegram",
+            sources = listOf("telegram", "web"),
             excludedSources = listOf("cli"),
         )
 
@@ -24,6 +24,7 @@ class SessionQueryTest {
                 offset = 0,
                 order = "recent",
                 source = null,
+                sources = null,
                 excludeSources = "cron",
                 archived = "exclude",
                 minMessages = null,
@@ -38,7 +39,8 @@ class SessionQueryTest {
     fun `created sort and every filter reach the query`() {
         val query = buildSessionListQuery(HistorySection.CONVERSATIONS, SessionSort.CREATED, filters, 20, 40)
         assertEquals("created", query.order)
-        assertEquals("telegram", query.source)
+        assertNull(query.source)
+        assertEquals("telegram,web", query.sources)
         assertEquals("cli,cron", query.excludeSources)
         assertEquals("exclude", query.archived)
         assertEquals(3, query.minMessages)
@@ -51,6 +53,7 @@ class SessionQueryTest {
     fun `cron tab fixes source and ignores user source filters`() {
         val query = buildSessionListQuery(HistorySection.AUTOMATIONS, SessionSort.RECENT, filters, 50, 0)
         assertEquals("cron", query.source)
+        assertNull(query.sources)
         assertNull(query.excludeSources)
         assertEquals("exclude", query.archived)
         assertEquals("/repo", query.cwdPrefix)
@@ -61,7 +64,7 @@ class SessionQueryTest {
     fun `archived tab asks only for archived rows and allows source filters`() {
         val query = buildSessionListQuery(HistorySection.ARCHIVED, SessionSort.CREATED, filters, 50, 0)
         assertEquals("only", query.archived)
-        assertEquals("telegram", query.source)
+        assertEquals("telegram,web", query.sources)
         assertEquals("cli", query.excludeSources)
     }
 
@@ -72,6 +75,7 @@ class SessionQueryTest {
         assertEquals(
             listOf(
                 SessionFilterKind.SOURCE to "telegram",
+                SessionFilterKind.SOURCE to "web",
                 SessionFilterKind.EXCLUDED_SOURCE to "cli",
                 SessionFilterKind.PROFILE to "work",
                 SessionFilterKind.CWD_PREFIX to "/repo",

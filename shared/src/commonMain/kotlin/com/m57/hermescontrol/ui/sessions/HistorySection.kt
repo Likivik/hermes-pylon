@@ -35,7 +35,7 @@ data class SessionFilters(
     val profile: String? = null,
     val cwdPrefix: String = "",
     val minMessages: Int = 0,
-    val source: String? = null,
+    val sources: List<String> = emptyList(),
     val excludedSources: List<String> = emptyList(),
 )
 
@@ -50,6 +50,7 @@ data class SessionListQuery(
     val offset: Int,
     val order: String,
     val source: String?,
+    val sources: String?,
     val excludeSources: String?,
     val archived: String,
     val minMessages: Int?,
@@ -83,14 +84,26 @@ fun buildSessionListQuery(
     val source =
         when (section) {
             HistorySection.AUTOMATIONS -> AUTOMATION_SOURCE
-            else -> filters.source?.trim()?.takeIf { it.isNotEmpty() }
+            else -> null
         }
+    val sources =
+        when (section) {
+            HistorySection.AUTOMATIONS -> emptyList()
+            else ->
+                filters.sources
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .distinct()
+                    .sorted()
+        }
+    val sourcesParam = sources.joinToString(",").takeIf { it.isNotEmpty() }
     val excludeParam = excluded.joinToString(",").takeIf { it.isNotEmpty() }
     return SessionListQuery(
         limit = limit,
         offset = offset,
         order = sort.order,
         source = source,
+        sources = sourcesParam,
         excludeSources = excludeParam,
         archived = section.archivedMode,
         minMessages = filters.minMessages.takeIf { it > 0 },
@@ -119,9 +132,12 @@ fun activeFilterChips(
 ): List<ActiveFilterChip> {
     val chips = mutableListOf<ActiveFilterChip>()
     if (section.supportsSourceFilters) {
-        filters.source?.trim()?.takeIf { it.isNotEmpty() }?.let {
-            chips += ActiveFilterChip(SessionFilterKind.SOURCE, it)
-        }
+        filters.sources
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .sorted()
+            .forEach { chips += ActiveFilterChip(SessionFilterKind.SOURCE, it) }
         filters.excludedSources
             .map { it.trim() }
             .filter { it.isNotEmpty() }
@@ -158,7 +174,7 @@ fun encodeSessionViewPreferences(prefs: SessionViewPreferences): String =
         "profile=${escapePreference(prefs.filters.profile.orEmpty())}",
         "cwd=${escapePreference(prefs.filters.cwdPrefix)}",
         "min=${prefs.filters.minMessages}",
-        "source=${escapePreference(prefs.filters.source.orEmpty())}",
+        "sources=${prefs.filters.sources.joinToString(",") { escapePreference(it) }}",
         "exclude=${prefs.filters.excludedSources.joinToString(",") { escapePreference(it) }}",
     ).joinToString(";")
 
@@ -174,6 +190,12 @@ fun decodeSessionViewPreferences(value: String?): SessionViewPreferences? {
         HistorySection.entries.firstOrNull { it.name == fields["tab"] }
             ?: return null
     val sort = SessionSort.entries.firstOrNull { it.name == fields["sort"] } ?: SessionSort.RECENT
+    val included =
+        fields["sources"].orEmpty()
+            .split(",")
+            .map { unescapePreference(it).trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
     val excluded =
         fields["exclude"].orEmpty()
             .split(",")
@@ -188,7 +210,7 @@ fun decodeSessionViewPreferences(value: String?): SessionViewPreferences? {
                 profile = fields["profile"]?.let(::unescapePreference)?.takeIf { it.isNotBlank() },
                 cwdPrefix = fields["cwd"]?.let(::unescapePreference).orEmpty(),
                 minMessages = fields["min"]?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
-                source = fields["source"]?.let(::unescapePreference)?.takeIf { it.isNotBlank() },
+                sources = included,
                 excludedSources = excluded,
             ),
     )

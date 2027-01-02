@@ -42,6 +42,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -88,6 +89,8 @@ import com.m57.hermescontrol.data.remote.GatewayConnection
 import com.m57.hermescontrol.generated.resources.Res
 import com.m57.hermescontrol.generated.resources.action_cancel
 import com.m57.hermescontrol.generated.resources.action_delete
+import com.m57.hermescontrol.generated.resources.chat_clear_search_desc
+import com.m57.hermescontrol.generated.resources.chat_close_search_desc
 import com.m57.hermescontrol.generated.resources.content_desc_collapse_automation_group
 import com.m57.hermescontrol.generated.resources.content_desc_enter_selection
 import com.m57.hermescontrol.generated.resources.content_desc_exit_selection
@@ -130,7 +133,6 @@ import com.m57.hermescontrol.generated.resources.sessions_filter_project_placeho
 import com.m57.hermescontrol.generated.resources.sessions_filter_remove_chip
 import com.m57.hermescontrol.generated.resources.sessions_filter_reset_all
 import com.m57.hermescontrol.generated.resources.sessions_filter_sort_label
-import com.m57.hermescontrol.generated.resources.sessions_filter_source_any
 import com.m57.hermescontrol.generated.resources.sessions_filter_source_exclude
 import com.m57.hermescontrol.generated.resources.sessions_filter_source_include
 import com.m57.hermescontrol.generated.resources.sessions_filter_title
@@ -167,7 +169,6 @@ import com.m57.hermescontrol.theme.LocalSpacing
 import com.m57.hermescontrol.theme.Spacing
 import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
-import com.m57.hermescontrol.ui.common.ExposedDropdownField
 import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.NavIcon
 import com.m57.hermescontrol.ui.common.SearchBar
@@ -202,6 +203,8 @@ private fun sourceIcon(source: String?): HermesIcon? =
         "web", "dashboard" -> HermesIcon.Language
         "api", "rest" -> HermesIcon.Code
         "cli", "terminal" -> HermesIcon.Terminal
+        "cron" -> HermesIcon.Schedule
+        "local" -> HermesIcon.Computer
         else -> null
     }
 
@@ -214,6 +217,8 @@ private fun sourceLabel(source: String?): String =
         "web", "dashboard" -> "Web"
         "api", "rest" -> "API"
         "cli", "terminal" -> "CLI"
+        "cron" -> "Scheduled"
+        "local" -> "Desktop"
         else -> source ?: "Unknown"
     }
 
@@ -568,7 +573,9 @@ fun SessionsScreen(
         ) {
             SessionsFilterSheet(
                 state = state,
-                onSourceSelected = { screenViewModel.setSourceFilter(it) },
+                onSelectSection = { screenViewModel.selectSection(it) },
+                onSetSort = { screenViewModel.setSort(it) },
+                onToggleSource = { screenViewModel.toggleSourceFilter(it) },
                 onToggleExcludedSource = { screenViewModel.toggleExcludedSource(it) },
                 onProfileChanged = { screenViewModel.setProfileFilter(it) },
                 onCwdPrefixChanged = { screenViewModel.setCwdPrefix(it) },
@@ -579,9 +586,93 @@ fun SessionsScreen(
         }
     }
 
+    // Search lives in the top bar, mirroring chat: the field covers the title,
+    // the trailing icon clears a typed query first and closes search when empty.
+    // Closing always clears the query, so no hidden filter survives.
+    var searchActive by remember { mutableStateOf(false) }
+
     HermesScaffold(
-        title = { Text(stringResource(Res.string.screen_history)) },
+        title = {
+            if (searchActive) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SearchBar(
+                        query = state.searchQuery,
+                        onQueryChange = { screenViewModel.setSearchQuery(it) },
+                        placeholder = stringResource(Res.string.sessions_search_placeholder),
+                        modifier = Modifier.weight(1f).testTag("sessions_search_field"),
+                    )
+                    IconButton(
+                        onClick = {
+                            if (state.searchQuery.isEmpty()) {
+                                searchActive = false
+                            } else {
+                                screenViewModel.setSearchQuery("")
+                            }
+                        },
+                        modifier = Modifier.testTag("sessions_search_close"),
+                    ) {
+                        HermesSymbol(
+                            icon = HermesIcon.Close,
+                            contentDescription =
+                                stringResource(
+                                    if (state.searchQuery.isEmpty()) {
+                                        Res.string.chat_close_search_desc
+                                    } else {
+                                        Res.string.chat_clear_search_desc
+                                    },
+                                ),
+                        )
+                    }
+                }
+            } else {
+                Text(stringResource(Res.string.screen_history))
+            }
+        },
         navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
+        actions = {
+            if (!searchActive) {
+                IconButton(
+                    onClick = { searchActive = true },
+                    modifier = Modifier.testTag("sessions_search_open"),
+                ) {
+                    HermesSymbol(
+                        icon = HermesIcon.Search,
+                        contentDescription = stringResource(Res.string.sessions_search_placeholder),
+                    )
+                }
+            }
+            // Section, sort and source filters live in the sheet; tint marks non-default state.
+            val viewModified =
+                state.section != HistorySection.CONVERSATIONS ||
+                    state.sort != SessionSort.RECENT ||
+                    activeFilterChips(state.section, state.filters).isNotEmpty()
+            IconButton(
+                onClick = { screenViewModel.openFilterSheet() },
+                modifier = Modifier.testTag("sessions_filter_button"),
+            ) {
+                HermesSymbol(
+                    icon = HermesIcon.Tune,
+                    contentDescription = stringResource(Res.string.sessions_filter_action),
+                    tint =
+                        if (viewModified) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            LocalContentColor.current
+                        },
+                )
+            }
+            IconButton(onClick = { screenViewModel.toggleSelecting() }) {
+                HermesSymbol(
+                    icon = if (state.isSelecting) HermesIcon.Close else HermesIcon.SelectAll,
+                    contentDescription =
+                        if (state.isSelecting) {
+                            stringResource(Res.string.content_desc_exit_selection)
+                        } else {
+                            stringResource(Res.string.content_desc_enter_selection)
+                        },
+                )
+            }
+        },
         isRefreshing = state.isLoading,
         onRefresh = { screenViewModel.loadSessions() },
         modifier = modifier,
@@ -589,118 +680,20 @@ fun SessionsScreen(
         // Fixed header controls clear the floating bar; lists below scroll in their own
         // containers.
         Column(modifier = Modifier.fillMaxSize()) {
-            // ── History section tabs ──────────────────────────────
-            Row(
+            // ── Active filter chips (only when filters are applied) ──
+            // Section tabs, sort and source controls live in the filter sheet.
+            val activeChips = activeFilterChips(state.section, state.filters)
+            Column(
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .padding(
                             start = spacing.md,
                             end = spacing.md,
-                            top = insets.top + spacing.sm,
+                            top = insets.top + spacing.xs,
                             bottom = spacing.xs,
                         ),
-                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
-                FilterChip(
-                    selected = state.section == HistorySection.CONVERSATIONS,
-                    onClick = { screenViewModel.selectSection(HistorySection.CONVERSATIONS) },
-                    label = { Text(stringResource(Res.string.sessions_tab_conversations)) },
-                    modifier = Modifier.testTag("history_tab_conversations"),
-                )
-                FilterChip(
-                    selected = state.section == HistorySection.AUTOMATIONS,
-                    onClick = { screenViewModel.selectSection(HistorySection.AUTOMATIONS) },
-                    label = { Text(stringResource(Res.string.sessions_tab_automations)) },
-                    modifier = Modifier.testTag("history_tab_automations"),
-                )
-                FilterChip(
-                    selected = state.section == HistorySection.ARCHIVED,
-                    onClick = { screenViewModel.selectSection(HistorySection.ARCHIVED) },
-                    label = { Text(stringResource(Res.string.sessions_tab_archived)) },
-                    modifier = Modifier.testTag("history_tab_archived"),
-                )
-            }
-
-            // ── Search + filter + bulk toggle (always visible) ─────
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SearchBar(
-                    query = state.searchQuery,
-                    onQueryChange = { screenViewModel.setSearchQuery(it) },
-                    placeholder = stringResource(Res.string.sessions_search_placeholder),
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(modifier = Modifier.width(Spacing.xs))
-                IconButton(
-                    onClick = { screenViewModel.openFilterSheet() },
-                    modifier = Modifier.testTag("sessions_filter_button"),
-                ) {
-                    HermesSymbol(
-                        icon = HermesIcon.Tune,
-                        contentDescription = stringResource(Res.string.sessions_filter_action),
-                    )
-                }
-                IconButton(onClick = { screenViewModel.toggleSelecting() }) {
-                    HermesSymbol(
-                        icon = if (state.isSelecting) HermesIcon.Close else HermesIcon.SelectAll,
-                        contentDescription =
-                            if (state.isSelecting) {
-                                stringResource(Res.string.content_desc_exit_selection)
-                            } else {
-                                stringResource(Res.string.content_desc_enter_selection)
-                            },
-                    )
-                }
-            }
-
-            // ── Sort + active filter chips ─────────────────────────
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Spacing.md, vertical = spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(spacing.xs),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                ) {
-                    Text(
-                        text = stringResource(Res.string.sessions_filter_sort_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    FilterChip(
-                        selected = state.sort == SessionSort.RECENT,
-                        onClick = { screenViewModel.setSort(SessionSort.RECENT) },
-                        label = { Text(stringResource(Res.string.sessions_sort_recent)) },
-                        modifier = Modifier.testTag("sessions_sort_recent"),
-                    )
-                    FilterChip(
-                        selected = state.sort == SessionSort.CREATED,
-                        onClick = { screenViewModel.setSort(SessionSort.CREATED) },
-                        label = { Text(stringResource(Res.string.sessions_sort_created)) },
-                        modifier = Modifier.testTag("sessions_sort_created"),
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    val chips = activeFilterChips(state.section, state.filters)
-                    if (chips.isNotEmpty()) {
-                        TextButton(
-                            onClick = { screenViewModel.resetFilters() },
-                            modifier = Modifier.testTag("sessions_filter_reset_all"),
-                        ) {
-                            Text(stringResource(Res.string.sessions_filter_reset_all))
-                        }
-                    }
-                }
-                val activeChips = activeFilterChips(state.section, state.filters)
                 if (activeChips.isNotEmpty()) {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
@@ -1838,7 +1831,9 @@ private fun filterChipLabel(chip: ActiveFilterChip): String =
 @Composable
 private fun SessionsFilterSheet(
     state: SessionsUiState,
-    onSourceSelected: (String?) -> Unit,
+    onSelectSection: (HistorySection) -> Unit,
+    onSetSort: (SessionSort) -> Unit,
+    onToggleSource: (String) -> Unit,
     onToggleExcludedSource: (String) -> Unit,
     onProfileChanged: (String?) -> Unit,
     onCwdPrefixChanged: (String) -> Unit,
@@ -1847,13 +1842,14 @@ private fun SessionsFilterSheet(
     onDone: () -> Unit,
 ) {
     val spacing = LocalSpacing.current
-    val anySourceLabel = stringResource(Res.string.sessions_filter_source_any)
+    // Chips come from the server's per-source stats, plus any source already
+    // named by a filter so an active chip never disappears from the sheet.
     val sourceOptions =
-        if (state.section == HistorySection.ARCHIVED) {
-            listOf("telegram", "web", "cli", "api", "cron", "local")
-        } else {
-            listOf("telegram", "web", "cli", "api", "local")
-        }
+        (state.stats.bySource.keys + state.filters.sources + state.filters.excludedSources)
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .sorted()
     var minMessagesText by remember(state.filters.minMessages) {
         mutableStateOf(if (state.filters.minMessages > 0) state.filters.minMessages.toString() else "")
     }
@@ -1870,15 +1866,73 @@ private fun SessionsFilterSheet(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
         )
-        if (state.section.supportsSourceFilters) {
-            ExposedDropdownField(
-                label = stringResource(Res.string.sessions_filter_source_include),
-                options = listOf(anySourceLabel) + sourceOptions,
-                selectedValue = state.filters.source ?: anySourceLabel,
-                onOptionSelected = { option ->
-                    onSourceSelected(option.takeUnless { it == anySourceLabel })
-                },
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
+            FilterChip(
+                selected = state.section == HistorySection.CONVERSATIONS,
+                onClick = { onSelectSection(HistorySection.CONVERSATIONS) },
+                label = { Text(stringResource(Res.string.sessions_tab_conversations)) },
+                modifier = Modifier.testTag("history_tab_conversations"),
             )
+            FilterChip(
+                selected = state.section == HistorySection.AUTOMATIONS,
+                onClick = { onSelectSection(HistorySection.AUTOMATIONS) },
+                label = { Text(stringResource(Res.string.sessions_tab_automations)) },
+                modifier = Modifier.testTag("history_tab_automations"),
+            )
+            FilterChip(
+                selected = state.section == HistorySection.ARCHIVED,
+                onClick = { onSelectSection(HistorySection.ARCHIVED) },
+                label = { Text(stringResource(Res.string.sessions_tab_archived)) },
+                modifier = Modifier.testTag("history_tab_archived"),
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Text(
+                text = stringResource(Res.string.sessions_filter_sort_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FilterChip(
+                selected = state.sort == SessionSort.RECENT,
+                onClick = { onSetSort(SessionSort.RECENT) },
+                label = { Text(stringResource(Res.string.sessions_sort_recent)) },
+                modifier = Modifier.testTag("sessions_sort_recent"),
+            )
+            FilterChip(
+                selected = state.sort == SessionSort.CREATED,
+                onClick = { onSetSort(SessionSort.CREATED) },
+                label = { Text(stringResource(Res.string.sessions_sort_created)) },
+                modifier = Modifier.testTag("sessions_sort_created"),
+            )
+        }
+        if (state.section.supportsSourceFilters) {
+            Text(
+                text = stringResource(Res.string.sessions_filter_source_include),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                sourceOptions.forEach { source ->
+                    SourceFilterChip(
+                        source = source,
+                        count = state.stats.bySource[source],
+                        selected = source in state.filters.sources,
+                        onClick = { onToggleSource(source) },
+                        testTag = "filter_include_$source",
+                    )
+                }
+            }
             Text(
                 text = stringResource(Res.string.sessions_filter_source_exclude),
                 style = MaterialTheme.typography.labelMedium,
@@ -1890,11 +1944,12 @@ private fun SessionsFilterSheet(
                 verticalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
                 sourceOptions.forEach { source ->
-                    FilterChip(
+                    SourceFilterChip(
+                        source = source,
+                        count = null,
                         selected = source in state.filters.excludedSources,
                         onClick = { onToggleExcludedSource(source) },
-                        label = { Text(source) },
-                        modifier = Modifier.testTag("filter_exclude_$source"),
+                        testTag = "filter_exclude_$source",
                     )
                 }
             }
@@ -1944,4 +1999,40 @@ private fun SessionsFilterSheet(
             }
         }
     }
+}
+
+/** One source chip: icon, friendly label and (include row only) the server's session count. */
+@Composable
+private fun SourceFilterChip(
+    source: String,
+    count: Int?,
+    selected: Boolean,
+    onClick: () -> Unit,
+    testTag: String,
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                sourceIcon(source)?.let { icon ->
+                    HermesSymbol(
+                        icon = icon,
+                        contentDescription = null,
+                        size = 16.dp,
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
+                Text(
+                    text =
+                        if (count != null) {
+                            "${sourceLabel(source)} · $count"
+                        } else {
+                            sourceLabel(source)
+                        },
+                )
+            }
+        },
+        modifier = Modifier.testTag(testTag),
+    )
 }
