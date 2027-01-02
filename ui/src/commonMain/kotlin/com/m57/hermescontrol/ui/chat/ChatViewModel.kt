@@ -84,6 +84,7 @@ import com.m57.hermescontrol.ui.chat.rail.RAIL_OLD_AFTER_SECONDS
 import com.m57.hermescontrol.ui.chat.rail.RailGroupOrder
 import com.m57.hermescontrol.ui.chat.rail.RailLoadStatus
 import com.m57.hermescontrol.ui.chat.rail.RailPreferences
+import com.m57.hermescontrol.ui.chat.rail.RailRevealRequest
 import com.m57.hermescontrol.ui.chat.rail.RailSessionOrder
 import com.m57.hermescontrol.ui.chat.rail.autoLoadProjects
 import com.m57.hermescontrol.ui.chat.rail.defaultExpandedProjectIds
@@ -286,6 +287,7 @@ class ChatViewModel(
     internal var executionGeneration: Int? = null
 
     private var conversationGeneration = 0L
+    private var railRevealSequence = 0L
     private var lastConnectionStatus: ConnectionStatus? = null
     private val historyLoadJobs = mutableSetOf<Job>()
 
@@ -603,7 +605,7 @@ class ChatViewModel(
             val initial = initialSessionId
             if (!initial.isNullOrBlank()) {
                 initialSessionId = null
-                switchSession(initial)
+                switchSession(initial, revealInRail = true)
             } else {
                 // Likivik patch: resume the last-open session across launches
                 // instead of creating a new one every cold open. If there is
@@ -2003,7 +2005,7 @@ class ChatViewModel(
         viewModelScope.launch(io) {
             wsClient.edge.fireAndForget(
                 WsContracts.sessionCreate,
-                SessionCreateParams(source = "desktop"),
+                SessionCreateParams(source = "gui"),
             ) { id ->
                 trackCreateRequest(id, generation)
                 onDispatched?.invoke()
@@ -2740,7 +2742,20 @@ class ChatViewModel(
         }
     }
 
-    fun switchSession(sessionId: String) {
+    private fun requestRailReveal(sessionId: String) {
+        revealOwnerForSession(sessionId)
+        railRevealSequence++
+        val request = RailRevealRequest(sessionId = sessionId, sequence = railRevealSequence)
+        uiStateMutable.update { state ->
+            state.copy(rail = state.rail.copy(revealRequest = request))
+        }
+    }
+
+    fun switchSession(
+        sessionId: String,
+        revealInRail: Boolean = false,
+    ) {
+        if (revealInRail) requestRailReveal(sessionId)
         if (sessionId == uiStateMutable.value.currentSessionId) return
 
         clearPrivilegedControls()
@@ -2773,7 +2788,7 @@ class ChatViewModel(
         ActiveSessionHolder.set(sessionId)
         // Likivik patch: remember this as the last-open session for next launch.
         persistLastSession(sessionId)
-        revealOwnerForSession(sessionId)
+        if (!revealInRail) revealOwnerForSession(sessionId)
         streamingStateMutable.update { StreamingState() }
         // Likivik patch: paint from Room cache immediately instead of staring at
         // a blank loading screen while the network round-trip completes. The

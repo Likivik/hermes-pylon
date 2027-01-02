@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -116,6 +117,22 @@ class ChatSendPipelineCharacterizationTest {
         check(vm.uiState.value.currentSessionId == "s-1") { "session not installed" }
         return vm
     }
+
+    @Test
+    fun `session create uses the canonical gui source`() =
+        runTest {
+            createViewModel()
+            advanceUntilIdle()
+            fakeTransport.status.value = ConnectionStatus.CONNECTED
+            fakeTransport.eventFlow.emit(WsEvent.GatewayReady(null))
+            advanceUntilIdle()
+
+            createdViewModels.single().createNewSession()
+            advanceUntilIdle()
+
+            val create = fakeTransport.sends.single { it.method == WsMethods.SESSION_CREATE }
+            assertEquals("gui", (create.params["source"] as JsonPrimitive).content)
+        }
 
     @Test
     fun `a send before a session exists is refused`() =

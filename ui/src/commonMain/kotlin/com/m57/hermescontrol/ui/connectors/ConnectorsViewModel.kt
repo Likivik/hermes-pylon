@@ -33,6 +33,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+private val CONNECTOR_ALIAS = Regex("^[a-z0-9][a-z0-9-]{0,31}$")
+private const val CONNECTOR_ALIAS_ERROR =
+    "Use 1-32 lowercase letters, digits, or hyphens; start with a letter or digit"
+
 /** Which pane the connectors screen shows. */
 enum class ConnectorsTab { ACCOUNTS, CATALOG }
 
@@ -76,7 +80,11 @@ class ConnectorsViewModel(
             _uiState.update { it.copy(loading = true) }
             try {
                 val accounts = request("connectors.accounts", emptyMap()).await().decode<ConnectorAccountsResult>()
-                val list = request("connectors.list", emptyMap()).await().decode<ConnectorsListResult>()
+                val list =
+                    request(
+                        "connectors.list",
+                        mapOf("owner" to mapOf("type" to "account")),
+                    ).await().decode<ConnectorsListResult>()
                 _uiState.update {
                     it.copy(
                         loading = false,
@@ -184,6 +192,10 @@ class ConnectorsViewModel(
         connectionId: String,
         alias: String,
     ) {
+        if (!CONNECTOR_ALIAS.matches(alias)) {
+            _uiState.update { it.copy(toastMessage = CONNECTOR_ALIAS_ERROR) }
+            return
+        }
         scope.launch {
             try {
                 request(

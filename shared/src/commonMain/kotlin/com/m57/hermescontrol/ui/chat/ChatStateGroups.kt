@@ -9,6 +9,7 @@ import com.m57.hermescontrol.ui.chat.rail.ProjectRailRow
 import com.m57.hermescontrol.ui.chat.rail.RailLoadStatus
 import com.m57.hermescontrol.ui.chat.rail.RailPreferences
 import com.m57.hermescontrol.ui.chat.rail.RailProjectOption
+import com.m57.hermescontrol.ui.chat.rail.RailRevealRequest
 import com.m57.hermescontrol.ui.common.SecureGatewayMediaRequest
 
 // The chat screen's state, split by *who owns the lifecycle*.
@@ -61,6 +62,7 @@ data class RailState(
     val railSources: List<String> = emptyList(),
     val oldExpandedProjectIds: Set<String> = emptySet(),
     val loadingProjectIds: Set<String> = emptySet(),
+    val revealRequest: RailRevealRequest? = null,
 )
 
 /** What the user is composing: draft, attachments, commands, model choice, typing prefs. */

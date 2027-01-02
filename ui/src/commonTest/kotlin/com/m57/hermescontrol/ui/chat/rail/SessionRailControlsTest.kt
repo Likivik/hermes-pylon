@@ -201,7 +201,7 @@ class SessionRailControlsTest {
         }
 
     @Test
-    fun `active session out of view is scrolled into view`() =
+    fun `active session out of view is not scrolled without an external reveal request`() =
         runComposeUiTest {
             val sessions = (1..30).map { index -> session("s-$index", lastActive = (now - 60L - index).toDouble()) }
             val tree = ProjectTree(projects = listOf(project(id = "p-1", label = "Long", sessions = sessions)))
@@ -217,9 +217,39 @@ class SessionRailControlsTest {
             }
             waitForIdle()
 
+            assertTrue(onAllNodesWithTag("rail_item_s-1").fetchSemanticsNodes().isNotEmpty())
+            assertTrue(
+                onAllNodesWithTag("rail_item_s-30").fetchSemanticsNodes().isEmpty(),
+                "active row changed the rail scroll position without an external navigation request",
+            )
+        }
+
+    @Test
+    fun `external reveal request scrolls its session into view`() =
+        runComposeUiTest {
+            val sessions = (1..30).map { index -> session("s-$index", lastActive = (now - 60L - index).toDouble()) }
+            val tree = ProjectTree(projects = listOf(project(id = "p-1", label = "Long", sessions = sessions)))
+            val built = projectRailRows(tree, setOf("p-1"), "s-30", RailPreferences(), now)
+            val state =
+                RailUiModel(
+                    rows = built.rows,
+                    currentSessionId = "s-30",
+                    revealRequest = RailRevealRequest(sessionId = "s-30", sequence = 1),
+                    status = RailLoadStatus.Ready,
+                )
+
+            setContent {
+                HermesControlTheme {
+                    Box(modifier = Modifier.size(80.dp, 220.dp)) {
+                        SessionRail(state = state, onEvent = {})
+                    }
+                }
+            }
+            waitForIdle()
+
             assertTrue(
                 onAllNodesWithTag("rail_item_s-30").fetchSemanticsNodes().isNotEmpty(),
-                "active row was not brought into view",
+                "external navigation did not reveal its target row",
             )
         }
 }
