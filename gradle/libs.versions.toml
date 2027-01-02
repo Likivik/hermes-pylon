@@ -44,7 +44,7 @@ robolectric = "4.19-beta-1"
 # ktlint: the plugin version and the engine version are separate pins on
 # purpose. The plugin default engine changes between plugin releases, which
 # is how CI and local runs drift apart on a required check.
-ktlintPlugin = "14.2.0"
+ktlintPlugin = "15.0.1"
 ktlintEngine = "1.2.1"
 ktor = "3.6.2"
 # Compose Multiplatform — Phase 2 of the CMP plan. The plugin id
